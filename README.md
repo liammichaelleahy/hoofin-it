@@ -11,6 +11,11 @@ You're a farmhand saving up to open your own ice cream shop. By day you pull old
 - Works with a mouse or a finger.
 - **Esc** (or the Menu button) pauses: Resume, Sound on/off, a +$500 testing button, and Main menu.
 
+## Docs
+
+- [Project notes](docs/project-notes.md): where things live, how we work, current state, decisions and to-dos.
+- [Design doc](docs/design-doc.md): the full game design (a snapshot of the live doc).
+
 ## Status
 
 Prototype for feel and look. The full game is planned for Godot.

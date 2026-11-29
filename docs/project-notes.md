@@ -1,0 +1,60 @@
+# Hoofin' It – Project Notes
+
+Working notes for the Hoofin' It prototype: where things live, how changes get made, what's settled and what's next. The full game design is in [design-doc.md](design-doc.md).
+
+## Where things live
+
+| What | Where |
+|---|---|
+| Playable demo | `index.html` in this repo (one self-contained file) |
+| Design doc (live, editable) | "Hoof Cleaning Idle Game – Design Doc" in Claude; [design-doc.md](design-doc.md) here is a snapshot |
+| Art style concepts | "Hoof Game Art Style Concepts" design canvas in Claude |
+| Intro logo source | "Lagan Studios Splash" design in Claude (refined tower buoy, light and dark) |
+| Project copy of the demo | `claude/hoofin-it-demo.html` in the Incremental Game project |
+
+## How we work
+
+- Changes are made to the demo, played in a test browser, and published to the demo link. Once a version is approved it gets committed here, so the repo history is the record of approved versions.
+- New, risky features can be tried in a separate test build first and merged once approved. (We did this for the shoes and the rag; everything is merged now, so there is one build.)
+- The design doc is updated as decisions are made. When it changes meaningfully, re-export it to `docs/design-doc.md`.
+- The long-term target is Godot. This HTML demo is for finding the feel and the look.
+
+## Testing shortcuts
+
+- **Esc** (or the Menu button) pauses: Resume, Sound on/off, **+$500 (testing)**, Main menu.
+- The title screen has **Skip to the kitchen** and **Preview the ending**.
+- Tap the Lagan Studios intro to skip it.
+- Remove the +$500 button before any public release.
+
+## Current state (demo version 29)
+
+- **Barn, per hoof:** peel off the old shoe from a heel (nails pop as you pass them), pick the mud out layer by layer, scrub the last 5% off with the rag (three or four passes), trim the wall with nippers (every bit must be cut; leftovers glow after a few idle seconds), then nail on a new shoe (three taps per nail).
+- **Tool shed** (clock pauses): pick (hook, spade pick, broad scraper, hoof plow), trimming (nippers, wide nippers, electric trimmer), hoof care (hardener, balm, iron sole oil), shoeing (farrier's hammer, driving hammer, power nailer). Every tier looks different in your hand.
+- **Kitchen:** freezer door sells recipes (red price = can't afford, black = can, green = owned). Turn the pint, pop the lid, eat it in three layers; it melts away at the last 2.5%. The lid goes back on upright and holds a beat before the pint goes in the trash.
+- **UI:** game name and savings top left; clock only during the workday; progress bar shows just Clean or Trim; no pint meter; Hollis is quiet at home; short evening and morning cards; a farm bell ends the shift.
+- **Ending:** opening day at your shop, scooping a cone for a kid.
+
+## Decisions made
+
+- One cash value (no separate coins). No reputation stat.
+- No stamina; the pint is the nightly ritual. The freezer sells recipes only; tools are bought in the tool shed.
+- The shift ends but you finish the hoof you're on.
+- Trimming: one bite takes a stretch straight to the line; you must cut the whole wall. Starter nippers bite half the original width; Wide nippers bring it back to the original.
+- Removing the shoe is a single heel-to-toe peel. Nail-by-nail pulling and wedge prying were tried and dropped, along with the "nails pre-pulled" and "shoes pre-pulled" upgrades.
+- The rag is big, player-driven and scrubs gradually. No automatic sweep, no wet streak, no smudges.
+- Long shop and flavor names stack onto evenly balanced lines; the carton carries no other text.
+- Target length for the full game: beatable in 5 to 6 hours (two sittings). Pacing and price plan are in the design doc.
+
+## To do
+
+- **Sounds (Liam):** full pass. The scraping sound works; the metal sounds (shoe clank, nail taps) and several others sound thin or squeaky.
+- Art on the back of the pint.
+- Save/load (the demo doesn't save; Main menu starts a fresh run).
+
+## Ideas parked for later
+
+- Find rarity that opens up gradually with luck upgrades; a mix-in that unlocks higher tiers of finds; upgrades for mix-ins you already own.
+- New animals as you progress: plain horses first, then goats, moose, bison, and finally human feet.
+- Themed mix-ins: sugar cubes, apple and carrot, oat feed clusters, hay bale crunch, mud pie ripple, salt lick caramel, horseshoe nail sprinkles.
+- After the ending: free play (pick any tools you've unlocked) and challenge mode (replay with restrictions).
+- Achievements: hooves cleaned, upgrades bought, opening the shop, a hoof under X seconds, a hoof that pays $0 from too much damage, beating challenges.

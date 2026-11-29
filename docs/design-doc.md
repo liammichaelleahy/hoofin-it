@@ -1,0 +1,203 @@
+# Hoofin' It – Design Doc
+
+Nov 28, 2026 · @Liam Leahy
+
+## Concept
+
+Working title: Hoofin' It. An incremental/idle game where you clean out horses' hooves, built on the satisfying hoof-cleaning video trend. Inspirations: Cookie Clicker, Potato Please, and similar clickers.
+
+Design pillar: the single scrape must feel good on its own before any idle systems are stacked on top. One "scrape across" interaction powers two minigames: scraping dirt out of hooves to earn money, and scooping ice cream to earn stamina.
+
+**Story.** You're a farmhand at Willow Creek, cleaning and trimming hooves to save up for an ice cream shop of your own. The nightly pint is you developing your recipe: each mix-in you unlock becomes part of your flavor. You name the future shop at the start, and every pint carries that name, with a flavor name that grows as you add mix-ins (for example, Vanilla Cookie Dough, then Cookie Dough & Caramel). Money is savings toward the shop, so the long-term goal is opening it (the demo sets the goal at $1,500, shown next to your savings).
+
+## Core loop
+
+Every hoof runs through the steps below. The demo briefly had two builds (**Main**, the latest approved version, and **Test**, which held work in progress); they have been merged back into one, so every hoof runs all five steps.
+
+1. **Pull the old shoe.** Grab the shoe at either glowing heel with the pullers and peel it around toward the toe in one drag. The peeled part curls up off the wall, each nail holds for a moment and then pops out as you pull past it, and once the shoe is peeled all the way, it comes off and clanks into a bucket.
+2. **Pick it clean.** Scrape the packed mud out layer by layer (below).
+3. **Rag wipe.** At 95% clean you switch to a big rag, about as wide as the hoof, that pops into your hand where the pick was. You scrub the last of the dirt off yourself: each pass smears it thinner and paler, so it takes three or four back-and-forth passes to come clean. Any finds still buried pop out here.
+4. **Trim the wall** with the nippers (below).
+5. **Nail on a new shoe.** A fresh steel shoe drops onto the trimmed wall with six glowing nail spots; each nail takes three hammer hits to drive home (the Shoeing upgrades in the tool shed cut that to two, then one). The last nail finishes the hoof and pays out.
+
+The hoof sole is a 3D surface packed with mud in layers. The player drags the hoof pick across it in slow, deliberate strokes, and each stroke takes off one layer of whatever it passes over. The model is the peeling knife in Potato Please.
+
+| Layer | Look | Notes |
+| --- | --- | --- |
+| Dry crust | Grey-brown | Top layer on packed spots |
+| Packed mud | Dark brown | Middle layer |
+| Wet muck | Near black, straw bits | Bottom layer; finds are buried here |
+| Sole | Tan | Clean, the goal |
+
+- **Chunks:** scraped material builds into a clump on the pick and breaks off when you lift or it gets too big.
+- **Too fast:** whipping the pick across skips over the surface and removes nothing.
+- **Too deep:** only the tip of the pick cuts clean sole. Extra passes pare it paler, then pink as a warning, then raw. A real gouge makes the horse flinch and cuts that hoof's pay by 15% (floor 40%). The frog is more sensitive.
+- **Neat trim:** a hoof finished with no gouge and little pink pays a small bonus.
+- **Pay:** per hoof, scaled by horse tier and upgrades. A full horse (four hooves) pays a bonus. (There is no reputation stat.)
+
+**Depth.** The sole is cupped like a real hoof: it falls away into deep grooves on either side of the frog, the frog rises out of them, and a cleft runs down its middle. The hoof wall stands above all of it, so as you scrape you sink lower relative to the rim.
+
+**Trimming the wall.** Once the sole is clean, the tool switches to hoof nippers. The wall is overgrown and ragged, higher in some places than others. Click along the rim with the nippers, one snip per click (holding and dragging does nothing): each bite snips the wall down toward an even line just above the sole, crescent-shaped trimmings fly off, and the fresh cut shows pale against the weathered horn. One bite takes a whole stretch of wall straight down to the line, so a spot that looks trimmed really is trimmed and never needs a second pass, and the nippers are forgiving about exactly where you aim. You still have to trim the whole wall: the hoof isn't done until every bit is cut, and if you go a few seconds without a bite, the parts of the wall still left to trim start to glow (no text, just the glow) so slivers are easy to find. The starter nippers take a narrow bite (half the original width), and Wide nippers bring the bite up to the original starter width. After that, the electric trimmer ($250) lets you hold and glide around the wall instead of clicking, with a spinning disc, a motor hum, and horn dust flying. The hoof is done (and paid) when the rim is even all the way around.
+
+**Tool shed.** Tools are bought at the tool shed in the barn (the clock stops while you shop), so the freezer stays about recipes. Each line is a ladder of tiers, and each tier looks different in your hand: a thin hook, then a spade-tipped pick with a blue grip, a broad scraper, and finally a big red hoof plow; Wide nippers get a blue grip; and the hammer goes from a wooden farrier's hammer to a heavier black-handled driving hammer to an orange power nailer. Tools in your hand are drawn over the hoof so they never sink into it.
+
+| Line | Tier | Effect | Demo price | Full game price |
+| --- | --- | --- | --- | --- |
+| Pick | Hoof pick | Starter tool | – | – |
+| Pick | Wide pick | Scrapes a wider path | $80 | $90 |
+| Pick | Broad scraper | Much wider path | $300 | $600 |
+| Pick | Hoof plow | Clears every layer in one swoop and never cuts the sole | $900 | $2,400 |
+| Trimming | Nippers | Click to snip | – | – |
+| Trimming | Wide nippers | Bigger bite per snip | $90 | $120 |
+| Trimming | Electric trimmer | Hold and glide around the wall | $250 | $900 |
+| Hoof care | Hoof hardener | Sole takes one extra pass before it thins | $120 | $150 |
+| Hoof care | Tough hoof balm | Two extra passes | $350 | $700 |
+| Hoof care | Iron sole oil | The sole can't go raw at all | $800 | $2,000 |
+| Shoeing | Farrier's hammer | Three taps per nail | – | – |
+| Shoeing | Driving hammer | Two taps per nail | $110 | $250 |
+| Shoeing | Power nailer | One tap per nail | $400 | $1,000 |
+
+Risk: content fatigue. The 500th hoof needs new visuals, sounds, and hoof states to stay satisfying.
+
+## Hoof finds
+
+Finds are buried in the deepest mud. They start glinting once you're one layer away, and the next stroke pops them out to sell. Each hoof can hide up to two.
+
+| Tier | Examples | Value |
+| --- | --- | --- |
+| Junk | Pebbles, bottle caps, horseshoe nails | Pennies; keeps the drip going |
+| Mid | Old coins, arrowheads, a lost earring | Solid bonus |
+| Rare | Gold nugget, antique ring, gemstone, fossil tooth | Big payout |
+
+- **Museum / collection log:** a shelf of finds. Completing a set grants a permanent multiplier, so rare finds matter beyond cash.
+- **Find-rate upgrades:** a sifter or metal detector raises drop chances.
+
+**Notes on finds and luck (not built yet):**
+
+- Space out the rarity: rare finds should be genuinely rare at the start and get more common gradually as you buy luck upgrades, so each upgrade feels like a real step.
+- A mix-in could raise the tier of what hooves can hold: early on you only find junk, then a recipe unlocks mid-tier finds, and a later one unlocks rare finds.
+- Mix-ins could have upgrades of their own, so a recipe you already own can keep getting better (for example, a richer cookie dough with a bigger pay bonus).
+
+## End of the day: the kitchen
+
+Play runs in shifts on a clock (7 AM to 6 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
+
+1. Open the freezer. The inside of the door holds the upgrade bins.
+2. Tap tonight's pint. It slides to center screen, label forward. Drag sideways to turn it and see the whole carton. Long shop names and flavor names stack onto extra lines rather than shrinking, and the carton carries no other text.
+3. Drag up on the lid to pop it off. The pint tips toward you so you can see down into it.
+4. Eat it in a handful of big scoops: press, drag, lift. The pint eats in three layers: a scoop only digs down one layer from where the spoon goes in, leaving a flat shelf, so you work down through the top, the middle, and the bottom. Where you reach the bottom, the empty carton shows through. Once only the last crumbs are left (about 2.5% of the pint), the rest melts away and the pint is done, so you get to scoop nearly all of it yourself.
+5. When the pint is empty, the lid snaps back on (turned so its lettering reads upright) and holds for a beat so you can read it, then the carton is tossed into the pedal trash can beside the fridge.
+
+Ribbons and mix-ins run all the way through the pint, so they turn up as you dig. Each mix-in has its own texture: honeycomb is a blocky amber shard with a cell pattern, cookie dough is a soft lumpy glob studded with chips, and marshmallow horseshoes are little white or pink U shapes. Scooping into one plays a crunch or squish, with no text pop-up.
+
+The freezer door sells recipes only. Each bin's price is red if you can't afford it yet, black if you can, and a green "Owned" once it's yours:
+
+| Recipe | Effect | Demo price | Full game price |
+| --- | --- | --- | --- |
+| Cookie dough | Pay +15% per hoof | $60 | $60 |
+| Caramel swirl | Neat-trim bonus ×3 | $120 | $150 |
+| Honeycomb | Better find luck | $200 | $400 |
+| Marshmallow horseshoes | Full-horse bonus ×1.5 | $150 | $500 |
+
+**Themed mix-ins (ideas, not built).** Mix-ins could lean into the ranch so your recipe feels like it came from the barn (marshmallow horseshoes are already in the demo):
+
+- **Sugar cubes:** the classic horse treat, as crunchy sugar bits.
+- **Apple & carrot:** cinnamon apple pieces or carrot cake chunks, both things horses love.
+- **Oat feed clusters:** honey-oat granola clusters, like a scoop of feed.
+- **Hay bale crunch:** golden toffee brittle shards.
+- **Mud pie ripple:** a fudge swirl named for the job.
+- **Salt lick caramel:** a sea-salt caramel ribbon.
+- **Horseshoe nail sprinkles:** silver dragées.
+
+## Idle layer, horses and prestige
+
+- **Automation:** hire stable hands and farriers who clean hooves on their own.
+- **Expansion:** more stalls, then barns, then a racetrack or ranch.
+- **Horse tiers:** pony, then standard horse, then draft horse, then Clydesdale with huge feathered hooves. Bigger hooves pay more and take longer.
+- **Prestige:** sell the ranch and restart with a permanent pay multiplier.
+
+**Note (not built yet): new animals as you progress.** The animals coming through should change as you advance and upgrade. Start on plain, unglamorous horses and work up to more adventurous hooves: goats, moose, bison, and finally human feet. Each new animal is a reward for progressing and a reason to keep going.
+
+## Mentor character
+
+An original folksy old-cowboy mentor who talks the player through the game. He is inspired by the archetype, not modeled on any real person's name, likeness, or catchphrases.
+
+- **Name options:** Old Hollis, "Doc" Pruitt, Earl Tumbleweed
+- **Look:** sun-cracked face, sweat-stained hat, toothpick, a squint that opens wide on rare finds
+- **Voice:** short, dry one-liners, e.g. "That ain't dirt, son, that's history." / "Clydesdale. Bring a shovel." / on cookie dough: "Man after my own heart."
+- **Role:** runs the tutorial, then speaks less as you level up. He reacts to rare finds and mix-in choices, drops lore about horses he's known, and hints at rare items. At prestige he retires and hands you the ranch.
+
+Hollis speaks sparingly. Big moments (the first-day intro, a gouge, a rare find, the end of a shift) always get a line. Tips like "slow down" or "mind the frog" come once a day at most, and everything else waits behind a cooldown. His speech bubble fades after a few seconds so it never sits over the hoof.
+
+## The ending: opening day
+
+Opening the shop is the ending. Once your savings reach the goal, the night after your pint offers "Open \[your shop\]".
+
+1. A title card: opening day.
+2. The camera starts on the street, looking up at your shop's sign over a brick storefront with a striped awning. The bell rings, the door swings open, and the camera glides inside and around behind the counter.
+3. A family walks in: a kid and two parents. The kid peeks over the counter and asks for a cone of your flavor.
+4. You scoop from your flavor's tub in the dipping case with the same press, drag, lift scoop as the nightly pint, and the scoop lands on a cone.
+5. You hand the cone over. The kid bounces, sparkles fly, a parent congratulates you, and Hollis says he's proud of you.
+6. An end card: "\[Your shop\] is open."
+
+**Character art target:** Metal Gear Solid 2-level humanoids: realistic proportions, jointed limbs with hands and fingers, shaped heads with real noses and ears, painted faces with expressions (eyes that blink, a grin when happy), and clothing details like collars, buttons, belts, denim seams, and sneakers. The demo's customers are built from simple shapes in code as a stand-in. The Godot version needs modeled, rigged, and textured character assets (made in Blender or bought as a low-poly pack) to actually hit that bar.
+
+## Pacing: a 5–6 hour game
+
+The target is a game you can beat in 5 to 6 hours, two sittings. That length sets how long hooves take, what they pay, and what everything costs. A day is about 10.5 real minutes (a 9-minute shift plus the evening), so the game runs about 31 days.
+
+| Act | Days | Real time | Seconds per hoof | Hooves per shift | Pay per hoof | Earned per day | Earned in act |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1: Farmhand | 1–8 | \~1.4 h | \~75 | \~7 | \~$14 + finds | \~$125 | \~$1,000 |
+| 2: Trusted hand | 9–20 | \~2.1 h | \~50 | \~11 | \~$30 + finds | \~$450 with one stable hand | \~$5,400 |
+| 3: Head farrier | 21–31 | \~1.9 h | \~30 | \~18 | \~$60 + finds | \~$1,500 with stable hands | \~$16,500 |
+
+Hooves get faster because of the tools, not because the hooves get easier: the wider pick, then the electric trimmer, then the hoof plow each cut a big slice off the time. Bigger horse tiers arrive in each act so pay per hoof keeps rising.
+
+**What it all costs (full game):**
+
+- Tool shed: about $7,000 for every tier.
+- Recipes: about $1,100.
+- Stable hands: $800, $1,500 and $3,000.
+- The shop: $10,000.
+
+That is about $23,000 to buy everything and open the shop, which matches what the three acts earn. A focused player who skips the top tiers can open the shop around hour 4.5; a completionist lands near hour 6. The demo uses compressed numbers (a $1,500 goal and cheaper tools) so the whole loop fits in a few minutes.
+
+## Ideas for later
+
+- **Art on the back of the pint:** the carton's back should have its own art (not built yet), so turning the pint in your hand rewards a look.
+
+**After the ending (ideas, not built):**
+
+- **Free play:** once you've opened the shop, play any day with whichever tools you like, picked from everything you've unlocked.
+- **Challenge mode:** replay the whole game with a restriction, for example no tool upgrades, the starter pick only, no recipes, or a short shift clock.
+
+**Achievements (ideas, not built):**
+
+- Clean X hooves (a ladder, e.g. 10, 100, 500).
+- Buy N upgrades, and buy every tier in a tool line.
+- Open your shop.
+- Clean a hoof in under X seconds.
+- Finish a hoof that pays $0 because you hurt it too much.
+- Beat each challenge mode.
+
+## Godot build plan
+
+This gets built in Godot after the current game ships. Prototype the feel first, then layer on systems.
+
+**Front end.** The game opens on the Lagan Studios splash (the refined tower buoy: white on black in dark mode, black on white in light mode, matching the device), which you can tap to skip, then the title screen. Esc, or the Menu button in the top right, pauses the game and offers Resume, Sound on/off and Main menu. The screen stays sparse: the top left shows only the game's name (so it's always on screen) and your savings; the clock card (day, time, when the shift ends) shows during the workday and is hidden at home; and the barn's progress bar shows just Clean or Trim with a percentage. At home there's no pint meter and Hollis stays quiet. The cards between the barn and the kitchen show only the day, Evening or Morning, and what you made. The shift ends with a farm bell and Hollis saying "That's the bell."
+
+1. Layered hoof sole as a height field: one layer per stroke, the chunk on the pick, a sound per layer. Test whether it's fun for 2 minutes alone.
+2. Over-scrape rules (tip-only paring, pink warning, flinch and pay penalty), the rag wipe, the wall trim with nippers, and pulling and nailing shoes.
+3. Coins, tool upgrades, horse tiers and full-horse payouts.
+4. Buried finds and the museum shelf.
+5. Shift clock, the kitchen freezer, and the pint as a volume you dig out.
+6. Idle stable hands, expansion, mentor dialogue, prestige, and save/load.
+
+**Open questions**
+
+- Target platform: PC (Steam), mobile, or both?
+- Art style: realistic. Painted 2D or real 3D in Godot?
+- Final name for the game and the mentor.
+
+**To do (Liam): sounds.** The sound effects need a full pass. The hoof scraping sound works well; the metal sounds (the shoe clank, nail taps) and several others still sound thin or squeaky.
