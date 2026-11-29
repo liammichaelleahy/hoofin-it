@@ -26,12 +26,13 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 - Tap the Lagan Studios intro to skip it.
 - Remove the +$500 button before any public release.
 
-## Current state (demo version 29)
+## Current state (demo version 30)
 
 - **Barn, per hoof:** peel off the old shoe from a heel (nails pop as you pass them), pick the mud out layer by layer, scrub the last 5% off with the rag (three or four passes), trim the wall with nippers (every bit must be cut; leftovers glow after a few idle seconds), then nail on a new shoe (three taps per nail).
 - **Tool shed** (clock pauses): pick (hook, spade pick, broad scraper, hoof plow), trimming (nippers, wide nippers, electric trimmer), hoof care (hardener, balm, iron sole oil), shoeing (farrier's hammer, driving hammer, power nailer). Every tier looks different in your hand.
 - **Kitchen:** freezer door sells recipes (red price = can't afford, black = can, green = owned). Turn the pint, pop the lid, eat it in three layers; it melts away at the last 2.5%. The lid goes back on upright and holds a beat before the pint goes in the trash.
 - **UI:** game name and savings top left; clock only during the workday; progress bar shows just Clean or Trim; no pint meter; Hollis is quiet at home; short evening and morning cards; a farm bell ends the shift.
+- **Title screen:** follows the device's light or dark mode, like the Lagan Studios intro (the day cards match).
 - **Ending:** opening day at your shop, scooping a cone for a kid.
 
 ## Decisions made

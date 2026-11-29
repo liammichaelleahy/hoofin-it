@@ -100,6 +100,16 @@ body{background:var(--night);color:var(--ink);font-family:var(--body);overflow:h
   padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
   background:radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.35), rgba(255,255,255,0) 60%), var(--paper);color:var(--ink)}
 .cover.hide{opacity:0;pointer-events:none}
+/* the title screen (and the day cards) follow the device: a warm dark version in dark mode, like the intro logo */
+@media (prefers-color-scheme: dark){
+  .cover{--paper:#1a130f;--paper-2:#2a1f18;--ink:#f1e6d2;--muted:#bba893;--rust:#d9693f;
+    background:radial-gradient(ellipse at 30% 20%, rgba(255,190,140,.07), rgba(255,190,140,0) 60%), var(--paper);color:var(--ink)}
+  .cover .btn{box-shadow:0 3px 0 #000}
+  .cover .btn:active{box-shadow:0 1px 0 #000}
+  .cover .btn.primary{color:#fff4e6;border-color:#f1e6d2}
+  .cover .name-field input{background:#241a14;color:var(--ink);border-color:#8a7663}
+  .cover .name-field input::placeholder{color:#8f7d6c}
+}
 .cover .in{max-width:520px;display:flex;flex-direction:column;gap:16px;padding-block:24px}
 .cover h1{margin:0;font:italic 500 clamp(52px,11vw,84px)/.95 var(--display);letter-spacing:-.02em}
 .cover .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--rust)}
