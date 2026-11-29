@@ -7,9 +7,10 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 | What | Where |
 |---|---|
 | Playable demo | `index.html` in this repo (one self-contained file) |
-| Design doc (live, editable) | "Hoof Cleaning Idle Game – Design Doc" in Claude; [design-doc.md](design-doc.md) here is a snapshot |
-| Art style concepts | "Hoof Game Art Style Concepts" design canvas in Claude |
-| Intro logo source | "Lagan Studios Splash" design in Claude (refined tower buoy, light and dark) |
+| Published demo link | ["Hoofin' It" in Claude](https://claude.ai/artifact/KJCRnUiGyMjAJ4gV7Tb1sx) |
+| Design doc (live, editable) | ["Hoof Cleaning Idle Game – Design Doc" in Claude](https://claude.ai/artifact/5UKjHfLx59ygYNRac2e9ZA); [design-doc.md](design-doc.md) here is a snapshot |
+| Art style concepts | ["Hoof Game Art Style Concepts" design canvas in Claude](https://claude.ai/artifact/GysN4tjEbQ8mfbajKu7TwX) |
+| Intro logo source | ["Lagan Studios Splash" design in Claude](https://claude.ai/artifact/2yeqSZec8zkf1kBvAQMkGq) (refined tower buoy, light and dark) |
 | Project copy of the demo | `claude/hoofin-it-demo.html` in the Incremental Game project |
 
 ## How we work
