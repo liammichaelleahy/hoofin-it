@@ -510,11 +510,8 @@ var UPG = [
 ];
 var LINES = {
   intro:   "Heel to toe. That shop won't pay for itself.",
-  scrape:  "Another day, another hundred feet.",
   find:    "Horses carry half the county in their feet.",
   rare:    "That ain't dirt. That's history.",
-  hoof:    "Clean enough. Next.",
-  neat:    "Neat trim. That's how it's done.",
   horse:   "All four.",
   clyde:   "Clydesdale next. Bring a shovel.",
   fast:    "Slow down.",
@@ -525,18 +522,7 @@ var LINES = {
   quit:    "Quittin' time.",
   bellHome: "That's the bell. Go on home.",
   trim:    "Take that wall down even.",
-  kitchen: "Freezer's where the magic is. Go on.",
-  open:    "Upgrades on the door, supper on the shelf.",
   buy:     "Man after my own heart.",
-  recipe:  "New recipe, huh? Folks'll line up for that someday.",
-  shop:    "Every hoof's a scoop closer to that shop of yours.",
-  broke:   "Can't afford it yet. Scrape a few more feet.",
-  pint:    "Pull that lid. Don't be shy.",
-  pop:     "There's the good part.",
-  scoop:   "Take your time. You earned it.",
-  mm1:     "Now that's supper.",
-  mm2:     "Dig deep. Good stuff's at the bottom.",
-  full:    "That'll do. Get some sleep, barn's early.",
   ending:  "Big day, partner.",
   proud:   "Proud of you, partner."
 };
@@ -552,8 +538,8 @@ var el = {
 };
 var lastLine = '', quietT = null, hollisCard = document.querySelector('.hollis'), lastSay = -1e9, saidToday = {};
 // Hollis speaks on milestones, not every action: some lines once a day, the rest behind a cooldown
-var SAY_ONCE = { shop:1, trim:1, fast:1, pink:1, frog:1, find:1, kitchen:1, open:1, pint:1, horse:1 };
-var SAY_ALWAYS = { bellHome:1, ending:1, proud:1, recipe:1, intro:1, hurt:1, rare:1, clyde:1, lastHoof:1, quit:1, full:1, broke:1, buy:1 };
+var SAY_ONCE = { trim:1, fast:1, pink:1, frog:1, find:1, horse:1 };
+var SAY_ALWAYS = { bellHome:1, ending:1, proud:1, intro:1, hurt:1, rare:1, clyde:1, lastHoof:1, quit:1, buy:1 };
 function say(key){
   if(S.scene === 'kitchen' && !S.ending) return;   // the evening is yours: no commentary at home
   if(SAY_ONCE[key]){ if(saidToday[key]) return; saidToday[key] = 1; }
@@ -1432,7 +1418,7 @@ function autoClean(){
 function startTrim(){
   hoof.phase = 'trim'; breakChunk(false); nippers.scale.setScalar(S.up.nippers ? 1.3 : 1); hideTrimTools();
   pick.visible = false; ptr.down = false; ptr.lastUV = null;
-  say('trim'); hint(S.up.electric ? 'Hold and glide around the wall' : 'Click along the wall to trim'); RIM.lastBite = performance.now(); RIM.glowing = false;
+  say('trim'); hint(S.up.electric ? (S.seenElectric ? null : 'Hold and glide around the wall') : (S.day === 1 && S.hooves < 1 ? 'Click along the wall to trim' : null)); if(S.up.electric) S.seenElectric = true; RIM.lastBite = performance.now(); RIM.glowing = false;
   trimMeter();
 }
 function handleTrimMove(e, press){
@@ -1784,7 +1770,6 @@ function startShoeOn(){
     sp.scale.set(0.07,0.07,1); sp.position.copy(p); sp.position.z += 0.012; SHOE.fresh.add(sp);
     SHOE.spots.push({ p:p, sprite:sp, done:false });
   });
-  if(S.day === 1 && S.hooves < 1) hint('Tap the glowing nails');
 }
 function nailMesh(){
   var g = new THREE.Group(), m = new THREE.MeshPhongMaterial({ color:0xd8dde2, shininess:100 });
@@ -2378,7 +2363,7 @@ function openFreezer(){
   tween(1.15, function(k){
     var e = easeOut(k); K.door.rotation.y = -2.5*e; K.light.intensity = 0.95*e;
     camState.kitchen.curPos.lerpVectors(from, toP, easeInOut(k)); camState.kitchen.curLook.lerpVectors(fromL, toL, easeInOut(k));
-  }, function(){ K.state = 'open'; say('open'); hint('Buy a recipe, or grab the pint'); setTimeout(function(){ if(K.state==='open') hint(null); }, 3500); });
+  }, function(){ K.state = 'open'; });
   for(var i=0;i<K.mistData.length;i++) spawnMist(i, true);
   setActions([{ id:'bedBtn', label:'Go to bed', fn: goToBed }]);
 }
@@ -2403,9 +2388,9 @@ function updateMist(dt){
 }
 function buy(i){
   var b = K.bins[i], u = b.upg;
-  if(S.up[u.id]) { say('buy'); return; }
-  if(S.coins < u.price){ say('broke'); floatText('Need $'+u.price, b.group.getWorldPosition(new V3()), kCam); return; }
-  S.coins -= u.price; S.up[u.id] = true; sfx.coin(); say('recipe'); refreshPint(); el.meterLab.textContent = pintTitle();
+  if(S.up[u.id]) return;
+  if(S.coins < u.price){ floatText('Need $'+u.price, b.group.getWorldPosition(new V3()), kCam); return; }
+  S.coins -= u.price; S.up[u.id] = true; sfx.coin(); refreshPint(); el.meterLab.textContent = pintTitle();
   floatText(u.name+'!', b.group.getWorldPosition(new V3()), kCam, 'gold');
   refreshBins(); updateHUD();
   if(K.state==='open' || K.state==='lid'){ makeIce(); }
@@ -2419,7 +2404,7 @@ function grabPint(){
   tween(0.9, function(k){
     var e = easeInOut(k); K.pint.position.lerpVectors(fromP, toP, e); K.pint.quaternion.copy(fromQ).slerp(toQ, e);
     K.camLight.intensity = 0.9*e;
-  }, function(){ K.state = 'lid'; K.baseQ = toQ.clone(); K.spinA = 0; K.spinV = 0; say('pint'); hint('Drag up on the lid'); setActions([{ id:'bedBtn', label:'Go to bed', fn: goToBed }]); });
+  }, function(){ K.state = 'lid'; K.baseQ = toQ.clone(); K.spinA = 0; K.spinV = 0; if(S.day === 1) hint('Drag up on the lid'); setActions([{ id:'bedBtn', label:'Go to bed', fn: goToBed }]); });
 }
 function popLid(){
   K.state = 'popping'; sfx.pop(); hint(null);
@@ -2432,7 +2417,7 @@ function popLid(){
   var d = 0.147/(0.364*Math.min(1, kCam.aspect))/0.7;
   var toP = new V3(0, -0.055, -(d + 0.12)), toQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2 - 0.24, 0, 0));
   tween(1.0, function(k){ var e = easeInOut(k); K.pint.position.lerpVectors(fromP, toP, e); K.pint.quaternion.copy(fromQ).slerp(toQ, e); }, function(){
-    K.state = 'scoop'; hint('Drag to scoop'); iceMeter();
+    K.state = 'scoop'; if(S.day === 1) hint('Drag to scoop'); iceMeter();
   });
 }
 
@@ -2491,7 +2476,7 @@ function tossPint(){
     tween(0.22, function(k){ K.pint.position.lerpVectors(p0, TRASH.inside, k*k); }, function(){
       K.pint.visible = false; sfx.thud(); trashLid(false, 0.16);
       setTimeout(function(){
-        kitchenCam('open'); K.state = 'done'; say('full');
+        kitchenCam('open'); K.state = 'done';
         setActions(nightActions());
       }, 700);
     });
@@ -2883,7 +2868,7 @@ function familyEnters(){
     tween(0.5, function(k){ SHOP.door.rotation.y = -1.3*(1-k); });
     var kid = SHOP.kid; kid.userData.arms[1].rotation.x = -1.2;
     showBubble(kid, 'Hi! Can I get a '+flavorName()+' cone, please?', 0.32);
-    K.state = 'shopOrder'; hint('Scoop a '+flavorName()+' cone');
+    K.state = 'shopOrder';
   }, 3100);
 }
 function grabTub(){
@@ -2895,7 +2880,7 @@ function grabTub(){
   var toP = new V3(0, -0.055, -(d + 0.12)), toQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2 - 0.24, 0, 0));
   K.camLight.intensity = 0.7;
   tween(0.9, function(k){ var e = easeInOut(k); SHOP.tub.position.lerpVectors(fromP, toP, e); SHOP.tub.quaternion.copy(fromQ).slerp(toQ, e); }, function(){
-    K.state = 'scoop'; hint('Drag to scoop');
+    K.state = 'scoop';
   });
 }
 function serveCone(){
@@ -3009,7 +2994,7 @@ function enterKitchen(){
   el.place.textContent = 'Home · the kitchen'; document.getElementById('clockCard').hidden = true; hollisCard.classList.add('quiet'); { var mc = document.querySelector('.card.meter'); if(mc) mc.hidden = true; }
   el.time.textContent = '7:40 PM'; el.shift.textContent = 'Evening at home';
   resetKitchen();
-  say('kitchen'); hint('Open the freezer');
+  hint(null);
   setMeter(pintTitle(), 'Pint eaten', 0, true);
   setActions([{ id:'openBtn', label:'Open the freezer', fn: openFreezer, primary:true }, { id:'bedBtn', label:'Go to bed', fn: goToBed }]);
   updateHUD();
@@ -3165,7 +3150,7 @@ function loop(){
       if(!S.paused) S.clock += dt;
       if(S.clock >= S.shiftLen){ S.clock = S.shiftLen; S.shiftOver = true; sfx.dayBell();
         if(hoof.done){ endShift(); say('bellHome'); }
-        else { say('lastHoof'); hint('Finish this hoof'); updateHUD(); }
+        else { say('lastHoof'); if(S.day === 1) hint('Finish this hoof'); updateHUD(); }
       }
       if(Math.floor(time*4) !== Math.floor((time-dt)*4)) updateHUD();
     }

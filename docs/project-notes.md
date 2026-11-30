@@ -46,6 +46,7 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 - Removing the shoe is a single heel-to-toe peel. Nail-by-nail pulling and wedge prying were tried and dropped, along with the "nails pre-pulled" and "shoes pre-pulled" upgrades.
 - The rag is big, player-driven and scrubs gradually. No automatic sweep, no wet streak, no smudges.
 - Buttons use the **Saddle stitch** look: leather-coloured, squared corners, dashed stitching inside the edge. Small labels are plain sentence case, not tiny spaced-out capitals. The old Pills look and two other tries (Squared, Painted sign) can still be switched on from the Esc menu's Look button while the menu design pass goes on.
+- On-screen text is kept short (full list in [text-to-trim.md](text-to-trim.md)). No tips that just say "tap X"; tips only on day 1, never in the ending. A glow or hop cue on the pint and tub was tried and cut for now.
 - Long shop and flavor names stack onto evenly balanced lines; the carton carries no other text.
 - Target length for the full game: beatable in 5 to 6 hours (two sittings). Pacing and price plan are in the design doc.
 

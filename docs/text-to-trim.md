@@ -2,8 +2,10 @@
 
 Every bit of pop-up text in the demo, with a shorter version to start from.
 **All the Shorter? versions are now in the game** (approved 2026-11-30); the
-"Now" column is the old wording, kept for reference. Still open: the unused
-Hollis lines below, and whether to shorten the tool shed effects.
+"Now" column is the old wording, kept for reference. Since then: tips that
+only say to tap something are gone, the ending has no tips, other tips show
+on day 1 only (the electric trimmer's once, the first time), and the unused
+Hollis lines are cut. Still open: whether to shorten the tool shed effects.
 
 ## Tips (the bar just above the bottom buttons)
 
