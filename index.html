@@ -1043,7 +1043,7 @@ function setupMud(){
     var L = t > 0.6 ? 3 : t > 0.3 ? 2 : t > 0.03 ? 1 : 0;
     if(HM.frog[k] && py > 168) L = Math.max(L, 2);
     HM.L[k] = L; if(L>0) HM.mud0++;
-    HM.start[k] = (HM.frog[k] ? 3 : 4) + (toolTier('hard').extra || 0); HM.S[k] = HM.start[k];
+    HM.start[k] = (HM.frog[k] ? 2 : 3) + (toolTier('hard').extra || 0); HM.S[k] = HM.start[k];
     HM.th[k] = LAYER_H*(1 + 0.35*noise(px*1.7, py*1.7, HM.seed));
     var r = Math.random(); HM.straw[k] = L>0 && r < 0.045 ? 1 : (L>0 && r < 0.065 ? 2 : 0);
   }
@@ -1248,7 +1248,7 @@ function distSeg(px,py,x0,y0,x1,y1){
   var qx=x0+dx*t, qy=y0+dy*t; return Math.hypot(px-qx, py-qy);
 }
 function scrapeAt(ci, cj, out){
-  var tier = toolTier('pick'), R = tier.r, R2 = R*R, plow = !!tier.plow, minS = toolTier('hard').noRaw ? 2 : 0;
+  var tier = toolTier('pick'), R = tier.r, R2 = R*R, plow = !!tier.plow, minS = 0;
   var i0 = Math.max(0, Math.floor(ci-R)), i1 = Math.min(N-1, Math.ceil(ci+R));
   var j0 = Math.max(0, Math.floor(cj-R)), j1 = Math.min(N-1, Math.ceil(cj+R));
   for(var j=j0;j<=j1;j++) for(var i=i0;i<=i1;i++){
@@ -1288,6 +1288,11 @@ function scrapeSeg(i0,j0,i1,j1, hitPt){
   if(strokeState.raw >= 5 && !strokeState.hurt){ strokeState.hurt = true; hurtHorse(hitPt); }
   updateFinds();
   barnMeter();
+  // scraped it all in one go: no rag needed. Otherwise the rag waits until you let go (see ragIfReady).
+  if(hoof.phase === 'pick' && HM.mud <= Math.max(2, HM.mud0*0.002)){ breakChunk(false); finishWipe(); }
+}
+// past 95% clean, the rag takes over the moment you lift the pick (never in the middle of a stroke)
+function ragIfReady(){
   var frac = HM.mud0 ? 1 - HM.mud/HM.mud0 : 1;
   if(frac >= 0.95 && hoof.phase === 'pick') startWipe();
 }
@@ -1500,8 +1505,7 @@ var TOOLS = {
   hard: { title:'Hoof care', tiers:[
     { name:'No treatment' },
     { name:'Hoof hardener', price:120, effect:'Sole takes an extra pass before it thins', extra:1 },
-    { name:'Tough hoof balm', price:350, effect:'Two extra passes before it thins', extra:2 },
-    { name:'Iron sole oil', price:800, effect:'The sole can’t be scraped raw', extra:2, noRaw:true } ] },
+    { name:'Tough hoof balm', price:350, effect:'Three extra passes before it thins', extra:3 } ] },
   // test build only: hits it takes to drive each shoe nail
   hammer: { title:'Shoeing', test:true, tiers:[
     { name:'Farrier’s hammer', hits:3 },
@@ -1901,8 +1905,8 @@ function handleWipe(e, press){
   if(HM.mud <= Math.max(2, HM.mud0*0.002)) finishWipe();
 }
 function finishWipe(){
-  if(hoof.phase !== 'wipe') return;
-  hoof.phase = 'wiped';
+  if(hoof.phase !== 'wipe' && hoof.phase !== 'pick') return;
+  hoof.phase = 'wiped'; pick.visible = false;
   for(var k=0;k<N*N;k++){ if(HM.L[k] > 0){ HM.L[k] = 0; vertexLook(k); } }
   HM.mud = 0; HM.dirty = true; barnMeter();
   hoof.finds.forEach(function(f){ if(!f.popped) popFind(f); });
@@ -3084,7 +3088,7 @@ canvas.addEventListener('pointermove', function(e){
 });
 function endPtr(e){
   ptr.down = false; ptr.lastUV = null;
-  if(S.scene==='barn'){ breakChunk(false); RIM.lastN = -1; if(hoof.phase === 'shoeOff') releaseNail(); if(e.pointerType !== 'mouse'){ pick.visible = false; hideTrimTools(); if(!WIPE.sweeping) rag.visible = false; hammer.visible = false; } }
+  if(S.scene==='barn'){ breakChunk(false); RIM.lastN = -1; if(hoof.phase === 'shoeOff') releaseNail(); ragIfReady(); if(e.pointerType !== 'mouse'){ pick.visible = false; hideTrimTools(); if(!WIPE.sweeping) rag.visible = false; hammer.visible = false; } }
   if(S.scene==='kitchen'){
     if(K.state==='lid'){ var y0=K.lid.position.y, r0=K.lid.rotation.z; tween(0.25, function(k){ K.lid.position.y = y0 + (0.15-y0)*easeOut(k); K.lid.rotation.z = r0*(1-k); }); }
     endScoop();

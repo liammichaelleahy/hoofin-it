@@ -31,7 +31,7 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 ## Current state (demo version 30)
 
 - **Barn, per hoof:** peel off the old shoe from a heel (nails pop as you pass them), pick the mud out layer by layer, scrub the last 5% off with the rag (three or four passes), trim the wall with nippers (every bit must be cut; leftovers glow after a few idle seconds), then nail on a new shoe (three taps per nail).
-- **Tool shed** (clock pauses): pick (hook, spade pick, broad scraper, hoof plow), trimming (nippers, wide nippers, electric trimmer), hoof care (hardener, balm, iron sole oil), shoeing (farrier's hammer, driving hammer, power nailer). Every tier looks different in your hand.
+- **Tool shed** (clock pauses): pick (hook, spade pick, broad scraper, hoof plow), trimming (nippers, wide nippers, electric trimmer), hoof care (hardener, balm), shoeing (farrier's hammer, driving hammer, power nailer). Every tier looks different in your hand.
 - **Kitchen:** freezer door sells recipes (red price = can't afford, black = can, green = owned). Turn the pint, pop the lid, eat it in three layers; it melts away at the last 2.5%. The lid goes back on upright and holds a beat before the pint goes in the trash.
 - **UI:** game name and savings top left; clock only during the workday; progress bar shows just Clean or Trim; no pint meter; Hollis is quiet at home; short evening and morning cards; a farm bell ends the shift.
 - **Title screen:** follows the device's light or dark mode, like the Lagan Studios intro (the day cards match).
@@ -44,7 +44,8 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 - The shift ends but you finish the hoof you're on.
 - Trimming: one bite takes a stretch straight to the line; you must cut the whole wall. Starter nippers bite half the original width; Wide nippers bring it back to the original.
 - Removing the shoe is a single heel-to-toe peel. Nail-by-nail pulling and wedge prying were tried and dropped, along with the "nails pre-pulled" and "shoes pre-pulled" upgrades.
-- The rag is big, player-driven and scrubs gradually. No automatic sweep, no wet streak, no smudges.
+- The rag is big, player-driven and scrubs gradually. No automatic sweep, no wet streak, no smudges. It only takes over once you lift the pick; scrape the hoof fully clean in one stroke and there's no rag at all.
+- The bare sole starts thin (3 layers, 2 at the frog), so early slips hurt the horse. The hoof hardener brings it to 4 and the balm to 6. Iron sole oil was cut: the hoof plow already can't cut the sole.
 - Buttons use the **Saddle stitch** look: leather-coloured, squared corners, dashed stitching inside the edge. Small labels are plain sentence case, not tiny spaced-out capitals. The old Pills look and two other tries (Squared, Painted sign) can still be switched on from the Esc menu's Look button while the menu design pass goes on.
 - On-screen text is kept short (full list in [text-to-trim.md](text-to-trim.md)). No tips that just say "tap X"; tips only on day 1, never in the ending. A glow or hop cue on the pint and tub was tried and cut for now.
 - Long shop and flavor names stack onto evenly balanced lines; the carton carries no other text.

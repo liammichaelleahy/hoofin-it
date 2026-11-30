@@ -50,9 +50,8 @@ The hoof sole is a 3D surface packed with mud in layers. The player drags the ho
 | Trimming | Nippers | Click to snip | – | – |
 | Trimming | Wide nippers | Bigger bite per snip | $90 | $120 |
 | Trimming | Electric trimmer | Hold and glide around the wall | $250 | $900 |
-| Hoof care | Hoof hardener | Sole takes one extra pass before it thins | $120 | $150 |
-| Hoof care | Tough hoof balm | Two extra passes | $350 | $700 |
-| Hoof care | Iron sole oil | The sole can't go raw at all | $800 | $2,000 |
+| Hoof care | Hoof hardener | Sole takes one extra pass before it thins (the bare sole starts thin, so this matters early) | $120 | $150 |
+| Hoof care | Tough hoof balm | Three extra passes | $350 | $700 |
 | Shoeing | Farrier's hammer | Three taps per nail | – | – |
 | Shoeing | Driving hammer | Two taps per nail | $110 | $250 |
 | Shoeing | Power nailer | One tap per nail | $400 | $1,000 |
@@ -156,12 +155,12 @@ Hooves get faster because of the tools, not because the hooves get easier: the w
 
 **What it all costs (full game):**
 
-- Tool shed: about $7,000 for every tier.
+- Tool shed: about $5,000 for every tier.
 - Recipes: about $1,100.
 - Stable hands: $800, $1,500 and $3,000.
 - The shop: $10,000.
 
-That is about $23,000 to buy everything and open the shop, which matches what the three acts earn. A focused player who skips the top tiers can open the shop around hour 4.5; a completionist lands near hour 6. The demo uses compressed numbers (a $1,500 goal and cheaper tools) so the whole loop fits in a few minutes.
+That is about $21,000 to buy everything and open the shop, which matches what the three acts earn. A focused player who skips the top tiers can open the shop around hour 4.5; a completionist lands near hour 6. The demo uses compressed numbers (a $1,500 goal and cheaper tools) so the whole loop fits in a few minutes.
 
 ## Ideas for later
 
