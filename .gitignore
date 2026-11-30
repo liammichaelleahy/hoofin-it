@@ -1,0 +1,22 @@
+# --- Godot ---
+# Godot's cache. It rebuilds this by itself, so it never belongs in git.
+.godot/
+# Finished game builds.
+godot/build/
+godot/export/
+
+# --- Secrets: never commit these ---
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+
+# --- Editor / OS junk ---
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -12,6 +12,7 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 | Art style concepts | ["Hoof Game Art Style Concepts" design canvas in Claude](https://claude.ai/artifact/GysN4tjEbQ8mfbajKu7TwX) |
 | Intro logo source | ["Lagan Studios Splash" design in Claude](https://claude.ai/artifact/2yeqSZec8zkf1kBvAQMkGq) (refined tower buoy, light and dark) |
 | Project copy of the demo | `claude/hoofin-it-demo.html` in the Incremental Game project |
+| Godot project (empty so far) | `godot/` in this repo, Godot 4.7 |
 
 ## How we work
 

@@ -1,0 +1,2 @@
+# Store text files with Mac-style line endings, so the Mac and Windows copies match.
+* text=auto eol=lf
