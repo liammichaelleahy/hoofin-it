@@ -237,7 +237,7 @@ html[data-ui="3"] .cover .btn.primary{background:#9a5a30;color:#fbecd2;border-co
   <canvas id="gl" aria-label="3D scene: the barn or the kitchen"></canvas>
   <div class="fx"></div>
   <div id="floats"></div>
-  <div class="hint off" id="hint">Drag slow strokes to scrape off a layer at a time</div>
+  <div class="hint off" id="hint">Drag slowly to scrape</div>
   <div id="toasts" aria-live="polite"></div>
 
   <div class="ui">
@@ -247,7 +247,7 @@ html[data-ui="3"] .cover .btn.primary{background:#9a5a30;color:#fbecd2;border-co
           <div class="title">Hoofin' It</div>
           <div class="sub" id="placeV" style="display:none">Willow Creek Stables</div>
         </div>
-        <div class="kv"><span>Saved · goal $1,500</span><b id="coinsV">$40</b></div>
+        <div class="kv"><span>Saved of $1,500</span><b id="coinsV">$40</b></div>
       </section>
       <div class="menu-corner">
         <section class="card clock" id="clockCard" aria-label="Clock">
@@ -266,7 +266,7 @@ html[data-ui="3"] .cover .btn.primary{background:#9a5a30;color:#fbecd2;border-co
         <svg viewBox="0 0 44 44" role="img" aria-label="Old Hollis"><path d="M4 16 L40 16" stroke="#3b2f2a" stroke-width="3" stroke-linecap="round"></path><path d="M12 16 C 12 5 32 5 32 16" fill="#a9472a" stroke="#3b2f2a" stroke-width="2"></path><circle cx="22" cy="26" r="10" fill="#f0c9a0" stroke="#3b2f2a" stroke-width="2"></circle><path d="M17 24 L20 24 M 25 23 L 28 24" stroke="#3b2f2a" stroke-width="1.6" stroke-linecap="round"></path><path d="M15 30 C 19 27 25 27 29 30 C 26 33 18 33 15 30 Z" fill="#e8e2d6" stroke="#3b2f2a" stroke-width="1.5"></path><path d="M27 32 L35 34" stroke="#c9a96e" stroke-width="2" stroke-linecap="round"></path></svg>
         <div>
           <div class="who">Old Hollis</div>
-          <div class="line" id="hollisV">Pick's in your hand. Heel to toe, and mind the frog.</div>
+          <div class="line" id="hollisV">Heel to toe. That shop won't pay for itself.</div>
         </div>
       </section>
       <div class="right">
@@ -282,8 +282,7 @@ html[data-ui="3"] .cover .btn.primary{background:#9a5a30;color:#fbecd2;border-co
 
   <div class="tack" id="tack" hidden>
     <section class="card tack-card" role="dialog" aria-label="Tool shed">
-      <div class="tack-head"><div class="title">Tool shed</div><button class="mini" id="tackClose" type="button">Back to work</button></div>
-      <div class="sub">Tools of the trade. The clock stops while you shop.</div>
+      <div class="tack-head"><div class="title">Tool shed</div><button class="mini" id="tackClose" type="button">Close</button></div>
       <div id="tackRows"></div>
     </section>
   </div>
@@ -299,7 +298,7 @@ html[data-ui="3"] .cover .btn.primary{background:#9a5a30;color:#fbecd2;border-co
         <button class="btn" id="toMenuBtn" type="button">Main menu</button>
       </div>
       <div id="pauseConfirm" class="menu-btns" hidden>
-        <div class="sub">Head back to the main menu? This run isn't saved yet, so you'll start fresh.</div>
+        <div class="sub">Leave? This run isn't saved.</div>
         <button class="btn primary" id="leaveBtn" type="button">Go to main menu</button>
         <button class="btn" id="stayBtn" type="button">Keep playing</button>
       </div>
@@ -333,17 +332,16 @@ html[data-ui="3"] .cover .btn.primary{background:#9a5a30;color:#fbecd2;border-co
 
   <div class="cover" id="cover">
     <div class="in" id="coverIn">
-      <div class="kicker">Demo</div>
       <h1>Hoofin' It</h1>
-      <p>Since you were a small boy, you've always wanted to open your own ice cream shop. Now, you're a farmhand, cleaning hooves to save up enough to make the perfect flavor and realize your dream.</p>
+      <p>You've always wanted an ice cream shop. Clean hooves, save up, open it.</p>
       <div class="name-field">
-        <label for="shopName">Name your future ice cream shop</label>
+        <label for="shopName">Your shop's name</label>
         <input id="shopName" type="text" maxlength="22" autocomplete="off" spellcheck="false" placeholder="Prairie Creamery">
       </div>
       <div class="btns">
-        <button class="btn primary" id="startBtn" type="button" disabled>Start the shift</button>
-        <button class="btn" id="skipBtn" type="button" disabled>Skip to the kitchen</button>
-        <button class="btn" id="endBtn" type="button" disabled>Preview the ending</button>
+        <button class="btn primary" id="startBtn" type="button" disabled>Start</button>
+        <button class="btn" id="skipBtn" type="button" disabled>Kitchen</button>
+        <button class="btn" id="endBtn" type="button" disabled>Ending</button>
       </div>
       <div class="loading" id="loadV">Setting up the barn…</div>
     </div>
@@ -511,22 +509,22 @@ var UPG = [
   { id:'marsh',   name:'Marshmallow shoes', effect:'Full-horse bonus x1.5', price:150 }
 ];
 var LINES = {
-  intro:   "Pick's in your hand. Heel to toe, one layer at a time. That shop won't pay for itself.",
+  intro:   "Heel to toe. That shop won't pay for itself.",
   scrape:  "Another day, another hundred feet.",
-  find:    "Well, look at that. Horses carry half the county around in their feet.",
-  rare:    "Son, that ain't dirt. That's history.",
+  find:    "Horses carry half the county in their feet.",
+  rare:    "That ain't dirt. That's history.",
   hoof:    "Clean enough. Next.",
   neat:    "Neat trim. That's how it's done.",
-  horse:   "All four. She'll thank you in her own way.",
+  horse:   "All four.",
   clyde:   "Clydesdale next. Bring a shovel.",
-  fast:    "Slow down. You're skipping across it like a stone.",
-  pink:    "Easy now, that sole's getting thin.",
-  frog:    "Mind the frog. It's tender.",
-  hurt:    "Whoa! You hit the quick. That comes out of your pay.",
-  lastHoof: "That's the bell. Finish the one you're on.",
-  quit:    "Quittin' time. Go on home.",
+  fast:    "Slow down.",
+  pink:    "Easy, that sole's thin.",
+  frog:    "Mind the frog.",
+  hurt:    "Whoa! That comes out of your pay.",
+  lastHoof: "Bell. Finish that one.",
+  quit:    "Quittin' time.",
   bellHome: "That's the bell. Go on home.",
-  trim:    "Now the nippers. Take that wall down even, just proud of the sole.",
+  trim:    "Take that wall down even.",
   kitchen: "Freezer's where the magic is. Go on.",
   open:    "Upgrades on the door, supper on the shelf.",
   buy:     "Man after my own heart.",
@@ -539,8 +537,8 @@ var LINES = {
   mm1:     "Now that's supper.",
   mm2:     "Dig deep. Good stuff's at the bottom.",
   full:    "That'll do. Get some sleep, barn's early.",
-  ending:  "Big day, partner. Go on and serve your first customer.",
-  proud:   "Knew you had it in you. Proud of you, partner."
+  ending:  "Big day, partner.",
+  proud:   "Proud of you, partner."
 };
 
 /* ---------------- DOM refs ---------------- */
@@ -1434,7 +1432,7 @@ function autoClean(){
 function startTrim(){
   hoof.phase = 'trim'; breakChunk(false); nippers.scale.setScalar(S.up.nippers ? 1.3 : 1); hideTrimTools();
   pick.visible = false; ptr.down = false; ptr.lastUV = null;
-  say('trim'); hint(S.up.electric ? 'Hold and glide the trimmer around the wall' : 'Now the nippers: click along the wall to snip it even'); RIM.lastBite = performance.now(); RIM.glowing = false;
+  say('trim'); hint(S.up.electric ? 'Hold and glide around the wall' : 'Click along the wall to trim'); RIM.lastBite = performance.now(); RIM.glowing = false;
   trimMeter();
 }
 function handleTrimMove(e, press){
@@ -1538,7 +1536,7 @@ function renderTack(){
     var T = TOOLS[k], cur = toolTier(k), next = T.tiers[S.tools[k]+1];
     var row = document.createElement('div'); row.className = 'tack-row';
     var info = '<div class="tack-info"><div class="tack-kind">'+T.title+'</div><div class="tack-cur">'+cur.name+'</div>' +
-      (next ? '<div class="tack-next">Next: <b>'+next.name+'</b>. '+next.effect+'.</div>' : '<div class="tack-next">Fully upgraded.</div>') + '</div>';
+      (next ? '<div class="tack-next"><b>'+next.name+'</b>: '+next.effect.charAt(0).toLowerCase()+next.effect.slice(1)+'</div>' : '<div class="tack-next">Fully upgraded.</div>') + '</div>';
     row.innerHTML = info;
     if(next){
       var b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (S.coins >= next.price ? ' primary' : '');
@@ -1641,7 +1639,7 @@ function setupOldShoe(){
 }
 function shoeOffHint(){
   if(!(S.day === 1 && S.hooves < 1)) return null;
-  return 'Grab the shoe at a glowing heel with the pullers and peel it around toward the toe';
+  return 'Peel the shoe off from a glowing heel';
 }
 function handleShoeOff(e, press){
   ray.setFromCamera(ndc, bCam);
@@ -1731,7 +1729,7 @@ function shoeComesOff(){
   tween(0.85, function(k){ var a=(1-k)*(1-k), b=2*(1-k)*k, c=k*k; s.position.set(p0.x*a+ctrl.x*b+p1.x*c, p0.y*a+ctrl.y*b+p1.y*c, p0.z*a+ctrl.z*b+p1.z*c); s.quaternion.copy(q0).slerp(q1, k); }, function(){
     barn.remove(s); SHOE.old = null; sfx.clank(0.6);
   });
-  setTimeout(function(){ hoof.phase = 'pick'; hint(S.hooves < 1 && S.day === 1 ? 'Drag slow strokes to scrape off a layer at a time' : null); }, 350);
+  setTimeout(function(){ hoof.phase = 'pick'; hint(S.hooves < 1 && S.day === 1 ? 'Drag slowly to scrape' : null); }, 350);
 }
 function hammerTool(){
   // built so the striking face sits exactly at the group origin (the cursor) and points into the shoe;
@@ -1786,7 +1784,7 @@ function startShoeOn(){
     sp.scale.set(0.07,0.07,1); sp.position.copy(p); sp.position.z += 0.012; SHOE.fresh.add(sp);
     SHOE.spots.push({ p:p, sprite:sp, done:false });
   });
-  if(S.day === 1 && S.hooves < 1) hint('Tap the glowing spots to nail on the new shoe');
+  if(S.day === 1 && S.hooves < 1) hint('Tap the glowing nails');
 }
 function nailMesh(){
   var g = new THREE.Group(), m = new THREE.MeshPhongMaterial({ color:0xd8dde2, shininess:100 });
@@ -1884,7 +1882,7 @@ function startWipe(){
   // the rag takes the pick's place right where your hand is, with a little pop
   if(pick.visible){ rag.position.copy(pick.position); rag.position.z += 0.05; rag.visible = true; }
   pick.visible = false; RAG.pop = 0; sfx.wipe();
-  if(S.day === 1 && S.hooves < 1) hint('Grab the rag and scrub the last of the dirt off');
+  if(S.day === 1 && S.hooves < 1) hint('Scrub off the rest');
 }
 var RUB_PX = 230;   // pixels of rubbing to wipe away one layer under the middle of the rag
 function rubDisc(ci, cj, R, amt){
@@ -2380,7 +2378,7 @@ function openFreezer(){
   tween(1.15, function(k){
     var e = easeOut(k); K.door.rotation.y = -2.5*e; K.light.intensity = 0.95*e;
     camState.kitchen.curPos.lerpVectors(from, toP, easeInOut(k)); camState.kitchen.curLook.lerpVectors(fromL, toL, easeInOut(k));
-  }, function(){ K.state = 'open'; say('open'); hint('Tap a bin to buy, or tap the pint'); setTimeout(function(){ if(K.state==='open') hint(null); }, 3500); });
+  }, function(){ K.state = 'open'; say('open'); hint('Buy a recipe, or grab the pint'); setTimeout(function(){ if(K.state==='open') hint(null); }, 3500); });
   for(var i=0;i<K.mistData.length;i++) spawnMist(i, true);
   setActions([{ id:'bedBtn', label:'Go to bed', fn: goToBed }]);
 }
@@ -2421,7 +2419,7 @@ function grabPint(){
   tween(0.9, function(k){
     var e = easeInOut(k); K.pint.position.lerpVectors(fromP, toP, e); K.pint.quaternion.copy(fromQ).slerp(toQ, e);
     K.camLight.intensity = 0.9*e;
-  }, function(){ K.state = 'lid'; K.baseQ = toQ.clone(); K.spinA = 0; K.spinV = 0; say('pint'); hint('Drag sideways to turn the pint, or drag up on the lid to open it'); setActions([{ id:'bedBtn', label:'Go to bed', fn: goToBed }]); });
+  }, function(){ K.state = 'lid'; K.baseQ = toQ.clone(); K.spinA = 0; K.spinV = 0; say('pint'); hint('Drag up on the lid'); setActions([{ id:'bedBtn', label:'Go to bed', fn: goToBed }]); });
 }
 function popLid(){
   K.state = 'popping'; sfx.pop(); hint(null);
@@ -2434,7 +2432,7 @@ function popLid(){
   var d = 0.147/(0.364*Math.min(1, kCam.aspect))/0.7;
   var toP = new V3(0, -0.055, -(d + 0.12)), toQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2 - 0.24, 0, 0));
   tween(1.0, function(k){ var e = easeInOut(k); K.pint.position.lerpVectors(fromP, toP, e); K.pint.quaternion.copy(fromQ).slerp(toQ, e); }, function(){
-    K.state = 'scoop'; hint('Press, drag, and lift to take a big scoop'); iceMeter();
+    K.state = 'scoop'; hint('Drag to scoop'); iceMeter();
   });
 }
 
@@ -2847,7 +2845,7 @@ function updateShop(dt){
 }
 function startEnding(){
   S.ending = true; buildShop(); setActions([]); hint(null);
-  cover('<div class="kicker">'+brandName()+'</div><div class="card-title">Opening day</div><p>Every hoof, every pint, every dollar. This morning the sign goes up.</p>', 1800, enterShop);
+  cover('<div class="kicker">'+brandName()+'</div><div class="card-title">Opening day</div>', 1800, enterShop);
 }
 function enterShop(){
   document.getElementById('clockCard').hidden = true;
@@ -2885,7 +2883,7 @@ function familyEnters(){
     tween(0.5, function(k){ SHOP.door.rotation.y = -1.3*(1-k); });
     var kid = SHOP.kid; kid.userData.arms[1].rotation.x = -1.2;
     showBubble(kid, 'Hi! Can I get a '+flavorName()+' cone, please?', 0.32);
-    K.state = 'shopOrder'; hint('Tap the '+flavorName()+' tub to scoop a cone');
+    K.state = 'shopOrder'; hint('Scoop a '+flavorName()+' cone');
   }, 3100);
 }
 function grabTub(){
@@ -2897,7 +2895,7 @@ function grabTub(){
   var toP = new V3(0, -0.055, -(d + 0.12)), toQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2 - 0.24, 0, 0));
   K.camLight.intensity = 0.7;
   tween(0.9, function(k){ var e = easeInOut(k); SHOP.tub.position.lerpVectors(fromP, toP, e); SHOP.tub.quaternion.copy(fromQ).slerp(toQ, e); }, function(){
-    K.state = 'scoop'; hint('Press, drag, and lift for one big scoop');
+    K.state = 'scoop'; hint('Drag to scoop');
   });
 }
 function serveCone(){
@@ -2944,7 +2942,7 @@ function kidHappy(){
 }
 function endCard(){
   clearBubbles();
-  el.coverIn.innerHTML = '<div class="kicker">The end</div><div class="card-title">'+brandName()+' is open.</div><p>From mud and hoof nippers to a sign over the door. Thanks for playing the Hoofin’ It demo.</p><div class="btns"><button class="btn primary" id="againBtn" type="button">Play again</button></div>';
+  el.coverIn.innerHTML = '<div class="kicker">The end</div><div class="card-title">'+brandName()+' is open.</div><p>Thanks for playing.</p><div class="btns"><button class="btn primary" id="againBtn" type="button">Play again</button></div>';
   el.cover.classList.remove('hide');
   document.getElementById('againBtn').addEventListener('click', function(){ location.reload(); });
 }
@@ -3011,7 +3009,7 @@ function enterKitchen(){
   el.place.textContent = 'Home · the kitchen'; document.getElementById('clockCard').hidden = true; hollisCard.classList.add('quiet'); { var mc = document.querySelector('.card.meter'); if(mc) mc.hidden = true; }
   el.time.textContent = '7:40 PM'; el.shift.textContent = 'Evening at home';
   resetKitchen();
-  say('kitchen'); hint('Tap the freezer to open it');
+  say('kitchen'); hint('Open the freezer');
   setMeter(pintTitle(), 'Pint eaten', 0, true);
   setActions([{ id:'openBtn', label:'Open the freezer', fn: openFreezer, primary:true }, { id:'bedBtn', label:'Go to bed', fn: goToBed }]);
   updateHUD();
@@ -3037,7 +3035,7 @@ function enterBarn(){
   hoof.group.position.set(0,0,0); hoof.group.rotation.set(0.22,-0.12,0);
   setHorse(); setupMud(); barnMeter();
   setActions(barnActions());
-  if(S.day===1) say('intro'); hint(S.day===1 ? (hoof.phase === 'shoeOff' ? shoeOffHint() : 'Drag slow strokes to scrape off a layer at a time') : null);
+  if(S.day===1) say('intro'); hint(S.day===1 ? (hoof.phase === 'shoeOff' ? shoeOffHint() : 'Drag slowly to scrape') : null);
   hintShown = false;
   updateHUD();
 }
@@ -3167,7 +3165,7 @@ function loop(){
       if(!S.paused) S.clock += dt;
       if(S.clock >= S.shiftLen){ S.clock = S.shiftLen; S.shiftOver = true; sfx.dayBell();
         if(hoof.done){ endShift(); say('bellHome'); }
-        else { say('lastHoof'); hint("Shift's over. Finish this hoof."); updateHUD(); }
+        else { say('lastHoof'); hint('Finish this hoof'); updateHUD(); }
       }
       if(Math.floor(time*4) !== Math.floor((time-dt)*4)) updateHUD();
     }
