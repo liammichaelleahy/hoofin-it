@@ -1,0 +1,59 @@
+extends Node
+## Self-test for who comes in next (no window needed). Run with:
+##   Godot --headless --path godot -- --test-arrivals
+## Checks the full game's unlocks and weighting, and that the demo still takes turns.
+
+var fails := 0
+
+func _ready() -> void:
+	Game.reset_run()
+	Game.set_mode("full")
+	var A: Array = Game.ANIMALS
+	var ids := func(i: int) -> String: return A[i].id
+
+	# only the Quarter Horse at the start
+	Game.animals_met = {"Quarter Horse": 4}
+	Game.hooves_total = 4
+	var seen := {}
+	for n in 200: seen[ids.call(Game.pick_next_animal())] = true
+	_check(seen.keys() == ["quarter"], "start: only the Quarter Horse (%s)" % str(seen.keys()))
+
+	# crossing an unlock: the new animal comes next, every time
+	Game.hooves_total = int(A[1].unlock)
+	_check(ids.call(Game.pick_next_animal()) == "draft", "at %d hooves the Draft horse arrives next" % Game.hooves_total)
+
+	# once met: the newest comes about 3x as often as the older one
+	Game.animals_met["Draft Cross"] = 4
+	var counts := _count(3000)
+	var ratio: float = float(counts.get("draft", 0)) / maxf(1.0, counts.get("quarter", 0))
+	_check(ratio > 2.5 and ratio < 3.6, "newest about 3x as common (draft/quarter = %.2f, %s)" % [ratio, str(counts)])
+
+	# the Clydesdale
+	Game.hooves_total = int(A[2].unlock)
+	_check(ids.call(Game.pick_next_animal()) == "clyde", "at %d hooves the Clydesdale arrives next" % Game.hooves_total)
+	Game.animals_met["Clydesdale"] = 4
+	counts = _count(3000)
+	_check(counts.get("clyde", 0) > counts.get("draft", 0) * 2 and counts.get("draft", 0) > 0 and counts.get("quarter", 0) > 0, "all three come, the Clydesdale most (%s)" % str(counts))
+
+	# the demo: they take turns
+	Game.set_mode("demo")
+	Game.horse = 0
+	var order := []
+	for n in 4:
+		Game.horse = Game.pick_next_animal()
+		order.append(ids.call(Game.horse))
+	_check(order == ["draft", "clyde", "quarter", "draft"], "demo takes turns (%s)" % str(order))
+
+	print("ARRIVALS TEST DONE, %d failed" % fails)
+	get_tree().quit()
+
+func _count(n: int) -> Dictionary:
+	var c := {}
+	for k in n:
+		var id: String = Game.ANIMALS[Game.pick_next_animal()].id
+		c[id] = c.get(id, 0) + 1
+	return c
+
+func _check(ok: bool, what: String) -> void:
+	if not ok: fails += 1
+	print(("PASS " if ok else "FAIL ") + what)

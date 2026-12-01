@@ -95,6 +95,48 @@ const FEET := ["front left", "front right", "hind left", "hind right"]
 func animal() -> Dictionary:
 	return ANIMALS[horse]
 
+
+# ---------- who comes in next ----------
+# Full game: a newly unlocked animal you haven't met comes next (its arrival moment); otherwise a
+# weighted pick among the unlocked ones. The newest is the most common and older ones get rarer
+# (Liam's rule). The numbers are a first guess, to tune on the balancing page (milestone 6).
+const NEWEST_WEIGHT := 3.0       # the most recently unlocked animal, vs 1.0 for older ones in its act
+const OLDER_ACT_WEIGHT := 0.5    # an animal from an earlier act than the newest one
+
+## Indexes into ANIMALS that have unlocked (hooves_total has reached their unlock)
+func unlocked_animals() -> Array:
+	var out := []
+	for i in ANIMALS.size():
+		if hooves_total >= int(ANIMALS[i].unlock): out.append(i)
+	return out
+
+## The index of the animal that comes in after this one's four feet
+func pick_next_animal() -> int:
+	if mode != "full":
+		return (horse + 1) % ANIMALS.size()       # the demo: they take turns
+	var open := unlocked_animals()
+	for i in open:
+		if not animals_met.has(ANIMALS[i].breed): return i     # new: it arrives next
+	return weighted_pick(open)
+
+func weighted_pick(open: Array) -> int:
+	var newest: int = open[0]
+	for i in open:
+		if int(ANIMALS[i].unlock) >= int(ANIMALS[newest].unlock): newest = i
+	var weights := []
+	var total := 0.0
+	for i in open:
+		var w := 1.0
+		if i == newest: w = NEWEST_WEIGHT
+		elif int(ANIMALS[i].act) < int(ANIMALS[newest].act): w = OLDER_ACT_WEIGHT
+		weights.append(w)
+		total += w
+	var r := randf() * total
+	for k in open.size():
+		r -= weights[k]
+		if r <= 0.0: return open[k]
+	return open[-1]
+
 const TOOL_LINES := ["pick", "trim", "hard", "hammer"]    # the order the tool shed lists them
 
 ## The tier you own in a tool line, e.g. tool_tier("pick").r

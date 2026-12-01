@@ -46,6 +46,7 @@ var hint_shown := false
 var done := false            # this hoof is finished and paid
 var wiped := false           # the mud is all off this hoof
 var hoof_no := 0             # counts hooves, so a delayed step can tell the hoof changed
+var next_horse := -1         # the animal picked to come in after this one's fourth foot
 
 # the chunk of mud that builds up on the pick
 var chunk: MeshInstance3D = null
@@ -162,7 +163,8 @@ func finish_hoof() -> void:
 		var bonus := roundi(h.bonus * (1.5 if Game.up.marsh else 1.0))
 		Game.add_coins(bonus)
 		later(0.4, func(): Game.float_text.emit("Full horse +$%d" % bonus, hoof.global_position + Vector3(0, 0.25, 0.3), "gold"))
-		Game.say("clyde" if h.id == "draft" else "horse")       # "Clydesdale next"
+		next_horse = Game.pick_next_animal()
+		Game.say("clyde" if Game.ANIMALS[next_horse].id == "clyde" else "horse")    # "Clydesdale next"
 	Game.changed.emit()
 	later(1.3, func():
 		if Game.shift_over: end_shift()
@@ -194,7 +196,8 @@ func next_hoof() -> void:
 		Game.foot += 1
 		if Game.foot > 3:
 			Game.foot = 0
-			Game.horse = (Game.horse + 1) % Game.ANIMALS.size()
+			Game.horse = next_horse if next_horse >= 0 else Game.pick_next_animal()
+			next_horse = -1
 		hoof.set_horse()
 		new_hoof())
 	tw.tween_method(func(k: float):

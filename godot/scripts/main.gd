@@ -20,7 +20,7 @@ const CoverScript := preload("res://scripts/ui/cover.gd")
 const ShedScript := preload("res://scripts/ui/tool_shed.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -59,6 +59,10 @@ func _ready() -> void:
 			_: _goto(direct)
 	else:
 		show_title(true)
+	if "--test-arrivals" in OS.get_cmdline_user_args():
+		var ta := Node.new()
+		ta.set_script(load("res://scripts/test_arrivals.gd"))
+		add_child(ta)
 	if "--test-save" in OS.get_cmdline_user_args():
 		var ts := Node.new()
 		ts.set_script(load("res://scripts/test_save.gd"))
