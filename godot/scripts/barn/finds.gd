@@ -4,6 +4,7 @@ extends Node
 ## one it shows through and glints; scrape it bare and it pops out toward you, spinning, and its
 ## value goes straight into your savings. In the full game it doesn't pop by itself: once bare it
 ## sits there glinting ("exposed") until you pull it out with the tweezers (barn/tweezers.gd).
+## Finish the hoof without pulling it and it's lost, with its money (lose_all; Liam, Dec 1).
 ## Ported from the demo: rollFind, findMesh, the burying part of setupMud, updateFinds, popFind,
 ## updatePopping.
 
@@ -81,7 +82,16 @@ func _process(dt: float) -> void:
 				Game.set_meta("seen_tweezers", true)
 	_update_popping(dt)
 
-## Pop out every find still in the mud (the rag or the pick just finished the hoof)
+## The hoof is finished (full game): whatever wasn't pulled out is lost
+func lose_all() -> void:
+	for f in buried:
+		if f.popped: continue
+		f.popped = true
+		f.lost = true
+		if f.get("exposed", false): Game.toast.emit("Left behind: " + Game.FINDS[f.kind].n)
+		if is_instance_valid(f.mesh): f.mesh.visible = false
+
+## Pop out every find still in the mud (the rag or the pick just finished the hoof; the demo)
 func pop_all() -> void:
 	for f in buried:
 		if not f.popped: pop(f)

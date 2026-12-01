@@ -1,7 +1,8 @@
 extends Node
 ## Self-test for the tweezers (milestone 3). Run with:  Godot --path godot -- --test-tug
 ## A find scraped bare stays put in the full game; a short tug and let go puts it back; a long
-## tug pulls it out and pays. Then versions B (T key) and C (tray), and the demo's old pop.
+## tug pulls it out and pays. Then versions B (T key) and C (tray); a find never pulled is lost
+## when the hoof is finished; and the demo's old pop.
 ## Screenshots: user://tug_hover.png, tug_pull.png, tug_tray.png
 
 var main: Node
@@ -77,6 +78,22 @@ func _ready() -> void:
 	_check(not tw.held, "C: clicking Pick puts the pick back")
 	tw.set_look(0)
 
+	# a find left bare: still pullable while trimming, lost once the hoof is finished
+	f = await _bare_find()
+	for i in 4:
+		if barn.phase == "trim": break
+		barn.next_phase()
+		await _wait(0.1)
+	sp = barn.cam.unproject_position(f.mesh.global_position)
+	_motion(sp)
+	_check(barn.phase == "trim" and tw.model.visible, "while trimming, hovering a bare find still gives the tweezers")
+	_motion(sp + Vector2(250, 120))
+	for i in 4:
+		if barn.done: break
+		barn.next_phase()
+		await _wait(0.1)
+	_check(barn.done and f.get("lost", false) and not f.mesh.visible, "hoof finished without pulling it: the find is lost")
+
 	# the demo: finds still pop out by themselves
 	main.to_main_menu(false)
 	await _wait(0.3)
@@ -90,6 +107,10 @@ func _ready() -> void:
 	f = await _bare_find()
 	await _wait(0.3)
 	_check(f.popped, "the demo: a bare find pops out by itself")
+	barn.finds.bury(true)
+	f = barn.finds.buried[0]
+	barn.finish_wipe()
+	_check(f.popped and not f.get("lost", false), "the demo: one still buried pops out when the rag finishes")
 
 	print("TUG TEST DONE, %d failed" % fails)
 	get_tree().quit()

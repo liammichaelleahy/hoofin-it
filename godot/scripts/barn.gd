@@ -152,7 +152,7 @@ func finish_wipe() -> void:
 	pick.visible = false
 	hoof.clear_mud()
 	update_meter()
-	finds.pop_all()
+	if Game.mode == "demo": finds.pop_all()       # the full game: they wait for the tweezers (lost if left)
 	Sfx.play("coin")
 	var n := hoof_no
 	later(0.35, func():
@@ -164,6 +164,7 @@ func finish_wipe() -> void:
 func finish_hoof() -> void:
 	done = true
 	break_chunk(false)
+	if Game.mode == "full": finds.lose_all()      # any find you didn't pull out is gone (Liam, Dec 1)
 	Game.hint.emit("")
 	var h: Dictionary = Game.animal()
 	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
