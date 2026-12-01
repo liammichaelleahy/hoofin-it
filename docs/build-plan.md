@@ -91,20 +91,20 @@ Everything later depends on this, so it comes first.
 3. **Stuck things** use the same tool: stones, burrs and barnacles sit on top of the mud and must be tugged out.
    ✅ Stones done (Dec 1): Liam chose to give the act 1 animals a stone now and then (burrs come with the bison, barnacles with the hippocampus). `scripts/barn/stuck.gd`: about 1 hoof in 3 (`STONE_CHANCE`, a first guess) comes in with a stone on top of the mud. The mud under it can't be scraped or wiped (`hoof.blocked`), so the hoof can't come clean until it's out; it takes a longer tug than a find (170 px against 120), flies off and pays nothing. The first time, a hint says what to do. `--test-tug` covers it. Open to tune: how often, how hard, and whether Hollis says anything.
 4. **Switching to the tool:** ✅ Liam chose **A, auto** (Dec 1). The versions (X flips them in the barn): A auto (the pick turns into tweezers while you hover a bare find), B key (T swaps them), C tray (Pick and Tweezers buttons at the bottom of the screen).
-5. **Tool tiers per act:** tweezers, then forceps, then a grabber, with higher tiers tugging free faster.
+5. ~~**Tool tiers per act:** tweezers, then forceps, then a grabber.~~ **Cut** (Liam, Dec 1): the tweezers don't upgrade.
 6. **Test:** extend `--hoof=` to bury a find and stuck things, and script a tug.
 
 *Decided:* the tweezers come into your hand automatically when you hover a bare find (A). A find left in is lost.
 
 ## Milestone 4: Three tool sheds
 
-1. **`TOOLS` becomes per act,** with the same lines (pick, trimming, hoof care, shoeing, extraction) and act-specific names, tiers, prices and effects from the ladder draft.
+1. **`TOOLS` becomes per act,** with the same lines (pick, trimming, hoof care, shoeing) and act-specific names, tiers, prices and effects from the ladder draft. Every ladder climbs real tool → better real tool → over-the-top machine, with no "same but bigger" tiers (Liam, Dec 1); act 1's pick line is being redrawn under that rule (four tiers, no plow), trimming becomes nippers → hoof rasp → electric trimmer, and shoeing rounding hammer → driving hammer → power nailer.
 2. **The tool in your hand** follows the current animal's act: an old act 1 horse in act 3 gets your maxed act 1 tools.
 3. **The tool shed UI** (`scripts/ui/tool_shed.gd`) shows the current act's shelf. Earlier acts' shelves stay visible for leftover purchases, maybe as tabs.
 4. **Models:**
    - act 2 is expedition gear (dark steel, rope-wrapped handles, brass)
    - act 3 is bronze, then silver, then gold, with Hephaestus pieces on top
-   - the steam plow, trident and lightning trimmer each need their own effect
+   - the steam plow, trident and lightning trimmer each need their own effect (the plow is cut from act 1, so act 2 and 3's top picks get redrawn under the new rule too)
 
    This is a big art job; do one tool line at a time. A Blender route for the tools is planned in [blender-notes.md](blender-notes.md).
 

@@ -45,24 +45,26 @@ The hoof sole is a 3D surface packed with mud in layers. The player drags the ho
 
 **Trimming the wall.** Once the sole is clean, the tool switches to hoof nippers. The wall is overgrown and ragged, higher in some places than others. Click along the rim with the nippers, one snip per click (holding and dragging does nothing): each bite snips the wall down toward an even line just above the sole, crescent-shaped trimmings fly off, and the fresh cut shows pale against the weathered horn. One bite takes a whole stretch of wall straight down to the line, so a spot that looks trimmed really is trimmed and never needs a second pass, and the nippers are forgiving about exactly where you aim. You still have to trim the whole wall: the hoof isn't done until every bit is cut, and if you go a few seconds without a bite, the parts of the wall still left to trim start to glow (no text, just the glow) so slivers are easy to find. The starter nippers take a narrow bite (half the original width), and Wide nippers bring the bite up to the original starter width. After that, the electric trimmer ($250) lets you hold and glide around the wall instead of clicking, with a spinning disc, a motor hum, and horn dust flying. The hoof is done (and paid) when the rim is even all the way around.
 
-**Tool shed.** Tools are bought at the tool shed in the barn (the clock stops while you shop), so the freezer stays about recipes. Each line is a ladder of tiers, and each tier looks different in your hand: a thin hook, then a spade-tipped pick with a blue grip, a broad scraper, and finally a big red hoof plow; Wide nippers get a blue grip; and the hammer goes from a wooden farrier's hammer to a heavier black-handled driving hammer to an orange power nailer. Tools in your hand are drawn over the hoof so they never sink into it.
+**Tool shed.** Tools are bought at the tool shed in the barn (the clock stops while you shop), so the freezer stays about recipes. Each line is a ladder of tiers, and each tier looks different in your hand. Tools in your hand are drawn over the hoof so they never sink into it.
+
+**How a ladder climbs (decided, Liam, Dec 1):** each tier is a *different* tool, not the same one made bigger: a real tool, then a better real tool, then an over-the-top machine at the top. The old "same but wider" tiers (wide pick, broad scraper, wide nippers) and the hoof plow are out. The pick line keeps **four** tiers; the other lines have three.
 
 | Line | Tier | Effect | Demo price | Full game price (act 1 shed) |
 | --- | --- | --- | --- | --- |
 | Pick | Hoof pick | Starter tool | – | – |
-| Pick | Wide pick | Scrapes a wider path | $80 | $50 |
-| Pick | Broad scraper | Much wider path | $300 | $150 |
-| Pick | Hoof plow | Clears every layer in one swoop and never cuts the sole | $900 | $300 |
+| Pick | *three new tiers, to choose* (were wide pick, broad scraper, hoof plow) | wider paths, then a machine at the top | $80 / $300 / $900 | $50 / $150 / $300 |
 | Trimming | Nippers | Click to snip | – | – |
-| Trimming | Wide nippers | Bigger bite per snip | $90 | $60 |
+| Trimming | Hoof rasp (replaces wide nippers) | *how it works: to decide* | $90 | $60 |
 | Trimming | Electric trimmer | Hold and glide around the wall | $250 | $180 |
 | Hoof care | Hoof hardener | Sole takes one extra pass before it thins (the bare sole starts thin, so this matters early) | $120 | $50 |
 | Hoof care | Tough hoof balm | Three extra passes | $350 | $120 |
-| Shoeing | Farrier's hammer | Three taps per nail | – | – |
+| Shoeing | Rounding hammer (was "farrier's hammer": heavy, made for shaping shoes, clumsy at nails) | Three taps per nail | – | – |
 | Shoeing | Driving hammer | Two taps per nail | $110 | $70 |
 | Shoeing | Power nailer | One tap per nail | $400 | $160 |
 
-**Three tool ladders, one per act (decided, details open).** Each act has its own set of upgradable tools, and you start over at the bottom when you reach a new group of creatures. That gives three runs of the build-up feeling instead of one: weak tools, then better, then great, three times over. **Recipes don't reset (decided):** the freezer's recipes are about your ice cream, not the animals, so they carry through all three acts. **Earlier animals still come in (decided):** they're mixed in with the new creatures, cleaned with your maxed tools from their own act, so they're a breather and a reminder of how good you've become. They get rarer as you take on more exotic ones. **Same lines, new look (decided):** every act's shed has the same tool lines as act 1 (pick, trimming, hoof care, shoeing, plus the extraction tool), re-themed to fit its creatures, for example an ice chisel as act 2's pick or a golden pick in act 3. You learn the shed once, and each act clearly reads as starting over. The exact tools and prices are open.
+The tweezers (the extraction tool) don't upgrade (Liam, Dec 1): one tool, all game.
+
+**Three tool ladders, one per act (decided, details open).** Each act has its own set of upgradable tools, and you start over at the bottom when you reach a new group of creatures. That gives three runs of the build-up feeling instead of one: weak tools, then better, then great, three times over. **Recipes don't reset (decided):** the freezer's recipes are about your ice cream, not the animals, so they carry through all three acts. **Earlier animals still come in (decided):** they're mixed in with the new creatures, cleaned with your maxed tools from their own act, so they're a breather and a reminder of how good you've become. They get rarer as you take on more exotic ones. **Same lines, new look (decided):** every act's shed has the same tool lines as act 1 (pick, trimming, hoof care, shoeing; the tweezers don't upgrade), re-themed to fit its creatures, for example an ice chisel as act 2's pick or a golden pick in act 3. You learn the shed once, and each act clearly reads as starting over. The exact tools and prices are open.
 
 Risk: content fatigue. The 500th hoof needs new visuals, sounds, and hoof states to stay satisfying.
 
