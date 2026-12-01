@@ -206,14 +206,25 @@ func _comes_off() -> void:
 	barn.add_child(s)
 	s.global_transform = xf
 	var p0 := s.position
-	var p1 := Vector3(1.95, -0.62, -2.2)
+	var p1 := Vector3(1.97, -0.74, -2.2)     # just inside the bucket's rim (rim top is -0.69)
 	var q0 := s.quaternion
 	var q1 := Quaternion.from_euler(Vector3(-1.2, 0.5, 2.6))
 	var ctrl := p0.lerp(p1, 0.5) + Vector3(0, 0.9, 0)
+	# The hoof is shown up close, so the shoe is far wider than the bucket (0.48 across).
+	# Shrink it on the way so it lands about 0.3 wide, inside the rim.
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in s.pts:
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+	var s0 := s.scale
+	var wide := maxf(hi.x - lo.x, hi.y - lo.y) * s.global_transform.basis.get_scale().x
+	var s1 := s0 * minf(1.0, 0.3 / maxf(wide, 0.001))
 	var tw := s.create_tween()
 	tw.tween_method(func(k: float):
 		s.position = p0 * (1 - k) * (1 - k) + ctrl * 2 * (1 - k) * k + p1 * k * k
-		s.quaternion = q0.slerp(q1, k), 0.0, 1.0, 0.85)
+		s.quaternion = q0.slerp(q1, k)
+		s.scale = s0.lerp(s1, k), 0.0, 1.0, 0.85)
 	tw.tween_callback(func():
 		Sfx.play("shoeOff", 0.3)
 		s.queue_free())

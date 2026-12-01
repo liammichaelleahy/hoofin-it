@@ -41,7 +41,14 @@ func _hoof(tag: String) -> void:
 			await _shot("peel" if tag == "1" else "peel_wide")
 	_release(Vector2.ZERO)
 	print("peeled: shoe gone=", so.shoe == null, " phase=", barn.phase)
-	await _wait(0.6)
+	if tag == "1":
+		# the old shoe flying into the bucket (the flight takes 0.85 s)
+		await _wait(0.4)
+		await _shot("shoe_fly")
+		await _wait(0.38)
+		await _shot("shoe_land")
+	else:
+		await _wait(0.6)
 	# --- skip the pick and the rag ---
 	for i in 10:
 		if barn.phase == "trim": break
