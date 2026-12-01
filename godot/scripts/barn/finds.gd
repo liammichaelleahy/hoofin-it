@@ -1,0 +1,140 @@
+extends Node
+## Things buried in the mud: junk, finds and rare finds (see Game.FINDS).
+## Up to two are hidden in the thickest mud of each hoof. When only the last layer is left over
+## one it shows through and glints; scrape it bare and it pops out toward you, spinning, and its
+## value goes straight into your savings.
+## Ported from the demo: rollFind, findMesh, the burying part of setupMud, updateFinds, popFind,
+## updatePopping.
+
+const Shapes := preload("res://scripts/barn/shapes.gd")
+const Tex := preload("res://scripts/barn/tex.gd")
+const BarnSet := preload("res://scripts/barn/barn_set.gd")
+
+var barn: Node3D
+var buried := []      # {k (grid point), kind, mesh, glint, glint_mat, popped}
+var popping := []     # {node, t, from, glint_mat}
+var time := 0.0
+
+
+## Which find: 10% rare (18% with Honeycomb), then 42% a real find, otherwise junk (demo rollFind)
+static func roll() -> String:
+	var r := randf()
+	var rare := 0.18 if Game.up.honey else 0.1
+	if r < rare: return "ring" if randf() < 0.55 else "nugget"
+	if r < rare + 0.42: return ["coin", "coin", "arrow", "earring"].pick_random()
+	return "nail" if randf() < 0.55 else "cap"
+
+## A fresh hoof: clear the old finds and bury new ones. Two tries, each a 50% chance
+## (70% with Honeycomb), in deep mud away from the wall and the frog.
+func bury(force := false) -> void:
+	var hoof: Node3D = barn.hoof
+	for f in buried:
+		if not f.popped and is_instance_valid(f.mesh): f.mesh.queue_free()
+	buried.clear()
+	var luck := 0.7 if Game.up.honey else 0.5
+	for n in 2:
+		if randf() > luck and not force: continue
+		for tries in 200:
+			var k: int = randi() % (hoof.N * hoof.N)
+			if hoof.inside[k] and not hoof.frog[k] and hoof.layers[k] == 3 and not hoof.edge[k]:
+				var kind := roll()
+				var m := make_mesh(kind)
+				m.scale = Vector3.ONE * 0.85
+				var p: Vector2 = hoof.T(hoof.vpx(k % hoof.N), hoof.vpy(k / hoof.N))
+				m.position = Vector3(p.x, p.y, hoof.z0 + hoof.base[k] + hoof.thick[k] * 1.25)
+				m.rotation.z = randf_range(0, 6)
+				m.visible = false
+				hoof.add_child(m)
+				var gm := BarnSet._glow_material(Tex.glow(Color8(255, 236, 170)), 0.0)
+				var glint := Shapes.add(m, _quad(0.12), gm, Vector3(0, 0, 0.02))
+				buried.append({"k": k, "kind": kind, "mesh": m, "glint": glint, "glint_mat": gm, "popped": false})
+				break
+
+func _quad(s: float) -> QuadMesh:
+	var q := QuadMesh.new(); q.size = Vector2(s, s)
+	return q
+
+## Every frame: show finds that are nearly uncovered, glint them, pop the bare ones
+func _process(dt: float) -> void:
+	time += dt
+	for f in buried:
+		if f.popped: continue
+		var L: int = barn.hoof.layers[f.k]
+		f.mesh.visible = L <= 1
+		f.glint_mat.albedo_color.a = 0.55 + sin(time * 1000.0 / 180.0) * 0.35 if L <= 1 else 0.0
+		if L == 0: pop(f)
+	_update_popping(dt)
+
+## Pop out every find still in the mud (the rag or the pick just finished the hoof)
+func pop_all() -> void:
+	for f in buried:
+		if not f.popped: pop(f)
+
+## A find comes out: it leaps toward you, you're paid, Hollis comments, ding (demo popFind)
+func pop(f: Dictionary) -> void:
+	f.popped = true
+	var fi: Dictionary = Game.FINDS[f.kind]
+	var m: Node3D = f.mesh
+	m.visible = true
+	m.reparent(barn, true)      # keep where it is, but stop moving with the hoof
+	popping.append({"node": m, "t": 0.0, "from": m.position, "glint_mat": f.glint_mat})
+	f.glint_mat.albedo_color.a = 1.0
+	f.glint.mesh = _quad(0.45)
+	Game.add_coins(fi.v)
+	Game.finds_today.append(f.kind)
+	Game.toast.emit(fi.n)
+	Game.float_text.emit("+$%d" % fi.v, m.global_position, "gold")
+	Game.say("rare" if fi.v >= 300 else "find")
+	Sfx.play("ding")
+
+func _update_popping(dt: float) -> void:
+	for i in range(popping.size() - 1, -1, -1):
+		var p: Dictionary = popping[i]
+		p.t += dt
+		var n: Node3D = p.node
+		var k := minf(1.0, p.t / 0.5)
+		var e := 1.0 - pow(1.0 - k, 3)
+		n.position = p.from + Vector3(0, e * 0.12, e * 0.35)
+		n.rotation.y += dt * 6
+		n.rotation.x = sin(p.t * 3) * 0.4
+		var sc: float = 0.85 * (1 + e * 0.7) if p.t < 1.2 else maxf(0.0, 1.45 - (p.t - 1.2) * 4)
+		n.scale = Vector3.ONE * maxf(sc, 0.001)
+		p.glint_mat.albedo_color.a = maxf(0.0, 1 - p.t / 1.5)
+		if p.t > 1.6:
+			n.queue_free()
+			popping.remove_at(i)
+
+
+## The 3D model for each kind of find (demo findMesh)
+static func make_mesh(kind: String) -> Node3D:
+	var g := Node3D.new()
+	g.rotation_order = EULER_ORDER_XYZ
+	var steel := Shapes.steel()
+	var gold := Shapes.gold()
+	match kind:
+		"coin":
+			var c := Shapes.add(g, Shapes.cyl(0.045, 0.045, 0.008, 16), _shiny(Color("b98c3a")))
+			c.rotation.x = PI / 2
+		"nail":
+			Shapes.add(g, Shapes.box(Vector3(0.008, 0.07, 0.008)), steel)
+			Shapes.add(g, Shapes.box(Vector3(0.03, 0.012, 0.012)), steel, Vector3(0, 0.035, 0))
+		"cap":
+			var cp := Shapes.add(g, Shapes.cyl(0.03, 0.032, 0.01, 10), Shapes.mat(Color("b8402e"), 0.35))
+			cp.rotation.x = PI / 2
+		"arrow":
+			var a := Shapes.add(g, Shapes.cyl(0.0, 0.03, 0.08, 3), Shapes.mat(Color("8f877a"), 0.75))
+			a.scale.z = 0.35
+		"earring":
+			Shapes.add(g, Shapes.ring(0.02, 0.004, 6, 12), gold)
+			Shapes.add(g, Shapes.gem(0.014), _shiny(Color("7fb3c4")), Vector3(0, -0.03, 0))
+		"ring":
+			Shapes.add(g, Shapes.ring(0.03, 0.007, 6, 16), gold)
+			Shapes.add(g, Shapes.gem(0.016), _shiny(Color("9fd3e6")), Vector3(0, 0.035, 0))
+		_:
+			Shapes.add(g, Shapes.rock(0.035, Vector2(0.7, 1.3), Vector2(0.7, 1.2), Vector2(0.6, 1.0)), gold)
+	return g
+
+static func _shiny(col: Color) -> StandardMaterial3D:
+	var m := Shapes.mat(col, 0.25, 0.2)
+	m.metallic_specular = 0.9
+	return m

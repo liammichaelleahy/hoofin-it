@@ -1,17 +1,29 @@
 extends Node3D
 ## One hoof: the wall, a bit of leg, and the sole as a live height field.
 ##
-## Every point on the sole holds a stack of mud layers (dry crust, packed mud,
-## wet muck). One stroke of the pick takes one layer off whatever it passes over.
-## Ported from the HTML demo (buildHoof, buildHeightmap, setupMud, scrapeAt).
+## Every point on the sole holds a stack of mud layers (dry crust, packed mud, wet muck) over
+## a sole that's only a few layers thick itself. One stroke of the pick takes one layer off
+## whatever it passes over; once a spot is clean, the tip of the pick starts shaving the sole,
+## which turns pink when it's thin and raw red when it's gone (and the horse feels that).
+## Ported from the HTML demo (buildHoof, buildHeightmap, vertexLook, setupMud, setHorse,
+## scrapeAt, rubDisc).
 ##
 ## The hoof is drawn in the demo's 300 x 300 "drawing space" (y pointing down),
 ## then shrunk into 3D. In 3D the sole faces +z, toward the camera.
+##
+## Other scripts (trim, shoes) use: outline(), T(), OUTER/INNER/FROG, z0, HS, N, vpx/vpy,
+## and the per-point arrays below. Keep those stable.
+
+const Tex := preload("res://scripts/barn/tex.gd")
+const Shapes := preload("res://scripts/barn/shapes.gd")
 
 const N := 120               # the sole is an N x N grid of points
 const HS := 0.95             # how big the hoof is in 3D
 const LAYER_H := 0.0135      # thickness of one mud layer
 const DEPTH := 0.26          # how deep the wall is
+const BEVEL_T := 0.016       # the wall's rounded top edge: how far down it goes...
+const BEVEL_S := 0.008       # ...and how far it bulges out
+const SOLE_STEP := 0.0035    # how much the sole sinks for each layer shaved off it
 
 # Outlines as drawing commands: M = move, L = line, C = curve (two handles, then the end point)
 const OUTER := [["M",150,28],["C",232,28,272,96,270,168],["C",268,222,246,262,214,274],["C",206,252,194,236,172,232],["L",128,232],["C",106,236,94,252,86,274],["C",54,262,32,222,30,168],["C",28,96,68,28,150,28]]
@@ -21,8 +33,10 @@ const FROG := [["M",150,112],["C",162,142,184,188,190,214],["C",176,222,164,218,
 # Colors (same as the demo)
 const COL := {
 	"crust": Color("64574a"), "packed": Color("45301c"), "muck": Color("24180e"),
-	"straw": Color("c9a55a"), "pebble": Color("7d766c"),
-	"sole": Color("dcbd8f"), "edge": Color("eedfb8"), "frog": Color("9a7350"), "wall": Color("6e5034"),
+	"straw": Color("c9a55a"), "pebble": Color("7d766c"), "trim": Color("8f7454"),
+	"sole": Color("dcbd8f"), "edge": Color("eedfb8"), "pared": Color("eee0c2"),
+	"pink": Color("dc9888"), "raw": Color("9b2a22"),
+	"frog": Color("9a7350"), "frogPared": Color("b88f6a"), "wall": Color("6e5034"),
 }
 
 var z0 := 0.0                # height of the top of the wall; the sole sits around here
@@ -31,7 +45,10 @@ var z0 := 0.0                # height of the top of the wall; the sole sits arou
 var inside := PackedByteArray()    # 1 if the point is on the sole
 var frog := PackedByteArray()      # 1 if it's on the frog (the V in the middle)
 var edge := PackedByteArray()      # 1 if it's near the wall
-var layers := PackedByteArray()    # mud layers left: 3 crust, 2 packed, 1 muck, 0 clean
+var layers := PackedByteArray()    # mud layers left: 3 crust, 2 packed, 1 muck, 0 clean (demo HM.L)
+var sole := PackedByteArray()      # sole layers left: start..0. 1 = pink (thin), 0 = raw (demo HM.S)
+var start := PackedByteArray()     # how thick the sole was at the start (demo HM.start)
+var rub := PackedFloat32Array()    # how far the rag has rubbed into the top mud layer, 0..1 (demo HM.rub)
 var base := PackedFloat32Array()   # the shape of the bare sole (cupped, with grooves by the frog)
 var thick := PackedFloat32Array()  # how thick each mud layer is here
 var jit := PackedFloat32Array()    # tiny brightness wobble so it doesn't look flat
@@ -41,6 +58,11 @@ var seed3 := [0.0, 0.0, 0.0]
 
 var mud0 := 0                # mud points at the start
 var mud := 0                 # mud points left
+var hurt := 0                # times the horse was hurt on this hoof (each costs 15% of the pay)
+var pink := 0                # strokes that thinned the sole to pink (3 or more = not a neat job)
+
+var leg_mat: StandardMaterial3D
+var feathers: Node3D
 
 var _pos := PackedVector3Array()
 var _nrm := PackedVector3Array()
@@ -54,6 +76,7 @@ var _frog_pts := PackedVector2Array()
 
 
 func _ready() -> void:
+	rotation_order = EULER_ORDER_XYZ      # same as three.js, so the demo's angles mean the same
 	_build_wall()
 	_build_leg()
 	_build_heightmap()
@@ -99,63 +122,114 @@ func noise(x: float, y: float, s: Array) -> float:
 
 # ---------- the wall ----------
 
+## The hoof wall: a flat horn top with a rounded edge, the ringed outside going back to the
+## leg, and the inside dropping down to the sole (demo: the extruded, bevelled wall)
 func _build_wall() -> void:
-	z0 = DEPTH + 0.016
-	var o := outline(OUTER, 10)
-	var inn := outline(INNER, 10)   # same number of points as the outer, so they pair up
-	var center := Vector2.ZERO
-	for p in o: center += p
-	center /= o.size()
-
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	z0 = DEPTH + BEVEL_T
+	var o := _ring3d(outline(OUTER, 10), true)
+	var inn := _ring3d(outline(INNER, 10), false)   # same number of points as the outer, so they pair up
 	var n := o.size()
+	var top := SurfaceTool.new()      # the flat top of the wall (horn texture)
+	top.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var side := SurfaceTool.new()     # the rounded edges and sides (growth-ring texture)
+	side.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lo := z0 - BEVEL_T            # where the rounded edge meets the straight side
+	var run_o := 0.0; var run_i := 0.0
 	for i in n:
 		var i2 := (i + 1) % n
-		var a := T(o[i].x, o[i].y); var b := T(o[i2].x, o[i2].y)
-		var c := T(inn[i].x, inn[i].y); var d := T(inn[i2].x, inn[i2].y)
-		# top of the wall (the ring you see around the sole)
-		st.set_normal(Vector3.BACK)
-		for p in [a, c, b, b, c, d]:
-			st.add_vertex(Vector3(p.x, p.y, z0))
-		# the outside of the wall, going back toward the leg
-		var out_a := Vector3(o[i].x - center.x, -(o[i].y - center.y), 0).normalized()
-		var out_b := Vector3(o[i2].x - center.x, -(o[i2].y - center.y), 0).normalized()
-		for v in [[a, z0, out_a], [a, 0.0, out_a], [b, z0, out_b], [b, z0, out_b], [a, 0.0, out_a], [b, 0.0, out_b]]:
-			st.set_normal(v[2])
-			st.add_vertex(Vector3(v[0].x, v[0].y, v[1]))
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("5a4029")
-	mat.roughness = 0.85
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var wall := MeshInstance3D.new()
-	wall.mesh = st.commit()
-	wall.material_override = mat
-	add_child(wall)
+		var a: Dictionary = o[i]; var b: Dictionary = o[i2]
+		var c: Dictionary = inn[i]; var d: Dictionary = inn[i2]
+		# top ring: uv from position, like three.js does for flat faces
+		_quad(top, [a.p, b.p, d.p, c.p], [z0, z0, z0, z0], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK],
+			[a.p * 3, b.p * 3, d.p * 3, c.p * 3])
+		# outside: rounded edge, then straight back to the leg
+		var la: float = a.p.distance_to(b.p)
+		var na: Vector3 = Vector3(a.n.x, a.n.y, 0); var nb: Vector3 = Vector3(b.n.x, b.n.y, 0)
+		var ua := run_o * 2.0; var ub := (run_o + la) * 2.0
+		run_o += la
+		_quad(side, [a.p, b.p, b.p + b.n * BEVEL_S, a.p + a.n * BEVEL_S], [z0, z0, lo, lo],
+			[(na + Vector3.BACK).normalized(), (nb + Vector3.BACK).normalized(), nb, na],
+			[Vector2(ua, (1 - z0) * 5), Vector2(ub, (1 - z0) * 5), Vector2(ub, (1 - lo) * 5), Vector2(ua, (1 - lo) * 5)])
+		_quad(side, [a.p + a.n * BEVEL_S, b.p + b.n * BEVEL_S, b.p + b.n * BEVEL_S, a.p + a.n * BEVEL_S], [lo, lo, 0.0, 0.0],
+			[na, nb, nb, na], [Vector2(ua, (1 - lo) * 5), Vector2(ub, (1 - lo) * 5), Vector2(ub, 5), Vector2(ua, 5)])
+		# inside: rounded edge, then straight down past the sole
+		var lc: float = c.p.distance_to(d.p)
+		var nc: Vector3 = Vector3(c.n.x, c.n.y, 0); var nd: Vector3 = Vector3(d.n.x, d.n.y, 0)
+		var uc := run_i * 2.0; var ud := (run_i + lc) * 2.0
+		run_i += lc
+		_quad(side, [d.p, c.p, c.p + c.n * BEVEL_S, d.p + d.n * BEVEL_S], [z0, z0, lo, lo],
+			[(nd + Vector3.BACK).normalized(), (nc + Vector3.BACK).normalized(), nc, nd],
+			[Vector2(ud, (1 - z0) * 5), Vector2(uc, (1 - z0) * 5), Vector2(uc, (1 - lo) * 5), Vector2(ud, (1 - lo) * 5)])
+		_quad(side, [d.p + d.n * BEVEL_S, c.p + c.n * BEVEL_S, c.p + c.n * BEVEL_S, d.p + d.n * BEVEL_S], [lo, lo, 0.0, 0.0],
+			[nd, nc, nc, nd], [Vector2(ud, (1 - lo) * 5), Vector2(uc, (1 - lo) * 5), Vector2(uc, 5), Vector2(ud, 5)])
+	var cap_mat := Shapes.mat(Color.WHITE, 0.85, 0.0, Tex.horn())
+	var side_mat := Shapes.mat(Color.WHITE, 0.85, 0.0, Tex.keratin())
+	var mi := MeshInstance3D.new()
+	mi.name = "Wall"
+	var mesh := top.commit()
+	side.commit(mesh)
+	mi.mesh = mesh
+	mi.set_surface_override_material(0, cap_mat)
+	mi.set_surface_override_material(1, side_mat)
+	add_child(mi)
+
+## Outline points in 3D (x, y), each with the direction that points away from the sole
+## (outward for the outer edge, inward into the hole for the inner edge, so the bevel grows the wall)
+func _ring3d(pts: PackedVector2Array, outer: bool) -> Array:
+	var poly := PackedVector2Array()
+	for p in pts: poly.append(T(p.x, p.y))
+	var out := []
+	var n := poly.size()
+	for i in n:
+		var tg := (poly[(i + 1) % n] - poly[(i - 1 + n) % n]).normalized()
+		var nrm := Vector2(tg.y, -tg.x)
+		if Geometry2D.is_point_in_polygon(poly[i] + nrm * 0.004, poly): nrm = -nrm   # make it point out
+		if not outer: nrm = -nrm
+		out.append({"p": poly[i], "n": nrm})
+	return out
+
+## One four-cornered face: corners (x, y) at heights zs, with normals and uvs.
+## Turned so Godot draws the side its normals face.
+func _quad(st: SurfaceTool, ps: Array, zs: Array, ns: Array, uvs: Array) -> void:
+	var v := []
+	for i in 4: v.append(Vector3(ps[i].x, ps[i].y, zs[i]))
+	var face: Vector3 = (v[2] - v[0]).cross(v[1] - v[0])
+	var order := [0, 1, 2, 0, 2, 3]
+	if face.dot(ns[0] + ns[1] + ns[2] + ns[3]) < 0: order = [0, 2, 1, 0, 3, 2]
+	for i in order:
+		st.set_normal(ns[i]); st.set_uv(uvs[i]); st.add_vertex(v[i])
 
 
 # ---------- a bit of leg above the hoof ----------
 
+## Coronet, pastern and fetlock going up and away from you, in the horse's hair colour,
+## and the long white feathers a Clydesdale has round its hoof (demo buildHoof)
 func _build_leg() -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("b5703f").darkened(0.45)    # Buttercup's chestnut, darkened like the demo's hair texture
-	mat.roughness = 0.95
-	var coronet := _cyl(0.3, 0.38, 0.12, mat)
-	coronet.rotation.x = PI / 2; coronet.position = Vector3(0, 0.02, -0.03)
-	var leg := _cyl(0.2, 0.27, 2.3, mat)
-	leg.rotation.x = -PI / 4; leg.position = Vector3(0, 0.82, -0.86)
-	var fet := MeshInstance3D.new()
-	var sph := SphereMesh.new(); sph.radius = 0.235; sph.height = 0.47
-	fet.mesh = sph; fet.material_override = mat
-	fet.scale = Vector3(1, 1.2, 0.95); fet.position = Vector3(0, 0.5, -0.56)
-	add_child(fet)
+	leg_mat = Shapes.mat(Game.HORSES[0].leg, 0.95, 0.0, Tex.hair(), Vector2(3, 1))
+	var coronet := Shapes.add(self, Shapes.cyl(0.3, 0.38, 0.12, 16, false), leg_mat, Vector3(0, 0.02, -0.03))
+	coronet.rotation.x = PI / 2
+	var leg := Shapes.add(self, Shapes.cyl(0.2, 0.27, 2.3, 14, false), leg_mat, Vector3(0, 0.82, -0.86))
+	leg.rotation.x = -PI / 4
+	var fet := Shapes.add(self, Shapes.sphere(0.235, 14, 10), leg_mat, Vector3(0, 0.5, -0.56))
+	fet.scale = Vector3(1, 1.2, 0.95)
+	feathers = Node3D.new()
+	feathers.name = "Feathers"
+	add_child(feathers)
+	var fm := Shapes.mat(Color("f3efe6"), 0.95, 0.0, Tex.hair())
+	for i in 16:
+		var a := i / 16.0 * TAU
+		var at := Vector3(cos(a) * 0.34, 0.12 + sin(a) * 0.34, -0.18)
+		var to := Vector3(cos(a) * 0.9, 0.12 + sin(a) * 0.9, 0.05)
+		var cone := Shapes.add(feathers, Shapes.cyl(0.0, 0.09, 0.5, 4), fm, at)
+		cone.quaternion = Quaternion(Vector3.UP, (to - at).normalized())   # the tip points outward
+	feathers.visible = false
 
-func _cyl(r_top: float, r_bottom: float, h: float, mat: Material) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var c := CylinderMesh.new(); c.top_radius = r_top; c.bottom_radius = r_bottom; c.height = h
-	m.mesh = c; m.material_override = mat
-	add_child(m)
-	return m
+## The horse changed: its leg colour, feathers, and size (demo setHorse)
+func set_horse() -> void:
+	var h: Dictionary = Game.HORSES[Game.horse]
+	leg_mat.albedo_color = h.leg
+	feathers.visible = h.feather
+	scale = Vector3.ONE * h.scale
 
 
 # ---------- the sole as a height field ----------
@@ -163,6 +237,7 @@ func _cyl(r_top: float, r_bottom: float, h: float, mat: Material) -> MeshInstanc
 func _build_heightmap() -> void:
 	var n := N * N
 	inside.resize(n); frog.resize(n); edge.resize(n); layers.resize(n); straw.resize(n)
+	sole.resize(n); start.resize(n); rub.resize(n)
 	base.resize(n); thick.resize(n); jit.resize(n); stroke.resize(n)
 	_pos.resize(n); _nrm.resize(n); _col.resize(n); _uv.resize(n)
 	_inner_pts = outline(INNER, 10)
@@ -220,12 +295,13 @@ func _build_heightmap() -> void:
 			if inside[a] or inside[bq] or inside[c] or inside[d]:
 				_idx.append_array([a, bq, c, bq, d, c])
 
-	var mat := StandardMaterial3D.new()
+	# vertex colours, roughened by the grit texture (demo: MeshLambertMaterial with gritTex x7)
+	var mat := Shapes.mat(Color.WHITE, 0.9, 0.0, Tex.grit(), Vector2(7, 7))
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
-	mat.roughness = 0.9
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var mi := MeshInstance3D.new()
+	mi.name = "Sole"
 	mi.mesh = _mesh
 	mi.material_override = mat
 	mi.position.z = z0
@@ -249,7 +325,9 @@ func _steps_from(seed_fn: Callable) -> PackedFloat32Array:
 	return d
 
 
-## Fresh mud on the hoof: blobs of crust over packed mud over muck, with straw and pebbles
+## Fresh mud on the hoof: blobs of crust over packed mud over muck, with straw and pebbles.
+## The sole under it starts 3 layers thick (2 at the frog), plus whatever the hoof hardener
+## or balm adds (demo setupMud)
 func setup_mud() -> void:
 	seed3 = [randf_range(0, 6), randf_range(0, 6), randf_range(0, 6)]
 	var spots := [[95,112],[205,115],[150,80],[118,168],[184,170],[150,206],[98,200],[204,202],[150,145],[78,158],[224,158],[130,118],[172,122]]
@@ -257,14 +335,16 @@ func setup_mud() -> void:
 	for s in spots:
 		if randf() < 0.8: blobs.append([s[0] + randf_range(-10, 10), s[1] + randf_range(-10, 10), randf_range(26, 46)])
 	blobs.append([150, 192, 36])
-	mud0 = 0
+	mud0 = 0; hurt = 0; pink = 0
+	var extra: int = Game.tool_tier("hard").get("extra", 0)
 	for j in N:
 		for i in N:
 			var k := j * N + i
 			stroke[k] = -1
 			jit[k] = randf_range(0.9, 1.06)
+			rub[k] = 0.0
 			if not inside[k]:
-				layers[k] = 0
+				layers[k] = 0; sole[k] = 0
 				continue
 			var px := vpx(i); var py := vpy(j); var f := 0.0
 			for b in blobs:
@@ -274,34 +354,50 @@ func setup_mud() -> void:
 			if frog[k] and py > 168: L = maxi(L, 2)
 			layers[k] = L
 			if L > 0: mud0 += 1
+			start[k] = (2 if frog[k] else 3) + extra
+			sole[k] = start[k]
 			thick[k] = LAYER_H * (1.0 + 0.35 * noise(px * 1.7, py * 1.7, seed3))
 			var r := randf()
 			straw[k] = 1 if (L > 0 and r < 0.045) else (2 if (L > 0 and r < 0.065) else 0)
 	mud = mud0
-	for k in N * N: _look(k)
-	_dirty = true
+	refresh_all()
 
 
-## Height and color of one point, from its mud layers
-func _look(k: int) -> void:
+## Height and color of one point, from its mud layers and how much sole is left (demo vertexLook)
+func vertex_look(k: int) -> void:
 	var c: Color
 	var z: float
 	if not inside[k]:
 		z = -0.012; c = COL.wall
 	else:
-		var L := layers[k]
-		z = base[k]
+		var L := layers[k]; var S := sole[k]; var st := start[k]
+		z = base[k] - (st - S) * SOLE_STEP
 		if L > 0:
+			var rb := rub[k]
 			var i := k % N; var j := k / N
-			z += L * thick[k] + noise(vpx(i) * 3, vpy(j) * 3, seed3) * 0.0018 * L
+			z += (L - rb * 0.8) * thick[k] + noise(vpx(i) * 3, vpy(j) * 3, seed3) * 0.0018 * L
 			c = COL.crust if L >= 3 else (COL.packed if L == 2 else COL.muck)
 			if straw[k] == 1: c = COL.straw
 			elif straw[k] == 2: c = COL.pebble
-		else:
-			c = COL.frog if frog[k] else (COL.edge if edge[k] else COL.sole)
+			if rb > 0:
+				# the rag has thinned this layer: blend toward what's underneath
+				var under: Color = COL.packed if L >= 3 else (COL.muck if L == 2 else (COL.frog if frog[k] else (COL.edge if edge[k] else COL.sole)))
+				c = c.lerp(under, rb * 0.85)
+		elif S == 0: c = COL.raw
+		elif S == 1: c = COL.pink
+		elif S < st: c = COL.frogPared if frog[k] else COL.pared
+		else: c = COL.frog if frog[k] else (COL.edge if edge[k] else COL.sole)
 	var jt := jit[k] * (maxf(0.62, 1.0 + base[k] * 5.5) if inside[k] else 1.0)
 	var v := _pos[k]; v.z = z; _pos[k] = v
 	_col[k] = Color(c.r * jt, c.g * jt, c.b * jt)
+
+func refresh_all() -> void:
+	for k in N * N: vertex_look(k)
+	_dirty = true
+
+## Ask for the sole mesh to be rebuilt this frame (after changing points with vertex_look)
+func mark_dirty() -> void:
+	_dirty = true
 
 
 func _process(_dt: float) -> void:
@@ -351,9 +447,13 @@ func hit(ray_from: Vector3, ray_dir: Vector3) -> Dictionary:
 	var local := Vector3(p.x, p.y, z0 + _pos[j * N + i].z)
 	return {"ci": ci, "cj": cj, "point": global_transform * local}
 
-## One step of the pick at grid position (ci, cj). Each point loses at most one layer per stroke.
-func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary) -> void:
+## One step of the pick at grid position (ci, cj) (demo scrapeAt).
+## Each point loses at most one layer per stroke. Where the mud is gone, only the very tip of
+## the pick (the middle quarter, at most 3 points across) shaves the sole itself.
+## The hoof plow clears every layer at once but never cuts the sole.
+func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, plow := false) -> void:
 	var r2 := r * r
+	var min_s := 0
 	for j in range(maxi(0, floori(cj - r)), mini(N - 1, ceili(cj + r)) + 1):
 		for i in range(maxi(0, floori(ci - r)), mini(N - 1, ceili(ci + r)) + 1):
 			var k := j * N + i
@@ -361,24 +461,71 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary) 
 			var d2 := (i - ci) * (i - ci) + (j - cj) * (j - cj)
 			if d2 > r2: continue
 			if d2 > r2 * 0.55 and randf() < 0.45: continue   # ragged, chunky edges
-			if layers[k] == 0: continue                      # clean sole (paring it comes in step 2)
-			stroke[k] = stroke_id
-			var L := layers[k]
-			out["mud"] += 1
-			out["layer"] = "crust" if L >= 3 else ("packed" if L == 2 else "muck")
-			layers[k] = L - 1
-			if L == 1: mud -= 1
-			_look(k)
+			if layers[k] > 0:
+				stroke[k] = stroke_id
+				var L := layers[k]
+				out["mud"] += 1
+				out["layer"] = "crust" if L >= 3 else ("packed" if L == 2 else "muck")
+				if plow:
+					out["mud"] += L - 1
+					layers[k] = 0
+					mud -= 1
+				else:
+					layers[k] = L - 1
+					if L == 1: mud -= 1
+			elif not plow and sole[k] > min_s and d2 <= minf(r2 * 0.25, 9.0):
+				# only the tip of the pick bites into clean sole
+				stroke[k] = stroke_id
+				sole[k] -= 1
+				out["sole"] += 1
+				if out["layer"] == "": out["layer"] = "pared"
+				if sole[k] == 0: out["raw"] += 1
+				elif sole[k] == 1: out["pink"] = true
+				if frog[k] and sole[k] <= 1: out["frog"] = true
+			else:
+				continue
+			vertex_look(k)
 	_dirty = true
 
-## The pick dragged from one grid point to another
-func scrape_seg(i0: float, j0: float, i1: float, j1: float, r: float, stroke_id: int) -> Dictionary:
-	var out := {"mud": 0, "layer": ""}
+## The pick dragged from one grid point to another (demo scrapeSeg, the hoof part).
+## Returns what came off: {mud, sole, layer, raw, pink, frog}
+func scrape_seg(i0: float, j0: float, i1: float, j1: float, r: float, stroke_id: int, plow := false) -> Dictionary:
+	var out := {"mud": 0, "sole": 0, "layer": "", "raw": 0, "pink": false, "frog": false}
 	var steps := maxi(1, ceili(Vector2(i1 - i0, j1 - j0).length() / 2.0))
 	for s in steps + 1:
 		var t := float(s) / steps
-		scrape_at(lerpf(i0, i1, t), lerpf(j0, j1, t), r, stroke_id, out)
+		scrape_at(lerpf(i0, i1, t), lerpf(j0, j1, t), r, stroke_id, out, plow)
 	return out
+
+## The rag rubbing a disc of radius R at (ci, cj): each pass thins the top layer a little,
+## more in the middle of the rag than at its edge (demo rubDisc). amt = pixels rubbed / RUB_PX.
+func rub_disc(ci: float, cj: float, R: float, amt: float) -> Dictionary:
+	var touched := 0; var removed := 0
+	for j in range(maxi(0, floori(cj - R)), mini(N - 1, ceili(cj + R)) + 1):
+		for i in range(maxi(0, floori(ci - R)), mini(N - 1, ceili(ci + R)) + 1):
+			var k := j * N + i
+			if not inside[k] or layers[k] == 0: continue
+			var d2 := (i - ci) * (i - ci) + (j - cj) * (j - cj)
+			if d2 > R * R: continue
+			rub[k] += amt * (1.0 - 0.6 * sqrt(d2) / R)
+			touched += 1
+			while rub[k] >= 1.0 and layers[k] > 0:
+				rub[k] -= 1.0
+				layers[k] -= 1
+				if layers[k] == 0:
+					mud -= 1; rub[k] = 0.0; removed += 1
+			vertex_look(k)
+	if touched: _dirty = true
+	return {"touched": touched, "removed": removed}
+
+## The last flecks come away: every point is clean (demo finishWipe, the hoof part)
+func clear_mud() -> void:
+	for k in N * N:
+		if layers[k] > 0:
+			layers[k] = 0
+			vertex_look(k)
+	mud = 0
+	_dirty = true
 
 func clean_fraction() -> float:
 	return 1.0 - float(mud) / mud0 if mud0 > 0 else 1.0

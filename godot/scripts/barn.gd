@@ -6,13 +6,23 @@ extends Node3D
 ##
 ## Pick phase: drag across the hoof to pick the mud out. Each stroke takes one layer off
 ## whatever the pick passes over; the mud builds up on the pick as a chunk and drops off when
-## you let go. Too fast and the pick chatters over the top and takes nothing.
+## you let go. Too fast and the pick chatters over the top and takes nothing. Once a spot is
+## clean the tip shaves the sole: thin it to pink and Hollis warns you; scrape it raw and the
+## horse winces and your pay for this hoof drops 15%.
 ##
-## Ported from the HTML demo (handleBarnMove, scrapeSeg, growChunk, breakChunk, spawnCrumb,
-## finishHoof, nextHoof, enterBarn).
+## Ported from the HTML demo (handleBarnMove, scrapeSeg, hurtHorse, growChunk, breakChunk,
+## spawnCrumb, ragIfReady, finishWipe, finishHoof, endShift, nextHoof, enterBarn, and the barn
+## part of the animate loop: camera sway and shake, the hoof's idle sway).
+## The barn's dressing is in scripts/barn/barn_set.gd, finds in scripts/barn/finds.gd.
 
 const TOO_FAST := 2.1        # mouse speed (pixels per millisecond) where the pick starts skipping
 const HoofScript := preload("res://scripts/hoof.gd")
+const Shapes := preload("res://scripts/barn/shapes.gd")
+const Picks := preload("res://scripts/barn/picks.gd")
+const ToolLayer := preload("res://scripts/barn/tool_layer.gd")
+const BarnSounds := preload("res://scripts/barn/barn_sounds.gd")
+const FindsScript := preload("res://scripts/barn/finds.gd")
+const BarnSet := preload("res://scripts/barn/barn_set.gd")
 
 @onready var cam: Camera3D = $Camera3D
 @onready var hoof: Node3D = $Hoof
@@ -21,14 +31,21 @@ const HoofScript := preload("res://scripts/hoof.gd")
 const ORDER := ["shoeOff", "pick", "wipe", "trim", "shoeOn"]
 var phase := "pick"
 
-var pick: Node3D
+var pick: Node3D             # all four pick models; the one you own is shown
+var pick_tier := -1
+var finds: Node
 var stroke_id := 0
 var down := false
 var last_uv = null           # the grid point the pick was last at during this stroke (or null)
 var last_mouse := Vector2.ZERO
 var last_ms := 0
 var chattering := false
-var done := false
+var stroke_raw := 0          # sole points scraped raw in this stroke (5 = the horse feels it)
+var stroke_hurt := false
+var hint_shown := false
+var done := false            # this hoof is finished and paid
+var wiped := false           # the mud is all off this hoof
+var hoof_no := 0             # counts hooves, so a delayed step can tell the hoof changed
 
 # the chunk of mud that builds up on the pick
 var chunk: MeshInstance3D = null
@@ -38,35 +55,66 @@ var chunk_last = null
 
 var debris := []             # bits of mud flying off: {node, vel, spin, life}
 var layer_mats := {}
+var crumb_mesh := Shapes.tetra(0.012)
+
+# the camera's resting spot, its gentle sway, and a shake when something jolts (demo animate loop)
+var cam_pos := Vector3.ZERO
+var cam_look := Vector3(0, -0.05, 0.1)
+var shake := 0.0             # seconds of shaking left; other phases may set it (e.g. the old shoe coming off)
+var time := 0.0
+var hoof_moving := 0         # hoof animations running (the idle sway waits for them)
 
 
 func _ready() -> void:
+	BarnSounds.setup()
 	_place_camera()
 	get_viewport().size_changed.connect(_place_camera)
-	pick = _make_pick()
+	pick = Picks.make_all()
+	ToolLayer.apply(pick)
 	pick.visible = false
 	cam.add_child(pick)
+	finds = FindsScript.new()
+	finds.name = "Finds"
+	finds.barn = self
+	add_child(finds)
 	for ph in phases.values(): ph.barn = self
+	Game.shift_ended.connect(_on_shift_ended)
 	Game.scene = "barn"
+	_test_args()
+	enter_barn()
+	if "--shot" in OS.get_cmdline_user_args(): _self_test()
+
+
+## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
+func enter_barn() -> void:
+	hoof.position = Vector3.ZERO
+	hoof.rotation = Vector3(0.22, -0.12, 0)
+	hoof.set_horse()
+	hint_shown = false
 	new_hoof()
 	if Game.day == 1: Game.say("intro")
-	if "--shot" in OS.get_cmdline_user_args(): _self_test()
 
 
 # ---------- phases ----------
 
 func new_hoof() -> void:
+	hoof_no += 1
 	hoof.setup_mud()
+	finds.bury()
 	done = false
+	wiped = false
+	down = false
+	break_chunk(false)
 	for ph in phases.values(): ph.reset()
+	update_meter()
 	_start_phase("shoeOff")
 
 func _start_phase(name: String) -> void:
 	phase = name
-	pick.visible = false
+	if name != "wipe": pick.visible = false     # the rag takes the pick's place, so it needs to know where it was
 	if name == "pick":
-		Game.hint.emit("Drag slowly to scrape" if Game.day == 1 else "")
-		_update_meter()
+		Game.hint.emit("Drag slowly to scrape" if Game.day == 1 and Game.hooves < 1 else "")
+		update_meter()
 	else:
 		phases[name].begin()
 
@@ -76,84 +124,142 @@ func next_phase() -> void:
 	if i + 1 < ORDER.size(): _start_phase(ORDER[i + 1])
 	else: finish_hoof()
 
-## The hoof is done: get paid, then the next hoof (or home, if the bell has rung)
+## The mud's all off (the rag finished, or the pick got it all in one stroke): the last flecks
+## go, any finds still buried pop out, and after a beat it's on to trimming (demo finishWipe)
+func finish_wipe() -> void:
+	if wiped or (phase != "pick" and phase != "wipe"): return
+	wiped = true
+	phase = "wipe"
+	down = false
+	last_uv = null
+	break_chunk(false)
+	pick.visible = false
+	hoof.clear_mud()
+	update_meter()
+	finds.pop_all()
+	Sfx.play("coin")
+	var n := hoof_no
+	later(0.35, func():
+		if n != hoof_no: return
+		phases.wipe.hide_rag()
+		next_phase())
+
+## The hoof is done: get paid, then the next hoof (or home, if the bell has rung) (demo finishHoof)
 func finish_hoof() -> void:
 	done = true
 	break_chunk(false)
 	Game.hint.emit("")
 	var h: Dictionary = Game.HORSES[Game.horse]
-	var pay := roundi((12 + 8 * (h.tier - 1)) * (1.15 if Game.up.dough else 1.0))
+	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
+	var pay := roundi((12 + 8 * (h.tier - 1)) * pay_mult() * (1.15 if Game.up.dough else 1.0)) + ((12 if Game.up.caramel else 4) if neat else 0)
 	Game.add_coins(pay)
 	Game.hooves += 1
-	Game.float_text.emit("+$%d" % pay, hoof.global_position + Vector3(0, 0.1, 0.3), "")
+	Sfx.play("coin")
+	Game.float_text.emit("+$%d" % pay + (" · neat trim" if neat else ""), hoof.global_position + Vector3(0, 0.1, 0.3), "gold" if neat else "")
+	Game.meter.emit(meter_label(), "Trim", 1.0)
 	if Game.foot == 3:
 		var bonus := roundi(20 * h.tier * (1.5 if Game.up.marsh else 1.0))
 		Game.add_coins(bonus)
-		Game.float_text.emit("Full horse +$%d" % bonus, hoof.global_position + Vector3(0, 0.25, 0.3), "gold")
+		later(0.4, func(): Game.float_text.emit("Full horse +$%d" % bonus, hoof.global_position + Vector3(0, 0.25, 0.3), "gold"))
 		Game.say("clyde" if Game.horse == 1 else "horse")
-	await get_tree().create_timer(1.3).timeout
-	if Game.shift_over:
-		Game.shift_done = true
-		Game.say("quit")
-		Game.changed.emit()
-		return
-	Game.foot += 1
-	if Game.foot > 3:
-		Game.foot = 0
-		Game.horse = (Game.horse + 1) % Game.HORSES.size()
-	new_hoof()
+	Game.changed.emit()
+	later(1.3, func():
+		if Game.shift_over: end_shift()
+		else: next_hoof())
 
+## Quitting time: no more hooves today (demo endShift). The front end offers "Head home".
+func end_shift() -> void:
+	if Game.shift_done or Game.scene != "barn": return
+	Game.shift_done = true
+	Game.say("quit")
+	Game.hint.emit("")
+	pick.visible = false
+	Game.changed.emit()
+
+## The farm bell rang (the front end runs the clock). Between hooves the day ends now;
+## mid-hoof you finish the one you're on first (demo: the bell part of the animate loop).
+func _on_shift_ended() -> void:
+	if Game.scene != "barn": return
+	Game.shift_over = true
+	if done:
+		end_shift()
+		Game.say("bellHome")
+	else:
+		Game.say("lastHoof")
+		if Game.day == 1: Game.hint.emit("Finish this hoof")
+		Game.changed.emit()
+
+## The finished hoof drops away and the next one rises into place (demo nextHoof)
+func next_hoof() -> void:
+	if Game.scene != "barn": return
+	if Game.shift_over:
+		end_shift()
+		return
+	hoof_moving += 1
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		hoof.position.y = -_ease_in_out(k) * 1.6
+		hoof.rotation.z = k * 0.4, 0.0, 1.0, 0.45)
+	tw.tween_callback(func():
+		Game.foot += 1
+		if Game.foot > 3:
+			Game.foot = 0
+			Game.horse = (Game.horse + 1) % Game.HORSES.size()
+		hoof.set_horse()
+		new_hoof())
+	tw.tween_method(func(k: float):
+		hoof.position.y = -1.6 + _ease_out(k) * 1.6
+		hoof.rotation.z = 0.4 * (1 - k), 0.0, 1.0, 0.55)
+	tw.tween_callback(func(): hoof_moving -= 1)
+
+## Run fn after sec seconds, unless the barn has gone by then
+func later(sec: float, fn: Callable) -> void:
+	var t := Timer.new()
+	t.one_shot = true
+	t.wait_time = sec
+	add_child(t)
+	t.timeout.connect(func():
+		t.queue_free()
+		fn.call())
+	t.start()
+
+static func _ease_out(t: float) -> float: return 1.0 - pow(1.0 - t, 3)
+static func _ease_in_out(t: float) -> float: return 2 * t * t if t < 0.5 else 1.0 - pow(-2 * t + 2, 2) / 2
+
+
+# ---------- the camera ----------
 
 ## Pulled back a little on narrow windows so the whole hoof fits (same as the demo)
 func _place_camera() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var aspect := size.x / maxf(1.0, size.y)
-	var d := maxf(1.95, 0.56 / (0.364 * aspect))
-	cam.look_at_from_position(Vector3(0.05, 0.08, d), Vector3(0, -0.05, 0.1))
+	cam_pos = Vector3(0.05, 0.08, maxf(1.95, 0.56 / (0.364 * aspect)))
+	cam.look_at_from_position(cam_pos, cam_look)
+
+## Every frame: the camera sways a touch (and shakes after a jolt), the hoof sways gently,
+## mud bits fall, and the pick shown matches the one you own (demo animate loop)
+func _process(dt: float) -> void:
+	time += dt
+	shake = maxf(0.0, shake - dt)
+	var sk := shake * 0.06
+	cam.position = cam_pos + Vector3(sin(time * 0.35) * 0.03 + randf_range(-sk, sk), sin(time * 0.5) * 0.015 + randf_range(-sk, sk), 0)
+	cam.look_at(cam_look)
+	if hoof_moving == 0: hoof.rotation.z = sin(time * 0.8) * 0.025
+	if Game.tools.pick != pick_tier:
+		pick_tier = Game.tools.pick
+		Picks.show_tier(pick, pick_tier)
+	_update_debris(dt)
 
 
 # ---------- the hoof pick, held in the camera's space ----------
 
-## The starter pick: a thin steel hook on a red rubber grip. Its working tip sits at its origin.
-func _make_pick() -> Node3D:
-	var g := Node3D.new()
-	var dir := Vector3(0.5, -0.55, 0.67).normalized()     # the handle points down, right and toward you
-	var steel := _mat(Color("b8bec6"), 0.3, 0.8)
-	var grip := _mat(Color("a3241c"), 0.6)
-	var capm := _mat(Color("6f1c16"), 0.5)
-	_rod(g, dir, 0.0055, 0.0055, 0.09, steel, 0.06)
-	_rod(g, dir, 0.017, 0.02, 0.21, grip, 0.205)
-	var cap := MeshInstance3D.new()
-	var s := SphereMesh.new(); s.radius = 0.02; s.height = 0.04
-	cap.mesh = s; cap.material_override = capm; cap.position = dir * 0.31
-	g.add_child(cap)
-	# the hook at the tip
-	var hook := MeshInstance3D.new()
-	var c := CapsuleMesh.new(); c.radius = 0.005; c.height = 0.035
-	hook.mesh = c; hook.material_override = steel
-	hook.position = Vector3(0.004, 0.01, 0.01); hook.rotation = Vector3(0.6, 0.5, -0.9)
-	g.add_child(hook)
-	return g
-
-func _rod(parent: Node3D, dir: Vector3, r_top: float, r_bottom: float, length: float, mat: Material, at: float) -> void:
-	var m := MeshInstance3D.new()
-	var c := CylinderMesh.new(); c.top_radius = r_top; c.bottom_radius = r_bottom; c.height = length
-	m.mesh = c; m.material_override = mat
-	m.quaternion = Quaternion(Vector3.UP, dir)
-	m.position = dir * at
-	parent.add_child(m)
-
-func _mat(col: Color, rough := 0.9, metal := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col; m.roughness = rough; m.metallic = metal
-	return m
-
 func pick_r() -> float:
 	return Game.tool_tier("pick").r
 
+## Material for a crumb of this layer of mud (or "pared" sole)
 func layer_mat(layer: String) -> StandardMaterial3D:
 	if not layer_mats.has(layer):
-		layer_mats[layer] = _mat(HoofScript.COL.get(layer, HoofScript.COL.packed), 0.85)
+		layer_mats[layer] = Shapes.mat(HoofScript.COL.get(layer, HoofScript.COL.packed), 0.85)
 	return layer_mats[layer]
 
 
@@ -161,14 +267,17 @@ func layer_mat(layer: String) -> StandardMaterial3D:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if Game.paused: return
+	if not (e is InputEventMouseButton or e is InputEventMouseMotion): return
 	if phase != "pick":
-		if e is InputEventMouseButton or e is InputEventMouseMotion: phases[phase].on_input(e)
+		phases[phase].on_input(e)
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			down = true
 			stroke_id += 1
 			chattering = false
+			stroke_raw = 0
+			stroke_hurt = false
 			last_uv = null
 			chunk_last = null
 			last_mouse = e.position; last_ms = Time.get_ticks_msec()
@@ -177,10 +286,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			down = false
 			last_uv = null
 			break_chunk(false)
-			_check_done()
+			_rag_if_ready()
 	elif e is InputEventMouseMotion:
 		_move(e.position)
 
+## The pick follows the mouse; while the button is down it scrapes (demo handleBarnMove + scrapeSeg)
 func _move(mouse: Vector2) -> void:
 	var h: Dictionary = hoof.hit(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
 	if h.is_empty():
@@ -196,11 +306,14 @@ func _move(mouse: Vector2) -> void:
 		if dv.length_squared() > 1e-7: chunk_dir = chunk_dir.lerp(dv.normalized(), 0.35).normalized()
 	chunk_last = lp
 	_place_chunk()
-	if not down or done: return
+	if not down or done or Game.shift_done: return
 
 	var now := Time.get_ticks_msec()
 	var speed := mouse.distance_to(last_mouse) / maxf(8.0, now - last_ms)
 	last_mouse = mouse; last_ms = now
+	if not hint_shown:
+		hint_shown = true
+		Game.hint.emit("")
 	if speed > TOO_FAST and last_uv != null:
 		# too fast: the pick chatters over the top and takes nothing
 		pick.position += Vector3(randf_range(-0.006, 0.006), randf_range(-0.006, 0.006), 0)
@@ -212,22 +325,76 @@ func _move(mouse: Vector2) -> void:
 		return
 
 	var from: Vector2 = last_uv if (last_uv != null and last_uv.distance_to(Vector2(h.ci, h.cj)) < 30) else Vector2(h.ci, h.cj)
-	var out: Dictionary = hoof.scrape_seg(from.x, from.y, h.ci, h.cj, pick_r(), stroke_id)
+	var tier := Game.tool_tier("pick")
+	var out: Dictionary = hoof.scrape_seg(from.x, from.y, h.ci, h.cj, tier.r, stroke_id, tier.get("plow", false))
 	last_uv = Vector2(h.ci, h.cj)
 	pick.position += Vector3(randf_range(-0.0015, 0.0015), randf_range(-0.0015, 0.0015), 0)
-	if out.mud > 0:
-		grow_chunk(out.mud, out.layer)
-		for c in mini(3, out.mud / 8):
+	var amt: float = out.mud + out.sole * 0.6
+	if amt > 0:
+		var layer: String = out.layer if out.layer != "" else "packed"
+		grow_chunk(amt, layer)
+		for c in mini(3, floori(amt / 8)):
 			spawn_crumb(h.point + Vector3(randf_range(-0.02, 0.02), randf_range(-0.02, 0.02), 0.01),
-				Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 0.9), randf_range(0.4, 0.9)), layer_mat(out.layer), randf_range(0.6, 1.2))
+				Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 0.9), randf_range(0.4, 0.9)), layer_mat(layer), randf_range(0.6, 1.2))
 		Sfx.scrape(out.layer)
-		_update_meter()
-		if phase == "pick" and hoof.mud <= maxi(2, int(hoof.mud0 * 0.002)):
-			# scraped it all clean in one go: no rag needed
-			break_chunk(false)
-			pick.visible = false
-			phase = "wipe"
-			next_phase()
+	# the sole: too thin and Hollis warns you; scrape it raw and the horse feels it
+	stroke_raw += out.raw
+	if out.pink:
+		hoof.pink += 1
+		Game.say("frog" if out.frog else "pink")
+	if stroke_raw >= 5 and not stroke_hurt:
+		stroke_hurt = true
+		hurt_horse(h.point)
+	update_meter()
+	# scraped it all in one go: no rag needed. Otherwise the rag waits until you let go.
+	if phase == "pick" and hoof.mud <= maxi(2, int(hoof.mud0 * 0.002)):
+		break_chunk(false)
+		finish_wipe()
+
+## Scraped the sole raw: the horse winces and jerks its hoof, and this hoof pays 15% less.
+## The stroke ends there (demo hurtHorse)
+func hurt_horse(at: Vector3) -> void:
+	hoof.hurt += 1
+	BarnSounds.wince()
+	Game.say("hurt")
+	Game.float_text.emit("Ouch! Pay ×%s" % str(snappedf(pay_mult(), 0.01)), at, "bad")
+	shake = 0.35
+	var rx: float = hoof.rotation.x
+	hoof_moving += 1
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		hoof.rotation.x = rx + sin(k * PI) * 0.16 * (1 - k * 0.5)
+		hoof.position.y = sin(k * PI * 3) * 0.03 * (1 - k), 0.0, 1.0, 0.5)
+	tw.tween_callback(func(): hoof_moving -= 1)
+	break_chunk(true)
+	down = false
+	last_uv = null
+
+## Past 95% clean, the rag takes over the moment you lift the pick (never mid-stroke) (demo ragIfReady)
+func _rag_if_ready() -> void:
+	if phase != "pick" or hoof.clean_fraction() < 0.95 or wiped: return
+	break_chunk(false)
+	next_phase()
+
+
+# ---------- pay ----------
+
+## 15% less pay for each time the horse was hurt on this hoof, never below 40% (demo payMult)
+func pay_mult() -> float:
+	return maxf(0.4, 1.0 - 0.15 * hoof.hurt)
+
+## "Buttercup · Quarter Horse · front left", plus " · pay ×0.8" once the horse has been hurt.
+## Phases showing the meter (trim) should use this as the label.
+func meter_label() -> String:
+	return barn_label() + (" · pay ×%.1f" % pay_mult() if hoof.hurt > 0 else "")
+
+func barn_label() -> String:
+	var h: Dictionary = Game.HORSES[Game.horse]
+	return "%s · %s · %s" % [h.name, h.breed, Game.FEET[Game.foot]]
+
+## The Clean meter: 95% clean shows as full (demo barnMeter)
+func update_meter() -> void:
+	Game.meter.emit(meter_label(), "Clean", minf(1.0, hoof.clean_fraction() / 0.95))
 
 
 # ---------- the chunk on the pick ----------
@@ -235,16 +402,15 @@ func _move(mouse: Vector2) -> void:
 func grow_chunk(amount: float, layer: String) -> void:
 	if chunk == null:
 		chunk = MeshInstance3D.new()
-		var s := SphereMesh.new(); s.radius = 1; s.height = 2; s.radial_segments = 6; s.rings = 3
-		chunk.mesh = s
+		chunk.mesh = Shapes.rock(1.0, Vector2(0.75, 1.25), Vector2(0.75, 1.2), Vector2(0.35, 0.55))
 		chunk.rotation = Vector3(randf(), randf(), randf_range(0, 6))
-		chunk.set_meta("squash", Vector3(randf_range(0.75, 1.25), randf_range(0.75, 1.2), randf_range(0.35, 0.55)))
+		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		chunk_amt = 0
 		cam.add_child(chunk)
 	chunk_amt += amount
-	chunk.material_override = layer_mat(layer)
-	var r := 0.008 + sqrt(chunk_amt) * 0.0038
-	chunk.scale = chunk.get_meta("squash") * r
+	chunk.material_override = ToolLayer.layered(layer_mat(layer))    # drawn over the hoof while on the pick
+	chunk.set_meta("layer", layer)
+	chunk.scale = Vector3.ONE * (0.008 + sqrt(chunk_amt) * 0.0038)
 	if chunk_amt > 90: break_chunk(true)
 
 func _place_chunk() -> void:
@@ -261,12 +427,14 @@ func break_chunk(mid: bool) -> void:
 	cam.remove_child(c)
 	add_child(c)
 	c.global_transform = xf
+	var m := layer_mat(c.get_meta("layer"))
+	c.material_override = m
 	var dir_w := cam.global_transform.basis * chunk_dir
 	debris.append({"node": c, "vel": Vector3(dir_w.x * randf_range(0.6, 1.1), randf_range(0.5, 1.0), randf_range(0.5, 0.9)), "spin": _spin(), "life": 0.0})
 	if chunk_amt > 25: Sfx.play("clump", 0.5)
 	if mid:
 		for i in 3:
-			spawn_crumb(c.global_position, Vector3(randf_range(-0.6, 0.6), randf_range(0.3, 1), randf_range(0.3, 0.8)), c.material_override, randf_range(0.8, 1.4))
+			spawn_crumb(c.global_position, Vector3(randf_range(-0.6, 0.6), randf_range(0.3, 1), randf_range(0.3, 0.8)), m, randf_range(0.8, 1.4))
 	chunk_amt = 0
 
 
@@ -274,8 +442,9 @@ func break_chunk(mid: bool) -> void:
 
 func spawn_crumb(at: Vector3, vel: Vector3, mat: Material, size: float) -> void:
 	var m := MeshInstance3D.new()
-	var b := BoxMesh.new(); b.size = Vector3.ONE * 0.014 * size
-	m.mesh = b; m.material_override = mat
+	m.mesh = crumb_mesh
+	m.material_override = mat
+	m.scale = Vector3.ONE * size
 	add_child(m)
 	m.global_position = at
 	m.rotation = Vector3(randf_range(0, 6), randf_range(0, 6), randf_range(0, 6))
@@ -284,7 +453,7 @@ func spawn_crumb(at: Vector3, vel: Vector3, mat: Material, size: float) -> void:
 func _spin() -> Vector3:
 	return Vector3(randf_range(-8, 8), randf_range(-8, 8), randf_range(-8, 8))
 
-func _process(dt: float) -> void:
+func _update_debris(dt: float) -> void:
 	for i in range(debris.size() - 1, -1, -1):
 		var d: Dictionary = debris[i]
 		var n: Node3D = d.node
@@ -300,44 +469,106 @@ func _process(dt: float) -> void:
 			debris.remove_at(i)
 
 
-# ---------- progress ----------
-
-func barn_label() -> String:
-	var h: Dictionary = Game.HORSES[Game.horse]
-	return "%s · %s · %s" % [h.name, h.breed, Game.FEET[Game.foot]]
-
-func _update_meter() -> void:
-	Game.meter.emit(barn_label(), "Clean", minf(1.0, hoof.clean_fraction() / 0.95))
-
-## Past 95% clean, the rag takes over once you lift the pick (never mid-stroke)
-func _check_done() -> void:
-	if phase != "pick" or hoof.clean_fraction() < 0.95: return
-	break_chunk(false)
-	pick.visible = false
-	next_phase()
-
-
 # ---------- self-test, for checking the build from the command line ----------
+
+## Testing flags:  --horse=2 starts on Duchess, --pick=3 gives you the hoof plow
+func _test_args() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--horse="): Game.horse = int(a.trim_prefix("--horse="))
+		if a.begins_with("--pick="): Game.tools.pick = int(a.trim_prefix("--pick="))
+
 ## Run with:  Godot --path godot -- --shot
-## It drags the pick across the hoof a few times, saves a screenshot to user://shot.png and quits.
+## It scrapes, hurts the sole, digs up a find, scrubs with the rag, gets paid, and saves
+## screenshots to user://barncore_*.png, then quits.
 func _self_test() -> void:
-	await get_tree().create_timer(0.5).timeout
-	var r := get_viewport().get_visible_rect().size
+	await _wait(0.6)
+	_start_phase("pick")          # skip the old shoe (another phase's job)
+	finds.bury(true)              # make sure there's something to find
+	# 1. scrape three strokes across the middle
 	for pass_n in 3:
-		var y := r.y * (0.35 + 0.12 * pass_n)
-		var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.position = Vector2(r.x * 0.4, y)
-		_unhandled_input(press)
-		for s in 30:
-			var mv := InputEventMouseMotion.new(); mv.position = Vector2(r.x * (0.4 + 0.2 * s / 30.0), y)
-			last_ms -= 20      # pretend the mouse moved slowly
-			_unhandled_input(mv)
-			await get_tree().process_frame
-		var rel := InputEventMouseButton.new(); rel.button_index = MOUSE_BUTTON_LEFT; rel.pressed = false; rel.position = Vector2(r.x * 0.6, y)
-		_unhandled_input(rel)
-	# put the pick back over the hoof so it shows in the picture
-	_move(Vector2(r.x * 0.55, r.y * 0.5))
-	await get_tree().create_timer(0.4).timeout
-	var img := get_viewport().get_texture().get_image()
-	img.save_png("user://shot.png")
-	print("SHOT ", ProjectSettings.globalize_path("user://shot.png"), " clean=", hoof.clean_fraction(), " mud0=", hoof.mud0)
+		var y := 135.0 + 22 * pass_n
+		await _drag(_screen(80, y), _screen(220, y), 30)
+	await _wait(0.3)
+	_move(_screen(160, 120))
+	_shot("barncore_scrape")
+	# 2. dig up a find: scrape over the first one until it pops
+	var f: Dictionary = finds.buried[0]
+	var fp := Vector2(hoof.vpx(f.k % hoof.N), hoof.vpy(f.k / hoof.N))
+	for pass_n in 4:
+		if f.popped: break
+		await _drag(_screen(fp.x - 16, fp.y - 3 + pass_n * 2), _screen(fp.x + 16, fp.y - 3 + pass_n * 2), 16)
+	await _wait(0.25)
+	_shot("barncore_find")
+	print("FIND ", f.kind, " popped=", f.popped, " coins=", Game.coins)
+	# 3. hurt the sole: keep scraping one line until the horse feels it
+	for pass_n in 8:
+		await _drag(_screen(95, 175), _screen(205, 175), 30)
+		if hoof.hurt > 0: break
+	await _wait(0.8)
+	pick.visible = false
+	_shot("barncore_hurt")
+	print("HURT hurt=", hoof.hurt, " pink=", hoof.pink, " label=", meter_label())
+	# 4. the rag: clean most of the hoof (a test shortcut), lift the pick, then scrub
+	for k in hoof.N * hoof.N:
+		if hoof.clean_fraction() >= 0.955: break
+		if hoof.layers[k] > 0 and randf() < 0.98:
+			hoof.layers[k] = 0; hoof.mud -= 1; hoof.vertex_look(k)
+	hoof.mark_dirty()
+	await _drag(_screen(150, 150), _screen(152, 150), 2)
+	print("PHASE after lifting the pick: ", phase)
+	var rag_shot := false
+	for pass_n in 16:
+		if phase != "wipe" or wiped: break
+		var y := 90.0 + (pass_n % 6) * 25
+		await _drag(_screen(60, y), _screen(240, y), 14)
+		if pass_n == 1 and not rag_shot:
+			rag_shot = true
+			_wipe_hover(_screen(170, 140))
+			await _wait(0.1)
+			_shot("barncore_rag")
+	print("WIPED ", wiped, " clean=", hoof.clean_fraction())
+	# 5. trim and shoe-on are stubs in this branch: they finish at once, then we're paid
+	await _wait(0.5)
+	_shot("barncore_paid")
+	print("PAID coins=", Game.coins, " hooves=", Game.hooves)
+	await _wait(1.8)
+	_shot("barncore_next")
+	# 6. the plow on Duchess
+	Game.horse = 2; Game.tools.pick = 3
+	hoof.set_horse()
+	new_hoof()
+	await _wait(0.3)
+	_start_phase("pick")
+	_move(_screen(150, 140))
+	await _wait(0.3)
+	_shot("barncore_duchess_plow")
 	get_tree().quit()
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+## Where a point in the hoof's drawing space is on screen
+func _screen(x: float, y: float) -> Vector2:
+	var p: Vector2 = hoof.T(x, y)
+	return cam.unproject_position(hoof.global_transform * Vector3(p.x, p.y, hoof.z0))
+
+## A slow drag from a to b, through the same path as real mouse events
+func _drag(a: Vector2, b: Vector2, steps: int) -> void:
+	var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.position = a
+	_unhandled_input(press)
+	for s in steps + 1:
+		var mv := InputEventMouseMotion.new(); mv.position = a.lerp(b, float(s) / steps)
+		last_ms -= 20      # pretend the mouse moved slowly
+		_unhandled_input(mv)
+		await get_tree().process_frame
+	var rel := InputEventMouseButton.new(); rel.button_index = MOUSE_BUTTON_LEFT; rel.pressed = false; rel.position = b
+	_unhandled_input(rel)
+
+func _wipe_hover(at: Vector2) -> void:
+	var mv := InputEventMouseMotion.new(); mv.position = at
+	_unhandled_input(mv)
+
+func _shot(name: String) -> void:
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("user://%s.png" % name)
+	print("SHOT ", ProjectSettings.globalize_path("user://%s.png" % name))
