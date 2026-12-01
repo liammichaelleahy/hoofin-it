@@ -2,7 +2,8 @@
 
 An incremental game about cleaning horses' hooves. The playable demo is
 `index.html`. Where things live, current state and decisions are in
-`docs/project-notes.md`, and the full design is in `docs/design-doc.md`.
+`docs/project-notes.md`, the full design is in `docs/design-doc.md`, and what to build next
+(in order) is in `docs/build-plan.md`.
 
 ## Who you're working with
 

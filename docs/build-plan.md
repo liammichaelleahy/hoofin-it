@@ -1,0 +1,150 @@
+# Hoofin' It – Build Plan (for Claude)
+
+What has to be built to turn the Godot port of the demo into the full game, in order. Written for Claude to work from in future sessions. The *what* comes from [design-doc.md](design-doc.md) (story arc, pacing) and [ladder-draft.md](ladder-draft.md) (animals, tools, prices); this file is the *how and in what order*.
+
+**House rules still apply (see CLAUDE.md):** one new idea at a time, Liam play-tests each piece before the next, design decisions go to Liam (the "Ask Liam" lines below), and visual choices are shown as switchable versions side by side. Commit and push each approved piece.
+
+## Where things stand (Dec 1, 2026)
+
+- `godot/` is a full port of the demo: intro, title, barn (shoe peel, pick, rag, finds, trim, shoe on), tool shed, clock and bell, day cards, kitchen, opening-day ending. All self-tests pass.
+- It runs on the demo's compressed numbers: `Game.shift_len = 240` (4 real minutes), `SHOP_GOAL = 1500`, three horses (Buttercup, Bramble, Duchess) and one tool shed.
+- No save/load. No idle income. The ending is "save $1,500, open the shop".
+
+**Key code:**
+- `scripts/game.gd` (autoload `Game`): run state, the data tables (HORSES, FINDS, UPG, TOOLS, LINES), the day flow, the tool shed, the ending.
+- `scripts/barn.gd`: the phase controller (`ORDER`, `new_hoof()`, `finish_hoof()`, `pay_mult()`), with phases in `scripts/phases/` and `scripts/shoes/`.
+- `scripts/hoof.gd`: the sole heightmap (`layers`, `sole`, `frog`, the `OUTER`/`INNER`/`FROG` outlines).
+- `scripts/barn/finds.gd`: burying and popping finds.
+- `scripts/ui/*`: HUD, cover cards, tool shed, pause menu, intro.
+- `scripts/kitchen/*`, `scripts/ending/*`.
+
+**Self-tests:** `-- --shot`, `-- --scene=shoes/test_shoes`, `-- --scene=kitchen --test-kitchen`, `-- --scene=ending --test-ending` and `-- --test-ui`. Screenshots land in `~/Library/Application Support/Godot/app_userdata/Hoofin' It/`. Every new system should get a self-test flag the same way.
+
+## Milestone 0: Groundwork (no visible change except the title)
+
+Everything later depends on this, so it comes first.
+
+1. **Two rule sets.** Move the numbers out of `game.gd` into data: one set for the demo (today's values) and one for the full game (from the ladder draft). `Game.mode` is "demo" or "full", and every table read goes through it. Suggested shape: `scripts/data/demo.gd` and `scripts/data/full.gd`, each a set of consts, or `.tres` resources if Liam ever wants to edit numbers in the Godot inspector.
+2. **Title screen:** **Start** runs the full game; **Play demo** runs today's version unchanged. (Decided by Liam.)
+3. **Run-wide counters:** `hooves_total` (every finished hoof, which drives unlocks), the animals met, and the finds collected. Today `Game.hooves` is per day.
+4. **Save/load.** A 4–5 hour game needs it. Autosave at the start of each day (morning card) to `user://save.json`. The title gets Continue. The demo mode never saves.
+5. **Full-game shift length:** 9 real minutes (`shift_len = 540`) per the pacing table. The demo keeps 240.
+6. **Test:** a `--test-save` flag that plays a day, saves, reloads and compares.
+
+*Ask Liam:* how Continue and Start look on the title (show versions).
+
+## Milestone 1: Animals as data, plus the arrival system
+
+1. **An animal definition** replaces `HORSES`:
+   - name pool and breed
+   - act, size/scale, pay
+   - shoes yes/no
+   - cloven yes/no
+   - layer recipe (which materials, how many layers)
+   - stuck things (stones, burrs, barnacles)
+   - find table
+   - leg look
+   - unlock threshold (hooves)
+   - field guide text
+2. **Arrival queue:** pick the next animal by weight. New animals are common, and older acts' animals get rarer as you go (decided). Pay comes from the animal, not a tier multiplier.
+3. **Phase list per animal:** `barn.gd ORDER` is built per hoof. Unshod animals skip `shoeOff`/`shoeOn` (goats, cows, bison, moose, water buffalo, satyrs, hippocampi).
+4. **The unlock moment:** when `hooves_total` crosses a threshold, the next new animal arrives with the spinning yellow sunburst behind it, plus a name card and a Hollis line. Build it as its own UI piece (`scripts/ui/unlock.gd`) so it can be triggered from a test flag.
+5. **Start with act 1 only:** pony (a scaled horse, the easiest), then donkey, goat, draft horse, cow and Clydesdale, one at a time with Liam testing each. Horse, draft and Clydesdale exist already.
+6. **Test:** `--test-unlock` jumps `hooves_total` past each threshold and screenshots each arrival.
+
+*Ask Liam:* the sunburst look (show 2–3 versions); whether the HUD or the evening card shows progress toward the next animal.
+
+## Milestone 2: Hoof variety
+
+1. **Materials:** generalise `hoof.gd`'s three fixed layers (crust, packed, muck) into a list per animal. Each material has:
+   - a colour and texture (`scripts/barn/tex.gd`)
+   - a scrape sound (`Sfx`)
+   - how it behaves under the pick (normal; ice that chips in flakes; clay that sticks and grows the clump faster; glitter that sparkles off)
+   - which layer finds hide in
+
+   Animals can have extra layers (the minotaur).
+2. **New materials, in ladder order:** dry grit (donkey), ice (reindeer), rice-paddy clay (water buffalo), prairie clay (bison), bog muck and pond weed (moose), moss (satyr), rainbow glitter crust (unicorn), shingle grit (pegasus), sand and seaweed (hippocampus), labyrinth stone dust (minotaur).
+3. **Cloven hooves:** two small soles side by side with a gap. This needs new outlines in `hoof.gd` (two `OUTER`/`INNER` shapes, no frog or a small one) and a sole mask that handles two parts. Trimming (`scripts/phases/trim.gd`, `scripts/shoes/rim.gd`) has to follow two rims. The two-piece shoe (ox, minotaur) is two shoes, one per half.
+4. **Big hooves and feathers:** the Clydesdale's feathering exists; the moose and minotaur need bigger soles (more scraping), not just a bigger model.
+5. **Test:** a `--hoof=<animal>` flag loads one animal's hoof directly for screenshots.
+
+*Ask Liam:* each new material's look and feel (one at a time, versions side by side).
+
+## Milestone 3: The extraction tool
+
+1. **Finds stop popping on their own** in full mode (the demo keeps the pop). They glint once exposed and stay put until pulled.
+2. **Drag to tug** (decided): grab, drag away, it resists and wiggles, then pops free. Reuse the nail-pop feel from `scripts/phases/shoe_off.gd`.
+3. **Stuck things** use the same tool: stones, burrs and barnacles sit on top of the mud and must be tugged out.
+4. **Switching to the tool** is still open.
+5. **Tool tiers per act:** tweezers, then forceps, then a grabber, with higher tiers tugging free faster.
+6. **Test:** extend `--hoof=` to bury a find and stuck things, and script a tug.
+
+*Ask Liam:* how you switch to the extraction tool (show options: automatic when you hover a glint, a key or button, or a tool tray).
+
+## Milestone 4: Three tool sheds
+
+1. **`TOOLS` becomes per act,** with the same lines (pick, trimming, hoof care, shoeing, extraction) and act-specific names, tiers, prices and effects from the ladder draft.
+2. **The tool in your hand** follows the current animal's act: an old act 1 horse in act 3 gets your maxed act 1 tools.
+3. **The tool shed UI** (`scripts/ui/tool_shed.gd`) shows the current act's shelf. Earlier acts' shelves stay visible for leftover purchases, maybe as tabs.
+4. **Models:**
+   - act 2 is expedition gear (dark steel, rope-wrapped handles, brass)
+   - act 3 is bronze, then silver, then gold, with Hephaestus pieces on top
+   - the steam plow, trident and lightning trimmer each need their own effect
+
+   This is a big art job; do one tool line at a time.
+
+*Ask Liam:* the act 2 and act 3 tool looks (versions side by side).
+
+## Milestone 5: Animal models (the biggest art job)
+
+Each animal needs a leg and hoof that reads clearly in the PS2 look: a horse leg in brown, grey or white; donkey; goat; cow; reindeer; ox; water buffalo; bison; moose; centaur (a horse leg, plus a human top half in the arrival shot); satyr; unicorn; pegasus (wings flutter if you scrape too fast); hippocampus (a fish tail in view); minotaur. The barn scene shows mostly the hoof and lower leg, so the legs come first; full bodies are only needed for the unlock moment and the field guide.
+
+Decide early whether they're built in code (like now) or in Blender. The design doc's character target (MGS2-level humans) already says the ending's people need real models.
+
+*Ask Liam:* each animal's look, act by act.
+
+## Milestone 6: Economy, idle income and the balancing page
+
+1. **Plug in the full-game numbers** from the ladder draft (pay per animal, tool prices, unlock thresholds).
+2. **Stable hands:** three hires ($300, $1,500, $4,000) that earn about $60, $250 and $700 a day. They show up on the evening card. Not designed beyond that.
+3. **Balancing page:** a page (or a headless Godot run) that reads the same data and simulates a run: hooves per day as tools improve, money over time, when each animal and tool lands, and total length. Show it to Liam as a chart so the numbers can be tuned before long play-tests.
+4. **Recipes carry across acts** (decided). There are only four now; more could come from the design doc's themed mix-ins if act 2/3 need money sinks.
+
+*Ask Liam:* what savings are for and what the top-left readout shows, now that the reward pays for the shop (open); how stable hands look and work.
+
+## Milestone 7: The field guide
+
+A book of every animal and breed met, plus every find pulled out, each with a short cute description. Undiscovered entries show as silhouettes. It's opened from the pause menu or the evening. Descriptions are written with Liam, and it needs the save data from milestone 0.
+
+*Ask Liam:* how it looks (a leather-bound book fits the saddle-stitch UI).
+
+## Milestone 8: Story and the ending
+
+1. **Hollis through the acts:** lines that set up the arc. The work starts as a means to an end, becomes something you're great at, and people come from far and wide. Write them with Liam, a few per act, at unlocks and evening cards.
+2. **The scripted find** after about 300 hooves: an ordinary hoof holds something from the gods. You tug it out with the extraction tool and get the choice: return it for a reward (enough for the shop) or ascend to Olympus. The object is still open.
+3. **The shop ending:** the existing opening-day scene (`scripts/ending/*`), now paid for by the reward. The shop name is open: you might not name it at the start, and it might be "Hollis'".
+4. **The Olympus ending:** a new scene, not designed yet.
+5. Both endings lead to the end card; maybe free play afterwards (design doc ideas).
+
+*Ask Liam:* the object, both endings' content, and the shop naming.
+
+## Milestone 9: Sound and music
+
+Follow the checklist in [project-notes.md](project-notes.md) ("Still to finish"):
+- the peel creak, kitchen sounds, finds, getting paid
+- a volume pass
+- background music (Liam's dad's guitar)
+
+Then add sounds for every new material, tool and animal as they're built. All of them are picked in `tools/recordings-lab.html` and registered in `scripts/sfx.gd`.
+
+## Milestone 10: Ship (PC, Steam)
+
+- Remove the testing shortcuts (+$500, the title's Kitchen and Ending buttons) from release builds.
+- Add a settings menu (volume, fullscreen, resolution).
+- Make an export preset and a Steam build.
+- Ship the font licences with the game (`godot/ui/fonts/OFL-*.txt`) and a credits screen (Kenney sounds are CC0; credit them anyway).
+- Run a full 4–5 hour play-test.
+
+## Suggested order
+
+Milestones 0 → 1 (act 1 animals) → 2 (act 1 materials: grit, cloven) → 3 → 7 → 4 (act 1 shed with extraction) → 6 (balancing act 1). That gives a complete, tuned act 1. Then repeat 1, 2, 4 and 5 for act 2 and act 3, then 8, 9 and 10. Sounds (milestone 9) can slot in between whenever Liam wants a break from systems.

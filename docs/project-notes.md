@@ -13,6 +13,7 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 | Intro logo source | ["Lagan Studios Splash" design in Claude](https://claude.ai/artifact/2yeqSZec8zkf1kBvAQMkGq) (refined tower buoy, light and dark) |
 | Project copy of the demo | `claude/hoofin-it-demo.html` in the Incremental Game project |
 | Progression ladder (draft) | [ladder-draft.md](ladder-draft.md): every act's animals in order and every tool tier, for Liam to mark up |
+| Build plan for the full game | [build-plan.md](build-plan.md): what Claude builds next, in order, with where in the code |
 | Full game (Godot 4.7) | `godot/` in this repo. Open `godot/project.godot` in Godot and press F5 (or the ▶ button) to play. Code is in `godot/scripts/`, scenes in `godot/scenes/`, sounds the game uses in `godot/sounds/` (copied from `sounds/`) |
 
 ## How we work
