@@ -77,10 +77,10 @@ func on_input(e: InputEvent) -> bool:
 			Sfx.play("click")
 	return true
 
-## The tweezers can be used now: the full game, scraping, wiping or trimming (so a find the rag
-## uncovers at the very end can still be pulled), hoof not finished
+## The tweezers can be used now: the full game, from scraping until the last nail is in
+## (Liam, Dec 1: anything still bare can be pulled right up to then), hoof not finished
 func usable() -> bool:
-	return Game.mode == "full" and barn.phase in ["pick", "wipe", "trim"] and not barn.done and not Game.shift_done
+	return Game.mode == "full" and barn.phase in ["pick", "wipe", "trim", "shoeOn"] and not barn.done and not Game.shift_done
 
 func _in_hand(mouse: Vector2) -> bool:
 	if look == 0: return not barn.down and nearest(mouse) != null
@@ -107,6 +107,7 @@ func _show_at(mouse: Vector2) -> void:
 	var rag = barn.phases.wipe.rag
 	if rag: rag.visible = false
 	if barn.phase == "trim": barn.phases.trim.hide_tools()
+	if barn.phase == "shoeOn": barn.phases.shoeOn.hammer.visible = false
 
 func _hide() -> void:
 	if model: model.visible = false

@@ -105,7 +105,7 @@ func _ready() -> void:
 	_check(hoof.layers[st.k] < L0, "then the mud under it can be scraped")
 	await _wait(1.3)
 
-	# a find left bare: still pullable while trimming, lost once the hoof is finished
+	# a find left bare: still pullable while trimming and shoeing, lost once the hoof is finished
 	f = await _bare_find()
 	for i in 4:
 		if barn.phase == "trim": break
@@ -114,6 +114,15 @@ func _ready() -> void:
 	sp = barn.cam.unproject_position(f.mesh.global_position)
 	_motion(sp)
 	_check(barn.phase == "trim" and tw.model.visible, "while trimming, hovering a bare find still gives the tweezers")
+	_motion(sp + Vector2(250, 120))
+	# ... and while shoeing, right up to the last nail (Liam, Dec 1)
+	for i in 3:
+		if barn.phase == "shoeOn": break
+		barn.next_phase()
+		await _wait(0.1)
+	_motion(sp + Vector2(250, 120))
+	_motion(sp)
+	_check(barn.phase == "shoeOn" and tw.model.visible and not barn.phases.shoeOn.hammer.visible, "while shoeing, hovering a bare find gives the tweezers (hammer put away)")
 	_motion(sp + Vector2(250, 120))
 	for i in 4:
 		if barn.done: break

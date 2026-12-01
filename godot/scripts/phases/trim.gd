@@ -50,7 +50,7 @@ func _ready() -> void:
 	if _hum_stream == null: _make_hum()
 	hum = AudioStreamPlayer.new()
 	hum.stream = _hum_stream
-	hum.bus = &"Echo"
+	hum.bus = &"Master"            # dry: Liam found the barn echo too much on the trimmer (Dec 1)
 	add_child(hum)
 
 func _wire() -> void:
@@ -161,7 +161,7 @@ func _bite(n: int) -> void:
 	var curl := Kit.arc_mesh(0.045, 0.006 + minf(0.006, removed * 0.012), minf(2.2, 0.7 + removed * 2.2))
 	fx.crumb(wp, Vector3(out.x * randf_range(0.7, 1.2), out.y * randf_range(0.5, 1.0) + 0.7, randf_range(0.5, 0.9)), Kit.trim_mat(), curl)
 	if electric_on():
-		Sfx.play("grind", 1.0, 1.0, true)
+		Sfx.play("grind")                  # dry, like the hum
 		for i in 3:
 			fx.crumb(wp, Vector3(randf_range(-0.6, 0.6), randf_range(0.3, 0.9), randf_range(0.4, 0.9)), Kit.trim_mat(), null, randf_range(0.4, 0.8))
 	else:
@@ -206,8 +206,9 @@ func _process(dt: float) -> void:
 
 
 # ---------- the electric trimmer's hum ----------
-## The demo's sfx.hum: a 100 Hz square wave through a 380 Hz low-pass filter, very quiet, through
-## the barn echo. Godot can't run a live oscillator simply, so we make one second of it once
+## The demo's sfx.hum: a 100 Hz square wave through a 380 Hz low-pass filter, very quiet (the demo
+## put it through the barn echo; Liam found that too much, so it plays dry). Godot can't run a
+## live oscillator simply, so we make one second of it once
 ## (exactly 100 waves, so it loops without a click) and loop that.
 
 func _make_hum() -> void:

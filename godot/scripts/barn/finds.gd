@@ -88,7 +88,6 @@ func lose_all() -> void:
 		if f.popped: continue
 		f.popped = true
 		f.lost = true
-		if f.get("exposed", false): Game.toast.emit("Left behind: " + Game.FINDS[f.kind].n)
 		if is_instance_valid(f.mesh): f.mesh.visible = false
 
 ## Pop out every find still in the mud (the rag or the pick just finished the hoof; the demo)
