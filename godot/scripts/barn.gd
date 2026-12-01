@@ -507,8 +507,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		set_grit_look((Mud.grit_look + 1) % Mud.GRIT_LOOKS.size())
 	elif e.keycode == KEY_K and hoof.cloven:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
-	elif e.keycode == KEY_M and Game.tools.pick == 0:
-		set_starter_look((Picks.starter_look + 1) % Picks.STARTER_LOOKS.size())
+	elif e.keycode == KEY_M:
+		var t: int = Game.tools.pick
+		set_pick_look(t, (Picks.looks[t] + 1) % Picks.LOOKS.size())
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -519,11 +520,11 @@ func set_claw_look(n: int) -> void:
 	new_hoof()
 	Game.toast.emit("Claws: " + hoof.CLAW_LOOKS[n])
 
-## The starter pick: A built in code, B made in Blender (M flips them)
-func set_starter_look(n: int) -> void:
-	Picks.starter_look = n
-	ToolLayer.apply(Picks.rebuild_starter(pick))
-	Game.toast.emit("Hoof pick: " + Picks.STARTER_LOOKS[n])
+## The pick in hand: A built in code, B made in Blender (M flips them)
+func set_pick_look(tier: int, n: int) -> void:
+	Picks.looks[tier] = n
+	ToolLayer.apply(Picks.rebuild(pick, tier))
+	Game.toast.emit("%s: %s" % [Game.TOOLS.pick.tiers[tier].name, Picks.LOOKS[n]])
 
 func set_grit_look(n: int) -> void:
 	Mud.grit_look = n
@@ -536,8 +537,7 @@ func set_grit_look(n: int) -> void:
 ## user://hoof_<id>.png. Prints a fingerprint of each hoof's mud: if a change to the hoof code
 ## should look the same, the fingerprints before and after must match.
 ## Run with:  Godot --path godot -- --pick-looks
-## The starter pick in hand mid-scrape, once per version (user://pick_A.png, pick_B.png), plus a
-## close-up of each, then quits
+## Each pick in hand mid-scrape, once per version (user://pick_<tier>_A.png, _B.png), then quits
 func _pick_looks() -> void:
 	await _wait(0.6)
 	_start_phase("pick")
@@ -545,11 +545,17 @@ func _pick_looks() -> void:
 	for pass_n in 2:
 		await _drag(_screen(80, 140 + 22 * pass_n), _screen(200, 140 + 22 * pass_n), 30)
 	get_tree().current_scene.get_node("UI").visible = false
-	for n in Picks.STARTER_LOOKS.size():
-		set_starter_look(n)
-		_move(_screen(160, 150))
-		await _wait(0.4)
-		_shot("pick_" + "AB"[n])
+	for t in 4:
+		Game.tools.pick = t
+		for n in Picks.LOOKS.size():
+			set_pick_look(t, n)
+			Picks.show_tier(pick, t)
+			_move(_screen(160, 150))
+			await _wait(0.4)
+			pick.visible = true          # it hides when the mouse rests; keep it in the shot
+			await _wait(0.05)
+			_shot("pick_%d_%s" % [t, "AB"[n]])
+		set_pick_look(t, 1)
 	get_tree().quit()
 
 func _hoof_sheet() -> void:

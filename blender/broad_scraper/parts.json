@@ -1,0 +1,52 @@
+{
+  "model": "Broad scraper (pick tier 2)",
+  "status": "OK'd by Liam, Dec 1",
+  "units": "cm",
+  "anchor": "Sized from today's code-built broad scraper (picks.gd, tier 2) divided by 2.2, the same scale as the starter pick: its 0.30 game units from edge to handle end is about 13.6 cm real, a hand-sized wooden-handled scraper. The game scales it back up x2.2.",
+  "origin": "the middle of the blade's cutting edge (the game puts the working edge right under the mouse)",
+  "axes": "the handle runs along +Y away from the blade; the blade hangs from the shank like a small hoe, its face across the handle line and its edge at the bottom (Z = 0), so the shank and handle sit 1.4 cm above the edge (+Z); the blade's width is along X",
+  "budget": {"triangles": 1200, "materials": 3},
+  "materials": {
+    "steel": "today's steel (#b8bec6), light grey metal, a little shiny, slight roughness variation; the ground edge uses the same steel but reads brighter (#f2f4f6 in the code) because its bevel catches the light",
+    "wood": "today's handle wood (#c9a070), matte, with grain running along the handle",
+    "brass": "today's ferrule brass (#c8a046), half metallic, fairly smooth"
+  },
+  "parts": [
+    {
+      "name": "blade",
+      "material": "steel",
+      "shape": "a flat steel plate, wide and short, with its top corners rounded (0.4 cm); it hangs square to the handle like a hoe, as the code-built blade faces you",
+      "size": {"width": 5.9, "height": 2.0, "thickness": 0.2, "corner_radius": 0.4},
+      "attaches_to": "edge (bottom), shank (back face)"
+    },
+    {
+      "name": "edge",
+      "material": "steel",
+      "shape": "the strip along the blade's bottom, ground to a single bevel on the back face so it reads as a sharp, brighter line",
+      "size": {"width": 5.9, "height": 0.3, "thickness": 0.2},
+      "attaches_to": "blade (bottom edge)"
+    },
+    {
+      "name": "shank",
+      "material": "steel",
+      "shape": "a straight round steel rod from the back of the blade into the ferrule; its front end is flattened into a small foot welded to the blade's back, 1.4 cm above the edge",
+      "size": {"length": 3.4, "rod": 0.64, "foot_width": 1.2, "foot_height": 1.0},
+      "attaches_to": "ferrule (goes into the handle through it)"
+    },
+    {
+      "name": "ferrule",
+      "material": "brass",
+      "shape": "a short brass sleeve over the front end of the wooden handle, with a slightly rolled front lip",
+      "size": {"length": 1.0, "across": 2.2, "lip": 0.1},
+      "attaches_to": "handle (front end)"
+    },
+    {
+      "name": "handle",
+      "material": "wood",
+      "shape": "a turned wooden handle that swells gently from the ferrule to the back, ending in a rounded end",
+      "size": {"length": 9.0, "across_front": 2.0, "across_back": 2.4, "rounded_end": 0.6},
+      "attaches_to": "ferrule (front end)"
+    }
+  ],
+  "total_length_check": "built: 13.6 cm from the edge to the end of the handle along Y (blade 0.2 + shank 3.4 + ferrule 1.0 + handle 9.0; the build showed the shank is 3.4, not 3.5, measured from the blade's back face), matching the code-built 0.30 game units / 2.2; the blade is 5.9 cm wide and hangs 2.3 cm (blade 2.0 + edge 0.3) from top to edge"
+}

@@ -9,13 +9,22 @@ const Tex := preload("res://scripts/barn/tex.gd")
 
 const DIR := Vector3(0.5, -0.55, 0.67)     # every handle points down, right and toward you
 
-## The starter pick, two versions (Dec 1): A is built here in code, B is the first Blender model
-## (blender/hoof_pick/: parts.json, build.py; exported to models/hoof_pick.glb). Liam chose B, with
-## the hook opening down and left (Dec 1). A is kept: M flips them in the barn.
-static var starter_look := 1      # B, Blender
-const STARTER_LOOKS := ["A · code", "B · Blender"]
-const BLENDER_PICK := "res://models/hoof_pick.glb"
-const BLENDER_SCALE := 2.2        # the real 15 cm pick, scaled to today's pick's length in the game
+## Each pick has two versions (Dec 1): A is built here in code, B is made in Blender
+## (blender/<model>/: parts.json, build.py; exported to models/<model>.glb). M flips the one in hand.
+## Liam chose B for the starter pick, with the hook opening down and left. The other three are
+## being tried (B shown while he compares).
+static var looks := [1, 1, 1, 1]          # per tier: 0 A code, 1 B Blender
+const LOOKS := ["A · code", "B · Blender"]
+## The Blender models. Each was built at real size with its working edge at the origin and its
+## handle along -Z (Blender's +Y), then scaled to the code-built pick's length.
+##   side / away: how a hook or tip's working face is turned (see _blender)
+##   blade: a wide edge (along Blender's X) that lies across the screen instead, like the code ones
+const BLENDER := [
+	{"file": "res://models/hoof_pick.glb", "scale": 2.2, "side": 0.85, "away": 0.5},
+	{"file": "res://models/wide_pick.glb", "scale": 2.2, "blade": true},
+	{"file": "res://models/broad_scraper.glb", "scale": 2.2, "blade": true},
+	{"file": "res://models/hoof_plow.glb", "scale": 2.2, "blade": true},
+]
 
 ## All four picks under one node; show one with show_tier()
 static func make_all() -> Node3D:
@@ -36,8 +45,8 @@ static func make(tier: int) -> Node3D:
 	var dir := DIR.normalized()
 	var steel := Shapes.steel()
 	var wood := Shapes.mat(Color("c9a070"), 0.9, 0.0, Tex.wood(), Vector2(0.3, 1))
-	if tier == 0 and starter_look == 1:
-		_blender_starter(g, dir)
+	if looks[tier] == 1 and ResourceLoader.exists(BLENDER[tier].file):
+		_blender(g, dir, BLENDER[tier])
 	elif tier == 0:
 		# the starter: a thin hook on a ribbed red rubber grip
 		_rod(g, dir, 0.0055, 0.0055, 0.09, steel, 0.06)
@@ -73,28 +82,36 @@ static func make(tier: int) -> Node3D:
 		bar.rotation.z = PI / 2
 	return g
 
-## The Blender pick. Its handle runs along -Z and its hook curls down (-Y), with the hook's tip at
-## the origin; turn it so the handle points along dir and the hook curls mostly sideways (so you
-## see its curve, like the code-built one) and a little into the hoof (away from the camera, which
-## these tools hang from)
-static func _blender_starter(g: Node3D, dir: Vector3) -> void:
-	var m: Node3D = load(BLENDER_PICK).instantiate()
+## A Blender pick. Its handle runs along -Z and its working face points down (-Y), with the
+## working edge at the origin. Turn it so the handle points along dir and the working face turns
+## mostly sideways, so you see its shape side-on (Liam's rule, blender/CLAUDE.md), and a little
+## into the hoof (away from the camera, which these tools hang from). The starter pick's hook
+## opens down and left (Liam).
+static func _blender(g: Node3D, dir: Vector3, spec: Dictionary) -> void:
+	var m: Node3D = load(spec.file).instantiate()
+	if spec.get("blade", false):
+		# the edge runs across the screen (as level as the handle allows), the blade rising toward you
+		var across := Vector3(1, 0, 0)
+		var x := -(across - dir * across.dot(dir)).normalized()
+		m.basis = Basis(x, (-dir).cross(x), -dir).scaled(Vector3.ONE * spec.scale)
+		g.add_child(m)
+		return
 	var away := Vector3(0, 0, -1)
-	var side := dir.cross(Vector3(0, 0, 1)).normalized()       # down and left on screen (Liam: the hook faces this way)
-	var want := side * 0.85 + away * 0.5
-	var hook := (want - dir * want.dot(dir)).normalized()
+	var side := dir.cross(Vector3(0, 0, 1)).normalized()       # down and left on screen
+	var want: Vector3 = side * spec.side + away * spec.away
+	var face := (want - dir * want.dot(dir)).normalized()
 	var z := -dir
-	var y := -hook
-	m.basis = Basis(y.cross(z), y, z).scaled(Vector3.ONE * BLENDER_SCALE)
+	var y := -face
+	m.basis = Basis(y.cross(z), y, z).scaled(Vector3.ONE * spec.scale)
 	g.add_child(m)
 
-## Swap the starter pick's model in place (M in the barn)
-static func rebuild_starter(pick: Node3D) -> Node3D:
-	var old := pick.get_child(0)
-	var fresh := make(0)
+## Swap one pick's model in place (M in the barn)
+static func rebuild(pick: Node3D, tier: int) -> Node3D:
+	var old := pick.get_child(tier)
+	var fresh := make(tier)
 	fresh.visible = old.visible
 	pick.add_child(fresh)
-	pick.move_child(fresh, 0)
+	pick.move_child(fresh, tier)
 	pick.remove_child(old)
 	old.queue_free()
 	return fresh

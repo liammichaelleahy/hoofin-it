@@ -14,6 +14,8 @@ How models are made here. The background (two guides, the reasoning) is in `docs
   there's one named object per part, and the origin is where the game holds the tool.
 - **Real size, real units.** Build in metres from the cm in `parts.json`, with Z up. The game
   scales the model to fit.
+- **Steel is the game's steel:** metallic 0.35, roughness 0.32 (like `shapes.gd`). Full metal (1.0)
+  reflects the dim barn and shows up black in the game.
 - **Simple shapes:** turned profiles (like a lathe) and swept tubes, with smooth shading. No
   downloaded models.
 - **Budget:** keep under the triangle count in `parts.json`, with at most 3 materials.

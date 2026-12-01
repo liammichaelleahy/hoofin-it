@@ -78,3 +78,11 @@ Liam picked the starter hoof pick over the hammer (it's the tool on screen most)
 - In the game, it's scaled ×2.2 to today's pick's length. The first try turned the hook into the hoof, the way a real pick digs, which hid it from the camera. Now it curls mostly side-on, opening down and to the left (Liam's correction).
 - **Liam chose B, the Blender pick.** M in the barn still flips back to A (code) while you hold the starter pick. `-- --pick-looks` shoots both (`user://pick_A.png`, `pick_B.png`).
 - The whole loop (script, render, check, export, import) takes under a minute a round, all without opening Blender.
+
+## The other three picks (Dec 1)
+
+Liam asked for agents. Three agents each drafted one pick's parts list (wide pick, broad scraper, hoof plow). Liam OK'd all three, and then each agent built its own in parallel. They each wrote only into their own `blender/<tool>/` folder, and the game side was done here. All three matched their lists in one round. What came up putting them in the game:
+- **Wide, flat working ends** (spade, blade, plow) lie across the screen like the code-built ones, with the blade rising toward you (`"blade": true` in `picks.gd`). A hook shows side-on instead.
+- **Full-metal steel shows black** in the barn's dim light. All three were rebuilt with the game's own steel (metallic 0.35); this is now a rule in `blender/CLAUDE.md`.
+- The test shots had to force the pick visible, because the pick hides while the mouse rests.
+
