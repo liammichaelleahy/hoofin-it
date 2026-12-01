@@ -15,10 +15,10 @@ extends RefCounted
 ##   grain   (optional) how speckled it is: each point a little lighter or darker, 0..1
 ##   pebbles (optional) the share of points that show a light pebble
 ##
-## Dry grit (the donkey's, Dec 1) has three versions for Liam to choose from; in the barn,
-## G flips between them: A sand, B gravel, C red dust.
+## Dry grit (the donkey's): Liam chose A, sand (Dec 1). B gravel and C red dust are kept;
+## in the barn, G flips between them.
 
-static var grit_look := 0
+static var grit_look := 0        # A, sand
 const GRIT_LOOKS := [
 	{"look": "A · sand", "color": Color("b59d78"), "grain": 0.12, "pebbles": 0.0, "sound": "grit_sand"},
 	{"look": "B · gravel", "color": Color("8c857a"), "grain": 0.16, "pebbles": 0.09, "sound": "grit_gravel"},
