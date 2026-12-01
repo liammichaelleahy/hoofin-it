@@ -25,13 +25,13 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 Everything later depends on this, so it comes first.
 
 1. **Two rule sets.** ✅ Done (Dec 1). The numbers live in `scripts/data/demo.gd` (today's values) and `scripts/data/full.gd` (the ladder draft's act 1 tool and recipe prices, the 9-minute shift; horses, finds and Hollis' lines borrow the demo's until milestone 1). `Game.mode` is "demo" or "full", switched with `Game.set_mode()`, and `Game.HORSES`, `Game.TOOLS` etc. always read the active set, so no other file had to change. Until the title's Start button exists, run the full rules with the `-- --full` test flag (e.g. `-- --test-ui --full`).
-2. **Title screen:** **Start** runs the full game; **Play demo** runs today's version unchanged. (Decided by Liam.)
+2. **Title screen:** **Start** runs the full game; **Play demo** runs today's version unchanged. (Decided by Liam.) ✅ Done (Dec 1). Liam chose look C: Start and Play demo as wide stacked buttons the width of the name box, with small Kitchen and Ending buttons on a "Testing" row below. Looks A (one row) and B (two rows) are kept in `scripts/ui/cover.gd`; keys 1, 2, 3 on the title flip between them. The Kitchen and Ending shortcuts always use the demo rules. Continue goes above Start in step 4.
 3. **Run-wide counters:** `hooves_total` (every finished hoof, which drives unlocks), the animals met, and the finds collected. Today `Game.hooves` is per day.
 4. **Save/load.** A 4–5 hour game needs it. Autosave at the start of each day (morning card) to `user://save.json`. The title gets Continue. The demo mode never saves.
 5. **Full-game shift length:** 9 real minutes per the pacing table. The demo keeps 240. ✅ Done as part of step 1 (`SHIFT_LEN` in each rule set).
 6. **Test:** a `--test-save` flag that plays a day, saves, reloads and compares.
 
-*Ask Liam:* how Continue and Start look on the title (show versions).
+*Ask Liam:* how Continue looks above Start (the Start/Play demo look is chosen: C, stacked).
 
 ## Milestone 1: Animals as data, plus the arrival system
 

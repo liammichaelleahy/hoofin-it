@@ -26,7 +26,8 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 ## Testing shortcuts
 
 - **Esc** (or the Menu button) pauses: Resume, Sound on/off, **+$99,999 (testing)**, Main menu.
-- The title screen has **Skip to the kitchen** and **Preview the ending**.
+- The title screen has **Skip to the kitchen** and **Preview the ending** (in Godot: the small **Kitchen** and **Ending** buttons on the title's Testing row, which use the demo's numbers).
+- In Godot, the title's **Start** runs the full game and **Play demo** runs the demo's numbers. Keys 1, 2, 3 on the title flip between the button looks tried (C, stacked, was chosen).
 - Tap the Lagan Studios intro to skip it.
 - Remove the +$99,999 button before any public release.
 

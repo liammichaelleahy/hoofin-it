@@ -9,7 +9,8 @@ extends Control
 
 const Look := preload("res://scripts/ui/look.gd")
 
-signal start_pressed
+signal start_pressed              # Start: the full game
+signal demo_pressed               # Play demo: today's version, unchanged
 signal kitchen_pressed
 signal ending_pressed
 signal again_pressed
@@ -20,6 +21,10 @@ var column: VBoxContainer         # the content, centred on the screen
 var name_field: LineEdit
 var showing := false
 var alpha := 0.0
+# The title's button layout: 0 = A one row, 1 = B two rows, 2 = C stacked.
+# Liam chose C (Dec 1). A and B are kept so keys 1, 2, 3 on the title can still flip between them.
+static var title_look := 2
+const TITLE_LOOKS := ["A · one row", "B · two rows", "C · stacked"]
 
 
 func _ready() -> void:
@@ -135,20 +140,73 @@ func show_title() -> void:
 	name_field.text_submitted.connect(func(_t): _take_name(); start_pressed.emit())
 	field.add_child(name_field)
 	column.add_child(field)
-	# Start / Kitchen / Ending
-	var btns := HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 10)
+	column.add_child(_title_buttons())
+
+## The title's buttons, in the look being tried (see title_look)
+func _title_buttons() -> Control:
 	var start := Look.button("Start", "primary", dark)
-	var kitchen := Look.button("Kitchen", "", dark)
-	var ending := Look.button("Ending", "", dark)
+	var demo := Look.button("Play demo", "", dark)
+	start.name = "Start"; demo.name = "PlayDemo"
 	start.pressed.connect(func(): Sfx.play("click"); _take_name(); start_pressed.emit())
-	kitchen.pressed.connect(func(): Sfx.play("click"); _take_name(); kitchen_pressed.emit())
-	ending.pressed.connect(func(): Sfx.play("click"); _take_name(); ending_pressed.emit())
-	for b in [start, kitchen, ending]: btns.add_child(b)
+	demo.pressed.connect(func(): Sfx.play("click"); _take_name(); demo_pressed.emit())
+	var wrap := VBoxContainer.new()
+	wrap.name = "TitleButtons"
+	wrap.add_theme_constant_override("separation", 12)
 	var gap_above := MarginContainer.new()
 	gap_above.add_theme_constant_override("margin_top", 6)     # demo: .btns margin-top 6px
-	gap_above.add_child(btns)
-	column.add_child(gap_above)
+	gap_above.add_child(wrap)
+	match title_look:
+		0:  # A: everything on one row, like today
+			var row := _row(10)
+			for b in [start, demo]: row.add_child(b)
+			for b in _testing_buttons(""): row.add_child(b)
+			wrap.add_child(row)
+		1:  # B: Start and Play demo, then a small testing row
+			var row := _row(10)
+			for b in [start, demo]: row.add_child(b)
+			wrap.add_child(row)
+			wrap.add_child(_testing_row())
+		_:  # C: wide stacked buttons as wide as the name box, then the testing row
+			for b in [start, demo]:
+				b.custom_minimum_size = Vector2(360, 50)
+				b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				wrap.add_child(b)
+			wrap.add_child(_testing_row())
+	return gap_above
+
+func _row(gap: int) -> HBoxContainer:
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", gap)
+	return r
+
+## Kitchen and Ending: shortcuts for testing, removed before release
+func _testing_buttons(kind: String) -> Array:
+	var kitchen := Look.button("Kitchen", kind, dark)
+	var ending := Look.button("Ending", kind, dark)
+	kitchen.name = "Kitchen"; ending.name = "Ending"
+	kitchen.pressed.connect(func(): Sfx.play("click"); _take_name(); kitchen_pressed.emit())
+	ending.pressed.connect(func(): Sfx.play("click"); _take_name(); ending_pressed.emit())
+	return [kitchen, ending]
+
+func _testing_row() -> HBoxContainer:
+	var row := _row(8)
+	var lab := Look.label("Testing", Look.body(false), 13, pal.muted)
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lab)
+	for b in _testing_buttons("mini"): row.add_child(b)
+	return row
+
+## Keys 1, 2, 3 switch the title's button look (testing)
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not (showing and name_field != null and e is InputEventKey and e.pressed): return
+	if name_field.has_focus(): return
+	var k: int = e.keycode - KEY_1
+	if k >= 0 and k < TITLE_LOOKS.size() and k != title_look:
+		title_look = k
+		var typed := name_field.text
+		show_title()
+		name_field.text = typed
+		get_viewport().set_input_as_handled()
 
 ## The shop's name from the field: spaces tidied, at most 22 letters (demo: takeName)
 func _take_name() -> void:

@@ -39,6 +39,14 @@ func _run() -> void:
 	main.intro.skip()
 	await _wait(0.7)
 	await _shot("title")
+	# the title's button looks being tried (keys 1, 2, 3)
+	for k in main.cover.TITLE_LOOKS.size():
+		main.cover.title_look = k
+		main.cover.show_title()
+		await _wait(0.1)
+		await _shot("title_look_" + "ABC"[k])
+	main.cover.title_look = 2      # C, the chosen look
+	main.cover.show_title()
 	if "--light" in OS.get_cmdline_user_args():
 		# light mode: just the intro and the title
 		print("UI TEST DONE")
@@ -47,9 +55,9 @@ func _run() -> void:
 
 	# name the shop and start
 	main.cover.name_field.text = "  Moonpie   Dairy "
-	var start: Button = main.cover.column.get_child(3).get_child(0).get_child(0)
-	_press(start, "Start")
+	_press(_title_btn("Start"), "Start")
 	await _wait(1.0)
+	_check(Game.mode == "full" and Game.shift_len == 540.0, "Start runs the full game")
 	_check(Game.brand == "Moonpie Dairy", "shop name tidied: '%s'" % Game.brand)
 	_check(Game.scene == "barn", "in the barn")
 	# pretend the barn is busy: a find, money floating up, a meter
@@ -144,8 +152,7 @@ func _run() -> void:
 	main.intro.skip()
 	await _wait(0.7)
 	# the title's Kitchen button: straight to the evening with $260
-	var kitchen: Button = main.cover.column.get_child(3).get_child(0).get_child(1)
-	_press(kitchen, "Kitchen")
+	_press(_title_btn("Kitchen"), "Kitchen")
 	await _wait(0.8)
 	_check(Game.scene == "kitchen" and Game.coins == 260, "Kitchen button: in the kitchen with $260")
 	# Main menu from the pause menu: back to the title, no intro, fresh run
@@ -154,10 +161,21 @@ func _run() -> void:
 	_press(main.pause.leave_btn, "Go to main menu")
 	await _wait(0.3)
 	_check(not is_instance_valid(main.intro) and Game.scene == "cover" and Game.coins == 40 and not Game.paused, "main menu: fresh run, no intro")
+	# the title's Play demo button: today's version on the demo's numbers
+	_press(_title_btn("PlayDemo"), "Play demo")
+	await _wait(1.0)
+	_check(Game.scene == "barn" and Game.mode == "demo" and Game.shift_len == 240.0, "Play demo runs the demo")
+	main.open_pause()
+	main.pause._ask_leave()
+	_press(main.pause.leave_btn, "Go to main menu")
+	await _wait(0.3)
 	# the title's Ending button: opening day with the money saved
-	var ending: Button = main.cover.column.get_child(3).get_child(0).get_child(2)
-	_press(ending, "Ending")
+	_press(_title_btn("Ending"), "Ending")
 	await _wait(2.6)
 	_check(Game.scene == "ending" and Game.coins == Game.SHOP_GOAL and Game.ending, "Ending button: opening day")
 	print("UI TEST DONE")
 	get_tree().quit()
+
+## A title button by its name ("Start", "PlayDemo", "Kitchen", "Ending")
+func _title_btn(n: String) -> Button:
+	return main.cover.column.find_child(n, true, false)

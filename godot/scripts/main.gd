@@ -144,6 +144,7 @@ void fragment() {
 	ui.add_child(pause)
 	cover = CoverScript.new()
 	cover.start_pressed.connect(_on_start)
+	cover.demo_pressed.connect(_on_demo)
 	cover.kitchen_pressed.connect(_on_kitchen)
 	cover.ending_pressed.connect(_on_ending)
 	cover.again_pressed.connect(func(): to_main_menu(true))
@@ -160,19 +161,28 @@ func show_title(with_intro: bool) -> void:
 		intro = IntroScript.new()
 		ui.add_child(intro)
 
-## Start: into the barn (demo: startBtn)
+## Start: the full game, into the barn (demo: startBtn)
 func _on_start() -> void:
+	Game.set_mode("full")
+	cover.fade(false)
+	Game.enter_barn()
+
+## Play demo: today's version on the demo's numbers, into the barn
+func _on_demo() -> void:
+	Game.set_mode("demo")
 	cover.fade(false)
 	Game.enter_barn()
 
 ## Kitchen: skip to the first evening with $260 (demo: skipBtn)
 func _on_kitchen() -> void:
+	Game.set_mode("demo")
 	Game.coins = 260
 	cover.fade(false)
 	Game.enter_kitchen()
 
 ## Ending: jump to opening day with the money saved (demo: endBtn)
 func _on_ending() -> void:
+	Game.set_mode("demo")
 	Game.coins = Game.SHOP_GOAL
 	Game.changed.emit()
 	Game.start_ending()
