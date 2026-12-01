@@ -167,27 +167,16 @@ func finish_hoof() -> void:
 		if Game.shift_over: end_shift()
 		else: next_hoof())
 
-## Quitting time: no more hooves today (demo endShift). The front end offers "Head home".
+## Quitting time: no more hooves today. Game.end_shift() does the rest (Hollis's line,
+## offering "Head home"); it's safe to call twice.
 func end_shift() -> void:
-	if Game.shift_done or Game.scene != "barn": return
-	Game.shift_done = true
-	Game.say("quit")
-	Game.hint.emit("")
+	Game.end_shift()
 	pick.visible = false
-	Game.changed.emit()
 
-## The farm bell rang (the front end runs the clock). Between hooves the day ends now;
-## mid-hoof you finish the one you're on first (demo: the bell part of the animate loop).
+## The farm bell rang. Game.tick_clock already rang it, ended the shift if we were between
+## hooves and said Hollis's line, so here we only put the pick away if we're between hooves.
 func _on_shift_ended() -> void:
-	if Game.scene != "barn": return
-	Game.shift_over = true
-	if done:
-		end_shift()
-		Game.say("bellHome")
-	else:
-		Game.say("lastHoof")
-		if Game.day == 1: Game.hint.emit("Finish this hoof")
-		Game.changed.emit()
+	if done: pick.visible = false
 
 ## The finished hoof drops away and the next one rises into place (demo nextHoof)
 func next_hoof() -> void:
