@@ -1,0 +1,217 @@
+extends Node3D
+## The hoof wall's rim: the ring of horn that stands proud of the clean sole, ragged and uneven,
+## until the nippers bite it down to an even line just above the sole.
+## It sits on the hoof (a child of barn.hoof) from the moment a hoof arrives; the old shoe rests
+## on it and the new shoe is nailed onto it. Get it with  Rim.of(barn).
+##
+## The rim is M points around the wall. Each point has a height above the wall top (h). The
+## trim phase cuts points down to TGT; a point counts as trimmed once it's within TOL of that.
+##
+## Ports the demo's RIM, buildRim, rimVert, flushRim, resetRim, nearestRim, the cutting part of
+## biteAt, glowLeftovers' colors, and shoeOrder (which part of the rim the shoe covers).
+
+const Kit := preload("res://scripts/shoes/kit.gd")
+
+const M := 160            # points around the wall (demo: RIM_M)
+const TGT := 0.008        # trimmed height (RIM_TGT)
+const TOL := 0.0035       # close enough to count as trimmed (RIM_TOL)
+const BOT := -0.012       # how far down the rim's sides go (RIM_BOT)
+
+# colors (demo: RIMCOL)
+const C_OLD := Color("4f3d2c")
+const C_OLD_HI := Color("6a543d")
+const C_CUT_IN := Color("eadbb9")
+const C_CUT_OUT := Color("c6a77c")
+const C_SIDE := Color("6e5034")
+const C_SIDE_HI := Color("8a6a48")
+
+var inner := PackedVector2Array()    # inner edge of the wall at each point (hoof x/y)
+var outer := PackedVector2Array()    # outer edge
+var mid := PackedVector2Array()      # halfway between: where you aim the nippers
+var h := PackedFloat32Array()        # height above the wall top
+var cut := PackedByteArray()         # 1 = freshly trimmed (shows pale new horn)
+var jitter := PackedFloat32Array()   # tiny brightness wobble per point
+var bulb := PackedByteArray()        # 1 = the heel bulbs at the back, which never need trimming
+var glowing := false
+
+var _pos := PackedVector3Array()
+var _col := PackedColorArray()
+var _uv := PackedVector2Array()
+var _idx := PackedInt32Array()
+var _mesh := ArrayMesh.new()
+var _order := PackedInt32Array()     # cached shoeOrder()
+
+
+## The hoof's rim, made the first time it's asked for
+static func of(barn: Node3D) -> Node3D:
+	var r = barn.hoof.get_node_or_null("ShoesRim")
+	if r == null:
+		r = load("res://scripts/shoes/rim.gd").new()
+		r.name = "ShoesRim"
+		barn.hoof.add_child(r)
+		r.build(barn.hoof)
+	return r
+
+
+## Make the rim's points and mesh (demo: buildRim). Run once.
+func build(hoof: Node3D) -> void:
+	position.z = hoof.z0
+	var o := Kit.spaced_points(hoof.OUTER, M, hoof.HS)
+	var i := Kit.spaced_points(hoof.INNER, M, hoof.HS)
+	h.resize(M); cut.resize(M); jitter.resize(M); bulb.resize(M)
+	for n in M:
+		outer.append(o[n]); inner.append(i[n]); mid.append((o[n] + i[n]) / 2.0)
+	var c := center()
+	for n in M:
+		bulb[n] = 1 if absf(atan2(mid[n].y - c.y, mid[n].x - c.x) + PI / 2) <= 0.4 else 0
+	# 6 corners per point: 0 inner-top, 1 outer-top (top strip); 2 outer-top, 3 outer-bottom
+	# (outer side); 4 inner-top, 5 inner-bottom (inner side)
+	_pos.resize(M * 6); _col.resize(M * 6); _uv.resize(M * 6)
+	for n in M:
+		var a := n * 6; var b := ((n + 1) % M) * 6
+		_idx.append_array([a, b, a + 1, a + 1, b, b + 1])
+		_idx.append_array([a + 2, b + 2, a + 3, a + 3, b + 2, b + 3])
+		_idx.append_array([a + 4, a + 5, b + 4, b + 4, a + 5, b + 5])
+		# grain coordinates (the demo's grit texture had none; here it adds a faint grain)
+		var u := float(n) / M * 40.0
+		for v in 6: _uv[a + v] = Vector2(u, [0.0, 1.0, 0.0, 1.0, 0.0, 1.0][v])
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.albedo_texture = Kit.grit_tex()
+	mat.albedo_color = Color(1.12, 1.12, 1.12)    # the grit averages a little grey; lift it back to the demo's colors
+	mat.roughness = 0.92
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.mesh = _mesh
+	mi.material_override = mat
+	add_child(mi)
+
+func center() -> Vector2:
+	var c := Vector2.ZERO
+	for m in mid: c += m
+	return c / M
+
+func needs_cut(n: int) -> bool:
+	return h[n] > TGT + TOL
+
+
+## Set the corners and colors of point n from its height (demo: rimVert)
+func vert(n: int) -> void:
+	var hh := h[n]; var I := inner[n]; var O := outer[n]; var jt := jitter[n]
+	var P := [Vector3(I.x, I.y, hh), Vector3(O.x, O.y, hh), Vector3(O.x, O.y, hh), Vector3(O.x, O.y, BOT), Vector3(I.x, I.y, hh), Vector3(I.x, I.y, BOT)]
+	var top: Array
+	if bulb[n]: top = [C_SIDE, C_SIDE]
+	elif cut[n]: top = [C_CUT_IN, C_CUT_OUT]
+	else: top = [C_OLD_HI if jt > 1.02 else C_OLD, C_OLD]
+	var C := [top[0], top[1], C_SIDE, C_SIDE, C_SIDE_HI, C_SIDE]
+	for v in 6:
+		_pos[n * 6 + v] = P[v]
+		var cc: Color = C[v]
+		_col[n * 6 + v] = Color(cc.r * jt, cc.g * jt, cc.b * jt)
+
+## Rebuild the mesh after changes (demo: flushRim)
+func flush() -> void:
+	Kit.fill_mesh(_mesh, _pos, _col, _uv, _idx)
+
+
+## A new hoof: a ragged, overgrown wall, with a couple of flared bits and the odd old chip (demo: resetRim)
+func reset() -> void:
+	var s0 := randf_range(0, 6); var s1 := randf_range(0, 6)
+	var flares := [randi() % M, randi() % M]
+	for n in M:
+		var t := float(n) / M * TAU
+		var hh := 0.034 + 0.012 * sin(t * 2 + s0) + 0.007 * sin(t * 5 + s1) + randf_range(-0.003, 0.003)
+		for f in flares:
+			var d := mini(absi(n - f), M - absi(n - f))
+			if d < 10: hh += 0.016 * (1.0 - d / 10.0)
+		if randf() < 0.05: hh -= randf_range(0.004, 0.01)    # an old chip
+		h[n] = maxf(0.02, hh); cut[n] = 0; jitter[n] = randf_range(0.9, 1.07)
+		if bulb[n]:
+			h[n] = TGT; cut[n] = 1
+		vert(n)
+	glowing = false
+	flush()
+
+
+## The wall point to bite near local point lp (hoof space). Prefers the closest wall that still
+## needs trimming, so tight spots like the heels can always be reached. Returns {n, d}. (demo: nearestRim)
+func nearest(lp: Vector3) -> Dictionary:
+	var best := -1; var bd := 1e9; var bu := -1; var bud := 0.11 * 0.11
+	for n in M:
+		var d := (mid[n].x - lp.x) * (mid[n].x - lp.x) + (mid[n].y - lp.y) * (mid[n].y - lp.y)
+		if d < bd: bd = d; best = n
+		if needs_cut(n) and d < bud: bud = d; bu = n
+	if bu >= 0: return {"n": bu, "d": sqrt(bud)}
+	return {"n": best, "d": sqrt(bd)}
+
+## Cut every untrimmed point within w of n down to the line. Returns how much horn came off. (demo: biteAt)
+func bite(n: int, w: int) -> float:
+	var removed := 0.0
+	for m in range(n - w, n + w + 1):
+		var q := (m + M) % M
+		if needs_cut(q):
+			var nh := TGT + randf_range(0, 0.0015)
+			removed += h[q] - nh
+			h[q] = nh; cut[q] = 1
+			vert(q)
+	if removed > 0: flush()
+	return removed
+
+## Fraction of the wall that's trimmed (demo: RIM.even)
+func even() -> float:
+	var e := 0
+	for n in M:
+		if not needs_cut(n): e += 1
+	return float(e) / M
+
+
+## Leftover bits pulse gold after a few idle seconds, so a sliver can't hide (demo: glowLeftovers).
+## idle = seconds since the last bite; t = the running time.
+func glow_leftovers(idle: float, t: float) -> void:
+	if idle < 3.0:
+		if glowing:
+			glowing = false
+			for r in M:
+				if needs_cut(r): vert(r)
+			flush()
+		return
+	glowing = true
+	var fade := minf(1.0, (idle - 3.0) / 0.6)
+	var f := fade * (0.5 + 0.5 * sin(t * 5.0))
+	var any := false
+	for n in M:
+		if not needs_cut(n): continue
+		any = true
+		for v in 2:
+			var b: Color = C_OLD if v == 1 else (C_OLD_HI if jitter[n] > 1.02 else C_OLD)
+			var j := jitter[n]
+			_col[n * 6 + v] = Color(b.r * j + (1.0 - b.r * j) * 0.75 * f, b.g * j + (0.78 - b.g * j) * 0.75 * f, b.b * j + (0.35 - b.b * j) * 0.75 * f)
+	if any: flush()
+
+
+# ---------- the part of the wall a shoe covers ----------
+
+## The rim points a shoe runs along, in order: round the toe and both quarters, stopping short of
+## the heels at the back. The first is one heel and the last the other. (demo: shoeOrder)
+func shoe_order() -> PackedInt32Array:
+	if _order.size() > 0: return _order
+	var c := center()
+	var keep := []
+	for n in M:
+		keep.append(absf(atan2(mid[n].y - c.y, mid[n].x - c.x) + PI / 2) > 0.4)
+	var best := PackedInt32Array(); var cur := PackedInt32Array()
+	for j in M * 2:
+		var q := j % M
+		if keep[q]:
+			cur.append(q)
+			if cur.size() > best.size() and cur.size() < M: best = cur.duplicate()
+		else:
+			cur = PackedInt32Array()
+	_order = best
+	return _order
+
+## Unit direction pointing out of the hoof through the wall at point n
+func out_dir(n: int) -> Vector2:
+	var d := outer[n] - inner[n]
+	return d.normalized() if d.length() > 0 else Vector2.RIGHT
