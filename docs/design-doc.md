@@ -12,6 +12,8 @@ Design pillar: the single scrape must feel good on its own before any idle syste
 
 **Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. **The other path (decided):** you take over Hollis' Horse Farm from Hollis. Still to decide: whether the farm gets renamed in that ending (for example, to your shop's name), how the story is set up along the way, and what each ending shows.
 
+*Ideas, not decided:* in the farm ending the sign is just "Hollis'". And if you open the ice cream shop instead, it could also be called "Hollis'" as a tribute to him, which would mean you don't name the shop yourself at the start.
+
 ## Core loop
 
 Every hoof runs through the steps below. The demo briefly had two builds (**Main**, the latest approved version, and **Test**, which held work in progress); they have been merged back into one, so every hoof runs all five steps.
