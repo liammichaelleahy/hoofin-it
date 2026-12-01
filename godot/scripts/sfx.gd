@@ -36,6 +36,17 @@ func _ready() -> void:
 	bake("muck", func():
 		noise("lowpass", randf_range(380, 520), 2.5, 0.26, 0.14)
 		tone(randf_range(140, 180), 0.08, 0.05, 90))
+	# dry grit, three versions (barn/mud.gd GRIT_LOOKS): a sandy hiss, a gravel crunch, soft dust
+	bake("grit_sand", func():
+		noise("highpass", randf_range(3200, 3900), 0.7, 0.16, 0.09)
+		noise("bandpass", randf_range(1600, 2000), 0.8, 0.08, 0.06))
+	bake("grit_gravel", func():
+		noise("bandpass", randf_range(1500, 2200), 3.0, 0.22, 0.05, 0.002)
+		noise("highpass", 5000, 0.7, 0.08, 0.03, 0.002)
+		noise("bandpass", randf_range(800, 1000), 2.0, 0.12, 0.04, 0.002))
+	bake("grit_dust", func():
+		noise("lowpass", randf_range(1200, 1600), 0.8, 0.2, 0.1)
+		noise("bandpass", randf_range(2400, 2800), 1.2, 0.06, 0.06))
 	# the pick chattering over the top when you go too fast (demo: sfx.crunch)
 	bake("crunch", func():
 		noise("bandpass", 3200, 2.0, 0.14, 0.06))

@@ -12,11 +12,24 @@ extends RefCounted
 ##   pick    how it behaves under the pick. Only "normal" so far; ice that chips in flakes,
 ##           clay that sticks and glitter that sparkles off come with those materials
 ##   finds   true if finds hide where this is the top layer still on
+##   grain   (optional) how speckled it is: each point a little lighter or darker, 0..1
+##   pebbles (optional) the share of points that show a light pebble
+##
+## Dry grit (the donkey's, Dec 1) has three versions for Liam to choose from; in the barn,
+## G flips between them: A sand, B gravel, C red dust.
+
+static var grit_look := 0
+const GRIT_LOOKS := [
+	{"look": "A · sand", "color": Color("b59d78"), "grain": 0.12, "pebbles": 0.0, "sound": "grit_sand"},
+	{"look": "B · gravel", "color": Color("8c857a"), "grain": 0.16, "pebbles": 0.09, "sound": "grit_gravel"},
+	{"look": "C · red dust", "color": Color("9a5f3c"), "grain": 0.1, "pebbles": 0.03, "sound": "grit_dust"},
+]
 
 const MATERIALS := {
 	"crust": {"name": "Dry crust", "color": Color("64574a"), "sound": "crust", "pick": "normal", "finds": true},
 	"packed": {"name": "Packed mud", "color": Color("45301c"), "sound": "packed", "pick": "normal", "finds": false},
 	"muck": {"name": "Wet muck", "color": Color("24180e"), "sound": "muck", "pick": "normal", "finds": false},
+	"grit": {"name": "Dry grit", "color": Color("b59d78"), "sound": "grit_sand", "pick": "normal", "finds": true},
 }
 
 const DEFAULT := ["crust", "packed", "muck"]     # top to bottom
@@ -25,9 +38,14 @@ const DEFAULT := ["crust", "packed", "muck"]     # top to bottom
 static func stack_for(animal: Dictionary) -> Array:
 	return animal.get("mud", DEFAULT)
 
+## Everything about a material (grit: with the version being tried out)
+static func info(id: String) -> Dictionary:
+	if id == "grit": return MATERIALS.grit.merged(GRIT_LOOKS[grit_look], true)
+	return MATERIALS[id]
+
 static func color(id: String) -> Color:
-	return MATERIALS[id].color
+	return info(id).color
 
 ## The scrape sound for a material (or for anything else, like "pared" sole: packed mud's)
 static func sound(id: String) -> String:
-	return MATERIALS[id].sound if MATERIALS.has(id) else "packed"
+	return info(id).sound if MATERIALS.has(id) else "packed"

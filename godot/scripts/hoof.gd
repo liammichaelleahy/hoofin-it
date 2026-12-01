@@ -393,7 +393,14 @@ func vertex_look(k: int) -> void:
 			var rb := rub[k]
 			var i := k % N; var j := k / N
 			z += (L - rb * 0.8) * thick[k] + noise(vpx(i) * 3, vpy(j) * 3, seed3) * 0.0018 * L
-			c = Mud.color(mat_at(L))
+			var m: Dictionary = Mud.info(mat_at(L))
+			c = m.color
+			if m.has("grain"):
+				# speckled: each point a little lighter or darker, some a light pebble
+				c = c.darkened(0.14 * (stack.size() - L))      # a shade darker deeper down, so each layer shows
+				var h := fposmod(sin(k * 12.9898 + L * 4.1) * 43758.5453, 1.0)
+				if h < m.pebbles: c = c.lightened(0.35)
+				else: c = Color(c * (1.0 - m.grain + 2.0 * m.grain * fposmod(h * 7.31, 1.0)), 1.0)
 			if straw[k] == 1: c = COL.straw
 			elif straw[k] == 2: c = COL.pebble
 			if rb > 0:

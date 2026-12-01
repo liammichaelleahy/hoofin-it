@@ -482,6 +482,18 @@ func _test_args() -> void:
 			Game.set_mode("full")
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
 
+## Testing: G flips between the dry grit versions (barn/mud.gd) on an animal that has grit
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed and e.keycode == KEY_G) or not ("grit" in hoof.stack): return
+	set_grit_look((Mud.grit_look + 1) % Mud.GRIT_LOOKS.size())
+	get_viewport().set_input_as_handled()
+
+func set_grit_look(n: int) -> void:
+	Mud.grit_look = n
+	layer_mats.erase("grit")        # crumbs in the new colour
+	hoof.refresh_all()
+	Game.toast.emit("Grit: " + Mud.GRIT_LOOKS[n].look)
+
 ## Run with:  Godot --path godot -- --hoof=all
 ## Every animal's hoof in turn, with the same "random" mud each time (a fixed seed), saved to
 ## user://hoof_<id>.png. Prints a fingerprint of each hoof's mud: if a change to the hoof code
@@ -497,6 +509,20 @@ func _hoof_sheet() -> void:
 		await _wait(0.6)
 		print("HOOF %s layers=%d colours=%d mud=%d" % [id, hash(hoof.layers), hash(hoof._col), hoof.mud0])
 		_shot("hoof_" + id)
+		if "grit" in hoof.stack:        # each grit version, plain and with a few pick strokes through it
+			_start_phase("pick")
+			await _wait(0.3)
+			for n in Mud.GRIT_LOOKS.size():
+				set_grit_look(n)
+				await _wait(0.3)
+				_shot("hoof_%s_%s" % [id, "ABC"[n]])
+			for pass_n in 3:
+				await _drag(_screen(80, 120 + 30 * pass_n), _screen(220, 120 + 30 * pass_n), 30)
+			for n in Mud.GRIT_LOOKS.size():
+				set_grit_look(n)
+				await _wait(0.3)
+				_shot("hoof_%s_%s_scraped" % [id, "ABC"[n]])
+			set_grit_look(0)
 	print("HOOF SHEET DONE")
 	get_tree().quit()
 

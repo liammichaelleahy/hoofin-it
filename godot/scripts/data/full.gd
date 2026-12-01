@@ -32,7 +32,8 @@ const ANIMALS := [
 		"pay": 10.0, "bonus": 17.0, "shod": true, "cloven": false, "unlock": 6},
 	# the donkey's dry grit and small upright hoof come with milestone 2 (hoof variety)
 	{"id": "donkey", "name": "Placeholder", "breed": "Donkey", "act": 1, "scale": 0.82, "leg": Color("8a7f74"), "feather": false,
-		"pay": 14.0, "bonus": 23.0, "shod": true, "cloven": false, "unlock": 14},
+		"pay": 14.0, "bonus": 23.0, "shod": true, "cloven": false, "unlock": 14,
+		"mud": ["grit", "grit", "packed"]},      # dry grit, two layers deep, over packed mud (barn/mud.gd; three versions to pick from)
 	# the goat has no shoes, so no shoe steps; its two-part (cloven) hoof comes with milestone 2
 	{"id": "goat", "name": "Placeholder", "breed": "Goat", "act": 1, "scale": 0.7, "leg": Color("d9cfbf"), "feather": false,
 		"pay": 16.0, "bonus": 27.0, "shod": false, "cloven": true, "unlock": 22},
