@@ -5,7 +5,7 @@ extends Node
 ## Ported from the HTML demo's S, HORSES, FEET, FINDS, UPG, TOOLS and LINES, plus its day flow
 ## (say, goHome, enterKitchen, goToBed, startDay, enterBarn, offerHome, endShift, startEnding,
 ## nightActions, openTack/closeTack and the tool-shed purchase).
-## The numbers here ARE the mechanics: keep them in step with the demo (index.html).
+## The numbers live in scripts/data/ (demo.gd and full.gd); the demo set stays in step with index.html.
 ##
 ## Ownership while the port is split across agents:
 ## - The front-end agent owns this file and main.gd. Others only append functions in their own
@@ -35,7 +35,6 @@ var today := 0                 # earned today
 var hooves := 0                # hooves done today
 var day := 1
 var clock := 0.0               # seconds into the shift
-var shift_len := 240.0         # a shift lasts 4 real minutes (7:00 AM to 6:00 PM on the clock)
 var scene := "cover"           # "cover", "barn", "kitchen", "ending"
 var shift_over := false        # the bell has rung (you still finish the hoof you're on)
 var shift_done := false        # finished for the day
@@ -55,53 +54,38 @@ var up := {"dough": false, "caramel": false, "honey": false, "marsh": false}
 # tool tier owned in each line (index into TOOLS[line].tiers), bought in the tool shed
 var tools := {"pick": 0, "trim": 0, "hard": 0, "hammer": 0}
 
-const SHOP_GOAL := 1500        # savings needed to open the shop (the ending)
+# ---------- the rules: demo or full game ----------
+# The numbers ARE the mechanics. They live in scripts/data/: demo.gd (Play demo, today's compressed
+# numbers) and full.gd (Start, the full game). Everything reads them through these names, so
+# Game.HORSES, Game.TOOLS etc. always mean "the active rule set's".
+const DemoRules = preload("res://scripts/data/demo.gd")
+const FullRules = preload("res://scripts/data/full.gd")
+var mode := "demo"             # "demo" or "full"
+var rules: GDScript = DemoRules
 
-const HORSES := [
-	{"name": "Buttercup", "breed": "Quarter Horse", "tier": 1.0, "leg": Color("b5703f"), "scale": 1.0, "feather": false},
-	{"name": "Bramble", "breed": "Draft Cross", "tier": 1.6, "leg": Color("4a3020"), "scale": 1.08, "feather": false},
-	{"name": "Duchess", "breed": "Clydesdale", "tier": 2.4, "leg": Color("e9e3d6"), "scale": 1.18, "feather": true},
-]
+## Switch rule sets. Call before a run starts (the title's Start / Play demo).
+func set_mode(m: String) -> void:
+	mode = m
+	rules = FullRules if m == "full" else DemoRules
+	changed.emit()
+
+var shift_len: float:          # real seconds per shift (7:00 AM to 6:00 PM on the clock)
+	get: return rules.SHIFT_LEN
+var SHOP_GOAL: int:            # savings needed to open the shop (the ending)
+	get: return rules.SHOP_GOAL
+var HORSES: Array:
+	get: return rules.HORSES
+var FINDS: Dictionary:
+	get: return rules.FINDS
+var UPG: Array:                # recipes sold in the freezer
+	get: return rules.UPG
+var TOOLS: Dictionary:         # tools sold in the tool shed
+	get: return rules.TOOLS
+var LINES: Dictionary:         # everything Old Hollis says
+	get: return rules.LINES
+
 const FEET := ["front left", "front right", "hind left", "hind right"]
 
-const FINDS := {
-	"nail": {"n": "Horseshoe nail", "v": 2, "tier": "Junk"},
-	"cap": {"n": "Bottle cap", "v": 5, "tier": "Junk"},
-	"coin": {"n": "Old coin", "v": 40, "tier": "Find"},
-	"arrow": {"n": "Arrowhead", "v": 95, "tier": "Find"},
-	"earring": {"n": "Lost earring", "v": 120, "tier": "Find"},
-	"ring": {"n": "Antique ring", "v": 300, "tier": "Rare find"},
-	"nugget": {"n": "Gold nugget", "v": 450, "tier": "Rare find"},
-}
-
-# recipes sold in the freezer (the kitchen agent owns how they're shown and bought)
-const UPG := [
-	{"id": "dough", "name": "Cookie dough", "effect": "Pay +15% per hoof", "price": 60},
-	{"id": "caramel", "name": "Caramel swirl", "effect": "Neat-trim bonus x3", "price": 120},
-	{"id": "honey", "name": "Honeycomb", "effect": "Better find luck", "price": 200},
-	{"id": "marsh", "name": "Marshmallow shoes", "effect": "Full-horse bonus x1.5", "price": 150},
-]
-
-# tools sold in the tool shed (the front-end agent builds the shed; the barn agents use the tiers)
-const TOOLS := {
-	"pick": {"title": "Hoof pick", "tiers": [
-		{"name": "Hoof pick", "r": 5.2},
-		{"name": "Wide pick", "r": 6.8, "price": 80, "effect": "Scrapes a wider path"},
-		{"name": "Broad scraper", "r": 9.5, "price": 300, "effect": "Scrapes a broad swath"},
-		{"name": "Hoof plow", "r": 20, "price": 900, "effect": "Clears every layer in one sweep", "plow": true}]},
-	"trim": {"title": "Trimming", "tiers": [
-		{"name": "Nippers"},
-		{"name": "Wide nippers", "price": 90, "effect": "Bigger bite per snip"},
-		{"name": "Electric trimmer", "price": 250, "effect": "Hold and glide around the wall"}]},
-	"hard": {"title": "Hoof care", "tiers": [
-		{"name": "No treatment"},
-		{"name": "Hoof hardener", "price": 120, "effect": "Sole takes an extra pass before it thins", "extra": 1},
-		{"name": "Tough hoof balm", "price": 350, "effect": "Three extra passes before it thins", "extra": 3}]},
-	"hammer": {"title": "Shoeing", "tiers": [
-		{"name": "Farrier’s hammer", "hits": 3},
-		{"name": "Driving hammer", "price": 110, "effect": "Drives each nail in two hits", "hits": 2},
-		{"name": "Power nailer", "price": 400, "effect": "One hit per nail", "hits": 1}]},
-}
 const TOOL_LINES := ["pick", "trim", "hard", "hammer"]    # the order the tool shed lists them
 
 ## The tier you own in a tool line, e.g. tool_tier("pick").r
@@ -110,25 +94,7 @@ func tool_tier(line: String) -> Dictionary:
 
 
 # ---------- Old Hollis ----------
-# Everything he says (demo: LINES)
-var LINES := {
-	"intro": "Heel to toe. That shop won't pay for itself.",
-	"find": "Horses carry half the county in their feet.",
-	"rare": "That ain't dirt. That's history.",
-	"horse": "All four.",
-	"clyde": "Clydesdale next. Bring a shovel.",
-	"fast": "Slow down.",
-	"pink": "Easy, that sole's thin.",
-	"frog": "Mind the frog.",
-	"hurt": "Whoa! That comes out of your pay.",
-	"lastHoof": "Bell. Finish that one.",
-	"quit": "Quittin' time.",
-	"bellHome": "That's the bell. Go on home.",
-	"trim": "Take that wall down even.",
-	"buy": "Man after my own heart.",
-	"ending": "Big day, partner.",
-	"proud": "Proud of you, partner.",
-}
+# (his lines are in the rule set: LINES above)
 # He speaks on milestones, not every action: some lines at most once a day, the rest wait
 # 12 seconds after his last line, except the important ones (demo: SAY_ONCE, SAY_ALWAYS)
 const SAY_ONCE := ["trim", "fast", "pink", "frog", "find", "horse"]

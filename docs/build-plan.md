@@ -24,11 +24,11 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 
 Everything later depends on this, so it comes first.
 
-1. **Two rule sets.** Move the numbers out of `game.gd` into data: one set for the demo (today's values) and one for the full game (from the ladder draft). `Game.mode` is "demo" or "full", and every table read goes through it. Suggested shape: `scripts/data/demo.gd` and `scripts/data/full.gd`, each a set of consts, or `.tres` resources if Liam ever wants to edit numbers in the Godot inspector.
+1. **Two rule sets.** ✅ Done (Dec 1). The numbers live in `scripts/data/demo.gd` (today's values) and `scripts/data/full.gd` (the ladder draft's act 1 tool and recipe prices, the 9-minute shift; horses, finds and Hollis' lines borrow the demo's until milestone 1). `Game.mode` is "demo" or "full", switched with `Game.set_mode()`, and `Game.HORSES`, `Game.TOOLS` etc. always read the active set, so no other file had to change. Until the title's Start button exists, run the full rules with the `-- --full` test flag (e.g. `-- --test-ui --full`).
 2. **Title screen:** **Start** runs the full game; **Play demo** runs today's version unchanged. (Decided by Liam.)
 3. **Run-wide counters:** `hooves_total` (every finished hoof, which drives unlocks), the animals met, and the finds collected. Today `Game.hooves` is per day.
 4. **Save/load.** A 4–5 hour game needs it. Autosave at the start of each day (morning card) to `user://save.json`. The title gets Continue. The demo mode never saves.
-5. **Full-game shift length:** 9 real minutes (`shift_len = 540`) per the pacing table. The demo keeps 240.
+5. **Full-game shift length:** 9 real minutes per the pacing table. The demo keeps 240. ✅ Done as part of step 1 (`SHIFT_LEN` in each rule set).
 6. **Test:** a `--test-save` flag that plays a day, saves, reloads and compares.
 
 *Ask Liam:* how Continue and Start look on the title (show versions).

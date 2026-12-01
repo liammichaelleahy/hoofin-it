@@ -76,7 +76,7 @@ func _run() -> void:
 	await _shot("shed")
 	_press(main.shed.buy_button("pick"), "buy pick")
 	await _wait(0.2)
-	_check(Game.tools.pick == 1 and Game.coins == 320, "bought the wide pick ($%d left)" % Game.coins)
+	_check(Game.tools.pick == 1 and Game.coins == 400 - Game.TOOLS.pick.tiers[1].price, "bought the wide pick ($%d left)" % Game.coins)
 	await _shot("shed_bought")
 	Game.close_tool_shed()
 

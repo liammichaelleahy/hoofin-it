@@ -20,7 +20,7 @@ const CoverScript := preload("res://scripts/ui/cover.gd")
 const ShedScript := preload("res://scripts/ui/tool_shed.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -35,6 +35,8 @@ var offered_home := false       # the glowing Head home has been offered for thi
 
 
 func _ready() -> void:
+	# testing: -- --full runs on the full game's rules (until the title's Start button does this)
+	if "--full" in OS.get_cmdline_user_args(): Game.set_mode("full")
 	_bake_sounds()
 	RenderingServer.set_default_clear_color(Look.NIGHT)
 	Game.goto_requested.connect(_goto)
