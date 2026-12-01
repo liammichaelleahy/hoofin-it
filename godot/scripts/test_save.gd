@@ -60,6 +60,12 @@ func _ready() -> void:
 	await _shot("continue_morning")
 	await _wait(1.6)
 	_check(Game.scene == "barn" and Game.day == 4 and Game.coins == 777 and Game.brand == "Test Barn", "Continue: back in the barn on day 4")
+	main.open_pause()
+	main.pause._ask_leave()
+	await _wait(0.2)
+	_check(main.pause.leave_line.text == "Leave? You'll go back to this morning's save.", "full game: leave line mentions this morning's save")
+	await _shot("pause_leave_full")
+	main.pause.close()
 
 	# --- New game with a save asks first; Keep my save brings the title back ---
 	main.to_main_menu(false)

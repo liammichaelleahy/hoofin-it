@@ -172,6 +172,7 @@ func _run() -> void:
 	_check(Game.scene == "barn" and Game.mode == "demo" and Game.shift_len == 240.0, "Play demo runs the demo")
 	main.open_pause()
 	main.pause._ask_leave()
+	_check(main.pause.leave_line.text == "Leave? This run isn't saved.", "demo: leave line says it isn't saved")
 	_press(main.pause.leave_btn, "Go to main menu")
 	await _wait(0.3)
 	# the title's Ending button: opening day with the money saved

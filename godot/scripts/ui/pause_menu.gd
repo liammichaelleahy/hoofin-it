@@ -14,6 +14,7 @@ var confirm_btns: VBoxContainer
 var sound_btn: Button
 var resume_btn: Button
 var leave_btn: Button
+var leave_line: Label             # the warning above "Go to main menu"; depends on demo or full game
 var paused_before := false
 
 
@@ -56,7 +57,8 @@ func _ready() -> void:
 
 	confirm_btns = VBoxContainer.new()
 	confirm_btns.add_theme_constant_override("separation", 10)
-	confirm_btns.add_child(Look.label("Leave? This run isn't saved.", Look.body(false), 12, Look.MUTED))
+	leave_line = Look.label("", Look.body(false), 12, Look.MUTED)
+	confirm_btns.add_child(leave_line)
 	leave_btn = Look.button("Go to main menu", "primary")
 	leave_btn.pressed.connect(func(): Sfx.play("click"); close(); main_menu.emit())
 	var stay := Look.button("Keep playing")
@@ -73,6 +75,8 @@ func open() -> void:
 	Game.paused = true
 	main_btns.visible = true
 	confirm_btns.visible = false
+	# the full game saves each morning; the demo never saves
+	leave_line.text = "Leave? You'll go back to this morning's save." if Game.mode == "full" else "Leave? This run isn't saved."
 	sound_btn.text = "Sound off" if Game.muted else "Sound on"
 	visible = true
 	resume_btn.grab_focus()
