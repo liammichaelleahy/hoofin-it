@@ -35,7 +35,7 @@ const SOLE_STEP := 0.0035    # how much the sole sinks for each layer shaved off
 const OUTER := [["M",150,28],["C",232,28,272,96,270,168],["C",268,222,246,262,214,274],["C",206,252,194,236,172,232],["L",128,232],["C",106,236,94,252,86,274],["C",54,262,32,222,30,168],["C",28,96,68,28,150,28]]
 const INNER := [["M",150,46],["C",220,46,252,104,251,166],["C",250,210,234,240,212,252],["C",202,236,190,224,170,219],["L",130,219],["C",110,224,98,236,88,252],["C",66,240,50,210,49,166],["C",48,104,80,46,150,46]]
 # A cloven hoof's right claw (the left one is its mirror image). Its sole outline is this, shrunk
-# toward its middle. Two versions for Liam to choose from (K flips them in the barn):
+# toward its middle. Liam chose B, pointed (Dec 1); A is kept (K flips them in the barn):
 #   A beans    even, rounded claws with a straight gap between them
 #   B pointed  toes that meet in a point at the front; the gap opens into a V toward the heels
 const CLAWS := [
@@ -43,7 +43,7 @@ const CLAWS := [
 	[["M",157,30],["C",205,40,266,100,266,170],["C",266,228,244,262,214,266],["C",190,268,176,256,172,236],["C",168,200,160,120,155,60],["C",154,44,154,34,157,30]],
 ]
 const CLAW_LOOKS := ["A · beans", "B · pointed"]
-static var claw_look := 0
+static var claw_look := 1        # B, pointed
 const CLAW_SOLE := Vector2(0.78, 0.88)     # how much the sole outline shrinks across and lengthwise
 const FROG := [["M",150,112],["C",162,142,184,188,190,214],["C",176,222,164,218,158,208],["L",150,194],["L",142,208],["C",136,218,124,222,110,214],["C",116,188,138,142,150,112]]
 
