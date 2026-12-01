@@ -99,6 +99,7 @@ func enter_barn() -> void:
 
 func new_hoof() -> void:
 	hoof_no += 1
+	Game.meet(Game.HORSES[Game.horse].breed)
 	hoof.setup_mud()
 	finds.bury()
 	done = false
@@ -153,7 +154,7 @@ func finish_hoof() -> void:
 	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
 	var pay := roundi((12 + 8 * (h.tier - 1)) * pay_mult() * (1.15 if Game.up.dough else 1.0)) + ((12 if Game.up.caramel else 4) if neat else 0)
 	Game.add_coins(pay)
-	Game.hooves += 1
+	Game.count_hoof(h.breed)
 	Sfx.play("coin")
 	Game.float_text.emit("+$%d" % pay + (" · neat trim" if neat else ""), hoof.global_position + Vector3(0, 0.1, 0.3), "gold" if neat else "")
 	Game.meter.emit(meter_label(), "Trim", 1.0)

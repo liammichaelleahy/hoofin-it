@@ -49,6 +49,11 @@ var foot := 0                  # index into FEET
 var brand := "Prairie Creamery"    # the shop's name, typed on the title screen
 var flavor := 0                # which pint tonight (kitchen agent decides how this advances)
 
+# the whole run: these don't reset each morning, only when a new run starts
+var hooves_total := 0          # every hoof finished this run (new animals unlock at set totals)
+var animals_met := {}          # breed -> hooves finished on it; a breed is "met" once it has a key
+var finds_found := {}          # find key ("ring") -> how many pulled out this run (the field guide)
+
 # recipes (mix-ins) owned, bought at the freezer; some change the barn's pay and luck
 var up := {"dough": false, "caramel": false, "honey": false, "marsh": false}
 # tool tier owned in each line (index into TOOLS[line].tiers), bought in the tool shed
@@ -227,6 +232,21 @@ func _morning() -> void:
 	start_day()
 	enter_barn()
 
+## An animal comes in for the first time (its first hoof is up)
+func meet(breed: String) -> void:
+	if not animals_met.has(breed): animals_met[breed] = 0
+
+## A hoof is finished: today's count and the run's
+func count_hoof(breed: String) -> void:
+	hooves += 1
+	hooves_total += 1
+	animals_met[breed] = animals_met.get(breed, 0) + 1
+
+## A find is pulled out: today's list and the run's tally
+func count_find(kind: String) -> void:
+	finds_today.append(kind)
+	finds_found[kind] = finds_found.get(kind, 0) + 1
+
 ## A new day starts (demo: startDay)
 func start_day() -> void:
 	day += 1; clock = 0.0; shift_over = false; shift_done = false
@@ -269,6 +289,7 @@ func show_end_card() -> void:
 ## A fresh run, as if the page had been reloaded (demo: toMainMenu reloads the page)
 func reset_run() -> void:
 	coins = 40; today = 0; hooves = 0; day = 1; clock = 0.0
+	hooves_total = 0; animals_met = {}; finds_found = {}
 	shift_over = false; shift_done = false; paused = false; ending = false; shed_open = false
 	finds_today.clear(); said_today = {}; horse = 0; foot = 0; flavor = 0
 	brand = "Prairie Creamery"

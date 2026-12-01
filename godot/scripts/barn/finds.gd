@@ -81,7 +81,7 @@ func pop(f: Dictionary) -> void:
 	f.glint_mat.albedo_color.a = 1.0
 	f.glint.mesh = _quad(0.45)
 	Game.add_coins(fi.v)
-	Game.finds_today.append(f.kind)
+	Game.count_find(f.kind)
 	Game.toast.emit(fi.n)
 	Game.float_text.emit("+$%d" % fi.v, m.global_position, "gold")
 	Game.say("rare" if fi.v >= 300 else "find")

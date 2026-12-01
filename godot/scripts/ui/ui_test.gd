@@ -58,6 +58,10 @@ func _run() -> void:
 	_press(_title_btn("Start"), "Start")
 	await _wait(1.0)
 	_check(Game.mode == "full" and Game.shift_len == 540.0, "Start runs the full game")
+	# run-wide counters: two rings pulled out count on today's list and the run's tally
+	Game.count_find("ring"); Game.count_find("ring")
+	_check(Game.finds_found.get("ring", 0) == 2 and Game.finds_today.count("ring") == 2, "finds counted for the run")
+	_check(Game.animals_met.has(Game.HORSES[0].breed), "first horse met")
 	_check(Game.brand == "Moonpie Dairy", "shop name tidied: '%s'" % Game.brand)
 	_check(Game.scene == "barn", "in the barn")
 	# pretend the barn is busy: a find, money floating up, a meter
@@ -149,6 +153,7 @@ func _run() -> void:
 	_press(again, "Play again")
 	await _wait(0.3)
 	_check(is_instance_valid(main.intro) and Game.scene == "cover" and Game.coins == 40 and Game.day == 1, "fresh run with the intro")
+	_check(Game.hooves_total == 0 and Game.animals_met.is_empty() and Game.finds_found.is_empty(), "fresh run: run counters cleared")
 	main.intro.skip()
 	await _wait(0.7)
 	# the title's Kitchen button: straight to the evening with $260

@@ -394,6 +394,7 @@ func _play_again() -> void:
 		Game.new_game()
 		return
 	Game.coins = 40; Game.today = 0; Game.hooves = 0; Game.day = 1; Game.clock = 0.0
+	Game.hooves_total = 0; Game.animals_met = {}; Game.finds_found = {}
 	Game.shift_over = false; Game.shift_done = false; Game.finds_today.clear(); Game.said_today = {}
 	Game.horse = 0; Game.foot = 0; Game.flavor = 0
 	for k in Game.up.keys(): Game.up[k] = false
