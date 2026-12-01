@@ -1,0 +1,180 @@
+extends Control
+## The full-screen cover: the title screen, the short day cards ("Day 2 / Evening / +$64 today",
+## "Day 3 / Morning", "Prairie Creamery / Opening day") and the end card. Like the demo's #cover,
+## it's one screen whose content is swapped, and it fades in and out over 0.55 s.
+## It follows the computer's light or dark mode (demo: .cover and its prefers-color-scheme rule).
+##
+## Ported from the demo's .cover markup, cover(), endCard() and the title buttons (startBtn,
+## skipBtn, endBtn and takeName).
+
+const Look := preload("res://scripts/ui/look.gd")
+
+signal start_pressed
+signal kitchen_pressed
+signal ending_pressed
+signal again_pressed
+
+var dark := true
+var pal: Dictionary
+var column: VBoxContainer         # the content, centred on the screen
+var name_field: LineEdit
+var showing := false
+var alpha := 0.0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	dark = Look.is_dark()
+	pal = Look.palette(dark)
+	# the background: paper colour with a soft glow up and to the left
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var glow: Color = Color(1.0, 0.745, 0.549) if dark else Color.WHITE
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	# demo: radial-gradient(ellipse at 30% 20%, glow, transparent 60%) over the paper colour
+	mat.shader.code = """
+shader_type canvas_item;
+uniform vec4 paper : source_color;
+uniform vec4 glow : source_color;
+uniform float strength;
+void fragment() {
+	float d = length((UV - vec2(0.3, 0.2)) / vec2(0.7, 0.8)) / sqrt(2.0);
+	float k = smoothstep(0.0, 1.0, 1.0 - clamp(d / 0.6, 0.0, 1.0));
+	COLOR = vec4(mix(paper.rgb, glow.rgb, strength * k), 1.0);
+}
+"""
+	mat.set_shader_parameter("paper", pal.paper)
+	mat.set_shader_parameter("glow", glow)
+	mat.set_shader_parameter("strength", 0.07 if dark else 0.35)
+	bg.material = mat
+	add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	column = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	center.add_child(column)
+	visible = false
+	modulate.a = 0.0
+
+
+# ---------- fading ----------
+
+## Fade in (or out). The cover blocks clicks while it's up.
+func fade(show: bool) -> void:
+	showing = show
+	if show: visible = true
+	mouse_filter = Control.MOUSE_FILTER_STOP if show else Control.MOUSE_FILTER_IGNORE
+
+## Show at once, no fade (the title under the intro)
+func snap(show: bool) -> void:
+	fade(show)
+	alpha = 1.0 if show else 0.0
+	modulate.a = alpha
+	visible = show
+
+func _process(dt: float) -> void:
+	alpha = move_toward(alpha, 1.0 if showing else 0.0, dt / 0.55)
+	modulate.a = alpha
+	if alpha <= 0.0 and not showing: visible = false
+
+
+# ---------- content ----------
+
+func _clear() -> void:
+	for c in column.get_children():
+		column.remove_child(c)
+		c.queue_free()
+	name_field = null
+
+func _kicker(text: String) -> Label:
+	return Look.label(text, Look.body(true), 15, pal.rust)
+
+func _para(text: String) -> Label:
+	var p := Look.label(text, Look.body(false), 17, pal.muted)
+	p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.custom_minimum_size.x = minf(440.0, Look.body(false).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4)
+	p.add_theme_constant_override("line_spacing", 3)
+	return p
+
+## The title screen (demo: #cover at boot)
+func show_title() -> void:
+	_clear()
+	var h1 := Look.label("Hoofin' It", Look.display(), 84, pal.ink)
+	h1.add_theme_constant_override("line_spacing", -8)
+	column.add_child(h1)
+	column.add_child(_para("You've always wanted an ice cream shop. Clean hooves, save up, open it."))
+	# Your shop's name
+	var field := VBoxContainer.new()
+	field.add_theme_constant_override("separation", 6)
+	field.add_child(Look.label("Your shop's name", Look.body(true), 15, pal.ink))
+	name_field = LineEdit.new()
+	name_field.placeholder_text = "Prairie Creamery"
+	name_field.max_length = 22
+	name_field.custom_minimum_size = Vector2(360, 46)
+	name_field.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	name_field.add_theme_font_override("font", Look.display())
+	name_field.add_theme_font_size_override("font_size", 22)
+	name_field.add_theme_color_override("font_color", pal.ink)
+	name_field.add_theme_color_override("caret_color", pal.ink)
+	name_field.add_theme_color_override("font_placeholder_color", Color("8f7d6c") if dark else Color("9b8a7c"))
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("241a14") if dark else Color("fffaf0")
+	box.border_color = Color("8a7663") if dark else pal.ink
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(10)
+	box.content_margin_left = 14; box.content_margin_right = 14
+	box.anti_aliasing = true
+	name_field.add_theme_stylebox_override("normal", box)
+	name_field.add_theme_stylebox_override("focus", Look.focus_box())
+	name_field.add_theme_stylebox_override("read_only", box)
+	name_field.text_submitted.connect(func(_t): _take_name(); start_pressed.emit())
+	field.add_child(name_field)
+	column.add_child(field)
+	# Start / Kitchen / Ending
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 10)
+	var start := Look.button("Start", "primary", dark)
+	var kitchen := Look.button("Kitchen", "", dark)
+	var ending := Look.button("Ending", "", dark)
+	start.pressed.connect(func(): Sfx.play("click"); _take_name(); start_pressed.emit())
+	kitchen.pressed.connect(func(): Sfx.play("click"); _take_name(); kitchen_pressed.emit())
+	ending.pressed.connect(func(): Sfx.play("click"); _take_name(); ending_pressed.emit())
+	for b in [start, kitchen, ending]: btns.add_child(b)
+	var gap_above := MarginContainer.new()
+	gap_above.add_theme_constant_override("margin_top", 6)     # demo: .btns margin-top 6px
+	gap_above.add_child(btns)
+	column.add_child(gap_above)
+
+## The shop's name from the field: spaces tidied, at most 22 letters (demo: takeName)
+func _take_name() -> void:
+	if name_field == null: return
+	var v := name_field.text.strip_edges()
+	var re := RegEx.create_from_string("\\s+")
+	v = re.sub(v, " ", true).left(22)
+	Game.brand = v if v != "" else "Prairie Creamery"
+
+## A day card: small coloured line, big italic title, optional line under it (demo: cover())
+func show_card(kicker: String, title: String, body: String) -> void:
+	_clear()
+	column.add_child(_kicker(kicker))
+	column.add_child(Look.label(title, Look.display(), 64, pal.ink))
+	if body != "": column.add_child(_para(body))
+	fade(true)
+
+## The end: "<shop> is open. Thanks for playing." and Play again (demo: endCard)
+func show_end() -> void:
+	_clear()
+	column.add_child(_kicker("The end"))
+	var t := Look.label(Game.brand + " is open.", Look.display(), 64, pal.ink)
+	column.add_child(t)
+	column.add_child(_para("Thanks for playing."))
+	var again := Look.button("Play again", "primary", dark)
+	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	again.pressed.connect(func(): Sfx.play("click"); again_pressed.emit())
+	column.add_child(again)
+	fade(true)

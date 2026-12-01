@@ -1,45 +1,263 @@
 extends Node
 ## Main: the frame the whole game runs in.
 ## - $World holds whichever scene is on (barn, kitchen, ending...). Switch with Game.goto("kitchen").
-## - $UI holds the screens drawn on top (HUD, cards, menus) at full sharpness.
+## - $UI holds everything drawn on top at full sharpness: the PS2 screen effect, the HUD, the
+##   tool shed, the pause menu, the cover (title screen and day cards) and the intro.
 ## - The 3D is drawn at a low resolution (at most 520 lines tall) and scaled up smoothly, which
 ##   gives the soft, chunky PS2 look the demo has. The text and buttons stay crisp.
+## - The barn clock ticks here (demo: the clock part of loop()), and Esc opens the pause menu.
 ##
-## Owned by the front-end agent: it replaces the placeholder HUD below with the real one and
-## starts the game at the intro and title screen.
+## The game starts with the Lagan Studios intro and the title screen. For testing:
+##   -- --scene=kitchen   jump straight into a scene (any other flag also skips the intro and title)
+##   -- --test-ui         run the front-end self-test (scripts/ui/ui_test.gd)
+##   -- --light / --dark  force the title screen's light or dark look
 
 const LOW_RES_HEIGHT := 520.0
+const Look := preload("res://scripts/ui/look.gd")
+const HudScript := preload("res://scripts/ui/hud.gd")
+const IntroScript := preload("res://scripts/ui/intro.gd")
+const CoverScript := preload("res://scripts/ui/cover.gd")
+const ShedScript := preload("res://scripts/ui/tool_shed.gd")
+const PauseScript := preload("res://scripts/ui/pause_menu.gd")
+const TestScript := preload("res://scripts/ui/ui_test.gd")
+const OWN_FLAGS := ["--test-ui", "--light", "--dark"]
 
 @onready var world: Node = $World
-@onready var info: Label = $UI/PlaceholderHUD
+@onready var ui: CanvasLayer = $UI
+
+var fx: ColorRect
+var hud: Control
+var shed: Control
+var pause: Control
+var cover: Control
+var intro: Control = null
+var offered_home := false       # the glowing Head home has been offered for this shift
+
 
 func _ready() -> void:
+	_bake_sounds()
+	RenderingServer.set_default_clear_color(Look.NIGHT)
 	Game.goto_requested.connect(_goto)
 	get_viewport().size_changed.connect(_rescale)
 	_rescale()
-	# placeholder HUD: just shows what the game is saying, until the real HUD exists
-	Game.meter.connect(func(label, title, frac): _show("%s — %s %d%%" % [label, title, int(frac * 100)]))
-	Game.said.connect(func(key): _show("Hollis: " + str(Game.LINES.get(key, key))))
-	Game.float_text.connect(func(text, _pos, _kind): _show(text))
-	_goto(_start_scene())
+	_build_ui()
+	Game.card_shown.connect(func(k, t, b): cover.show_card(k, t, b))
+	Game.card_hidden.connect(func(): cover.fade(false))
+	Game.end_card_shown.connect(func(): cover.show_end())
 
-## The scene to start on. Testing: run with  -- --scene=kitchen
-func _start_scene() -> String:
+	var direct := _direct_scene()
+	if direct != "":
+		# testing: straight into a scene, no intro or title
+		match direct:
+			"barn": Game.enter_barn()
+			"kitchen": Game.enter_kitchen()
+			"ending":
+				Game.ending = true
+				Game.enter_ending()
+			_: _goto(direct)
+	else:
+		show_title(true)
+	if "--test-ui" in OS.get_cmdline_user_args():
+		var t := Node.new()
+		t.set_script(TestScript)
+		t.set("main", self)
+		add_child(t)
+
+## Which scene to jump straight into, or "" for the normal intro and title.
+## Testing: run with  -- --scene=kitchen  (any other flag, like the barn's --shot, means the barn)
+func _direct_scene() -> String:
+	var direct := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--scene="): return a.trim_prefix("--scene=")
-	return "barn"
+		if not (a in OWN_FLAGS): direct = "barn"
+	return direct
+
+## The front end's own sounds, made in code like the demo's (demo: sfx.coin, sfx.click)
+func _bake_sounds() -> void:
+	# coin: two quick square-wave notes, C then G (the developer hasn't picked a recording yet)
+	Sfx.bake("coin", func():
+		_square(1046.0, 0.12, 0.05, 0.0)
+		_square(1568.0, 0.25, 0.05, 0.08))
+	# click: a tiny tick of high noise
+	Sfx.bake("click", func():
+		Sfx.noise("highpass", 4500, 1.0, 0.06, 0.02))
+
+## A square-wave note mixed into the take Sfx is baking (the demo's tone(f, dur, 'square', vol, null, delay)).
+## Built from its odd harmonics, which is what a browser's square wave sounds like.
+func _square(freq: float, dur: float, vol: float, delay: float) -> void:
+	var need := int(Sfx.RATE * (delay + dur + 0.06))
+	if Sfx._buf.size() < need: Sfx._buf.resize(need)
+	var start := int(Sfx.RATE * delay)
+	for s in int(Sfx.RATE * (dur + 0.05)):
+		var t := float(s) / Sfx.RATE
+		var ph := TAU * freq * t
+		var w := 0.0
+		var k := 1
+		while k * freq < Sfx.RATE * 0.5:
+			w += sin(ph * k) / k
+			k += 2
+		Sfx._buf[start + s] += w * 4.0 / PI * Sfx._env(t, vol, 0.01, dur)
 
 func _rescale() -> void:
 	var h := float(DisplayServer.window_get_size().y)
 	get_viewport().scaling_3d_scale = minf(1.0, LOW_RES_HEIGHT / maxf(1.0, h))
+	# In a big window (fullscreen, or a high-res screen) the cards and text grow with it, so they
+	# stay the size they are in a 720-tall window. Smaller windows keep them at their normal size.
+	var win := get_window()
+	win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	win.content_scale_size = Vector2i.ZERO          # scale by the factor below only
+	win.content_scale_factor = maxf(1.0, h / 720.0)
+
+
+# ---------- the screens on top ----------
+
+func _build_ui() -> void:
+	# the PS2 screen: dark corners and faint scanlines over the 3D (demo: .fx)
+	fx = ColorRect.new()
+	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = """
+shader_type canvas_item;
+void fragment() {
+	// vignette: clear in the middle, darkening from 52% of the way out to 50% black in the corners
+	float r = length((UV - 0.5) * 2.0) / sqrt(2.0);
+	float vig = clamp((r - 0.52) / 0.48, 0.0, 1.0) * 0.5;
+	// scanlines: one faint dark line every 3 pixels
+	float line = mod(FRAGCOORD.y, 3.0) < 1.0 ? 0.08 : 0.0;
+	COLOR = vec4(0.0, 0.0, 0.0, 1.0 - (1.0 - vig) * (1.0 - line));
+}
+"""
+	fx.material = mat
+	ui.add_child(fx)
+
+	hud = HudScript.new()
+	hud.menu_pressed.connect(open_pause)
+	ui.add_child(hud)
+	shed = ShedScript.new()
+	ui.add_child(shed)
+	pause = PauseScript.new()
+	pause.main_menu.connect(func(): to_main_menu(false))
+	ui.add_child(pause)
+	cover = CoverScript.new()
+	cover.start_pressed.connect(_on_start)
+	cover.kitchen_pressed.connect(_on_kitchen)
+	cover.ending_pressed.connect(_on_ending)
+	cover.again_pressed.connect(func(): to_main_menu(true))
+	ui.add_child(cover)
+
+## The title screen, with the Lagan Studios intro in front of it first (demo: boot)
+func show_title(with_intro: bool) -> void:
+	for c in world.get_children(): c.queue_free()
+	Game.scene = "cover"
+	hud.set_actions([])
+	cover.show_title()
+	cover.snap(true)
+	if with_intro:
+		intro = IntroScript.new()
+		ui.add_child(intro)
+
+## Start: into the barn (demo: startBtn)
+func _on_start() -> void:
+	cover.fade(false)
+	Game.enter_barn()
+
+## Kitchen: skip to the first evening with $260 (demo: skipBtn)
+func _on_kitchen() -> void:
+	Game.coins = 260
+	cover.fade(false)
+	Game.enter_kitchen()
+
+## Ending: jump to opening day with the money saved (demo: endBtn)
+func _on_ending() -> void:
+	Game.coins = Game.SHOP_GOAL
+	Game.changed.emit()
+	Game.start_ending()
+
+## Back to the title with a fresh run (demo: toMainMenu reloads the page; Play again shows the intro too)
+func to_main_menu(with_intro: bool) -> void:
+	Game.close_tool_shed()
+	Game.reset_run()
+	show_title(with_intro)
+
+## Pause (demo: openPause): not over the intro or the title
+func open_pause() -> void:
+	if Game.scene == "cover" or cover.showing or is_instance_valid(intro): return
+	pause.open()
+
+
+# ---------- switching scenes ----------
 
 func _goto(name: String) -> void:
-	for c in world.get_children(): c.queue_free()
-	var packed: PackedScene = load("res://scenes/%s.tscn" % name)
-	if packed == null:
-		push_error("No scene called " + name)
+	if name == "title":
+		to_main_menu(false)
 		return
-	world.add_child(packed.instantiate())
+	for c in world.get_children(): c.queue_free()
+	if name in ["barn", "kitchen", "ending"]: Game.scene = name
+	offered_home = false
+	hud.set_actions([])
+	hud.on_scene(name)
+	var path := "res://scenes/%s.tscn" % name
+	if ResourceLoader.exists(path):
+		var packed: PackedScene = load(path)
+		world.add_child(packed.instantiate())
+	else:
+		world.add_child(_placeholder(name))
+	# the barn's buttons are the front end's (demo: enterBarn -> barnActions)
+	if name == "barn": Game.actions.emit(Game.barn_actions())
+	Game.changed.emit()
 
-func _show(text: String) -> void:
-	info.text = text
+## A stand-in for a scene that isn't built yet in this copy of the game, so nothing crashes
+func _placeholder(name: String) -> Node:
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Look.label("The %s isn't built yet in this copy of the game." % name, Look.display(), 26, Look.PAPER)
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.grow_vertical = Control.GROW_DIRECTION_BOTH
+	c.add_child(l)
+	if name == "kitchen":
+		# the evening's buttons, so the day can go on (demo: nightActions)
+		(func(): Game.actions.emit(Game.night_actions())).call_deferred()
+	elif name == "ending":
+		(func():
+			Game.say("ending")
+			await get_tree().create_timer(3.0).timeout
+			if Game.scene == "ending": Game.show_end_card()).call_deferred()
+	return c
+
+
+# ---------- every frame ----------
+
+func _process(dt: float) -> void:
+	hud.visible = Game.scene != "cover"
+	fx.visible = Game.scene != "cover"
+	Game.tick_clock(minf(dt, 0.05), _hoof_done())
+	# the barn finished its last hoof after the bell: offer the way home (demo: endShift)
+	if Game.scene == "barn" and Game.shift_done and not offered_home:
+		offered_home = true
+		Game.hint.emit("")
+		Game.offer_home(true)
+
+## Is the barn between hooves right now? (the bell sends you home at once if so)
+func _hoof_done() -> bool:
+	for c in world.get_children():
+		if "done" in c: return bool(c.get("done"))
+	return false
+
+## Esc: skip the intro, close the pause menu or the tool shed, or open the pause menu
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed and not e.echo): return
+	if is_instance_valid(intro):
+		if e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			intro.skip()
+			get_viewport().set_input_as_handled()
+		return
+	if e.keycode != KEY_ESCAPE: return
+	get_viewport().set_input_as_handled()
+	if pause.visible: pause.close()
+	elif Game.shed_open: Game.close_tool_shed()
+	else: open_pause()

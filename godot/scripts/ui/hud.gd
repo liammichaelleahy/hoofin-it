@@ -1,0 +1,427 @@
+extends Control
+## The in-game HUD: the paper cards pinned to the corners of the screen, over the 3D.
+## Ported from the demo's .ui markup and updateHUD, setMeter, setActions, say (the Hollis
+## card), hint, toast and floatText.
+##   top left      game name, "Saved of $1,500" and your money
+##   top right     the clock (barn only) and the Menu button
+##   bottom left   Old Hollis and what he just said
+##   bottom right  the progress card (barn only) and the action buttons
+##   bottom middle the hint bubble (day 1 tips); top middle the toasts; numbers floating up
+## Everything here listens to Game's signals, so other scenes never touch the HUD directly.
+
+const Look := preload("res://scripts/ui/look.gd")
+const Icon := preload("res://scripts/ui/icon.gd")
+
+const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui padding)
+const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6")}
+
+signal menu_pressed
+
+var stats: PanelContainer
+var coins_v: Label
+var clock_card: PanelContainer
+var day_v: Label
+var time_v: Label
+var shift_v: Label
+var menu_btn: Button
+var hollis: PanelContainer
+var hollis_line: Label
+var meter_card: PanelContainer
+var meter_name: Label
+var meter_v: Label
+var meter_bar: Control
+var actions_box: HBoxContainer
+var hint_box: PanelContainer
+var hint_label: Label
+var toasts: Control
+var floats: Control
+
+var meter_frac := 0.0                 # where the bar is heading
+var meter_shown := 0.0                # where the bar is drawn (eases toward meter_frac)
+var meter_set := false                # a meter has been sent since we came into the barn
+var hollis_show := 0.0                # 0 = quiet, 1 = showing (eases)
+var hollis_target := 0.0
+var hollis_until := 0
+var hint_alpha := 0.0
+var hint_target := 0.0
+var pulse_buttons: Array[Control] = []   # the glows behind urgent buttons
+var floaters := []                    # {node, t, at}
+var toast_list := []                  # {node, t}
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build()
+	Game.changed.connect(refresh)
+	Game.said.connect(_on_said)
+	Game.hint.connect(_on_hint)
+	Game.toast.connect(_on_toast)
+	Game.float_text.connect(_on_float)
+	Game.meter.connect(_on_meter)
+	Game.actions.connect(set_actions)
+	refresh()
+
+
+# ---------- building the cards ----------
+
+func _build() -> void:
+	floats = Control.new()
+	floats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	floats.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(floats)
+
+	# top left: the game's name | Saved of $1,500 / $40  (demo: .card.stats)
+	stats = Look.card()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	stats.add_child(row)
+	var name_l := Look.label("Hoofin' It", Look.display(), 22, Look.INK)
+	name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(name_l)
+	row.add_child(Look.vrule(Color(Look.INK, 0.18)))
+	var kv := VBoxContainer.new()
+	kv.add_theme_constant_override("separation", 0)
+	row.add_child(kv)
+	kv.add_child(Look.label("Saved of " + Game.money(Game.SHOP_GOAL), Look.body(false), 13, Look.MUTED))
+	coins_v = Look.label("$40", Look.display(false, true), 20, Look.INK)
+	kv.add_child(coins_v)
+	add_child(stats)
+
+	# top right: the clock (demo: .card.clock), then the Menu button
+	clock_card = Look.card()
+	var sb: StyleBox = clock_card.get_theme_stylebox("panel")      # each card has its own box, so it can be changed
+	sb.content_margin_left = 16; sb.content_margin_right = 12
+	clock_card.add_theme_stylebox_override("panel", sb)
+	var when := VBoxContainer.new()
+	when.add_theme_constant_override("separation", 0)
+	clock_card.add_child(when)
+	day_v = Look.label("Day 1", Look.body(true), 13, Look.MUTED)
+	time_v = Look.label("7:00 AM", Look.display(false, true), 20, Look.INK)
+	shift_v = Look.label("Shift ends 6:00 PM", Look.body(false), 12, Look.MUTED)
+	for l in [day_v, time_v, shift_v]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.size_flags_horizontal = Control.SIZE_SHRINK_END
+		when.add_child(l)
+	add_child(clock_card)
+	menu_btn = Look.button("Menu")
+	menu_btn.custom_minimum_size.y = 40
+	menu_btn.add_theme_font_size_override("font_size", 14)
+	menu_btn.focus_mode = Control.FOCUS_NONE
+	menu_btn.pressed.connect(func(): Sfx.play("click"); menu_pressed.emit())
+	add_child(menu_btn)
+
+	# bottom left: Old Hollis (demo: .card.hollis), tilted a little
+	hollis = Look.card()
+	var hsb: StyleBox = hollis.get_theme_stylebox("panel")      # each card has its own box, so it can be changed
+	hsb.content_margin_left = 14; hsb.content_margin_right = 14
+	hollis.add_theme_stylebox_override("panel", hsb)
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 12)
+	hollis.add_child(hrow)
+	var face := Icon.new("hollis", 44)
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hrow.add_child(face)
+	var hcol := VBoxContainer.new()
+	hcol.add_theme_constant_override("separation", 0)
+	hrow.add_child(hcol)
+	hcol.add_child(Look.label("Old Hollis", Look.body(true), 13, Look.INK))
+	hollis_line = Look.label(Game.LINES.intro, Look.display(), 17, Look.INK)
+	hollis_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hcol.add_child(hollis_line)
+	hollis.rotation_degrees = -0.8
+	hollis.modulate.a = 0.0
+	add_child(hollis)
+
+	# bottom right: the progress card (demo: .card.meter)
+	meter_card = Look.card()
+	var msb: StyleBox = meter_card.get_theme_stylebox("panel")      # each card has its own box, so it can be changed
+	msb.content_margin_left = 14; msb.content_margin_right = 14
+	meter_card.add_theme_stylebox_override("panel", msb)
+	meter_card.custom_minimum_size.x = 260
+	var mcol := VBoxContainer.new()
+	mcol.add_theme_constant_override("separation", 4)
+	meter_card.add_child(mcol)
+	var top := HBoxContainer.new()
+	mcol.add_child(top)
+	meter_name = Look.label("Clean", Look.body(true), 14, Look.INK)
+	meter_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meter_v = Look.label("0%", Look.body(true), 14, Look.INK)
+	top.add_child(meter_name)
+	top.add_child(meter_v)
+	meter_bar = Control.new()
+	meter_bar.custom_minimum_size = Vector2(0, 10)
+	meter_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	meter_bar.draw.connect(_draw_bar)
+	mcol.add_child(meter_bar)
+	meter_card.visible = false
+	add_child(meter_card)
+
+	actions_box = HBoxContainer.new()
+	actions_box.add_theme_constant_override("separation", 8)
+	actions_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(actions_box)
+
+	# the hint bubble (demo: .hint) and the toasts (demo: #toasts)
+	hint_box = PanelContainer.new()
+	var hb = Look.card_box()
+	hb.soft = Color(0, 0, 0, 0)
+	hb.radii = [6, 6, 6, 6]
+	hb.content_margin_top = 8; hb.content_margin_bottom = 8
+	hint_box.add_theme_stylebox_override("panel", hb.done())
+	hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_label = Look.label("", Look.body(true), 14, Look.INK)
+	hint_box.add_child(hint_label)
+	hint_box.modulate.a = 0.0
+	add_child(hint_box)
+
+	toasts = Control.new()
+	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toasts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(toasts)
+
+
+# ---------- keeping the numbers up to date (demo: updateHUD) ----------
+
+func refresh() -> void:
+	coins_v.text = Game.money(Game.coins)
+	day_v.text = "Day %d" % Game.day
+	if Game.scene == "barn":
+		time_v.text = Game.clock_text()
+		shift_v.text = "Shift over" if Game.shift_done else ("Last hoof" if Game.shift_over else "Shift ends 6:00 PM")
+
+## A new scene came up: show the cards that belong there (demo: enterBarn, enterKitchen, enterShop)
+func on_scene(name: String) -> void:
+	meter_set = false
+	_on_hint("")
+	if name != "barn":
+		hollis_target = 0.0          # Hollis goes quiet when you leave the barn
+	refresh()
+
+
+# ---------- Hollis (demo: say) ----------
+
+func _on_said(key: String) -> void:
+	hollis_line.text = Game.LINES.get(key, key)
+	# wrap long lines: the card is at most 380 wide (demo: .hollis max-width)
+	var w := Look.display().get_string_size(hollis_line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	hollis_line.custom_minimum_size.x = minf(w + 2, 320)
+	hollis.size = Vector2.ZERO
+	hollis_target = 1.0
+	hollis_until = Time.get_ticks_msec() + Game.SAY_SHOWN_MS
+
+
+# ---------- hint (demo: hint) ----------
+
+func _on_hint(text: String) -> void:
+	if text == "":
+		hint_target = 0.0
+		return
+	hint_label.text = text
+	hint_box.size = Vector2.ZERO
+	hint_target = 1.0
+
+
+# ---------- progress card (demo: setMeter) ----------
+
+func _on_meter(_label: String, title: String, frac: float) -> void:
+	meter_name.text = title
+	meter_v.text = "%d%%" % roundi(frac * 100.0)
+	meter_frac = clampf(frac, 0.0, 1.0)
+	meter_set = true
+
+## The bar: paper-2 trough with an ink border, sage fill (demo: .bar)
+func _draw_bar() -> void:
+	var r := Rect2(Vector2.ZERO, meter_bar.size)
+	var trough := StyleBoxFlat.new()
+	trough.bg_color = Look.PAPER_2
+	trough.border_color = Look.INK
+	trough.set_border_width_all(2)
+	trough.set_corner_radius_all(5)
+	trough.draw(meter_bar.get_canvas_item(), r)
+	if meter_shown > 0.002:
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Look.SAGE
+		fill.set_corner_radius_all(3)
+		var inner := r.grow(-2)
+		inner.size.x *= meter_shown
+		fill.draw(meter_bar.get_canvas_item(), inner)
+
+
+# ---------- action buttons (demo: setActions) ----------
+
+func set_actions(list: Array) -> void:
+	for c in actions_box.get_children(): c.queue_free()
+	pulse_buttons.clear()
+	for a in list:
+		var kind := "primary" if a.get("primary", false) else ""
+		var b := Look.button(a.label, kind)
+		b.focus_mode = Control.FOCUS_NONE
+		var fn: Callable = a.fn
+		b.pressed.connect(func(): Sfx.play("click"); fn.call())
+		if a.get("pulse", false):
+			# the glow is drawn by a child that sits behind the button
+			var glow := Control.new()
+			glow.show_behind_parent = true
+			glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			glow.draw.connect(_draw_pulse.bind(glow))
+			b.add_child(glow)
+			pulse_buttons.append(glow)
+		actions_box.add_child(b)
+	actions_box.size = Vector2.ZERO
+
+## The glow ring that breathes round an urgent button (demo: .btn.pulse)
+func _draw_pulse(b: Control) -> void:
+	var k := 0.5 - 0.5 * cos(Time.get_ticks_msec() / 1400.0 * TAU)    # 0 -> 1 -> 0 every 1.4 s
+	var ring := StyleBoxFlat.new()
+	ring.bg_color = Color(Look.RUST, 0.6 * (1.0 - k))
+	ring.set_corner_radius_all(6 + int(8 * k))
+	ring.set_expand_margin_all(8 * k)
+	ring.draw(b.get_canvas_item(), Rect2(Vector2(0, 0), b.size + Vector2(0, 3)))
+
+## Find a button by its label (used by the self-test)
+func action_button(label: String) -> Button:
+	for c in actions_box.get_children():
+		if c is Button and c.text == label and not c.is_queued_for_deletion(): return c
+	return null
+
+
+# ---------- toasts (demo: toast) ----------
+
+func _on_toast(text: String) -> void:
+	var card := PanelContainer.new()
+	var box = Look.card_box()
+	box.soft = Color(0, 0, 0, 0)
+	box.radii = [10, 10, 10, 10]
+	box.content_margin_left = 8; box.content_margin_right = 14
+	card.add_theme_stylebox_override("panel", box.done())
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	var f: Dictionary = Game.FINDS.get(text, {})
+	if f.is_empty():
+		row.add_child(Look.label(text, Look.display(false, true), 17, Look.INK))
+	else:
+		# a find: its picture, what kind of find it is, its name and what it's worth
+		var ic := Icon.new(text, 34)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ic)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		col.add_child(Look.label(f.tier, Look.body(true), 13, Look.MUTED))
+		col.add_child(Look.label(f.n, Look.display(false, true), 17, Look.INK))
+		row.add_child(col)
+		var v := Look.label("+" + Game.money(f.v), Look.body(true), 14, Look.RUST)
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(v)
+	card.modulate.a = 0.0
+	toasts.add_child(card)
+	toast_list.append({"node": card, "t": 0.0})
+
+
+# ---------- floating numbers (demo: floatText) ----------
+
+func _on_float(text: String, world_pos: Vector3, kind: String) -> void:
+	var at := size * 0.5
+	var cam := get_viewport().get_camera_3d()
+	if cam and not cam.is_position_behind(world_pos):
+		at = cam.unproject_position(world_pos)
+	var l := Look.label(text, Look.display(false, true), 24, FLOAT_COLORS.get(kind, FLOAT_COLORS[""]))
+	l.add_theme_color_override("font_outline_color", Look.INK)
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_shadow_color", Color(Look.INK, 0.9))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.modulate.a = 0.0
+	floats.add_child(l)
+	floaters.append({"node": l, "t": 0.0, "at": at})
+
+
+# ---------- every frame: easing, animations, layout ----------
+
+func _process(dt: float) -> void:
+	# Hollis goes quiet 4.5 s after his last line (demo: .hollis.quiet)
+	if hollis_target > 0 and Time.get_ticks_msec() > hollis_until: hollis_target = 0.0
+	hollis_show = move_toward(hollis_show, hollis_target, dt / 0.4)
+	hollis.modulate.a = hollis_show
+	hint_alpha = move_toward(hint_alpha, hint_target, dt / 0.4)
+	hint_box.modulate.a = hint_alpha
+	meter_shown = lerpf(meter_shown, meter_frac, minf(1.0, dt * 14.0))
+	meter_bar.queue_redraw()
+	for b in pulse_buttons:
+		if is_instance_valid(b): b.queue_redraw()
+	if Game.scene == "barn": refresh()
+
+	clock_card.visible = Game.scene == "barn"
+	meter_card.visible = Game.scene == "barn" and meter_set
+	_animate_floats(dt)
+	_animate_toasts(dt)
+	_layout()
+
+## Numbers rise 70 px and fade over 1.4 s (demo: .float, @keyframes rise)
+func _animate_floats(dt: float) -> void:
+	for i in range(floaters.size() - 1, -1, -1):
+		var f: Dictionary = floaters[i]
+		f.t += dt
+		var k := minf(1.0, f.t / 1.4)
+		var l: Label = f.node
+		var rise := 8.0 - 78.0 * (1.0 - pow(1.0 - k, 3))
+		l.size = Vector2.ZERO
+		l.position = f.at - l.size * 0.5 + Vector2(0, rise)
+		l.modulate.a = k / 0.12 if k < 0.12 else 1.0 - (k - 0.12) / 0.88
+		if f.t > 1.5:
+			l.queue_free()
+			floaters.remove_at(i)
+
+## Toasts slide in, stay, and drift up as they fade (demo: .toast, @keyframes toast, 2.8 s).
+## They stack down from the top middle, 8 px apart.
+func _animate_toasts(dt: float) -> void:
+	var y := 84.0
+	for i in range(toast_list.size() - 1, -1, -1):
+		var t: Dictionary = toast_list[i]
+		t.t += dt
+		if t.t > 2.9:
+			t.node.queue_free()
+			toast_list.remove_at(i)
+	for t in toast_list:
+		var k: float = t.t / 2.8
+		var c: Control = t.node
+		c.size = Vector2.ZERO
+		c.pivot_offset = c.size * 0.5
+		var dy := 0.0
+		if k < 0.1:
+			var e := k / 0.1
+			c.modulate.a = e
+			dy = 10.0 * (1.0 - e)
+			c.rotation_degrees = -1.0 * (1.0 - e)
+		elif k < 0.85:
+			c.modulate.a = 1.0
+			c.rotation_degrees = 0.0
+		else:
+			var e := minf(1.0, (k - 0.85) / 0.15)
+			c.modulate.a = 1.0 - e
+			dy = -12.0 * e
+		c.position = Vector2((size.x - c.size.x) * 0.5, y + dy)
+		y += c.size.y + 8.0
+
+## Pin each card to its corner (demo: the .ui flex rows)
+func _layout() -> void:
+	var w := size.x
+	var h := size.y
+	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box]:
+		c.size = Vector2.ZERO          # shrink to fit what's inside
+	stats.position = PAD
+	menu_btn.position = Vector2(w - PAD.x - menu_btn.size.x, PAD.y)
+	clock_card.position = Vector2(menu_btn.position.x - 10 - clock_card.size.x, PAD.y)
+	# bottom right: the meter and the buttons sit side by side, centred on each other
+	var row_h := maxf(actions_box.size.y, meter_card.size.y if meter_card.visible else 0.0)
+	var mid_y := h - PAD.y - row_h * 0.5
+	actions_box.position = Vector2(w - PAD.x - actions_box.size.x, mid_y - actions_box.size.y * 0.5)
+	var right_x := actions_box.position.x - (10.0 if actions_box.get_child_count() > 0 else 0.0)
+	meter_card.position = Vector2(right_x - meter_card.size.x, mid_y - meter_card.size.y * 0.5)
+	# Hollis: bottom left, dropping 8 px as he goes quiet
+	hollis.pivot_offset = hollis.size * 0.5
+	hollis.position = Vector2(PAD.x, h - PAD.y - hollis.size.y + 8.0 * (1.0 - hollis_show))
+	hint_box.position = Vector2((w - hint_box.size.x) * 0.5, h - 86.0 - hint_box.size.y)

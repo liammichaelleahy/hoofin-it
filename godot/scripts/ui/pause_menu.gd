@@ -1,0 +1,102 @@
+extends Control
+## The pause menu (Esc or the Menu button): Resume, Sound on/off, +$500 (testing) and Main menu,
+## which asks first ("Leave? This run isn't saved."). The game is paused while it's open.
+##
+## Ported from the demo's #pause dialog, openPause, closePause and toMainMenu.
+## (The demo's "Look" button for comparing button styles isn't here: Saddle stitch was chosen.)
+
+const Look := preload("res://scripts/ui/look.gd")
+
+signal main_menu
+
+var main_btns: VBoxContainer
+var confirm_btns: VBoxContainer
+var sound_btn: Button
+var resume_btn: Button
+var leave_btn: Button
+var paused_before := false
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.07, 0.047, 0.03, 0.45)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	var card := Look.card()
+	var sb = Look.card_box()
+	sb.content_margin_left = 18; sb.content_margin_right = 18
+	sb.content_margin_top = 16; sb.content_margin_bottom = 18
+	card.add_theme_stylebox_override("panel", sb.done())
+	card.custom_minimum_size.x = 360
+	center.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	card.add_child(col)
+	col.add_child(Look.label("Paused", Look.display(), 22, Look.INK))
+
+	main_btns = VBoxContainer.new()
+	main_btns.add_theme_constant_override("separation", 10)
+	resume_btn = Look.button("Resume", "primary")
+	resume_btn.pressed.connect(close)
+	sound_btn = Look.button("Sound on")
+	sound_btn.pressed.connect(_toggle_sound)
+	var cash := Look.button("+$500 (testing)")
+	cash.pressed.connect(_free_money)
+	var to_menu := Look.button("Main menu")
+	to_menu.pressed.connect(_ask_leave)
+	for b in [resume_btn, sound_btn, cash, to_menu]: main_btns.add_child(b)
+	col.add_child(main_btns)
+
+	confirm_btns = VBoxContainer.new()
+	confirm_btns.add_theme_constant_override("separation", 10)
+	confirm_btns.add_child(Look.label("Leave? This run isn't saved.", Look.body(false), 12, Look.MUTED))
+	leave_btn = Look.button("Go to main menu", "primary")
+	leave_btn.pressed.connect(func(): Sfx.play("click"); close(); main_menu.emit())
+	var stay := Look.button("Keep playing")
+	stay.pressed.connect(close)
+	confirm_btns.add_child(leave_btn)
+	confirm_btns.add_child(stay)
+	col.add_child(confirm_btns)
+	visible = false
+
+## Open it (demo: openPause)
+func open() -> void:
+	if visible: return
+	paused_before = Game.paused
+	Game.paused = true
+	main_btns.visible = true
+	confirm_btns.visible = false
+	sound_btn.text = "Sound off" if Game.muted else "Sound on"
+	visible = true
+	resume_btn.grab_focus()
+
+## Close it (demo: closePause)
+func close() -> void:
+	if not visible: return
+	visible = false
+	Game.paused = paused_before
+	Sfx.play("click")
+
+func _toggle_sound() -> void:
+	Game.muted = not Game.muted
+	sound_btn.text = "Sound off" if Game.muted else "Sound on"
+	Sfx.play("click")
+
+## Testing helper: free money, so upgrades can be tried without re-earning
+func _free_money() -> void:
+	Game.coins += 500
+	Sfx.play("coin")
+	Game.changed.emit()
+
+func _ask_leave() -> void:
+	Sfx.play("click")
+	main_btns.visible = false
+	confirm_btns.visible = true
+	leave_btn.grab_focus()
