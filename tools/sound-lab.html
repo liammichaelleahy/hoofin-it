@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sound Lab</title>
 <style>
-  :root { --bg:#f4ede2; --ink:#2b2118; --muted:#6e5f50; --leather:#8a5a32; --leather-hi:#a06c3e; --stitch:#f1dcc0; --card:#fffaf2; --line:#d9c9b2; }
+  :root { --bg:#f4ede2; --ink:#2b2118; --muted:#6e5f50; --leather:#8a5a32; --leather-hi:#a06c3e; --stitch:#f1dcc0; --card:#fffaf2; --line:#d9c9b2; --chosen:#3f6b3a; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#1c1712; --ink:#f1e7da; --muted:#b3a290; --card:#2a221b; --line:#4a3d31; } }
   :root[data-theme="dark"] { --bg:#1c1712; --ink:#f1e7da; --muted:#b3a290; --card:#2a221b; --line:#4a3d31; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 Georgia, "Times New Roman", serif; padding:24px 16px 48px; }
   main { max-width:760px; margin:0 auto; }
   h1 { margin:0 0 4px; font-size:28px; }
-  p.lede { margin:0 0 20px; color:var(--muted); }
+  h2.sec { margin:26px 0 10px; font-size:20px; }
+  p.lede { margin:0 0 16px; color:var(--muted); }
   .row { background:var(--card); border:1px solid var(--line); padding:14px 14px 16px; margin-bottom:14px; }
-  .row h2 { margin:0 0 2px; font-size:18px; }
+  .row h3 { margin:0 0 2px; font-size:18px; }
   .row .when { margin:0 0 12px; color:var(--muted); font-size:14px; }
   .btns { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
   button { font:inherit; font-size:15px; color:#fff; background:var(--leather); border:0; padding:10px 10px; cursor:pointer; text-align:left;
@@ -22,30 +23,16 @@
   button:hover { background:var(--leather-hi); }
   button small { display:block; opacity:.85; font-size:12.5px; }
   button.cur { background:#6b6259; }
-  label.echo { display:inline-flex; gap:8px; align-items:center; margin:0 0 18px; font-size:15px; }
+  button.chosen { background:var(--chosen); }
+  label.echo { display:inline-flex; gap:8px; align-items:center; margin:0 0 6px; font-size:15px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Sound lab</h1>
-  <p class="lede">The metal sounds, current version first, then three new tries. Click to hear each one as it plays in the game.</p>
-  <label class="echo"><input type="checkbox" id="echo"> Add a little barn echo (applies to every button)</label>
-
-  <section class="row">
-    <h2>Nail taps</h2>
-    <p class="when">Driving one nail with the starter hammer: three taps.</p>
-    <div class="btns" data-sound="tink"></div>
-  </section>
-  <section class="row">
-    <h2>Old shoe comes off</h2>
-    <p class="when">The shoe pops free, then lands in the straw.</p>
-    <div class="btns" data-sound="shoeOff"></div>
-  </section>
-  <section class="row">
-    <h2>New shoe set down</h2>
-    <p class="when">The fresh shoe drops onto the hoof before nailing.</p>
-    <div class="btns" data-sound="shoeOn"></div>
-  </section>
+  <p class="lede">Each row plays a sound the way it happens in the game. Grey is what the game has now, green is already chosen, and the leather ones are new tries.</p>
+  <label class="echo"><input type="checkbox" id="echo" checked> Barn echo (applies to every button)</label>
+  <div id="rows"></div>
 </main>
 <script>
 var AC = null, noiseBuf = null, out = null, wet = null;
@@ -56,18 +43,19 @@ function initAudio(){
   noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
   var d = noiseBuf.getChannelData(0); for(var i=0;i<d.length;i++) d[i] = Math.random()*2-1;
   out = AC.createGain(); out.connect(AC.destination);
-  // a small wooden room: a short burst of fading noise used as an echo
+  // a small wooden room: a short burst of fading noise used as an echo (same as the game)
   var len = Math.floor(AC.sampleRate*1.1), ir = AC.createBuffer(2, len, AC.sampleRate);
   for(var c=0;c<2;c++){ var ch = ir.getChannelData(c); for(var j=0;j<len;j++) ch[j] = (Math.random()*2-1)*Math.pow(1 - j/len, 3.2); }
   var conv = AC.createConvolver(); conv.buffer = ir;
   wet = AC.createGain(); wet.gain.value = 0;
   out.connect(conv); conv.connect(wet); wet.connect(AC.destination);
 }
-function noise(type, freq, q, vol, dur, delay){
+/* the same building blocks the game uses */
+function noise(type, freq, q, vol, dur, delay, atk){
   var now = AC.currentTime + (delay||0);
   var s = AC.createBufferSource(); s.buffer = noiseBuf;
   var f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-  var g = AC.createGain(); g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(vol,now+0.004); g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+  var g = AC.createGain(); g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(vol,now+(atk||0.012)); g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
   s.connect(f); f.connect(g); g.connect(out); s.start(now, Math.random()*0.5, dur+0.05);
 }
 function tone(freq, dur, type, vol, slideTo, delay){
@@ -77,60 +65,148 @@ function tone(freq, dur, type, vol, slideTo, delay){
   var g = AC.createGain(); g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(vol,now+0.01); g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
   o.connect(g); g.connect(out); o.start(now); o.stop(now+dur+0.05);
 }
-// Struck metal: several pitches at once that don't line up neatly (that's what makes it sound like
-// metal rather than a beep). Higher ones fade faster.
 var BAR = [1, 2.76, 5.40, 8.93, 13.34];
 function metal(base, gains, decay, vol, delay){
   var now = AC.currentTime + (delay||0);
   gains.forEach(function(gn, i){
-    if(!gn) return;
     var o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = base*BAR[i]*rnd(0.995,1.005);
     var g = AC.createGain(), d = decay/(1 + i*0.7);
     g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(vol*gn, now+0.002); g.gain.exponentialRampToValueAtTime(0.0001, now+d);
     o.connect(g); g.connect(out); o.start(now); o.stop(now+d+0.05);
   });
 }
+/* new for the barn tries: breath (noise whose filter sweeps, optionally fluttering like lips) */
+function breath(f0, f1, vol, dur, delay, flutter, q){
+  var now = AC.currentTime + (delay||0);
+  var s = AC.createBufferSource(); s.buffer = noiseBuf;
+  var f = AC.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q || 0.8; f.frequency.setValueAtTime(f0, now); f.frequency.exponentialRampToValueAtTime(f1, now+dur);
+  var g = AC.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(vol, now+Math.min(0.05, dur*0.2)); g.gain.exponentialRampToValueAtTime(0.0001, now+dur);
+  s.connect(f); f.connect(g);
+  if(flutter){
+    var am = AC.createGain(); am.gain.value = 0.55; g.connect(am); am.connect(out);
+    var lfo = AC.createOscillator(); lfo.frequency.value = flutter; var depth = AC.createGain(); depth.gain.value = 0.45;
+    lfo.connect(depth); depth.connect(am.gain); lfo.start(now); lfo.stop(now+dur+0.05);
+  } else g.connect(out);
+  s.start(now, Math.random()*0.4, dur+0.05);
+}
+/* a running motor for the electric trimmer: returns a function that stops it */
+function motor(build){
+  var now = AC.currentTime, g = AC.createGain(), nodes = [];
+  g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(1, now+0.12); g.connect(out);
+  build(g, nodes, now);
+  return function(){ var t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value || 1, t); g.gain.exponentialRampToValueAtTime(0.0001, t+0.15); nodes.forEach(function(n){ n.stop(t+0.2); }); };
+}
+function osc(type, freq, vol, dest, nodes, now, filt){
+  var o = AC.createOscillator(); o.type = type; o.frequency.value = freq; var g = AC.createGain(); g.gain.value = vol;
+  if(filt){ o.connect(filt); filt.connect(g); } else o.connect(g);
+  g.connect(dest); o.start(now); nodes.push(o); return o;
+}
+function lowpass(f, q){ var b = AC.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = f; b.Q.value = q || 0.7; return b; }
 
-/* ---- the versions ---- */
-var V = {
-  tink: [
-    { name:'Current', cur:true, play:function(i){ tone(rnd(400,460), 0.09, 'triangle', 0.11, 300); noise('bandpass', 1200, 2, 0.1, 0.06); tone(140, 0.08, 'sine', 0.1, 90); } },
-    { name:'A. Bright ping', note:'Hammer on steel, rings a moment', play:function(i){
-      metal(rnd(1750,1850), [1,.5,.28,.14], 0.3, 0.09); noise('highpass', 5000, 0.7, 0.12, 0.015); tone(130, 0.06, 'sine', 0.1, 80); } },
-    { name:'B. Solid tap', note:'Shorter and lower, more thud', play:function(i){
-      metal(rnd(950,1000), [1,.4,.15], 0.1, 0.11); noise('bandpass', 2500, 1.5, 0.16, 0.03); tone(170, 0.1, 'sine', 0.16, 90); } },
-    { name:'C. Rising ping', note:'Pitch climbs as the nail sinks in', play:function(i, n){
-      var k = i/(n-1); metal(1300*(1 + 0.22*i), [1,.45,.2,.1], 0.12 + 0.22*k, 0.09); noise('highpass', 4500, 0.7, 0.1, 0.015); tone(150, 0.07, 'sine', 0.12*(1-k*0.5), 85); } }
-  ],
-  clank: [
-    { name:'Current', cur:true, play:function(v){ noise('bandpass', 700, 3, 0.14*v, 0.16); tone(240, 0.2, 'triangle', 0.06*v, 170); tone(95, 0.16, 'sine', 0.09*v, 60); } },
-    { name:'A. Ringing shoe', note:'A horseshoe that rings out', play:function(v){
-      metal(rnd(520,560), [1,.7,.45,.25,.1], 0.8, 0.08*v); noise('bandpass', 3000, 1, 0.12*v, 0.025); tone(90, 0.12, 'sine', 0.1*v, 60); } },
-    { name:'B. Bounce', note:'Hits, then skitters a couple of times', play:function(v){
-      [[0,1],[0.15,.45],[0.26,.22],[0.33,.1]].forEach(function(b, j){
-        metal(rnd(540,580), [1,.6,.4,.2,.08], 0.4, 0.08*v*b[1], b[0]); noise('bandpass', 3000, 1, 0.1*v*b[1], 0.02, b[0]); });
-      tone(90, 0.12, 'sine', 0.1*v, 60); } },
-    { name:'C. Heavy clunk', note:'Dull and weighty, barely rings', play:function(v){
-      metal(300, [1,.5,.2], 0.25, 0.12*v); noise('lowpass', 600, 1, 0.2*v, 0.12); tone(80, 0.15, 'sine', 0.14*v, 55); } },
-    { name:'D. Settles on', note:'A soft metal set-down onto the hoof', play:function(v){
-      metal(rnd(620,660), [1,.5,.25,.1], 0.22, 0.07*v); noise('lowpass', 1200, 0.8, 0.1*v, 0.05); tone(110, 0.1, 'sine', 0.1*v, 70);
-      metal(rnd(640,680), [1,.4,.2], 0.12, 0.025*v, 0.07); } }
-  ]
+/* ---- how each row is played: a little slice of the game ---- */
+function later(t, fn){ setTimeout(fn, t*1000); }
+var SEQ = {
+  // one nail driven with the starter hammer: three taps
+  nail:     function(v){ for(var i=0;i<3;i++) (function(i){ later(i*0.38, function(){ v.play(i, 3); }); })(i); },
+  // the shoe pops free, then lands
+  shoeOff:  function(v){ v.play(1); later(0.85, function(){ v.play(0.6); }); },
+  once:     function(v){ v.play(); },
+  // peeling the shoe heel to toe: the shoe creaks as it bends and nails pop out along the way
+  peel:     function(v){ for(var t=0; t<2.2; t+=0.18) later(t, v.creak); [0.35, 0.8, 1.2, 1.6, 2.0].forEach(function(t){ later(t, v.pop); }); },
+  // two clumps of mud fall off the pick
+  clumps:   function(v){ v.play(); later(0.7, v.play); },
+  // scrubbing with the rag for a second or so
+  scrub:    function(v){ for(var t=0; t<1.3; t+=0.09) later(t, v.play); },
+  // four snips around the wall
+  snips:    function(v){ for(var i=0;i<4;i++) later(i*0.4, v.play); },
+  // the trimmer runs, grinds along the wall, then you let go
+  trimmer:  function(v){ var stop = v.hum(); for(var t=0.3; t<1.7; t+=0.1) later(t, v.grind); later(2.0, stop); },
+  once2:    function(v){ v.play(); }
 };
 
-function playTink(ver){ for(var i=0;i<3;i++) (function(i){ setTimeout(function(){ ver.play(i, 3); }, i*380); })(i); }
-function playShoeOff(ver){ ver.play(1); setTimeout(function(){ ver.play(0.6); }, 850); }
-function playShoeOn(ver){ ver.play(0.7); }
-var PLAY = { tink:[V.tink, playTink], shoeOff:[V.clank, playShoeOff], shoeOn:[V.clank, playShoeOn] };
+var ROWS = [
+  { sec:'Barn: new tries' },
+  { title:'Peeling the old shoe', when:'The shoe creaks as you bend it off, and each nail pops out as you pass it.', seq:'peel', versions:[
+    { name:'Current', cur:true, creak:function(){ tone(rnd(180,240), 0.18, 'sawtooth', 0.04, rnd(120,160)); noise('bandpass', 900, 4, 0.06, 0.15); },
+      pop:function(){ tone(rnd(400,460), 0.09, 'triangle', 0.11, 300); noise('bandpass', 1200, 2, 0.1, 0.06); tone(140, 0.08, 'sine', 0.1, 90); } },
+    { name:'A. Groan and ping', note:'Low strain, nails ping out', creak:function(){ noise('bandpass', rnd(260,340), 6, 0.09, 0.2); noise('lowpass', 180, 1, 0.05, 0.18); },
+      pop:function(){ metal(rnd(2100,2300), [1,.4,.2], 0.18, 0.06); noise('highpass', 4000, 0.7, 0.1, 0.015, 0, 0.004); tone(160, 0.05, 'sine', 0.08, 100); } },
+    { name:'B. Horn tearing', chosen:true, note:'In the game', creak:function(){ for(var i=0;i<3;i++) noise('bandpass', rnd(1800,3200), 3, rnd(0.03,0.06), 0.02, rnd(0,0.14), 0.003); noise('lowpass', 400, 1, 0.04, 0.16); },
+      pop:function(){ tone(rnd(220,260), 0.07, 'sine', 0.14, 120); noise('bandpass', 1500, 1.2, 0.12, 0.04, 0, 0.004); metal(rnd(1400,1500), [1,.3], 0.07, 0.04); } },
+    { name:'C. Quiet bend, bright pops', note:'Barely-there creak, nails stand out', creak:function(){ noise('lowpass', rnd(220,300), 1.5, 0.05, 0.2, 0, 0.05); },
+      pop:function(){ metal(rnd(2600,2800), [1,.5,.25], 0.25, 0.05); noise('highpass', 5000, 0.7, 0.09, 0.012, 0, 0.003); } }
+  ]},
+  { title:'Mud clump falls off the pick', when:'Once enough mud piles up on the pick, the clump drops away.', seq:'clumps', versions:[
+    { name:'Current', cur:true, note:'Keeping this for now', play:function(){ noise('lowpass', 260, 1, 0.3, 0.18); tone(110, 0.12, 'sine', 0.12, 60); } },
+    { name:'A. Wet plop', note:'A soggy blub', play:function(){ noise('lowpass', 500, 1, 0.22, 0.1, 0, 0.004); tone(rnd(170,200), 0.09, 'sine', 0.16, 70); noise('bandpass', 1500, 1, 0.05, 0.05, 0.02, 0.004); } },
+    { name:'B. Dirt clod', note:'Thuds, then crumbles', play:function(){ noise('bandpass', 300, 1, 0.24, 0.14, 0, 0.004); tone(95, 0.1, 'sine', 0.1, 60); for(var i=0;i<5;i++) noise('bandpass', rnd(2000,3500), 2, rnd(0.02,0.05), 0.02, 0.04 + i*rnd(0.03,0.05), 0.003); } },
+    { name:'C. Soft thump', note:'Deep and gentle', play:function(){ tone(72, 0.2, 'sine', 0.18, 45); noise('lowpass', 180, 1, 0.18, 0.16); } }
+  ]},
+  { title:'Scrubbing with the rag', when:'A second of scrubbing at the end of picking.', seq:'scrub', versions:[
+    { name:'Current', cur:true, play:function(){ noise('bandpass', rnd(1500,2200), 0.6, 0.08, 0.14); } },
+    { name:'A. Cloth swish', note:'Softer and lower', play:function(){ noise('bandpass', rnd(800,1200), 0.5, 0.08, 0.2, 0, 0.06); } },
+    { name:'B. Damp rub', note:'A bit wet, a bit squeaky-clean', play:function(){ noise('lowpass', rnd(600,800), 0.7, 0.07, 0.16, 0, 0.04); noise('bandpass', 2600, 1.5, 0.02, 0.1, 0.03, 0.03); } },
+    { name:'C. Quiet swish', chosen:true, note:'In the game', play:function(){ noise('lowpass', rnd(1500,1900), 0.6, 0.05, 0.16, 0, 0.05); } }
+  ]},
+  { title:'Nipper snips', when:'Four bites around the hoof wall.', seq:'snips', versions:[
+    { name:'Current', cur:true, play:function(){ noise('highpass', 3000, 0.8, 0.26, 0.035); noise('bandpass', 1400, 3, 0.2, 0.05); tone(2400, 0.04, 'square', 0.04, 1200); } },
+    { name:'A. Crisp clip', note:'Steel jaws, a clean crack', play:function(){ metal(rnd(3000,3300), [1,.3], 0.06, 0.05); noise('highpass', 2500, 0.8, 0.18, 0.03, 0, 0.003); noise('bandpass', 900, 2, 0.16, 0.04, 0.005, 0.003); } },
+    { name:'B. Crunchy bite', chosen:true, note:'In the game', play:function(){ for(var i=0;i<3;i++) noise('bandpass', rnd(1800,2600), 2, 0.14, 0.02, i*0.012, 0.002); tone(200, 0.05, 'sine', 0.1, 120); metal(1800, [1,.3], 0.04, 0.03, 0.03); } },
+    { name:'C. Heavy chomp', note:'Big jaws, thick wall', play:function(){ noise('lowpass', 1200, 1, 0.22, 0.06, 0, 0.003); metal(rnd(1050,1150), [1,.35], 0.06, 0.05); tone(140, 0.06, 'sine', 0.12, 90); } }
+  ]},
+  { title:'Electric trimmer', when:'The motor runs while you hold it, and grinds as it eats the wall.', seq:'trimmer', versions:[
+    { name:'Current', cur:true, hum:function(){ return motor(function(g, nodes, now){ osc('sawtooth', 118, 0.05, g, nodes, now, lowpass(900)); }); },
+      grind:function(){ noise('bandpass', rnd(2600,3600), 2.5, 0.12, 0.08); } },
+    { name:'A. Motor whir', note:'Smooth spin, gritty bite', hum:function(){ return motor(function(g, nodes, now){
+        var lp = lowpass(1400); lp.connect(g);
+        osc('triangle', 180, 0.05, lp, nodes, now); osc('triangle', 182.5, 0.05, lp, nodes, now); osc('sine', 360, 0.025, lp, nodes, now); }); },
+      grind:function(){ noise('bandpass', rnd(1600,2200), 1.5, 0.1, 0.07); noise('lowpass', 500, 1, 0.05, 0.06); } },
+    { name:'B. Rasp sander', note:'Hissy, like sandpaper on a spin', hum:function(){ return motor(function(g, nodes, now){
+        osc('sine', 120, 0.04, g, nodes, now);
+        var s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; var b = AC.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 320; b.Q.value = 3;
+        var ng = AC.createGain(); ng.gain.value = 0.12; s.connect(b); b.connect(ng); ng.connect(g); s.start(now); nodes.push(s); }); },
+      grind:function(){ noise('bandpass', rnd(3500,4500), 1, 0.07, 0.06); } },
+    { name:'C. Low buzz', chosen:true, note:'In the game', hum:function(){ return motor(function(g, nodes, now){ osc('square', 100, 0.025, g, nodes, now, lowpass(380)); }); },
+      grind:function(){ noise('lowpass', rnd(1300,1700), 1, 0.08, 0.07); } }
+  ]},
+  { title:'Horse gets hurt', when:'You scraped the sole raw: the horse snorts and jerks.', seq:'once2', versions:[
+    { name:'Current', cur:true, play:function(){ noise('lowpass', 700, 0.8, 0.4, 0.45); tone(420, 0.35, 'sawtooth', 0.05, 210); tone(600, 0.25, 'square', 0.025, 300, 0.05); } },
+    { name:'A. Big snort', note:'Quick breath in, fluttering blow out', play:function(){ breath(900, 1400, 0.12, 0.12, 0); breath(1100, 380, 0.45, 0.5, 0.14, 28); } },
+    { name:'B. Snort and stamp', note:'Blows, then stamps a hoof', play:function(){ breath(1100, 420, 0.4, 0.42, 0, 26); tone(90, 0.12, 'sine', 0.2, 55, 0.4); noise('lowpass', 300, 1, 0.22, 0.12, 0.4, 0.004); } },
+    { name:'C. Sharp huff', note:'One short, annoyed blow', play:function(){ breath(1300, 500, 0.4, 0.26, 0, 0, 0.9); } }
+  ]},
+  { sec:'Already chosen' },
+  { title:'Nail taps', when:'Driving one nail with the starter hammer: three taps.', seq:'nail', versions:[
+    { name:'C. Rising ping', chosen:true, note:'In the game', play:function(i, n){
+      var k = i/(n-1); metal(1300*(1 + 0.22*i), [1,.45,.2,.1], 0.12 + 0.22*k, 0.09); noise('highpass', 4500, 0.7, 0.1, 0.015, 0, 0.004); tone(150, 0.07, 'sine', 0.12*(1-k*0.5), 85); } }
+  ]},
+  { title:'Old shoe comes off', when:'The shoe pops free, then lands in the straw.', seq:'shoeOff', versions:[
+    { name:'B. Bounce', chosen:true, note:'In the game', play:function(v){
+      [[0,1],[0.15,.45],[0.26,.22],[0.33,.1]].forEach(function(b){
+        metal(rnd(540,580), [1,.6,.4,.2,.08], 0.4, 0.08*v*b[1], b[0]); noise('bandpass', 3000, 1, 0.1*v*b[1], 0.02, b[0], 0.004); });
+      tone(90, 0.12, 'sine', 0.1*v, 60); } }
+  ]},
+  { title:'New shoe set down', when:'The fresh shoe settles onto the hoof after trimming.', seq:'once', versions:[
+    { name:'D. Settles on', chosen:true, note:'In the game', play:function(){
+      metal(rnd(620,660), [1,.5,.25,.1], 0.22, 0.07); noise('lowpass', 1200, 0.8, 0.1, 0.05, 0, 0.004); tone(110, 0.1, 'sine', 0.1, 70);
+      metal(rnd(640,680), [1,.4,.2], 0.12, 0.025, 0.07); } }
+  ]}
+];
 
-document.querySelectorAll('.btns').forEach(function(box){
-  var p = PLAY[box.dataset.sound];
-  p[0].forEach(function(ver){
-    var b = document.createElement('button'); if(ver.cur) b.className = 'cur';
-    b.innerHTML = ver.name + (ver.note ? '<small>' + ver.note + '</small>' : '<small>What the game has now</small>');
-    b.addEventListener('click', function(){ initAudio(); if(AC.state === 'suspended') AC.resume(); wet.gain.value = document.getElementById('echo').checked ? 0.35 : 0; p[1](ver); });
+var host = document.getElementById('rows');
+ROWS.forEach(function(r){
+  if(r.sec){ var h = document.createElement('h2'); h.className = 'sec'; h.textContent = r.sec; host.appendChild(h); return; }
+  var sec = document.createElement('section'); sec.className = 'row';
+  sec.innerHTML = '<h3></h3><p class="when"></p><div class="btns"></div>';
+  sec.querySelector('h3').textContent = r.title; sec.querySelector('.when').textContent = r.when;
+  var box = sec.querySelector('.btns');
+  r.versions.forEach(function(v){
+    var b = document.createElement('button'); if(v.cur) b.className = 'cur'; if(v.chosen) b.className = 'chosen';
+    b.innerHTML = v.name + '<small>' + (v.note || 'What the game has now') + '</small>';
+    b.addEventListener('click', function(){ initAudio(); if(AC.state === 'suspended') AC.resume(); wet.gain.value = document.getElementById('echo').checked ? 0.35 : 0; SEQ[r.seq](v); });
     box.appendChild(b);
   });
+  host.appendChild(sec);
 });
 </script>
 </body>
