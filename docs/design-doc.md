@@ -126,6 +126,13 @@ The freezer door sells recipes only. Each bin's price is red if you can't afford
 - **Act 1, close to home:** ponies, horses, draft horses and Clydesdales (feathered hooves to work around); donkeys and mules (small upright hooves packed with dry grit); goats (cloven, so two small halves; never shod, so no shoe steps; overgrown edges fold over the sole); cows (cloven, unshod; cow hoof trimming is one of the biggest "satisfying" video genres).
 - **Act 2, from far and wide:** reindeer (snow and ice you chip out), water buffalo (sticky rice-paddy clay that clings to the pick), bison (prairie clay with burrs and stones), moose (huge hooves full of bog muck and pond weed), oxen (shod, with a two-piece shoe, one piece per half). A champion racehorse was suggested as a finale; where it goes now is open.
 - **Act 3, fantastical:** unicorns, pegasi, centaurs, satyrs and fauns, minotaurs, hippocampi. Each gets its own twist based on what it is (ideas below, not decided). Mythical creatures seeking you out also raises the stakes of the final choice.
+  - *Twist ideas for act 3 (not decided):*
+    - **Unicorn:** a glittery rainbow crust that sparkles as it comes off; finds are gemstones.
+    - **Pegasus:** lands on rooftops, so the hooves hold shingle grit and stray feathers; it flutters its wings when you work too fast.
+    - **Centaur:** a talking client who chats while you work and asks for a fancy shoe.
+    - **Satyr or faun:** small cloven hooves full of forest moss, mushrooms and vine; plays pipes, so the music changes.
+    - **Minotaur:** huge cloven bull hooves caked in labyrinth stone dust; very tough, so it wants the best tools; gruff, so a gouge is scary.
+    - **Hippocampus:** webbed front hooves with barnacles to pop off, seaweed and sand; finds are pearls.
 
 ## Mentor character
 
