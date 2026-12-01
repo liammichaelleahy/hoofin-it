@@ -11,8 +11,8 @@ const DIR := Vector3(0.5, -0.55, 0.67)     # every handle points down, right and
 
 ## Each pick has two versions (Dec 1): A is built here in code, B is made in Blender
 ## (blender/<model>/: parts.json, build.py; exported to models/<model>.glb). M flips the one in hand.
-## Liam chose B for the starter pick, with the hook opening down and left. The other three are
-## being tried (B shown while he compares).
+## Liam chose B for all four (the starter pick's hook opening down and left). He isn't keen on
+## the wide pick as a kind of tool (a shovel doesn't look right for the job), so tier 1 may change.
 static var looks := [1, 1, 1, 1]          # per tier: 0 A code, 1 B Blender
 const LOOKS := ["A · code", "B · Blender"]
 ## The Blender models. Each was built at real size with its working edge at the origin and its
