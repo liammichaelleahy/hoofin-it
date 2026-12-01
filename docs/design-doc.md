@@ -8,9 +8,9 @@ Working title: Hoofin' It. An incremental/idle game where you clean out horses' 
 
 Design pillar: the single scrape must feel good on its own before any idle systems are stacked on top. One "scrape across" interaction powers two minigames: scraping dirt out of hooves to earn money, and scooping ice cream to earn stamina.
 
-**Story.** You're a farmhand at Willow Creek, cleaning and trimming hooves to save up for an ice cream shop of your own. The nightly pint is you developing your recipe: each mix-in you unlock becomes part of your flavor. You name the future shop at the start, and every pint carries that name, with a flavor name that grows as you add mix-ins (for example, Vanilla Cookie Dough, then Cookie Dough & Caramel). Money is savings toward the shop, so the long-term goal is opening it (the demo sets the goal at $1,500, shown next to your savings).
+**Story.** You're a young farmhand at Hollis' Horse Farm. Hollis took you in and gave you work, and you're cleaning and trimming hooves to save up for an ice cream shop of your own. The nightly pint is you developing your recipe: each mix-in you unlock becomes part of your flavor. You name the future shop at the start, and every pint carries that name, with a flavor name that grows as you add mix-ins (for example, Vanilla Cookie Dough, then Cookie Dough & Caramel). Money is savings toward the shop, so the long-term goal is opening it (the demo sets the goal at $1,500, shown next to your savings).
 
-**Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. Still to decide: what the other path is exactly, how the story is set up along the way, and what each ending shows.
+**Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. **The other path (decided):** you take over Hollis' Horse Farm from Hollis. Still to decide: whether the farm gets renamed in that ending (for example, to your shop's name), how the story is set up along the way, and what each ending shows.
 
 ## Core loop
 
@@ -123,10 +123,10 @@ The freezer door sells recipes only. Each bin's price is red if you can't afford
 
 An original folksy old-cowboy mentor who talks the player through the game. He is inspired by the archetype, not modeled on any real person's name, likeness, or catchphrases.
 
-- **Name options:** Old Hollis, "Doc" Pruitt, Earl Tumbleweed
+- **Name (decided):** Hollis. He owns Hollis' Horse Farm, took you in as a young farmhand, and is who you take over from in the farm ending.
 - **Look:** sun-cracked face, sweat-stained hat, toothpick, a squint that opens wide on rare finds
 - **Voice:** short, dry one-liners, e.g. "That ain't dirt, son, that's history." / "Clydesdale. Bring a shovel." / on cookie dough: "Man after my own heart."
-- **Role:** runs the tutorial, then speaks less as you level up. He reacts to rare finds and mix-in choices, drops lore about horses he's known, and hints at rare items. At prestige he retires and hands you the ranch.
+- **Role:** runs the tutorial, then speaks less as you level up. He reacts to rare finds and mix-in choices, drops lore about horses he's known, and hints at rare items. In the farm ending he retires and hands you the farm.
 
 Hollis speaks sparingly. Big moments (the first-day intro, a gouge, a rare find, the end of a shift) always get a line. Tips like "slow down" or "mind the frog" come once a day at most, and everything else waits behind a cooldown. His speech bubble fades after a few seconds so it never sits over the hoof.
 
