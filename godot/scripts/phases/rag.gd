@@ -98,7 +98,7 @@ func _wipe(mouse: Vector2, press: bool) -> void:
 		if r.removed > 6 and randf() < 0.5:
 			var du := maxf(1.0, d.length())
 			barn.spawn_crumb(h.point, Vector3(d.x / du * randf_range(0.6, 1.1), -d.y / du * randf_range(0.6, 1.1) + 0.3, randf_range(0.3, 0.6)),
-				barn.layer_mat("muck"), randf_range(0.3, 0.6))
+				barn.layer_mat(hoof.stack[-1]), randf_range(0.3, 0.6))     # the bottom layer
 	if hoof.mud <= maxi(2, int(hoof.mud0 * 0.002)):
 		active = false
 		barn.finish_wipe()

@@ -1,6 +1,6 @@
 extends Node
 ## Things buried in the mud: junk, finds and rare finds (see Game.FINDS).
-## Up to two are hidden in the thickest mud of each hoof. When only the last layer is left over
+## Up to two are hidden in the thickest mud of each hoof (where a "finds" material is on top; barn/mud.gd). When only the last layer is left over
 ## one it shows through and glints; scrape it bare and it pops out toward you, spinning, and its
 ## value goes straight into your savings.
 ## Ported from the demo: rollFind, findMesh, the burying part of setupMud, updateFinds, popFind,
@@ -36,7 +36,7 @@ func bury(force := false) -> void:
 		if randf() > luck and not force: continue
 		for tries in 200:
 			var k: int = randi() % (hoof.N * hoof.N)
-			if hoof.inside[k] and not hoof.frog[k] and hoof.layers[k] == 3 and not hoof.edge[k]:
+			if hoof.inside[k] and not hoof.frog[k] and hoof.finds_at(k) and not hoof.edge[k]:
 				var kind := roll()
 				var m := make_mesh(kind)
 				m.scale = Vector3.ONE * 0.85

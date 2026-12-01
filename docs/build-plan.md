@@ -73,10 +73,12 @@ Everything later depends on this, so it comes first.
    - which layer finds hide in
 
    Animals can have extra layers (the minotaur).
+
+   ✅ Done (Dec 1): the materials list is `scripts/barn/mud.gd` (`MATERIALS`: name, colour, scrape sound, `pick` behaviour, `finds`). An animal lists its own stack in ANIMALS as `"mud": [...]`, top first; without one it gets crust, packed mud, muck. Any number of layers works (one more layer every 0.3 of mud thickness). The hoof, the pick's crumbs and sounds, the rag's crumbs and the finds all read from it. Nothing looks different yet: the `--hoof=all` fingerprints matched exactly before and after. Still to come with their materials: per-material textures (today the whole sole shares one grit texture) and the pick behaviours other than "normal".
 2. **New materials, in ladder order:** dry grit (donkey), ice (reindeer), rice-paddy clay (water buffalo), prairie clay (bison), bog muck and pond weed (moose), moss (satyr), rainbow glitter crust (unicorn), shingle grit (pegasus), sand and seaweed (hippocampus), labyrinth stone dust (minotaur).
 3. **Cloven hooves:** two small soles side by side with a gap. This needs new outlines in `hoof.gd` (two `OUTER`/`INNER` shapes, no frog or a small one) and a sole mask that handles two parts. Trimming (`scripts/phases/trim.gd`, `scripts/shoes/rim.gd`) has to follow two rims. The two-piece shoe (ox, minotaur) is two shoes, one per half.
 4. **Big hooves and feathers:** the Clydesdale's feathering exists; the moose and minotaur need bigger soles (more scraping), not just a bigger model.
-5. **Test:** a `--hoof=<animal>` flag loads one animal's hoof directly for screenshots.
+5. **Test:** a `--hoof=<animal>` flag loads one animal's hoof directly for screenshots. ✅ Done (Dec 1): `-- --hoof=goat` opens the full game's barn on that animal (to play with); `-- --hoof=all` screenshots every animal's hoof with the same fixed-seed mud to `user://hoof_<id>.png`, prints a fingerprint of each, and quits.
 
 *Ask Liam:* each new material's look and feel (one at a time, versions side by side).
 

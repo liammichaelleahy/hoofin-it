@@ -1,7 +1,8 @@
 extends Node3D
 ## One hoof: the wall, a bit of leg, and the sole as a live height field.
 ##
-## Every point on the sole holds a stack of mud layers (dry crust, packed mud, wet muck) over
+## Every point on the sole holds a stack of mud layers (usually dry crust, packed mud, wet muck;
+## each animal's stack and the materials are in barn/mud.gd) over
 ## a sole that's only a few layers thick itself. One stroke of the pick takes one layer off
 ## whatever it passes over; once a spot is clean, the tip of the pick starts shaving the sole,
 ## which turns pink when it's thin and raw red when it's gone (and the horse feels that).
@@ -16,6 +17,7 @@ extends Node3D
 
 const Tex := preload("res://scripts/barn/tex.gd")
 const Shapes := preload("res://scripts/barn/shapes.gd")
+const Mud := preload("res://scripts/barn/mud.gd")
 
 const N := 120               # the sole is an N x N grid of points
 const HS := 0.95             # how big the hoof is in 3D
@@ -30,9 +32,8 @@ const OUTER := [["M",150,28],["C",232,28,272,96,270,168],["C",268,222,246,262,21
 const INNER := [["M",150,46],["C",220,46,252,104,251,166],["C",250,210,234,240,212,252],["C",202,236,190,224,170,219],["L",130,219],["C",110,224,98,236,88,252],["C",66,240,50,210,49,166],["C",48,104,80,46,150,46]]
 const FROG := [["M",150,112],["C",162,142,184,188,190,214],["C",176,222,164,218,158,208],["L",150,194],["L",142,208],["C",136,218,124,222,110,214],["C",116,188,138,142,150,112]]
 
-# Colors (same as the demo)
+# Colors (same as the demo). The mud's own colours are in barn/mud.gd.
 const COL := {
-	"crust": Color("64574a"), "packed": Color("45301c"), "muck": Color("24180e"),
 	"straw": Color("c9a55a"), "pebble": Color("7d766c"), "trim": Color("8f7454"),
 	"sole": Color("dcbd8f"), "edge": Color("eedfb8"), "pared": Color("eee0c2"),
 	"pink": Color("dc9888"), "raw": Color("9b2a22"),
@@ -45,7 +46,7 @@ var z0 := 0.0                # height of the top of the wall; the sole sits arou
 var inside := PackedByteArray()    # 1 if the point is on the sole
 var frog := PackedByteArray()      # 1 if it's on the frog (the V in the middle)
 var edge := PackedByteArray()      # 1 if it's near the wall
-var layers := PackedByteArray()    # mud layers left: 3 crust, 2 packed, 1 muck, 0 clean (demo HM.L)
+var layers := PackedByteArray()    # mud layers left: stack.size() (all of them) .. 0 clean (demo HM.L)
 var sole := PackedByteArray()      # sole layers left: start..0. 1 = pink (thin), 0 = raw (demo HM.S)
 var start := PackedByteArray()     # how thick the sole was at the start (demo HM.start)
 var rub := PackedFloat32Array()    # how far the rag has rubbed into the top mud layer, 0..1 (demo HM.rub)
@@ -55,6 +56,7 @@ var jit := PackedFloat32Array()    # tiny brightness wobble so it doesn't look f
 var straw := PackedByteArray()     # 1 = a bit of straw, 2 = a pebble
 var stroke := PackedInt32Array()   # last stroke that touched this point (one layer per stroke)
 var seed3 := [0.0, 0.0, 0.0]
+var stack: Array = Mud.DEFAULT     # this animal's mud materials, top first (from Mud.stack_for)
 
 var mud0 := 0                # mud points at the start
 var mud := 0                 # mud points left
@@ -325,10 +327,21 @@ func _steps_from(seed_fn: Callable) -> PackedFloat32Array:
 	return d
 
 
-## Fresh mud on the hoof: blobs of crust over packed mud over muck, with straw and pebbles.
+## What the layer is made of when L layers are left at a point (L = 1 is the bottom one)
+func mat_at(L: int) -> String:
+	return stack[stack.size() - L]
+
+## Whether a find can hide at point k: the top layer still on there is one finds hide in
+func finds_at(k: int) -> bool:
+	return layers[k] > 0 and Mud.MATERIALS[mat_at(layers[k])].finds
+
+## Fresh mud on the hoof: blobs of this animal's mud (usually crust over packed mud over muck),
+## thickest in the middle of each blob, with straw and pebbles.
 ## The sole under it starts 3 layers thick (2 at the frog), plus whatever the hoof hardener
 ## or balm adds (demo setupMud)
 func setup_mud() -> void:
+	stack = Mud.stack_for(Game.animal())
+	var n_layers := stack.size()
 	seed3 = [randf_range(0, 6), randf_range(0, 6), randf_range(0, 6)]
 	var spots := [[95,112],[205,115],[150,80],[118,168],[184,170],[150,206],[98,200],[204,202],[150,145],[78,158],[224,158],[130,118],[172,122]]
 	var blobs := []
@@ -350,8 +363,12 @@ func setup_mud() -> void:
 			for b in blobs:
 				f = maxf(f, 1.0 - Vector2(px - b[0], py - b[1]).length() / b[2])
 			var t := f + noise(px, py, seed3) * 0.2
-			var L := 3 if t > 0.6 else (2 if t > 0.3 else (1 if t > 0.03 else 0))
-			if frog[k] and py > 168: L = maxi(L, 2)
+			# 1 layer from t > 0.03, then one more every 0.3 (3 layers: 0.03, 0.3, 0.6)
+			var L := 0
+			if t > 0.03: L = 1
+			for m in range(2, n_layers + 1):
+				if t > 0.3 * (m - 1): L = m
+			if frog[k] and py > 168: L = maxi(L, mini(2, n_layers))
 			layers[k] = L
 			if L > 0: mud0 += 1
 			start[k] = (2 if frog[k] else 3) + extra
@@ -376,12 +393,12 @@ func vertex_look(k: int) -> void:
 			var rb := rub[k]
 			var i := k % N; var j := k / N
 			z += (L - rb * 0.8) * thick[k] + noise(vpx(i) * 3, vpy(j) * 3, seed3) * 0.0018 * L
-			c = COL.crust if L >= 3 else (COL.packed if L == 2 else COL.muck)
+			c = Mud.color(mat_at(L))
 			if straw[k] == 1: c = COL.straw
 			elif straw[k] == 2: c = COL.pebble
 			if rb > 0:
 				# the rag has thinned this layer: blend toward what's underneath
-				var under: Color = COL.packed if L >= 3 else (COL.muck if L == 2 else (COL.frog if frog[k] else (COL.edge if edge[k] else COL.sole)))
+				var under: Color = Mud.color(mat_at(L - 1)) if L >= 2 else (COL.frog if frog[k] else (COL.edge if edge[k] else COL.sole))
 				c = c.lerp(under, rb * 0.85)
 		elif S == 0: c = COL.raw
 		elif S == 1: c = COL.pink
@@ -465,7 +482,7 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 				stroke[k] = stroke_id
 				var L := layers[k]
 				out["mud"] += 1
-				out["layer"] = "crust" if L >= 3 else ("packed" if L == 2 else "muck")
+				out["layer"] = mat_at(L)
 				if plow:
 					out["mud"] += L - 1
 					layers[k] = 0

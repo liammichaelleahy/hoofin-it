@@ -20,6 +20,7 @@ const HoofScript := preload("res://scripts/hoof.gd")
 const Shapes := preload("res://scripts/barn/shapes.gd")
 const Picks := preload("res://scripts/barn/picks.gd")
 const ToolLayer := preload("res://scripts/barn/tool_layer.gd")
+const Mud := preload("res://scripts/barn/mud.gd")
 const BarnSounds := preload("res://scripts/barn/barn_sounds.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
 const BarnSet := preload("res://scripts/barn/barn_set.gd")
@@ -85,6 +86,7 @@ func _ready() -> void:
 	_test_args()
 	enter_barn()
 	if "--shot" in OS.get_cmdline_user_args(): _self_test()
+	if "--hoof=all" in OS.get_cmdline_user_args(): _hoof_sheet()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -255,10 +257,11 @@ func _process(dt: float) -> void:
 func pick_r() -> float:
 	return Game.tool_tier("pick").r
 
-## Material for a crumb of this layer of mud (or "pared" sole)
+## Material for a crumb of this mud material (or "pared" sole)
 func layer_mat(layer: String) -> StandardMaterial3D:
 	if not layer_mats.has(layer):
-		layer_mats[layer] = Shapes.mat(HoofScript.COL.get(layer, HoofScript.COL.packed), 0.85)
+		var c: Color = Mud.color(layer) if Mud.MATERIALS.has(layer) else HoofScript.COL.get(layer, Mud.color("packed"))
+		layer_mats[layer] = Shapes.mat(c, 0.85)
 	return layer_mats[layer]
 
 
@@ -335,7 +338,7 @@ func _move(mouse: Vector2) -> void:
 		for c in mini(3, floori(amt / 8)):
 			spawn_crumb(h.point + Vector3(randf_range(-0.02, 0.02), randf_range(-0.02, 0.02), 0.01),
 				Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 0.9), randf_range(0.4, 0.9)), layer_mat(layer), randf_range(0.6, 1.2))
-		Sfx.scrape(out.layer)
+		Sfx.scrape(Mud.sound(out.layer))
 	# the sole: too thin and Hollis warns you; scrape it raw and the horse feels it
 	stroke_raw += out.raw
 	if out.pink:
@@ -475,6 +478,27 @@ func _test_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--horse="): Game.horse = int(a.trim_prefix("--horse="))
 		if a.begins_with("--pick="): Game.tools.pick = int(a.trim_prefix("--pick="))
+		if a.begins_with("--hoof="):          # one animal's hoof, by id (full game), or "all" for the sheet
+			Game.set_mode("full")
+			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
+
+## Run with:  Godot --path godot -- --hoof=all
+## Every animal's hoof in turn, with the same "random" mud each time (a fixed seed), saved to
+## user://hoof_<id>.png. Prints a fingerprint of each hoof's mud: if a change to the hoof code
+## should look the same, the fingerprints before and after must match.
+func _hoof_sheet() -> void:
+	for a in Game.ANIMALS: Game.animals_met[a.breed] = 0     # met them all: no arrival badges
+	for i in Game.ANIMALS.size():
+		var id: String = Game.ANIMALS[i].id
+		Game.horse = i
+		hoof.set_horse()
+		seed(1234)
+		new_hoof()
+		await _wait(0.6)
+		print("HOOF %s layers=%d colours=%d mud=%d" % [id, hash(hoof.layers), hash(hoof._col), hoof.mud0])
+		_shot("hoof_" + id)
+	print("HOOF SHEET DONE")
+	get_tree().quit()
 
 ## Run with:  Godot --path godot -- --shot
 ## It scrapes, hurts the sole, digs up a find, scrubs with the rag, gets paid, and saves
