@@ -123,7 +123,7 @@ The freezer door sells recipes only. Each bin's price is red if you can't afford
 - **Horse tiers:** pony, then standard horse, then draft horse, then Clydesdale with huge feathered hooves. Bigger hooves pay more and take longer.
 - **Prestige:** sell the ranch and restart with a permanent pay multiplier.
 
-**Note (not built yet): new animals as you progress.** The animals coming through should change as you advance and upgrade. Start on plain, unglamorous horses and work up to more adventurous hooves: goats, moose, bison, and finally human feet. Each new animal is a reward for progressing and a reason to keep going. **Decided:** new animals arrive because of your skill: word spreads as you clean hooves well, which fits the story of people coming from far and wide. (Human feet are out.)
+**Note (not built yet): new animals as you progress.** The animals coming through should change as you advance and upgrade. Start on plain, unglamorous horses and work up to more adventurous hooves: goats, moose, bison, and finally human feet. Each new animal is a reward for progressing and a reason to keep going. **Decided:** new animals arrive because of your skill: word spreads as you clean hooves well, which fits the story of people coming from far and wide. **Every hoof you finish counts** toward word spreading, slips or not, so you always move forward. (Human feet are out.)
 
 **Animals by act (decided in outline; order within each act, prices and pay still open).** Each new animal should change something you *do* (what's in the hoof, shoes or no shoes, one hoof or two halves), so it feels like new content rather than a bigger number.
 
