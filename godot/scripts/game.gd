@@ -2,7 +2,7 @@ extends Node
 ## Game: the shared state of a run, and the data tables. Loaded once for the whole game
 ## (an "autoload"), so every scene can reach it as `Game`.
 ##
-## Ported from the HTML demo's S, HORSES, FEET, FINDS, UPG, TOOLS and LINES, plus its day flow
+## Ported from the HTML demo's S, HORSES (now ANIMALS), FEET, FINDS, UPG, TOOLS and LINES, plus its day flow
 ## (say, goHome, enterKitchen, goToBed, startDay, enterBarn, offerHome, endShift, startEnding,
 ## nightActions, openTack/closeTack and the tool-shed purchase).
 ## The numbers live in scripts/data/ (demo.gd and full.gd); the demo set stays in step with index.html.
@@ -44,7 +44,7 @@ var ending := false            # opening day has started
 var shed_open := false         # the tool shed is showing
 var finds_today: Array[String] = []
 var said_today := {}           # Hollis lines already said today
-var horse := 0                 # index into HORSES
+var horse := 0                 # index into ANIMALS: the animal whose hoof is up
 var foot := 0                  # index into FEET
 var brand := "Prairie Creamery"    # the shop's name, typed on the title screen
 var flavor := 0                # which pint tonight (kitchen agent decides how this advances)
@@ -62,7 +62,7 @@ var tools := {"pick": 0, "trim": 0, "hard": 0, "hammer": 0}
 # ---------- the rules: demo or full game ----------
 # The numbers ARE the mechanics. They live in scripts/data/: demo.gd (Play demo, today's compressed
 # numbers) and full.gd (Start, the full game). Everything reads them through these names, so
-# Game.HORSES, Game.TOOLS etc. always mean "the active rule set's".
+# Game.ANIMALS, Game.TOOLS etc. always mean "the active rule set's".
 const DemoRules = preload("res://scripts/data/demo.gd")
 const FullRules = preload("res://scripts/data/full.gd")
 var mode := "demo"             # "demo" or "full"
@@ -78,8 +78,8 @@ var shift_len: float:          # real seconds per shift (7:00 AM to 6:00 PM on t
 	get: return rules.SHIFT_LEN
 var SHOP_GOAL: int:            # savings needed to open the shop (the ending)
 	get: return rules.SHOP_GOAL
-var HORSES: Array:
-	get: return rules.HORSES
+var ANIMALS: Array:            # every animal that can come in (see the fields in data/demo.gd)
+	get: return rules.ANIMALS
 var FINDS: Dictionary:
 	get: return rules.FINDS
 var UPG: Array:                # recipes sold in the freezer
@@ -90,6 +90,10 @@ var LINES: Dictionary:         # everything Old Hollis says
 	get: return rules.LINES
 
 const FEET := ["front left", "front right", "hind left", "hind right"]
+
+## The animal whose hoof is up now, e.g. animal().pay
+func animal() -> Dictionary:
+	return ANIMALS[horse]
 
 const TOOL_LINES := ["pick", "trim", "hard", "hammer"]    # the order the tool shed lists them
 
@@ -343,7 +347,10 @@ const SAVE_VERSION := 1
 var save_path := "user://save.json"
 
 func _ready() -> void:
-	if not OS.get_cmdline_user_args().is_empty(): save_path = "user://save_test.json"
+	if not OS.get_cmdline_user_args().is_empty():
+		# a self-test: use the test file, and start every test run with no save in it
+		save_path = "user://save_test.json"
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 
 func autosave() -> void:
 	if mode != "full": return
@@ -376,7 +383,7 @@ func load_game() -> bool:
 	reset_run()
 	set_mode("full")
 	day = int(d.day); coins = int(d.coins); brand = str(d.brand); flavor = int(d.get("flavor", 0))
-	horse = clampi(int(d.horse), 0, HORSES.size() - 1); foot = clampi(int(d.foot), 0, 3)
+	horse = clampi(int(d.horse), 0, ANIMALS.size() - 1); foot = clampi(int(d.foot), 0, 3)
 	for k in up: up[k] = bool(d.up.get(k, false))
 	for k in tools: tools[k] = clampi(int(d.tools.get(k, 0)), 0, TOOLS[k].tiers.size() - 1)
 	hooves_total = int(d.hooves_total)

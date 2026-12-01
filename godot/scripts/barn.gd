@@ -99,7 +99,7 @@ func enter_barn() -> void:
 
 func new_hoof() -> void:
 	hoof_no += 1
-	Game.meet(Game.HORSES[Game.horse].breed)
+	Game.meet(Game.animal().breed)
 	hoof.setup_mud()
 	finds.bury()
 	done = false
@@ -150,19 +150,19 @@ func finish_hoof() -> void:
 	done = true
 	break_chunk(false)
 	Game.hint.emit("")
-	var h: Dictionary = Game.HORSES[Game.horse]
+	var h: Dictionary = Game.animal()
 	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
-	var pay := roundi((12 + 8 * (h.tier - 1)) * pay_mult() * (1.15 if Game.up.dough else 1.0)) + ((12 if Game.up.caramel else 4) if neat else 0)
+	var pay := roundi(h.pay * pay_mult() * (1.15 if Game.up.dough else 1.0)) + ((12 if Game.up.caramel else 4) if neat else 0)
 	Game.add_coins(pay)
 	Game.count_hoof(h.breed)
 	Sfx.play("coin")
 	Game.float_text.emit("+$%d" % pay + (" · neat trim" if neat else ""), hoof.global_position + Vector3(0, 0.1, 0.3), "gold" if neat else "")
 	Game.meter.emit(meter_label(), "Trim", 1.0)
 	if Game.foot == 3:
-		var bonus := roundi(20 * h.tier * (1.5 if Game.up.marsh else 1.0))
+		var bonus := roundi(h.bonus * (1.5 if Game.up.marsh else 1.0))
 		Game.add_coins(bonus)
 		later(0.4, func(): Game.float_text.emit("Full horse +$%d" % bonus, hoof.global_position + Vector3(0, 0.25, 0.3), "gold"))
-		Game.say("clyde" if Game.horse == 1 else "horse")
+		Game.say("clyde" if h.id == "draft" else "horse")       # "Clydesdale next"
 	Game.changed.emit()
 	later(1.3, func():
 		if Game.shift_over: end_shift()
@@ -194,7 +194,7 @@ func next_hoof() -> void:
 		Game.foot += 1
 		if Game.foot > 3:
 			Game.foot = 0
-			Game.horse = (Game.horse + 1) % Game.HORSES.size()
+			Game.horse = (Game.horse + 1) % Game.ANIMALS.size()
 		hoof.set_horse()
 		new_hoof())
 	tw.tween_method(func(k: float):
@@ -379,7 +379,7 @@ func meter_label() -> String:
 	return barn_label() + (" · pay ×%.1f" % pay_mult() if hoof.hurt > 0 else "")
 
 func barn_label() -> String:
-	var h: Dictionary = Game.HORSES[Game.horse]
+	var h: Dictionary = Game.animal()
 	return "%s · %s · %s" % [h.name, h.breed, Game.FEET[Game.foot]]
 
 ## The Clean meter: 95% clean shows as full (demo barnMeter)

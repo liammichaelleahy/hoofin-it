@@ -2,7 +2,8 @@ extends RefCounted
 ## The full game's rule set (Start on the title). Same names as demo.gd; numbers from
 ## docs/ladder-draft.md and the design doc's pacing table. Only the parts today's game can use
 ## are filled in; the rest arrives milestone by milestone (see docs/build-plan.md):
-## - HORSES, FINDS and LINES borrow the demo's until the animal list (milestone 1) replaces them.
+## - FINDS and LINES borrow the demo's for now.
+## - ANIMALS has the act 1 animals built so far; the rest of the ladder joins one at a time.
 ## - The extraction line (tweezers, forceps, grabber) joins TOOLS with milestone 3.
 ## - SHOP_GOAL is a placeholder: in the full game the reward from the gods pays for the shop.
 
@@ -11,7 +12,22 @@ const Demo = preload("res://scripts/data/demo.gd")
 const SHIFT_LEN := 540.0       # a shift lasts 9 real minutes (the pacing table)
 const SHOP_GOAL := 1500        # placeholder (see above)
 
-const HORSES := Demo.HORSES
+# Every animal that can come into the barn. Fields:
+#   id      short name the code uses          name, breed   shown as "Buttercup · Quarter Horse"
+#   act     1, 2 or 3                          scale         size of the hoof and leg (1 = a horse)
+#   leg     hair colour of the leg             feather       long hair round the hoof (Clydesdale)
+#   pay     $ per hoof, before recipes/damage  bonus         $ extra once all four feet are done
+#   shod    wears shoes (shoe off/on steps)    cloven        two-part hoof (goat, cow ...)
+#   unlock  total hooves finished before it starts arriving (0 = from the start)
+# Pay is the ladder draft's; the full-horse bonus keeps the demo's ratio (about 1 2/3 x pay).
+const ANIMALS := [
+	{"id": "quarter", "name": "Buttercup", "breed": "Quarter Horse", "act": 1, "scale": 1.0, "leg": Color("b5703f"), "feather": false,
+		"pay": 12.0, "bonus": 20.0, "shod": true, "cloven": false, "unlock": 0},
+	{"id": "draft", "name": "Bramble", "breed": "Draft Cross", "act": 1, "scale": 1.08, "leg": Color("4a3020"), "feather": false,
+		"pay": 22.0, "bonus": 37.0, "shod": true, "cloven": false, "unlock": 32},
+	{"id": "clyde", "name": "Duchess", "breed": "Clydesdale", "act": 1, "scale": 1.18, "leg": Color("e9e3d6"), "feather": true,
+		"pay": 30.0, "bonus": 50.0, "shod": true, "cloven": false, "unlock": 54},
+]
 const FINDS := Demo.FINDS
 const LINES := Demo.LINES
 

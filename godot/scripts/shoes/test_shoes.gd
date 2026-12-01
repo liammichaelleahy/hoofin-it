@@ -18,7 +18,7 @@ func _ready() -> void:
 	await _hoof("2")
 	await _wait(1.0)
 	print("RUN hooves_total=", Game.hooves_total, " animals_met=", Game.animals_met, " finds_found=", Game.finds_found)
-	print("RUN COUNTERS ", "PASS" if Game.hooves_total == 2 and Game.animals_met.get(Game.HORSES[0].breed, 0) == 2 else "FAIL")
+	print("RUN COUNTERS ", "PASS" if Game.hooves_total == 2 and Game.animals_met.get(Game.ANIMALS[0].breed, 0) == 2 else "FAIL")
 	print("SHOES TEST DONE coins=", Game.coins, " hooves=", Game.hooves)
 	get_tree().quit()
 

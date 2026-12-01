@@ -205,7 +205,7 @@ func _quad(st: SurfaceTool, ps: Array, zs: Array, ns: Array, uvs: Array) -> void
 ## Coronet, pastern and fetlock going up and away from you, in the horse's hair colour,
 ## and the long white feathers a Clydesdale has round its hoof (demo buildHoof)
 func _build_leg() -> void:
-	leg_mat = Shapes.mat(Game.HORSES[0].leg, 0.95, 0.0, Tex.hair(), Vector2(3, 1))
+	leg_mat = Shapes.mat(Game.ANIMALS[0].leg, 0.95, 0.0, Tex.hair(), Vector2(3, 1))
 	var coronet := Shapes.add(self, Shapes.cyl(0.3, 0.38, 0.12, 16, false), leg_mat, Vector3(0, 0.02, -0.03))
 	coronet.rotation.x = PI / 2
 	var leg := Shapes.add(self, Shapes.cyl(0.2, 0.27, 2.3, 14, false), leg_mat, Vector3(0, 0.82, -0.86))
@@ -224,9 +224,9 @@ func _build_leg() -> void:
 		cone.quaternion = Quaternion(Vector3.UP, (to - at).normalized())   # the tip points outward
 	feathers.visible = false
 
-## The horse changed: its leg colour, feathers, and size (demo setHorse)
+## The animal changed: its leg colour, feathers, and size (demo setHorse)
 func set_horse() -> void:
-	var h: Dictionary = Game.HORSES[Game.horse]
+	var h: Dictionary = Game.animal()
 	leg_mat.albedo_color = h.leg
 	feathers.visible = h.feather
 	scale = Vector3.ONE * h.scale

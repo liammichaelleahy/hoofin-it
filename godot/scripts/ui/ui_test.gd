@@ -61,7 +61,7 @@ func _run() -> void:
 	# run-wide counters: two rings pulled out count on today's list and the run's tally
 	Game.count_find("ring"); Game.count_find("ring")
 	_check(Game.finds_found.get("ring", 0) == 2 and Game.finds_today.count("ring") == 2, "finds counted for the run")
-	_check(Game.animals_met.has(Game.HORSES[0].breed), "first horse met")
+	_check(Game.animals_met.has(Game.ANIMALS[0].breed), "first horse met")
 	_check(Game.brand == "Moonpie Dairy", "shop name tidied: '%s'" % Game.brand)
 	_check(Game.scene == "barn", "in the barn")
 	# pretend the barn is busy: a find, money floating up, a meter
@@ -106,7 +106,10 @@ func _run() -> void:
 	# the bell: mid-hoof, so "Last hoof"
 	Game.clock = Game.shift_len - 0.3
 	await _wait(0.8)
-	_check(Game.shift_over, "the bell rang")
+	for i in 42:                   # a slow frame rate (a hidden window) can take longer
+		if Game.shift_over: break
+		await _wait(0.1)
+	_check(Game.shift_over, "the bell rang (clock %.1f of %.0f, paused %s, scene %s, shed %s)" % [Game.clock, Game.shift_len, Game.paused, Game.scene, Game.shed_open])
 	await _shot("bell")
 	# ... then the barn finishes the hoof: Head home glows
 	Game.end_shift()

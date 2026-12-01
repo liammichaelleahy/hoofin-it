@@ -46,6 +46,8 @@ Everything later depends on this, so it comes first.
    - leg look
    - unlock threshold (hooves)
    - field guide text
+
+   ✅ Started (Dec 1): `ANIMALS` in each rule set replaces `HORSES`, with id, name, breed, act, scale, leg, feather, pay, bonus, shod, cloven and unlock (field list at the top of `data/demo.gd`). `Game.animal()` is the animal whose hoof is up. The demo keeps its exact pay; the full game uses the ladder's pay ($12 / $22 / $30) with the full-horse bonus at the demo's ratio ($20 / $37 / $50), as Liam OK'd. Name pools, layer recipes, stuck things, find tables and field guide text get added by the milestones that use them. Animals still take turns; the arrival queue (next) uses `unlock`.
 2. **Arrival queue:** pick the next animal by weight. New animals are common, and older acts' animals get rarer as you go (decided). Pay comes from the animal, not a tier multiplier.
 3. **Phase list per animal:** `barn.gd ORDER` is built per hoof. Unshod animals skip `shoeOff`/`shoeOn` (goats, cows, bison, moose, water buffalo, satyrs, hippocampi).
 4. **The unlock moment:** when `hooves_total` crosses a threshold, the next new animal arrives with the spinning yellow sunburst behind it, plus a name card and a Hollis line. Build it as its own UI piece (`scripts/ui/unlock.gd`) so it can be triggered from a test flag.
