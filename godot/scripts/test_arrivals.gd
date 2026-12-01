@@ -44,6 +44,10 @@ func _ready() -> void:
 	var ratio: float = float(counts.get("draft", 0)) / maxf(1.0, counts.get("quarter", 0))
 	_check(ratio > 2.5 and ratio < 3.6, "newest about 3x as common (draft/quarter = %.2f, %s)" % [ratio, str(counts)])
 
+	Game.hooves_total = _unlock("cow")
+	_check(ids.call(Game.pick_next_animal()) == "cow", "at %d hooves the cow arrives next" % Game.hooves_total)
+	Game.animals_met["Cow"] = 4
+
 	# the Clydesdale
 	Game.hooves_total = _unlock("clyde")
 	_check(ids.call(Game.pick_next_animal()) == "clyde", "at %d hooves the Clydesdale arrives next" % Game.hooves_total)
