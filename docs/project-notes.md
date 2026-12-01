@@ -25,10 +25,10 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 
 ## Testing shortcuts
 
-- **Esc** (or the Menu button) pauses: Resume, Sound on/off, **+$500 (testing)**, Main menu.
+- **Esc** (or the Menu button) pauses: Resume, Sound on/off, **+$99,999 (testing)**, Main menu.
 - The title screen has **Skip to the kitchen** and **Preview the ending**.
 - Tap the Lagan Studios intro to skip it.
-- Remove the +$500 button before any public release.
+- Remove the +$99,999 button before any public release.
 
 ## Current state (demo version 30)
 

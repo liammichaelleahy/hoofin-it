@@ -139,7 +139,7 @@ Then add sounds for every new material, tool and animal as they're built. All of
 
 ## Milestone 10: Ship (PC, Steam)
 
-- Remove the testing shortcuts (+$500, the title's Kitchen and Ending buttons) from release builds.
+- Remove the testing shortcuts (+$99,999, the title's Kitchen and Ending buttons) from release builds.
 - Add a settings menu (volume, fullscreen, resolution).
 - Make an export preset and a Steam build.
 - Ship the font licences with the game (`godot/ui/fonts/OFL-*.txt`) and a credits screen (Kenney sounds are CC0; credit them anyway).

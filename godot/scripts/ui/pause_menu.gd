@@ -1,5 +1,5 @@
 extends Control
-## The pause menu (Esc or the Menu button): Resume, Sound on/off, +$500 (testing) and Main menu,
+## The pause menu (Esc or the Menu button): Resume, Sound on/off, +$99,999 (testing) and Main menu,
 ## which asks first ("Leave? This run isn't saved."). The game is paused while it's open.
 ##
 ## Ported from the demo's #pause dialog, openPause, closePause and toMainMenu.
@@ -47,7 +47,7 @@ func _ready() -> void:
 	resume_btn.pressed.connect(close)
 	sound_btn = Look.button("Sound on")
 	sound_btn.pressed.connect(_toggle_sound)
-	var cash := Look.button("+$500 (testing)")
+	var cash := Look.button("+$99,999 (testing)")
 	cash.pressed.connect(_free_money)
 	var to_menu := Look.button("Main menu")
 	to_menu.pressed.connect(_ask_leave)
@@ -91,7 +91,7 @@ func _toggle_sound() -> void:
 
 ## Testing helper: free money, so upgrades can be tried without re-earning
 func _free_money() -> void:
-	Game.coins += 500
+	Game.coins += 99999
 	Sfx.play("coin")
 	Game.changed.emit()
 
