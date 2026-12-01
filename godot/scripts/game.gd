@@ -256,6 +256,7 @@ func start_day() -> void:
 ## Into the barn for the shift (demo: enterBarn). The barn scene does its own hoof, meter,
 ## Hollis's day-1 line and hint when it loads.
 func enter_barn() -> void:
+	if clock == 0.0 and not shift_over: autosave()     # a shift is starting: day 1 or a morning
 	scene = "barn"
 	goto("barn")
 	changed.emit()
@@ -333,3 +334,60 @@ func buy_tool(line: String) -> bool:
 	tools_changed.emit()
 	changed.emit()
 	return true
+
+
+# ---------- saving (full game only; the demo never saves) ----------
+# One save, written as the shift starts each day (day 1 and every morning), so Continue picks
+# up at the start of that day. Self-tests write to a separate file so they never touch yours.
+const SAVE_VERSION := 1
+var save_path := "user://save.json"
+
+func _ready() -> void:
+	if not OS.get_cmdline_user_args().is_empty(): save_path = "user://save_test.json"
+
+func autosave() -> void:
+	if mode != "full": return
+	var data := {
+		"version": SAVE_VERSION, "day": day, "coins": coins, "brand": brand, "flavor": flavor,
+		"horse": horse, "foot": foot, "up": up, "tools": tools,
+		"hooves_total": hooves_total, "animals_met": animals_met, "finds_found": finds_found,
+	}
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	if f == null:
+		push_warning("Couldn't save to %s" % save_path)
+		return
+	f.store_string(JSON.stringify(data, "\t"))
+
+## The saved run as a dictionary, or {} if there's none (or it can't be read)
+func read_save() -> Dictionary:
+	if not FileAccess.file_exists(save_path): return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not (d is Dictionary) or int(d.get("version", 0)) != SAVE_VERSION: return {}
+	return d
+
+func has_save() -> bool:
+	return not read_save().is_empty()
+
+## Load the saved run into the game (full rules). Returns false if there's nothing to load.
+## JSON gives numbers back as decimals, so whole numbers are turned back into ints here.
+func load_game() -> bool:
+	var d := read_save()
+	if d.is_empty(): return false
+	reset_run()
+	set_mode("full")
+	day = int(d.day); coins = int(d.coins); brand = str(d.brand); flavor = int(d.get("flavor", 0))
+	horse = clampi(int(d.horse), 0, HORSES.size() - 1); foot = clampi(int(d.foot), 0, 3)
+	for k in up: up[k] = bool(d.up.get(k, false))
+	for k in tools: tools[k] = clampi(int(d.tools.get(k, 0)), 0, TOOLS[k].tiers.size() - 1)
+	hooves_total = int(d.hooves_total)
+	animals_met = {}
+	for k in d.animals_met: animals_met[k] = int(d.animals_met[k])
+	finds_found = {}
+	for k in d.finds_found: finds_found[k] = int(d.finds_found[k])
+	changed.emit()
+	return true
+
+## Continue on the title: load, then the Morning card into the barn
+func continue_game() -> void:
+	if not load_game(): return
+	cover("Day %d" % day, "Morning", "", 0.8, enter_barn)

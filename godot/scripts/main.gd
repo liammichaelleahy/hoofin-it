@@ -20,7 +20,7 @@ const CoverScript := preload("res://scripts/ui/cover.gd")
 const ShedScript := preload("res://scripts/ui/tool_shed.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -59,6 +59,11 @@ func _ready() -> void:
 			_: _goto(direct)
 	else:
 		show_title(true)
+	if "--test-save" in OS.get_cmdline_user_args():
+		var ts := Node.new()
+		ts.set_script(load("res://scripts/test_save.gd"))
+		ts.set("main", self)
+		add_child(ts)
 	if "--test-ui" in OS.get_cmdline_user_args():
 		var t := Node.new()
 		t.set_script(TestScript)
@@ -143,6 +148,7 @@ void fragment() {
 	pause.main_menu.connect(func(): to_main_menu(false))
 	ui.add_child(pause)
 	cover = CoverScript.new()
+	cover.continue_pressed.connect(func(): Game.continue_game())
 	cover.start_pressed.connect(_on_start)
 	cover.demo_pressed.connect(_on_demo)
 	cover.kitchen_pressed.connect(_on_kitchen)

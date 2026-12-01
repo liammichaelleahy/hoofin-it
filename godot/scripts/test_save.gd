@@ -1,0 +1,95 @@
+extends Node
+## Self-test for saving and loading. Run with:  Godot --path godot -- --test-save
+## It writes to user://save_test.json (never your real save), prints PASS/FAIL lines,
+## saves screenshots of the title's Continue looks to user://save_*.png, then quits.
+
+var main: Node
+var fails := 0
+
+func _ready() -> void:
+	await _wait(0.3)
+	if is_instance_valid(main.intro): main.intro.skip()
+	await _wait(0.7)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.save_path))
+	_check(not Game.has_save(), "no save to start with")
+
+	# --- a full-game run partway through, then bed: the next morning saves ---
+	Game.reset_run()
+	Game.set_mode("full")
+	Game.brand = "Test Barn"; Game.coins = 777; Game.day = 3; Game.flavor = 2
+	Game.horse = 1; Game.foot = 2
+	Game.tools.pick = 2; Game.tools.hammer = 1; Game.up.dough = true
+	Game.hooves_total = 9
+	Game.animals_met = {"Quarter Horse": 8, "Draft Cross": 1}
+	Game.finds_found = {"ring": 1, "nail": 3}
+	Game.scene = "kitchen"; Game.shift_over = true; Game.shift_done = true
+	Game.go_to_bed()
+	await _wait(2.0)
+	_check(Game.scene == "barn" and Game.day == 4, "slept: day 4 in the barn")
+	_check(Game.has_save(), "the morning saved")
+	var want := _snapshot()
+
+	# --- wipe the run, then load it back ---
+	main.to_main_menu(false)
+	await _wait(0.3)
+	_check(Game.coins == 40 and Game.hooves_total == 0, "main menu wiped the run")
+	Game.set_mode("demo")
+	_check(Game.load_game(), "loaded")
+	var got := _snapshot()
+	for k in want:
+		_check(got[k] == want[k], "%s comes back (%s)" % [k, str(got[k])])
+	_check(Game.mode == "full", "loading switches to the full rules")
+
+	# --- the title shows Continue, in both looks ---
+	main.to_main_menu(false)
+	await _wait(0.3)
+	for look in main.cover.CONTINUE_LOOKS.size():
+		main.cover.continue_look = look
+		main.cover.show_title()
+		await _wait(0.15)
+		_check(main.cover.column.find_child("Continue", true, false) != null, "Continue on the title (look %d)" % (look + 4))
+		await _shot("title_continue_%d" % (look + 4))
+	main.cover.continue_look = 0
+	main.cover.show_title()
+	await _wait(0.1)
+
+	# --- Continue: the Morning card, then the saved day in the barn ---
+	var cont: Button = main.cover.column.find_child("Continue", true, false)
+	cont.pressed.emit()
+	await _wait(0.8)
+	await _shot("continue_morning")
+	await _wait(1.6)
+	_check(Game.scene == "barn" and Game.day == 4 and Game.coins == 777 and Game.brand == "Test Barn", "Continue: back in the barn on day 4")
+
+	# --- the demo never saves ---
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.save_path))
+	main.to_main_menu(false)
+	await _wait(0.3)
+	_check(main.cover.column.find_child("Continue", true, false) == null, "no save: no Continue")
+	main.cover.column.find_child("PlayDemo", true, false).pressed.emit()
+	await _wait(1.0)
+	_check(Game.scene == "barn" and Game.mode == "demo" and not Game.has_save(), "the demo doesn't save")
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.save_path))
+	print("SAVE TEST DONE, %d failed" % fails)
+	get_tree().quit()
+
+
+func _snapshot() -> Dictionary:
+	return {"day": Game.day, "coins": Game.coins, "brand": Game.brand, "flavor": Game.flavor,
+		"horse": Game.horse, "foot": Game.foot, "up": Game.up.duplicate(), "tools": Game.tools.duplicate(),
+		"hooves_total": Game.hooves_total, "animals_met": Game.animals_met.duplicate(),
+		"finds_found": Game.finds_found.duplicate()}
+
+func _check(ok: bool, what: String) -> void:
+	if not ok: fails += 1
+	print(("PASS " if ok else "FAIL ") + what)
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var path := "user://save_%s.png" % name
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SHOT ", ProjectSettings.globalize_path(path))

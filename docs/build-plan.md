@@ -27,11 +27,11 @@ Everything later depends on this, so it comes first.
 1. **Two rule sets.** ✅ Done (Dec 1). The numbers live in `scripts/data/demo.gd` (today's values) and `scripts/data/full.gd` (the ladder draft's act 1 tool and recipe prices, the 9-minute shift; horses, finds and Hollis' lines borrow the demo's until milestone 1). `Game.mode` is "demo" or "full", switched with `Game.set_mode()`, and `Game.HORSES`, `Game.TOOLS` etc. always read the active set, so no other file had to change. Until the title's Start button exists, run the full rules with the `-- --full` test flag (e.g. `-- --test-ui --full`).
 2. **Title screen:** **Start** runs the full game; **Play demo** runs today's version unchanged. (Decided by Liam.) ✅ Done (Dec 1). Liam chose look C: Start and Play demo as wide stacked buttons the width of the name box, with small Kitchen and Ending buttons on a "Testing" row below. Looks A (one row) and B (two rows) are kept in `scripts/ui/cover.gd`; keys 1, 2, 3 on the title flip between them. The Kitchen and Ending shortcuts always use the demo rules. Continue goes above Start in step 4.
 3. **Run-wide counters:** `hooves_total` (every finished hoof, which drives unlocks), the animals met, and the finds collected. Today `Game.hooves` is per day. ✅ Done (Dec 1): `Game.hooves_total`, `Game.animals_met` (breed → hooves finished on it) and `Game.finds_found` (find key → count), updated through `Game.meet()`, `Game.count_hoof()` and `Game.count_find()`, and cleared only by a new run. Keyed by breed for now; milestone 1 can switch to animal ids.
-4. **Save/load.** A 4–5 hour game needs it. Autosave at the start of each day (morning card) to `user://save.json`. The title gets Continue. The demo mode never saves.
+4. **Save/load.** A 4–5 hour game needs it. Autosave at the start of each day (morning card) to `user://save.json`. The title gets Continue. The demo mode never saves. ✅ Done (Dec 1): `Game.autosave()` runs as each shift starts (day 1 and every morning), `Game.load_game()` / `Game.continue_game()` bring it back with the Morning card. Any command-line flag (all the self-tests) switches to `user://save_test.json`, so tests never touch the real save. Liam chose Continue look 4: Continue is the main button and Start becomes New game; look 5 (the run's details under Continue) is kept on key 5.
 5. **Full-game shift length:** 9 real minutes per the pacing table. The demo keeps 240. ✅ Done as part of step 1 (`SHIFT_LEN` in each rule set).
-6. **Test:** a `--test-save` flag that plays a day, saves, reloads and compares.
+6. **Test:** a `--test-save` flag that plays a day, saves, reloads and compares. ✅ Done (`scripts/test_save.gd`).
 
-*Ask Liam:* how Continue looks above Start (the Start/Play demo look is chosen: C, stacked).
+*Decided:* title look C (stacked) and Continue look 4 (New game).
 
 ## Milestone 1: Animals as data, plus the arrival system
 

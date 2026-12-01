@@ -9,6 +9,7 @@ extends Control
 
 const Look := preload("res://scripts/ui/look.gd")
 
+signal continue_pressed           # Continue: the saved full-game run
 signal start_pressed              # Start: the full game
 signal demo_pressed               # Play demo: today's version, unchanged
 signal kitchen_pressed
@@ -25,6 +26,10 @@ var alpha := 0.0
 # Liam chose C (Dec 1). A and B are kept so keys 1, 2, 3 on the title can still flip between them.
 static var title_look := 2
 const TITLE_LOOKS := ["A · one row", "B · two rows", "C · stacked"]
+# How Continue looks when there's a save: 0 = Continue on top, Start renamed New game (Liam chose
+# this, Dec 1); 1 = Continue on top with the run's details under it, kept on key 5 (key 4 = 0)
+static var continue_look := 0
+const CONTINUE_LOOKS := ["4 · New game", "5 · details"]
 
 
 func _ready() -> void:
@@ -144,6 +149,7 @@ func show_title() -> void:
 
 ## The title's buttons, in the look being tried (see title_look)
 func _title_buttons() -> Control:
+	var save: Dictionary = Game.read_save()
 	var start := Look.button("Start", "primary", dark)
 	var demo := Look.button("Play demo", "", dark)
 	start.name = "Start"; demo.name = "PlayDemo"
@@ -167,12 +173,36 @@ func _title_buttons() -> Control:
 			wrap.add_child(row)
 			wrap.add_child(_testing_row())
 		_:  # C: wide stacked buttons as wide as the name box, then the testing row
+			if not save.is_empty():
+				_add_continue(wrap, save, start)
 			for b in [start, demo]:
 				b.custom_minimum_size = Vector2(360, 50)
 				b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 				wrap.add_child(b)
 			wrap.add_child(_testing_row())
 	return gap_above
+
+## Continue (only when there's a save) above Start, in the look being tried (continue_look)
+func _add_continue(wrap: VBoxContainer, save: Dictionary, start: Button) -> void:
+	var cont := Look.button("Continue", "primary", dark)
+	cont.name = "Continue"
+	cont.custom_minimum_size = Vector2(360, 50)
+	cont.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	cont.pressed.connect(func(): Sfx.play("click"); continue_pressed.emit())
+	wrap.add_child(cont)
+	# Start steps back to a plain button under Continue
+	Look.style_button(start, "", dark)
+	if continue_look == 0:
+		start.text = "New game"
+	else:
+		var info := "%s · Day %d · %s" % [str(save.brand), int(save.day), Game.money(int(save.coins))]
+		var lab := Look.label(info, Look.body(false), 14, pal.muted)
+		var m := MarginContainer.new()
+		m.add_theme_constant_override("margin_top", -4)
+		m.add_theme_constant_override("margin_bottom", 4)
+		m.add_child(lab)
+		wrap.add_child(m)
+	cont.grab_focus.call_deferred()
 
 func _row(gap: int) -> HBoxContainer:
 	var r := HBoxContainer.new()
@@ -201,12 +231,17 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if not (showing and name_field != null and e is InputEventKey and e.pressed): return
 	if name_field.has_focus(): return
 	var k: int = e.keycode - KEY_1
-	if k >= 0 and k < TITLE_LOOKS.size() and k != title_look:
+	var c: int = e.keycode - KEY_4
+	if c >= 0 and c < CONTINUE_LOOKS.size() and c != continue_look:
+		continue_look = c
+	elif k >= 0 and k < TITLE_LOOKS.size() and k != title_look:
 		title_look = k
-		var typed := name_field.text
-		show_title()
-		name_field.text = typed
-		get_viewport().set_input_as_handled()
+	else:
+		return
+	var typed := name_field.text
+	show_title()
+	name_field.text = typed
+	get_viewport().set_input_as_handled()
 
 ## The shop's name from the field: spaces tidied, at most 22 letters (demo: takeName)
 func _take_name() -> void:

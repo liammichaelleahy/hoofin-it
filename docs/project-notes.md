@@ -27,7 +27,8 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 
 - **Esc** (or the Menu button) pauses: Resume, Sound on/off, **+$99,999 (testing)**, Main menu.
 - The title screen has **Skip to the kitchen** and **Preview the ending** (in Godot: the small **Kitchen** and **Ending** buttons on the title's Testing row, which use the demo's numbers).
-- In Godot, the title's **Start** runs the full game and **Play demo** runs the demo's numbers. Keys 1, 2, 3 on the title flip between the button looks tried (C, stacked, was chosen).
+- In Godot, the title's **Start** runs the full game and **Play demo** runs the demo's numbers. Keys 1, 2, 3 on the title flip between the button looks tried (C, stacked, was chosen). With a save, Continue is the main button and Start becomes New game (key 5 shows the other look tried).
+- **Saving (Godot, full game only):** it saves as each day's shift starts, to `user://save.json` (on the Mac: `~/Library/Application Support/Godot/app_userdata/Hoofin' It/`). The demo never saves. Self-tests use `save_test.json` instead. Self-test: `-- --test-save`.
 - Tap the Lagan Studios intro to skip it.
 - Remove the +$99,999 button before any public release.
 
@@ -70,7 +71,7 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
     - Then carry the chosen sounds over to the Godot version, which uses the same files.
 - **Background music:** the plan is cozy guitar recorded by Liam's dad, for a chill feel. His recordings are on his phone and TikTok. Get the originals rather than TikTok copies, clean them up lightly (BandLab mastering, Auphonic or Audacity noise reduction), and get his written OK if the game is ever published. Fallbacks are free banjo and country tracks on OpenGameArt: Gone Fishin', Down The River, and They Called Us Chickenmen.
 - Art on the back of the pint.
-- Save/load (the demo doesn't save; Main menu starts a fresh run).
+- Save/load is in the Godot version (full game only); the HTML demo doesn't save.
 
 ## Ideas parked for later
 
