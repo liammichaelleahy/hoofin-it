@@ -641,6 +641,21 @@ function metal(base, gains, decay, vol, delay){
     o.connect(g); g.connect(OUT||AC.destination); o.start(now); o.stop(now+d+0.05);
   });
 }
+// A voice: a buzzy tone shaped by a throat and nose (formant filters), with a wobble and some breath,
+// so it sounds like an animal rather than an 8-bit beep. pts are [time, pitch] points.
+var HORSE_VOICE = [[600,8,1],[1300,8,.6],[2600,10,.25]];
+function voice(o){
+  if(!AC||muted) return; var now = AC.currentTime + (o.delay||0), pts = o.pts, dur = pts[pts.length-1][0];
+  var src = AC.createOscillator(); src.type = 'sawtooth'; src.frequency.setValueAtTime(pts[0][1], now);
+  for(var i=1;i<pts.length;i++) src.frequency.exponentialRampToValueAtTime(pts[i][1], now + pts[i][0]);
+  if(o.vib){ var lfo = AC.createOscillator(); lfo.frequency.value = o.vib; var lg = AC.createGain(); lg.gain.value = o.vibAmt || 10; lfo.connect(lg); lg.connect(src.frequency); lfo.start(now); lfo.stop(now+dur+0.1); }
+  var sum = AC.createGain(), soft = AC.createBiquadFilter(), env = AC.createGain(); soft.type = 'lowpass'; soft.frequency.value = o.lp || 3200;
+  (o.form || HORSE_VOICE).forEach(function(f){ var b = AC.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f[0]; b.Q.value = f[1]; var g = AC.createGain(); g.gain.value = f[2]; src.connect(b); b.connect(g); g.connect(sum); });
+  if(o.breath){ var n = AC.createBufferSource(); n.buffer = noiseBuf; var nb = AC.createBiquadFilter(); nb.type = 'bandpass'; nb.frequency.value = 1200; nb.Q.value = 0.7; var ng = AC.createGain(); ng.gain.value = o.breath*8; n.connect(nb); nb.connect(ng); ng.connect(sum); n.start(now, Math.random()*0.4, dur+0.1); }
+  sum.connect(soft); soft.connect(env); env.connect(OUT||AC.destination);
+  env.gain.setValueAtTime(0.0001, now); env.gain.exponentialRampToValueAtTime(o.vol, now+0.03); env.gain.setValueAtTime(o.vol, now+dur*0.6); env.gain.exponentialRampToValueAtTime(0.0001, now+dur);
+  src.start(now); src.stop(now+dur+0.05);
+}
 var sfx = {
   scrape:function(){ if(!AC) return; var n=AC.currentTime; if(n-lastScr<0.055) return; lastScr=n; noise('bandpass', rnd(900,2600), 0.9, 0.16, 0.09); },
   scoop:function(){ if(!AC) return; var n=AC.currentTime; if(n-lastScr<0.07) return; lastScr=n; noise('lowpass', rnd(500,900), 0.7, 0.12, 0.12); },
@@ -695,7 +710,12 @@ var sfx = {
   // the rag (sound lab: C. Quiet swish)
   wipe:function(){ if(!AC) return; var n=AC.currentTime; if(n-lastScr<0.08) return; lastScr=n; withEcho(function(){ noise('lowpass', rnd(1500,1900), 0.6, 0.05, 0.16, 0, 0.05); }); },
   squish:function(){ noise('lowpass', 500, 1, 0.12, 0.1); tone(240, 0.1, 'sine', 0.04, 180); },
-  snort:function(){ noise('lowpass', 700, 0.8, 0.4, 0.45); tone(420, 0.35, 'sawtooth', 0.05, 210); tone(600, 0.25, 'square', 0.025, 300, 0.05); }
+  // the horse winces when you scrape the sole raw: a short squeal or a trembling whine, picked at random
+  // (sound lab: A. Short squeal and C. Trembling whine)
+  snort:function(){ withEcho(function(){
+    if(Math.random() < 0.5) voice({ pts:[[0,620],[0.08,820],[0.32,500]], vib:7, vibAmt:12, vol:0.11, breath:0.03 });
+    else voice({ pts:[[0,470],[0.1,560],[0.55,360]], vib:11, vibAmt:28, vol:0.08, breath:0.03 });
+  }); }
 };
 el.sound.addEventListener('click', function(){
   muted = !muted; el.sound.textContent = muted ? 'Sound off' : 'Sound on'; el.sound.setAttribute('aria-pressed', String(!muted));
