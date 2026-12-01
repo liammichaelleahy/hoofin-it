@@ -523,11 +523,9 @@ func _trash_lid(open: bool, dur := 0.18) -> void:
 
 ## The buttons once the pint is done: sleep, or open the shop when you've saved enough (demo: nightActions)
 func night_actions() -> Array:
-	var sleep := {"label": "Sleep · Start day %d" % (Game.day + 1), "fn": Game.go_to_bed, "primary": true, "pulse": true}
-	if Game.coins >= Game.SHOP_GOAL:
-		sleep.primary = false; sleep.pulse = false
-		return [{"label": "Open " + Tex.brand_name(), "fn": func(): Game.goto("ending"), "primary": true, "pulse": true}, sleep]
-	return [sleep]
+	# the front end owns these buttons (Sleep, and "Open <shop>" once you've saved enough, which
+	# shows the Opening day card and starts the ending)
+	return Game.night_actions()
 
 
 # =====================================================================

@@ -25,7 +25,7 @@ const UIScript = preload("res://scripts/ending/ending_ui.gd")
 
 const SHOP_X := 0.0
 const FZ := -2.4                 # the street front wall
-const SHOW_OPENING_CARD := true  # the demo showed "<shop> / Opening day" first; turn off if the front end shows it
+const SHOW_OPENING_CARD := false  # Game.start_ending() already shows "<shop> / Opening day" before loading this scene
 
 @onready var cam: Camera3D = $Camera3D
 
@@ -386,7 +386,7 @@ func _kid_happy() -> void:
 func _end_card() -> void:
 	ui.clear_bubbles()
 	state = "end"
-	ui.show_cover("The end", KT.brand_name() + " is open.", "Thanks for playing.", "Play again", _play_again)
+	Game.show_end_card()   # the front end's end card, with Play again (back to the intro)
 
 ## The demo reloaded the page. Here: a fresh run, back to the start.
 func _play_again() -> void:

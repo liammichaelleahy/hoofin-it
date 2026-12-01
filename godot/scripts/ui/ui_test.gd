@@ -129,6 +129,11 @@ func _run() -> void:
 	await _wait(0.7)
 	await _shot("opening_day")
 	await _wait(5.5)
+	# the real ending waits for you to serve the cone; skip straight to its last card
+	var end_scene: Node = main.world.get_child(0) if main.world.get_child_count() > 0 else null
+	if end_scene and end_scene.has_method("_end_card"): end_scene._end_card()
+	else: Game.show_end_card()
+	await _wait(0.8)
 	await _shot("end_card")
 
 	# Play again: a fresh run, with the intro first (demo: reload)
