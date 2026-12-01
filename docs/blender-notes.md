@@ -54,6 +54,22 @@ For when we do full bodies:
 - "Connection refused" on port 9876 → the live add-on's server isn't running, or two add-ons are fighting over the port.
 - An import "times out" → check the scene before retrying; it usually finished, and a retry makes a duplicate.
 
+## From a second guide (Dec 1)
+
+Liam shared a second one: "How to Make Anything in 3D With Claude and Blender (Full Course)" by Rhino (@0xRhinoX on X, Nov 27, 2026). It mostly **agrees** with the first one: headless scripts, the ruler-vs-sculpt rule, flat orthographic references, a parts list in cm OK'd first, one part per step with a render loop of at most 3 rounds, and generators for characters. What it adds:
+
+- **Anchor on one real size.** Give the model one thing whose real size is known (a horseshoe, a hoof pick in the hand) and size everything else from it. That stops parts coming out at the wrong scale.
+- **A fresh session per part.** Screenshots fill up a session fast, so each part gets its own short session that starts from the rules file and the parts list.
+- **Simple shapes plus modifiers.** Build from boxes, cylinders and spheres, then round and repeat them with Blender's modifiers (bevel for soft edges, mirror for left/right halves, array for rows like nail holes). No downloaded models.
+- **Props as generators.** Write a prop as a function with settings and a seed (e.g. `hay_bale(width, height, messiness, seed)`), and you get many variations from one script. That fits the barn (bales, buckets, stall boards, fences). Long, thin things like tool handles and fence rails should stay in code: generators make them stubby and blurry.
+- **Materials in code, lighting one change at a time.** Rough surfaces get a little roughness variation so they don't look like plastic. Change one light at a time and re-render.
+- **Quick previews first.** Render previews with Blender's fast renderer (Eevee); the slow one (Cycles) only for a final picture, after Liam has OK'd the preview. For the game we mostly need the model itself, not a pretty render.
+- **Export settings for Godot.** `.glb` with modifiers applied, one named object per part (so Godot can move a tool's jaw or a hammer's head separately), names kept.
+- **Which Claude model:** the guide's advice is Opus for most modelling, Fable for long jobs or whole scenes, and Sonnet for simple parts and variations.
+- **Live route setup**, if we ever want it: the community add-on (`ahujasid/blender-mcp`). Install its `addon.py` in Blender, add it to Claude Code with `claude mcp add blender uvx blender-mcp`, then in Blender press N, open the BlenderMCP tab and click Connect. Test it by asking for a list of what's in the scene. It needs `uv`, which this Mac doesn't have yet.
+
+Be sceptical of: the character section. It walks through rigging (bones and weights) step by step, and people replying to the guide said rigging animals with AI alone is overhyped. Our animals mostly need to stand there and lift a hoof, so keep that simple when we get there.
+
 ## First step when we start
 
 A pilot on one tool we already have (e.g. the farrier's hammer): Liam gives its rough size or a picture, Claude writes the parts list for his OK, builds it with a script, exports a `.glb`, and it goes into the game as a switchable version next to today's code-built hammer.
