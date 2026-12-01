@@ -193,9 +193,10 @@ This gets built in Godot after the current game ships. Prototype the feel first,
 5. Shift clock, the kitchen freezer, and the pint as a volume you dig out.
 6. Idle stable hands, expansion, mentor dialogue, prestige, and save/load.
 
+**Platform (decided):** PC first (Steam), mobile maybe later. Mouse controls, a desktop screen layout, and Godot's Forward+ graphics mode. Switching to the Mobile mode later is a single project setting.
+
 **Open questions**
 
-- Target platform: PC (Steam), mobile, or both?
 - Art style: realistic. Painted 2D or real 3D in Godot?
 - Final name for the game and the mentor.
 

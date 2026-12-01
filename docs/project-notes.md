@@ -12,7 +12,7 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 | Art style concepts | ["Hoof Game Art Style Concepts" design canvas in Claude](https://claude.ai/artifact/GysN4tjEbQ8mfbajKu7TwX) |
 | Intro logo source | ["Lagan Studios Splash" design in Claude](https://claude.ai/artifact/2yeqSZec8zkf1kBvAQMkGq) (refined tower buoy, light and dark) |
 | Project copy of the demo | `claude/hoofin-it-demo.html` in the Incremental Game project |
-| Godot project (empty so far) | `godot/` in this repo, Godot 4.7 |
+| Full game (Godot 4.7) | `godot/` in this repo. Open `godot/project.godot` in Godot and press F5 (or the ▶ button) to play. Code is in `godot/scripts/`, scenes in `godot/scenes/`, sounds the game uses in `godot/sounds/` (copied from `sounds/`) |
 
 ## How we work
 
@@ -49,11 +49,21 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 - Buttons use the **Saddle stitch** look: leather-coloured, squared corners, dashed stitching inside the edge. Small labels are plain sentence case, not tiny spaced-out capitals. The old Pills look and two other tries (Squared, Painted sign) can still be switched on from the Esc menu's Look button while the menu design pass goes on.
 - On-screen text is kept short (full list in [text-to-trim.md](text-to-trim.md)). No tips that just say "tap X"; tips only on day 1, never in the ending. A glow or hop cue on the pint and tub was tried and cut for now.
 - Long shop and flavor names stack onto evenly balanced lines; the carton carries no other text.
+- The full game is built in Godot as a separate thing from the HTML demo, which stays as the playground for ideas. PC first (Steam), mobile maybe later. It's rebuilt piece by piece in the design doc's order, starting with one hoof, scraping only, and each piece is play-tested before the next. **Step 1 is built and approved**: one hoof with the demo's layered mud, the starter pick, the chunk on the pick, too-fast chatter, the code-made scrape sounds and the recorded mud clump. Space gives a fresh hoof. Not ported yet: sole damage, the rag, trimming, shoes, finds, textures and the barn props.
 - Target length for the full game: beatable in 5 to 6 hours (two sittings). Pacing and price plan are in the design doc.
 
 ## To do
 
-- **Sounds (Liam):** full pass, under way. We're switching to real recordings from the free Kenney packs (in `sounds/kenney/`, CC0, so no credit is required) where they sound better. Compare them in [tools/recordings-lab.html](../tools/recordings-lab.html), which has to be opened through the local server rather than straight from the file. Barn picks now in the game: nail taps and the new shoe use Metal, light (taps still rise in pitch); old shoe off uses Metal, heavy; the peel creak uses Creak for now, but it sounds like a swingset, so a slower "pulling loose" sound is being picked from the round 2 row in the lab; nails popping out use Tin; the mud clump uses Soft, medium; the rag uses Small leather; the nippers use Wood, light; and the shift bell uses Heavy bell. If a recording can't load, the old code-made sound plays instead. Still code-made: the electric trimmer (low buzz), the horse wince (a short squeal or a trembling whine, at random), finds and getting paid (none of the candidates fit yet). Still to go: the kitchen sounds. Code-made versions are in [tools/sound-lab.html](../tools/sound-lab.html).
+- **Sounds (Liam):** full pass, under way. We're switching to real recordings from the free Kenney packs (in `sounds/kenney/`, CC0, so no credit is required) where they sound better. Compare them in [tools/recordings-lab.html](../tools/recordings-lab.html), which has to be opened through the local server rather than straight from the file. Barn picks now in the game: nail taps and the new shoe use Metal, light (taps still rise in pitch); old shoe off uses Metal, heavy; the peel creak uses Creak for now, but it sounds like a swingset, so a slower "pulling loose" sound is being picked from the round 2 row in the lab; nails popping out use Tin; the mud clump uses Soft, medium; the rag uses Small leather; the nippers use Wood, light; and the shift bell uses Heavy bell. If a recording can't load, the old code-made sound plays instead. Still code-made: the electric trimmer (low buzz), the horse wince (a short squeal or a trembling whine, at random), finds and getting paid (none of the candidates fit yet). Code-made versions are in [tools/sound-lab.html](../tools/sound-lab.html).
+  - **Still to finish (not done yet; don't lose track of this alongside the Godot work):**
+    - [ ] Peel creak: pick from the round 2 row, or find one elsewhere.
+    - [ ] Kitchen sounds: freezer door, picking up the pint, lid off, lid on, scooping, mix-ins, eating, trash. The rows are ready in the recordings lab.
+    - [ ] Find pops out: a better sound.
+    - [ ] Getting paid or buying: a better sound.
+    - [ ] Check the volumes against each other in a full play-through.
+    - [ ] Check that `.ogg` files play in Safari, and work out how the published demo carries the sound files.
+    - [ ] Background music (see below).
+    - Then carry the chosen sounds over to the Godot version, which uses the same files.
 - **Background music:** the plan is cozy guitar recorded by Liam's dad, for a chill feel. His recordings are on his phone and TikTok. Get the originals rather than TikTok copies, clean them up lightly (BandLab mastering, Auphonic or Audacity noise reduction), and get his written OK if the game is ever published. Fallbacks are free banjo and country tracks on OpenGameArt: Gone Fishin', Down The River, and They Called Us Chickenmen.
 - Art on the back of the pint.
 - Save/load (the demo doesn't save; Main menu starts a fresh run).
