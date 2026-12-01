@@ -10,7 +10,9 @@ Design pillar: the single scrape must feel good on its own before any idle syste
 
 **Story.** You're a young farmhand at Hollis' Horse Farm. Hollis took you in and gave you work, and you're cleaning and trimming hooves to save up for an ice cream shop of your own. The nightly pint is you developing your recipe: each mix-in you unlock becomes part of your flavor. You name the future shop at the start, and every pint carries that name, with a flavor name that grows as you add mix-ins (for example, Vanilla Cookie Dough, then Cookie Dough & Caramel). Money is savings toward the shop, so the long-term goal is opening it (the demo sets the goal at $1,500, shown next to your savings).
 
-**Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. **The other path (decided): Olympus.** At the end, the gods offer to raise you to Olympus, where you'll be the greatest hero of all farriers. Or you say no and open your ice cream shop; the shop is only offered then, at the very end, at the same time as the gods' offer. (This replaced an earlier pick, taking over Hollis' farm.) Still to decide: how the story is set up along the way, what each ending shows, and where Hollis is in each.
+**Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. **The other path (decided): Olympus.** At the end, the gods offer to raise you to Olympus, where you'll be the greatest hero of all farriers. Or you say no and open your ice cream shop.
+
+**How the choice comes (decided):** a scripted moment after about 300 hooves. You're cleaning an ordinary hoof and there's something in it that's new and foreign, tied to the gods. You pull it out with the extraction tool, and you're given the choice: return it to the gods for a reward, which is enough to open your shop, or ascend to Olympus. What the object is, and what your savings are for if the reward pays for the shop, are open. (This replaced an earlier pick, taking over Hollis' farm.) Still to decide: how the story is set up along the way, what each ending shows, and where Hollis is in each.
 
 *Idea, not decided:* if you open the ice cream shop instead, it could also be called "Hollis'" as a tribute to him, which would mean you don't name the shop yourself at the start.
 
@@ -188,11 +190,10 @@ The target is a game you can beat in 4 to 5 hours. A day is about 10.5 real minu
 | Tool shed (every tier) | $1,300 | $5,000 | $15,000 | $21,300 |
 | Recipes (they don't reset) | $210 (cookie dough, caramel) | $900 (honeycomb, marshmallow) | | $1,110 |
 | Stable hands | | $300 and $1,500 | $4,000 | $5,800 |
-| The shop | | | $8,000 | $8,000 |
-| **Spent** | | | | **\~$36,000** |
+| **Spent** | | | | **\~$28,000** |
 | **Earned** (hooves, finds, stable hands) | \~$1,500 | \~$8,500 | \~$27,500 | **\~$37,500** |
 
-Buying everything and the shop just fits in a full run. Stable hands earn about $60, $250 and $700 a day. The shop is offered at the very end, alongside the gods' offer to raise you to Olympus. The demo uses compressed numbers (a $1,500 goal and cheaper tools) so the whole loop fits in a few minutes.
+Buying everything fits in a full run, with money to spare. The shop isn't bought with savings: it's paid for by the gods' reward in the final scripted moment. Stable hands earn about $60, $250 and $700 a day. The demo uses compressed numbers (a $1,500 goal and cheaper tools) so the whole loop fits in a few minutes.
 
 ## Ideas for later
 

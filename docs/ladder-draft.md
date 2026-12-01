@@ -1,12 +1,12 @@
 # Hoofin' It – Progression Ladder (draft)
 
-**Draft for Liam to mark up.** Decided so far: three acts, every finished hoof counts toward new animals, older animals keep coming but rarer, one tool ladder per act with the same lines re-themed, recipes don't reset, the racehorse is cut, and the shop is offered at the very end alongside the gods' offer. Animal order, tool names and prices are still a draft. The pacing behind the numbers is in the design doc ("Pacing: a 4–5 hour game").
+**Draft for Liam to mark up.** Decided so far: three acts, every finished hoof counts toward new animals, older animals keep coming but rarer, one tool ladder per act with the same lines re-themed, recipes don't reset, the racehorse is cut, and the game ends with a scripted find: something from the gods in an ordinary hoof, which you return for a reward that pays for your shop, or use to ascend to Olympus. Animal order, tool names and prices are still a draft. The pacing behind the numbers is in the design doc ("Pacing: a 4–5 hour game").
 
 ## How it flows
 
 - You start in act 1 with horses. Every finished hoof counts. At set totals, word spreads and a new animal arrives with its sunburst unlock moment.
 - The first animal of a new act also opens that act's tool shed shelf, starting at the bottom tier. Your old tools stay for the old animals.
-- After about 300 hooves (around day 25), the gods make their offer: rise to Olympus, or open your ice cream shop.
+- After about 300 hooves (around day 25), the scripted find: you pull something from the gods out of a hoof, then choose to return it for a reward (enough for your shop) or to ascend to Olympus.
 - **Hooves** below means all hooves finished in the run (four per animal).
 - **Pay** is per hoof with starter tools and no recipes. Each act's first animal pays about 1.5× the last act's best, so a new act is always a raise.
 
@@ -70,7 +70,7 @@ The look is Greek myth: bronze, then silver, then gold, with the top tools forge
 | 232 hooves | Pegasus | Medium | Light shoes | $220 | Shingle grit and stray feathers; flutters its wings if you go too fast |
 | 252 hooves | Hippocampus | Large | No | $260 | Barnacles to tug off, seaweed and sand; finds are pearls |
 | 272 hooves | Minotaur | Huge | Two-piece bronze shoe | $320 | Huge cloven bull hooves with extra layers of labyrinth stone dust; gruff, so a gouge is scary; the last one |
-| About 300 hooves | The end | | | | The gods' offer (Olympus) or your ice cream shop ($8,000) |
+| About 300 hooves | The end | | | | The scripted find: return it for the reward that pays for your shop, or ascend to Olympus |
 
 **Act 3 tool shed** (about $15,000 for everything):
 
@@ -86,4 +86,5 @@ Also in act 3: the third stable hand ($4,000).
 
 ## Still open
 
-- **If you can't afford the shop** when the gods make their offer (say you spent everything on tools), what happens? The offer could wait while you keep working, or the shop's price could be set low enough that it's always affordable by then.
+- **What the object from the gods is.**
+- **What savings are for** at the end, now that the reward pays for the shop (and what the savings readout shows, since it's currently "saved of" the shop's price).
