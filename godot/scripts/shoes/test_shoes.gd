@@ -12,11 +12,15 @@ func _ready() -> void:
 	barn = $Barn
 	await _wait(0.8)
 	await _hoof("1")
+	print("FOOT AFTER HOOF 1 ", "PASS" if Game.foot == 1 else "FAIL", " foot=", Game.foot)
 	Game.tools.trim = 1
 	Game.tools.hammer = 2
 	await _wait(2.0)              # the barn pays out and brings the next hoof
 	await _hoof("2")
-	await _wait(1.0)
+	await _wait(1.6)
+	# the bell rang during hoof 2: the shift ends, and tomorrow starts on the next foot
+	print("BELL AFTER HOOF ", "PASS" if Game.foot == 2 and Game.hooves == 2 and Game.shift_done else "FAIL",
+		" foot=", Game.foot, " hooves=", Game.hooves, " shift_done=", Game.shift_done)
 	print("RUN hooves_total=", Game.hooves_total, " animals_met=", Game.animals_met, " finds_found=", Game.finds_found)
 	print("RUN COUNTERS ", "PASS" if Game.hooves_total == 2 and Game.animals_met.get(Game.ANIMALS[0].breed, 0) == 2 else "FAIL")
 	print("SHOES TEST DONE coins=", Game.coins, " hooves=", Game.hooves)
@@ -94,6 +98,7 @@ func _hoof(tag: String) -> void:
 					await _shot("electric")
 		_release(start)
 	print("trim done, phase=", barn.phase)
+	if tag == "2": Game.shift_over = true      # the bell rings mid-hoof (no clock in this test scene)
 	# --- nail on the new shoe ---
 	await _wait(0.8)
 	var on: Node3D = barn.phases.shoeOn
