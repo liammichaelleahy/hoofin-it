@@ -21,7 +21,7 @@ const ShedScript := preload("res://scripts/ui/tool_shed.gd")
 const UnlockScript := preload("res://scripts/ui/unlock.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -61,6 +61,11 @@ func _ready() -> void:
 			_: _goto(direct)
 	else:
 		show_title(true)
+	if "--test-unshod" in OS.get_cmdline_user_args():
+		var tn := Node.new()
+		tn.set_script(load("res://scripts/test_unshod.gd"))
+		tn.set("main", self)
+		add_child(tn)
 	if "--test-unlock" in OS.get_cmdline_user_args():
 		var tu := Node.new()
 		tu.set_script(load("res://scripts/test_unlock.gd"))

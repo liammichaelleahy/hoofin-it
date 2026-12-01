@@ -31,6 +31,10 @@ func _ready() -> void:
 	_check(ids.call(Game.pick_next_animal()) == "donkey", "at %d hooves the donkey arrives next" % Game.hooves_total)
 	Game.animals_met["Donkey"] = 4
 
+	Game.hooves_total = _unlock("goat")
+	_check(ids.call(Game.pick_next_animal()) == "goat", "at %d hooves the goat arrives next" % Game.hooves_total)
+	Game.animals_met["Goat"] = 4
+
 	Game.hooves_total = _unlock("draft")
 	_check(ids.call(Game.pick_next_animal()) == "draft", "at %d hooves the Draft horse arrives next" % Game.hooves_total)
 

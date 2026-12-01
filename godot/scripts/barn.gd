@@ -28,7 +28,9 @@ const BarnSet := preload("res://scripts/barn/barn_set.gd")
 @onready var hoof: Node3D = $Hoof
 @onready var phases := {"shoeOff": $Phases/ShoeOff, "wipe": $Phases/Rag, "trim": $Phases/Trim, "shoeOn": $Phases/ShoeOn}
 
-const ORDER := ["shoeOff", "pick", "wipe", "trim", "shoeOn"]
+const ORDER := ["shoeOff", "pick", "wipe", "trim", "shoeOn"]       # a shod animal's hoof
+const UNSHOD_ORDER := ["pick", "wipe", "trim"]                      # no shoes: no shoe off or on
+var order: Array = ORDER      # this hoof's steps, set in new_hoof from the animal
 var phase := "pick"
 
 var pick: Node3D             # all four pick models; the one you own is shown
@@ -111,7 +113,8 @@ func new_hoof() -> void:
 	break_chunk(false)
 	for ph in phases.values(): ph.reset()
 	update_meter()
-	_start_phase("shoeOff")
+	order = ORDER if Game.animal().shod else UNSHOD_ORDER
+	_start_phase(order[0])
 
 func _start_phase(name: String) -> void:
 	phase = name
@@ -124,8 +127,8 @@ func _start_phase(name: String) -> void:
 
 ## A phase calls this when it's finished
 func next_phase() -> void:
-	var i := ORDER.find(phase)
-	if i + 1 < ORDER.size(): _start_phase(ORDER[i + 1])
+	var i := order.find(phase)
+	if i + 1 < order.size(): _start_phase(order[i + 1])
 	else: finish_hoof()
 
 ## The mud's all off (the rag finished, or the pick got it all in one stroke): the last flecks
