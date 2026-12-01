@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kitchen/kitchen.gd" id="1_kitchen"]
+
+[sub_resource type="Environment" id="Env_kitchen"]
+background_mode = 1
+background_color = Color(0.078, 0.086, 0.106, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.34, 0.36, 0.45, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 0
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.078, 0.086, 0.106, 1)
+fog_density = 1.0
+fog_depth_begin = 5.0
+fog_depth_end = 14.0
+
+[node name="Kitchen" type="Node3D"]
+script = ExtResource("1_kitchen")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_kitchen")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 1.2, 3.2)
+current = true
+fov = 40.0
+near = 0.03
+far = 40.0

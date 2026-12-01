@@ -1,0 +1,779 @@
+extends Node3D
+## The kitchen: home in the evening. Open the freezer, buy recipes from the bins on its door,
+## take out tonight's pint, turn it in your hands, pop the lid, eat it in three layers, then the
+## lid goes back on and the empty pint goes in the trash. Then bed (or, once you've saved enough,
+## opening day at your own shop).
+##
+## Ported from the demo's KITCHEN section: buildKitchen, enterKitchen, resetKitchen, openFreezer,
+## buy, refreshBins, refreshPint, grabPint, popLid, endScoop, finishPint, disposePint, tossPint,
+## trashLid, nightActions, spawnMist/updateMist, kitchenCam, and the kitchen parts of the pointer
+## handlers and main loop.
+##
+## What happens when is kept in `state`, same names as the demo:
+##   closed -> opening -> open -> toCenter -> lid -> popping -> scoop -> finishing -> tossing -> done
+
+const Geo = preload("res://scripts/kitchen/geo.gd")
+const Tex = preload("res://scripts/kitchen/kitchen_textures.gd")
+const KitchenSfx = preload("res://scripts/kitchen/kitchen_sfx.gd")
+const IceScript = preload("res://scripts/kitchen/ice.gd")
+const PainterScript = preload("res://scripts/kitchen/painter.gd")
+const TweensScript = preload("res://scripts/kitchen/tweens.gd")
+const ScooperScript = preload("res://scripts/kitchen/scooper.gd")
+
+const BIN_Y := [0.62, 0.22, -0.18, -0.56]      # heights of the four bins on the freezer door
+const W := 1.0                                  # freezer width, height, depth, wall thickness
+const H := 1.9
+const DP := 0.76
+const TH := 0.05
+const TRASH_TOP := Vector3(0.95, 0.62, 0.12)    # where the pint flies to, then drops in
+const TRASH_INSIDE := Vector3(0.95, 0.22, 0.12)
+
+@onready var cam: Camera3D = $Camera3D
+
+var painter: PainterScript
+var tw: TweensScript                     # tweens (little animations and timers)
+var scooper: ScooperScript
+var state := "closed"
+var time := 0.0
+
+var freezer: Node3D
+var door: Node3D                 # the door's hinge
+var bins := []                   # {group, tex, upg, items}
+var pint: Node3D
+var lid: Node3D
+var ice: IceScript
+var lab_tex: ImageTexture        # the label around the pint
+var lid_tex: ImageTexture        # the top of the lid
+var fz_light: OmniLight3D        # the light inside the freezer
+var cam_light: OmniLight3D       # a soft light near your face when you hold the pint
+var home_pos: Vector3
+var home_quat: Quaternion
+var trash_lid: Node3D
+
+var mist := []                   # {sprite, life, v}
+
+# the camera eases toward (pos, look); cur_* is where it is right now
+var cam_mode := "closed"
+var cam_pos := Vector3.ZERO
+var cam_look := Vector3.ZERO
+var cur_pos := Vector3.ZERO
+var cur_look := Vector3.ZERO
+
+# turning the pint in your hands
+var base_q := Quaternion.IDENTITY
+var spin_a := 0.0
+var spin_v := 0.0
+
+# the mouse
+var down := false
+var start_pos := Vector2.ZERO
+var last_x := 0.0
+var drag_mode := ""              # "", "spin" or "lid" while holding the pint
+var last_actions: Array = []     # the buttons we last asked for (the self-test presses them)
+
+
+func _ready() -> void:
+	visible = false              # hidden until the textures are drawn
+	painter = PainterScript.new(); add_child(painter)
+	tw = TweensScript.new(); add_child(tw)
+	KitchenSfx.bake_all()
+	Game.actions.connect(_remember_actions)
+	_build_room()
+	_build_freezer()
+	_build_pint()
+	_build_trash()
+	_build_lights()
+	scooper = ScooperScript.new(); add_child(scooper)
+	scooper.setup(cam, ice)
+	scooper.scooped.connect(_on_scooped)
+	_build_mist()
+	get_viewport().size_changed.connect(_on_resize)
+	_enter()
+	if painter.busy(): await painter.flushed
+	visible = true
+	if "--test-kitchen" in OS.get_cmdline_user_args(): _self_test()
+
+func _exit_tree() -> void:
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+
+func _remember_actions(list: Array) -> void:
+	last_actions = list
+
+## Evening at home starts (demo: enterKitchen + resetKitchen)
+func _enter() -> void:
+	Game.scene = "kitchen"
+	Game.shift_over = true
+	Game.shift_done = true
+	state = "closed"
+	kitchen_cam("closed")
+	cur_pos = cam_pos; cur_look = cam_look
+	_place_cam()
+	Game.hint.emit("")
+	# (the demo also set the progress card to the pint, but kept it hidden at home: no pint meter)
+	Game.actions.emit([
+		{"label": "Open the freezer", "fn": open_freezer, "primary": true},
+		{"label": "Go to bed", "fn": Game.go_to_bed},
+	])
+	Game.changed.emit()
+
+
+# =====================================================================
+#   building the room (demo: buildKitchen)
+# =====================================================================
+
+func _add(node: Node3D, pos: Vector3, parent: Node = null) -> Node3D:
+	node.position = pos
+	(parent if parent else self).add_child(node)
+	return node
+
+func _box(w: float, h: float, d: float, pos: Vector3, mats, parent: Node = null) -> MeshInstance3D:
+	return _add(Geo.mesh(Geo.box(w, h, d), mats), pos, parent)
+
+func _build_room() -> void:
+	var floor_tex := painter.paint(256, 256, Tex.tile)
+	var fl := _add(Geo.mesh(Geo.plane(10, 8), Geo.lam(Color.WHITE, floor_tex, Vector2(8, 6.4))), Vector3.ZERO)
+	fl.rotation.x = -PI / 2
+	var wall_tex := painter.paint(256, 256, Tex.paper_wall)
+	_add(Geo.mesh(Geo.plane(10, 4), Geo.lam(Color.WHITE, wall_tex, Vector2(6, 2.4))), Vector3(0, 2, -0.84))
+	var cab := Geo.lam(Color.WHITE, painter.paint(256, 256, Tex.cabinet))
+	var side := Geo.lam(Color("4a5843"))
+	var cab_mats := [side, side, side, side, cab, side]
+	for x in [1.15, 1.8, 2.45]:
+		_box(0.64, 0.86, 0.6, Vector3(x, 0.45, -0.5), cab_mats)        # lower cabinets
+		_box(0.64, 0.72, 0.34, Vector3(x, 2.05, -0.65), cab_mats)      # wall cabinets
+	_box(2.1, 0.05, 0.66, Vector3(1.8, 0.905, -0.48), Geo.lam(Color.WHITE, painter.paint(256, 64, Tex.butcher), Vector2(2, 1)))
+	# the window: the night sky with the moon (draws without lighting, like the demo's)
+	_add(Geo.mesh(Geo.plane(1.0, 0.8), Geo.basic(Color.WHITE, painter.paint(256, 256, Tex.night))), Vector3(1.8, 1.38, -0.83))
+	var trim := Geo.lam(Color("e6dcc6"))
+	_box(1.1, 0.06, 0.06, Vector3(1.8, 1.81, -0.8), trim)
+	_box(1.1, 0.06, 0.08, Vector3(1.8, 0.95, -0.79), trim)
+	_box(0.06, 0.86, 0.06, Vector3(1.27, 1.38, -0.8), trim)
+	_box(0.06, 0.86, 0.06, Vector3(2.33, 1.38, -0.8), trim)
+	_box(0.8, 2.3, 0.6, Vector3(-1.45, 1.15, -0.52), cab_mats)         # tall pantry cupboard
+	_add(Geo.mesh(Geo.cyl(0.1, 0.1, 0.22, 12), Geo.phong(Color("d8c9a8"), 50)), Vector3(2.2, 1.04, -0.5))   # jar
+	var lid_knob := _add(Geo.mesh(Geo.cyl(0.07, 0.1, 0.03, 12), Geo.phong(Color("c9b89a"), 50)), Vector3(2.2, 1.165, -0.5))   # a lid for the jar (small touch)
+	lid_knob.name = "JarLid"
+	var kettle := _add(Geo.mesh(Geo.sphere(0.13, 12, 8), Geo.phong(Color("a9472a"), 60)), Vector3(1.4, 1.03, -0.5))
+	kettle.scale.y = 0.8
+
+func _build_freezer() -> void:
+	freezer = Geo.group(self)
+	var enamel := Geo.phong(Color("ece7dc"), 35)
+	# the shell: back, sides, top and the base
+	_box(W, H, TH, Vector3(0, H / 2, -DP + TH / 2), enamel, freezer)
+	_box(TH, H, DP, Vector3(-W / 2 + TH / 2, H / 2, -DP / 2), enamel, freezer)
+	_box(TH, H, DP, Vector3(W / 2 - TH / 2, H / 2, -DP / 2), enamel, freezer)
+	_box(W, TH, DP, Vector3(0, H - TH / 2, -DP / 2), enamel, freezer)
+	_box(W, 0.14, DP, Vector3(0, 0.07, -DP / 2), enamel, freezer)
+	# frosty lining inside
+	var frost := Geo.lam(Color("d8e2ea"), painter.paint(256, 256, Tex.frost), Vector2(1, 2))
+	frost.emission_enabled = true
+	frost.emission = Color("0c141a")
+	_frost_plane(frost, W - 2 * TH, H - 0.19, Vector3(0, (H + 0.14) / 2, -DP + TH + 0.002), 0.0, 0.0)
+	_frost_plane(frost, DP - TH, H - 0.19, Vector3(-W / 2 + TH + 0.002, (H + 0.14) / 2, -DP / 2 + TH / 2), 0.0, PI / 2)
+	_frost_plane(frost, DP - TH, H - 0.19, Vector3(W / 2 - TH - 0.002, (H + 0.14) / 2, -DP / 2 + TH / 2), 0.0, -PI / 2)
+	_frost_plane(frost, W - 2 * TH, DP - TH, Vector3(0, H - TH - 0.002, -DP / 2 + TH / 2), PI / 2, 0.0)
+	_frost_plane(frost, W - 2 * TH, DP - TH, Vector3(0, 0.142, -DP / 2 + TH / 2), -PI / 2, 0.0)
+	# glass shelves
+	var glass := Geo.glass(Color("cfe6f2"), 0.55)
+	for y in [0.62, 1.04, 1.46]:
+		_box(W - 2 * TH - 0.01, 0.015, DP - 0.16, Vector3(0, y, -DP / 2 - 0.02), glass, freezer)
+	# a few frozen things for company
+	_box(0.3, 0.08, 0.24, Vector3(-0.18, 1.51, -0.42), Geo.lam(Color("6f8fb0")), freezer).rotation.y = 0.2
+	_box(0.28, 0.05, 0.16, Vector3(0.22, 0.66, -0.38), Geo.lam(Color("dde8ee")), freezer)
+	_box(0.22, 0.1, 0.18, Vector3(-0.22, 0.68, -0.4), Geo.lam(Color("6f9a55")), freezer).rotation.y = -0.3
+
+	# the door, hinged on its left edge
+	door = Geo.group(freezer)
+	door.position = Vector3(-W / 2, H / 2, 0)
+	_box(W, H, 0.07, Vector3(W / 2, 0, 0.035), enamel, door)
+	_box(W - 0.02, H - 0.02, 0.012, Vector3(W / 2, 0, -0.004), Geo.lam(Color("6b6e72")), door)    # rubber seal
+	var chrome := Geo.phong(Color("d6dbe0"), 110)
+	chrome.metallic = 0.5
+	_add(Geo.mesh(Geo.cyl(0.018, 0.018, 0.62, 10), chrome), Vector3(W - 0.09, 0.15, 0.12), door)   # handle
+	for y in [0.42, -0.12]:
+		_box(0.03, 0.03, 0.06, Vector3(W - 0.09, y, 0.09), chrome, door)
+	_add(Geo.mesh(Geo.plane(0.22, 0.05), Geo.lam(Color.WHITE, painter.paint(64, 16, Tex.stripe))), Vector3(W / 2, 0.86, 0.071), door)   # badge
+	var liner := _add(Geo.mesh(Geo.plane(W - 0.1, H - 0.1), Geo.lam(Color.WHITE, painter.paint(128, 256, Tex.liner))), Vector3(W / 2, 0, -0.012), door)
+	liner.rotation.y = PI
+
+	# the bins on the inside of the door: the recipe shop
+	var bin_mat := Geo.phong(Color("dde6ec"), 60)
+	for i in Game.UPG.size():
+		var u: Dictionary = Game.UPG[i]
+		var bg := Geo.group(door)
+		bg.position = Vector3(W / 2, BIN_Y[i], -0.075)
+		_box(W - 0.16, 0.16, 0.12, Vector3.ZERO, bin_mat, bg)
+		var lt := painter.paint(256, 96, func(c): Tex.bin_label(c, u))
+		var lmat := Geo.lam(Color.WHITE, lt)
+		lmat.emission_enabled = true
+		lmat.emission = Color("222222")
+		var label := _add(Geo.mesh(Geo.plane(0.58, 0.2175), lmat), Vector3(0, 0, -0.062), bg)
+		label.rotation.y = PI
+		# a few of the goods sitting in the bin
+		var items := []
+		for j in 3:
+			var item: MeshInstance3D
+			if u.id == "dough":
+				item = Geo.mesh(Geo.gem("dodeca", 0.035), Geo.phong(Color("d9a865"), 10))
+			elif u.id == "caramel":
+				var cm := Geo.phong(Color("c9822e"), 70)
+				cm.albedo_color.a = 0.9
+				cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				item = Geo.mesh(Geo.cyl(0.025, 0.03, 0.12, 8), cm)
+			elif u.id == "marsh":
+				item = Geo.mesh(Geo.torus(0.03, 0.012, 6, 10, PI * 1.4), Geo.lam(Color("f4c6d2") if j % 2 else Color("f6efe6")))
+				item.rotation = Vector3(-1.2, 0, 0.8)
+			else:
+				item = Geo.mesh(Geo.gem("octa", 0.035), Geo.phong(Color("e8a93a"), 60))
+			_add(item, Vector3(-0.36 + j * 0.08 + (0.56 if j == 2 else 0.0), 0.11, 0), bg)
+			items.append(item)
+		bins.append({"group": bg, "tex": lt, "upg": u, "items": items})
+	_refresh_bins()
+
+func _frost_plane(mat: Material, w: float, h: float, pos: Vector3, rx: float, ry: float) -> void:
+	_add(Geo.mesh(Geo.plane(w, h), mat), pos, freezer).rotation = Vector3(rx, ry, 0)
+
+## The pint: a waxed carton with a printed label and a lid (demo: buildKitchen's "the pint")
+func _build_pint() -> void:
+	pint = Geo.group(freezer)
+	lab_tex = painter.paint(512, 256, Tex.pint_label)
+	var lab_mat := Geo.lam(Color.WHITE, lab_tex)
+	lab_mat.uv1_offset = Vector3(0.5, 0, 0)       # the middle of the label faces front
+	var cardboard := Geo.lam(Color("e8dcc4"))
+	_add(Geo.mesh(Geo.cyl(0.15, 0.13, 0.3, 32, true), lab_mat), Vector3.ZERO, pint)
+	var waxed := Geo.back_side(Geo.lam(Color("ece2cf")))
+	_add(Geo.mesh(Geo.cyl(0.147, 0.128, 0.286, 32, true), waxed), Vector3(0, (0.147 - 0.139) / 2, 0), pint)
+	_add(Geo.mesh(Geo.circle(0.128, 28), Geo.lam(Color("e0d4bb"))), Vector3(0, -0.138, 0), pint).rotation.x = -PI / 2
+	_add(Geo.mesh(Geo.circle(0.13, 24), cardboard), Vector3(0, -0.15, 0), pint).rotation.x = PI / 2
+	_add(Geo.mesh(Geo.torus(0.15, 0.005, 6, 32), cardboard), Vector3(0, 0.15, 0), pint).rotation.x = PI / 2
+	lid = Geo.group(pint)
+	lid.position.y = 0.15
+	lid_tex = painter.paint(256, 256, Tex.lid_top)
+	var stripe := Geo.lam(Color.WHITE, painter.paint(64, 16, Tex.stripe), Vector2(8, 1))
+	_add(Geo.mesh(Geo.cyl(0.158, 0.158, 0.035, 32), [stripe, Geo.lam(Color.WHITE, lid_tex), cardboard]), Vector3(0, 0.012, 0), lid)
+	ice = IceScript.new()
+	pint.add_child(ice)
+	pint.position = Vector3(0.14, 1.04 + 0.0075 + 0.15, -0.36)
+	pint.rotation.y = -0.35
+	home_pos = pint.position
+	home_quat = pint.quaternion
+
+## The kitchen bin with a step pedal and a hinged lid (demo: buildTrash)
+func _build_trash() -> void:
+	var g := Geo.group(self)
+	g.position = Vector3(0.95, 0, 0.12)
+	var steel := Geo.phong(Color("c9ced4"), 70)
+	steel.metallic = 0.4
+	var dark := Geo.lam(Color("2a2c30"))
+	_add(Geo.mesh(Geo.cyl(0.16, 0.14, 0.46, 18, true), steel), Vector3(0, 0.25, 0), g)
+	_add(Geo.mesh(Geo.cyl(0.155, 0.135, 0.44, 18, true), Geo.back_side(Geo.lam(Color("1d1f22")))), Vector3(0, 0.25, 0), g)
+	_add(Geo.mesh(Geo.cyl(0.145, 0.15, 0.03, 18), dark), Vector3(0, 0.015, 0), g)
+	_add(Geo.mesh(Geo.torus(0.16, 0.008, 6, 20), steel), Vector3(0, 0.48, 0), g).rotation.x = PI / 2
+	_box(0.09, 0.015, 0.07, Vector3(0, 0.03, 0.17), dark, g)
+	trash_lid = Geo.group(g)
+	trash_lid.position = Vector3(0, 0.485, -0.16)
+	_add(Geo.mesh(Geo.cyl(0.165, 0.165, 0.02, 18), steel), Vector3(0, 0.01, 0.16), trash_lid)
+	_add(Geo.mesh(Geo.sphere(0.03, 10, 6, 0, TAU, 0, PI / 2), steel), Vector3(0, 0.02, 0.16), trash_lid)
+
+func _build_lights() -> void:
+	# warm ceiling light, cool moonlight through the window
+	var ceil := OmniLight3D.new()
+	ceil.light_color = Color("ffcf94"); ceil.light_energy = 1.6; ceil.omni_range = 9.0; ceil.omni_attenuation = 1.4
+	_add(ceil, Vector3(0.6, 2.7, 1.8))
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color("9fb6e0"); moon.light_energy = 0.25
+	add_child(moon)
+	moon.look_at_from_position(Vector3(2, 2, 1), Vector3.ZERO)
+	# the freezer's own light, off until the door opens
+	fz_light = OmniLight3D.new()
+	fz_light.light_color = Color("e6f6ff"); fz_light.light_energy = 0.0; fz_light.omni_range = 2.6; fz_light.omni_attenuation = 1.2
+	_add(fz_light, Vector3(0, 1.65, -0.3), freezer)
+	cam_light = OmniLight3D.new()
+	cam_light.light_color = Color("fff0dd"); cam_light.light_energy = 0.0; cam_light.omni_range = 3.0; cam_light.omni_attenuation = 1.5
+	_add(cam_light, Vector3(0.3, 0.4, 0.2), cam)
+
+## Cold mist that rolls out of the open freezer (demo: K.mist, spawnMist)
+func _build_mist() -> void:
+	var dot := Tex.soft_dot()
+	var mat := Geo.additive(dot)
+	for i in 70:
+		var s := Sprite3D.new()
+		s.texture = dot
+		s.material_override = mat
+		s.pixel_size = 0.35 / 64.0
+		s.modulate = Color.BLACK
+		add_child(s)
+		mist.append({"sprite": s, "life": 9.0, "v": Vector3.ZERO})
+
+func _spawn_mist(i: int, burst := false) -> void:
+	var d: Dictionary = mist[i]
+	d.life = randf_range(0, 0.4) if burst else 0.0
+	d.sprite.position = Vector3(randf_range(-0.4, 0.4), randf_range(0.3, 1.6), randf_range(-0.1, 0.1))
+	d.v = Vector3(randf_range(-0.12, 0.12), randf_range(-0.22, -0.05), randf_range(0.15, 0.45))
+
+func _update_mist(dt: float) -> void:
+	var open := state != "closed"
+	for i in mist.size():
+		var d: Dictionary = mist[i]
+		d.life += dt
+		if d.life > 3:
+			if open and randf() < 0.02: _spawn_mist(i)
+			else:
+				d.sprite.modulate = Color.BLACK
+				continue
+		d.sprite.position += d.v * dt
+		var f := maxf(0.0, sin(minf(1.0, d.life / 3.0) * PI)) * 0.16
+		d.sprite.modulate = Color(f * 0.9, f, f * 1.05)
+
+
+# =====================================================================
+#   labels on the bins and the pint
+# =====================================================================
+
+## Redraw the bin cards (prices change colour as your savings change) and empty bought bins (demo: refreshBins)
+func _refresh_bins() -> void:
+	for b in bins:
+		var u: Dictionary = b.upg
+		painter.paint(256, 96, func(c): Tex.bin_label(c, u), b.tex)
+		for item in b.items: item.visible = not Game.up.get(u.id, false)
+
+## Redraw the pint's label and lid with the new flavour (demo: refreshPint)
+func _refresh_pint() -> void:
+	painter.paint(512, 256, Tex.pint_label, lab_tex)
+	painter.paint(256, 256, Tex.lid_top, lid_tex)
+
+
+# =====================================================================
+#   what you do
+# =====================================================================
+
+## Swing the freezer door open; the camera moves in to look at the bins and the pint (demo: openFreezer)
+func open_freezer() -> void:
+	if state != "closed": return
+	state = "opening"
+	Sfx.play("k_door")
+	Game.hint.emit("")
+	var from := cur_pos; var from_l := cur_look
+	kitchen_cam("open")
+	var to_p := cam_pos; var to_l := cam_look
+	tw.tween(1.15, func(k: float):
+		var e := Geo.ease_out(k)
+		door.rotation.y = -2.5 * e
+		fz_light.light_energy = 1.4 * e
+		cur_pos = from.lerp(to_p, Geo.ease_in_out(k))
+		cur_look = from_l.lerp(to_l, Geo.ease_in_out(k)),
+		func(): state = "open")
+	for i in mist.size(): _spawn_mist(i, true)
+	Game.actions.emit([{"label": "Go to bed", "fn": Game.go_to_bed}])
+
+## Buy recipe i from its bin (demo: buy)
+func buy(i: int) -> void:
+	var b: Dictionary = bins[i]
+	var u: Dictionary = b.upg
+	if Game.up.get(u.id, false): return
+	var at: Vector3 = b.group.global_position
+	if Game.coins < u.price:
+		Game.float_text.emit("Need $%d" % u.price, at, "")
+		return
+	Game.up[u.id] = true
+	Game.add_coins(-u.price)
+	Sfx.play("k_coin")
+	_refresh_pint()
+	Game.float_text.emit(u.name + "!", at, "gold")
+	_refresh_bins()
+	if state == "open" or state == "lid": ice.make_ice()
+
+## Take the pint out and hold it in front of you (demo: grabPint)
+func grab_pint() -> void:
+	if state != "open": return
+	state = "toCenter"
+	Game.hint.emit("")
+	Sfx.play("k_pop")
+	pint.reparent(cam, true)
+	var from_p := pint.position; var from_q := pint.quaternion
+	var to_p := Vector3(0, -0.03, -0.95 / minf(1.0, _aspect() * 1.1) * 0.95)
+	var to_q := Geo.quat(0.22, 0, 0)
+	tw.tween(0.9, func(k: float):
+		var e := Geo.ease_in_out(k)
+		pint.position = from_p.lerp(to_p, e)
+		pint.quaternion = from_q.slerp(to_q, e)
+		cam_light.light_energy = 0.9 * e,
+		func():
+			state = "lid"
+			base_q = to_q; spin_a = 0.0; spin_v = 0.0
+			if Game.day == 1: Game.hint.emit("Drag up on the lid")
+			Game.actions.emit([{"label": "Go to bed", "fn": Game.go_to_bed}]))
+
+## The lid pops off and flies away; the pint tips toward you, ready to eat (demo: popLid)
+func pop_lid() -> void:
+	state = "popping"
+	Sfx.play("k_pop")
+	Game.hint.emit("")
+	var p0 := lid.position
+	tw.tween(0.6, func(k: float):
+		lid.position = Vector3(p0.x + k * 0.22, p0.y + sin(k * PI * 0.8) * 0.22 + k * 0.05, p0.z + k * 0.12)
+		lid.rotation = Vector3(k * 1.2, 0, -k * 1.8),
+		func(): lid.visible = false)
+	var from_p := pint.position; var from_q := pint.quaternion
+	var d := 0.147 / (0.364 * minf(1.0, _aspect())) / 0.7
+	var to_p := Vector3(0, -0.055, -(d + 0.12))
+	var to_q := Geo.quat(PI / 2 - 0.24, 0, 0)
+	tw.tween(1.0, func(k: float):
+		var e := Geo.ease_in_out(k)
+		pint.position = from_p.lerp(to_p, e)
+		pint.quaternion = from_q.slerp(to_q, e),
+		func():
+			state = "scoop"
+			scooper.enabled = true
+			if Game.day == 1: Game.hint.emit("Drag to scoop"))
+
+## A spoonful came out: eat it (demo: endScoop)
+func _on_scooped() -> void:
+	var b: MeshInstance3D = scooper.ball
+	var p0 := b.position; var s0 := b.scale.x
+	Sfx.play("k_munch")
+	tw.tween(0.5, func(k: float):
+		var e := Geo.ease_in_out(k)
+		b.position = Vector3(p0.x * (1 - e), p0.y + (-0.2 - p0.y) * e, p0.z + (-0.22 - p0.z) * e)
+		b.scale = Vector3.ONE * s0 * (1 - e * 0.95),
+		func(): b.visible = false)
+	if not ice.done and ice.vol / ice.vol0 < 0.025: _finish_pint()
+
+## The last 2.5% melts away; the pint is done (demo: finishPint)
+func _finish_pint() -> void:
+	ice.done = true
+	state = "finishing"
+	scooper.enabled = false
+	var start := ice.h.duplicate()
+	tw.tween(0.6, func(t: float): ice.melt(start, t))
+	ice.vol = 0.0
+	Game.hint.emit("")
+	Sfx.play("k_coin")
+	Game.actions.emit([])
+	tw.later(0.65, _dispose_pint)
+
+## The lid comes back and settles on upright so you can read it, holds a beat, then the pint
+## turns to go (demo: disposePint)
+func _dispose_pint() -> void:
+	state = "tossing"
+	Game.hint.emit("")
+	scooper.hide_all()
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	lid.visible = true
+	var lp0 := Vector3(0.32, 0.55, 0.18); var lp1 := Vector3(0, 0.15, 0)
+	# turn the lid so its lettering reads upright to you, whichever way you spun the pint
+	var cam_up := cam.global_transform.basis.y.normalized()
+	var pq := pint.global_transform.basis.get_rotation_quaternion()
+	var spin := 0.0; var bd := -2.0
+	var a := 0.0
+	while a < TAU:
+		var v := pq * Vector3(1, 0, 0).rotated(Vector3.UP, a)
+		var dd := v.dot(cam_up)
+		if dd > bd: bd = dd; spin = a
+		a += PI / 48
+	tw.tween(0.45, func(k: float):
+		var e := Geo.ease_out(k)
+		lid.position = lp0.lerp(lp1, e)
+		lid.rotation = Vector3(1.2 * (1 - e), spin, -1.8 * (1 - e)),
+		func():
+			Sfx.play("k_pop")
+			# hold a moment so you can read the lid before it goes in the bin
+			tw.later(0.55, func():
+				var q0 := pint.quaternion; var q1 := Geo.quat(0.25, 0.3, 0)
+				var p0 := pint.position; var p1 := Vector3(0.05, -0.04, p0.z * 0.92)
+				tw.tween(0.45, func(k2: float):
+					var e2 := Geo.ease_in_out(k2)
+					pint.quaternion = q0.slerp(q1, e2)
+					pint.position = p0.lerp(p1, e2),
+					_toss_pint)))
+
+## The pint arcs across into the trash: the bin lid opens, it drops in, the lid shuts (demo: tossPint)
+func _toss_pint() -> void:
+	pint.reparent(self, true)
+	cam_light.light_energy = 0.0
+	kitchen_cam("trash")
+	var from := pint.position; var to := TRASH_TOP
+	var ctrl := from.lerp(to, 0.5)
+	ctrl.y = maxf(from.y, to.y) + 0.45
+	var q0 := pint.quaternion; var q1 := Geo.quat(-2.2, 0.8, 0.6)
+	tw.later(0.65, func():
+		_trash_lid(true)
+		Sfx.play("k_clank", 0.5))
+	tw.tween(1.05, func(k: float):
+		var a := (1 - k) * (1 - k); var b := 2 * (1 - k) * k; var c := k * k
+		pint.position = from * a + ctrl * b + to * c
+		pint.quaternion = q0.slerp(q1, k)
+		pint.scale = Vector3.ONE * (1 - 0.5 * Geo.ease_in_out(k)),
+		func():
+			var p0 := pint.position
+			tw.tween(0.22, func(k2: float): pint.position = p0.lerp(TRASH_INSIDE, k2 * k2), func():
+				pint.visible = false
+				Sfx.play("k_thud")
+				_trash_lid(false, 0.16)
+				tw.later(0.7, func():
+					kitchen_cam("open")
+					state = "done"
+					Game.actions.emit(night_actions()))))
+
+func _trash_lid(open: bool, dur := 0.18) -> void:
+	var r0 := trash_lid.rotation.x; var r1 := -1.25 if open else 0.0
+	tw.tween(dur, func(k: float): trash_lid.rotation.x = r0 + (r1 - r0) * (Geo.ease_out(k) if open else k * k),
+		Callable() if open else func(): Sfx.play("k_clank"))
+
+## The buttons once the pint is done: sleep, or open the shop when you've saved enough (demo: nightActions)
+func night_actions() -> Array:
+	var sleep := {"label": "Sleep · Start day %d" % (Game.day + 1), "fn": Game.go_to_bed, "primary": true, "pulse": true}
+	if Game.coins >= Game.SHOP_GOAL:
+		sleep.primary = false; sleep.pulse = false
+		return [{"label": "Open " + Tex.brand_name(), "fn": func(): Game.goto("ending"), "primary": true, "pulse": true}, sleep]
+	return [sleep]
+
+
+# =====================================================================
+#   camera (demo: kitchenCam)
+# =====================================================================
+
+func _aspect() -> float:
+	var s := get_viewport().get_visible_rect().size
+	return s.x / maxf(1.0, s.y)
+
+## Where the camera should be for each moment; it eases there in _process
+func kitchen_cam(mode := "") -> void:
+	if mode != "": cam_mode = mode
+	var a := _aspect()
+	if cam_mode == "closed":
+		var d := maxf(maxf(3.1, 0.7 / (0.364 * a)), 1.15 / 0.364)
+		cam_pos = Vector3(0.15, 1.2, d); cam_look = Vector3(0, 1.0, 0)
+	elif cam_mode == "trash":
+		var d3 := maxf(1.75, 0.7 / (0.364 * a))
+		cam_pos = Vector3(0.55, 1.0, d3); cam_look = Vector3(0.85, 0.32, 0)
+	else:
+		var d2 := maxf(maxf(2.8, 1.05 / (0.364 * a)), 1.05 / 0.364)
+		cam_pos = Vector3(-0.25, 1.15, d2); cam_look = Vector3(-0.42, 1.0, 0.05)
+
+func _on_resize() -> void:
+	kitchen_cam()
+	if state != "opening":
+		cur_pos = cam_pos; cur_look = cam_look
+
+func _place_cam() -> void:
+	if cur_pos.distance_to(cur_look) < 1e-4: return     # not placed yet
+	cam.position = cur_pos
+	cam.look_at(cur_look)
+
+
+# =====================================================================
+#   every frame (demo: the kitchen half of loop())
+# =====================================================================
+
+func _process(delta: float) -> void:
+	var dt := minf(0.05, delta)
+	time += dt
+	tw.step(dt)
+	_update_mist(dt)
+	if state != "opening":
+		cur_pos = cur_pos.lerp(cam_pos, minf(1.0, dt * 3))
+		cur_look = cur_look.lerp(cam_look, minf(1.0, dt * 3))
+	_place_cam()
+	if state == "open":
+		pint.rotation.y = -0.35 + sin(time * 1.6) * 0.05      # the pint sways a little, as if the cold air moves it
+	if state == "lid":
+		if not down:
+			spin_a += spin_v
+			spin_v *= pow(0.04, dt)
+		pint.quaternion = base_q * Quaternion(Vector3.UP, spin_a)
+
+
+# =====================================================================
+#   the mouse (demo: the kitchen parts of pointerdown / pointermove / endPtr)
+# =====================================================================
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not visible: return
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed: _press(e.position)
+		else: _release()
+	elif e is InputEventMouseMotion:
+		_move(e.position)
+
+## How big a screen pixel is compared with the demo's (so drags feel the same on sharp screens)
+func _px() -> float:
+	return DisplayServer.screen_get_scale()
+
+func _press(pos: Vector2) -> void:
+	down = true; start_pos = pos; last_x = pos.x; drag_mode = ""
+	if state == "closed":
+		if _hit_freezer(pos) >= 0: open_freezer()
+	elif state == "open":
+		var what := _hit_open(pos)
+		if what == "pint": grab_pint()
+		elif what.begins_with("bin"): buy(int(what.substr(3)))
+	elif state == "scoop":
+		scooper.move(pos, true, true)
+
+func _move(pos: Vector2) -> void:
+	if state == "lid" and down:
+		# sideways turns the pint in your hand; upward pulls the lid
+		if drag_mode == "":
+			var t := pos - start_pos
+			if t.length() > 8 * _px(): drag_mode = "spin" if absf(t.x) > absf(t.y) else "lid"
+		if drag_mode == "spin":
+			var dxs := (pos.x - last_x) / _px() * 0.012
+			spin_a += dxs; spin_v = dxs; last_x = pos.x
+			Game.hint.emit("")
+		elif drag_mode == "lid":
+			var lift := clampf((start_pos.y - pos.y) / _px() / 110.0, 0, 1)
+			lid.position.y = 0.15 + lift * 0.04
+			lid.rotation.z = -lift * 0.15
+			if lift >= 1: pop_lid()
+	elif state == "scoop":
+		scooper.move(pos, false, down)
+		_cursor(scooper.spoon.visible, true)
+	elif state == "open":
+		_cursor(_hit_open(pos) != "")
+	elif state == "closed":
+		_cursor(_hit_freezer(pos) >= 0)
+	else:
+		_cursor(false)
+
+func _release() -> void:
+	down = false
+	if state == "lid":
+		var y0 := lid.position.y; var r0 := lid.rotation.z
+		tw.tween(0.25, func(k: float):
+			lid.position.y = y0 + (0.15 - y0) * Geo.ease_out(k)
+			lid.rotation.z = r0 * (1 - k))
+	scooper.finish()
+
+func _cursor(on: bool, tool := false) -> void:
+	if tool: Input.set_default_cursor_shape(Input.CURSOR_CROSS if on else Input.CURSOR_ARROW)
+	else: Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if on else Input.CURSOR_ARROW)
+
+## Distance along the mouse ray to a box (given in node's own space), or -1 if it misses
+func _ray_box(node: Node3D, center: Vector3, size: Vector3, pos: Vector2) -> float:
+	var inv := node.global_transform.affine_inverse()
+	var o: Vector3 = inv * cam.project_ray_origin(pos)
+	var d: Vector3 = inv.basis * cam.project_ray_normal(pos)
+	var lo := center - size / 2; var hi := center + size / 2
+	var t0 := 0.0; var t1 := 1e9
+	for a in 3:
+		if absf(d[a]) < 1e-9:
+			if o[a] < lo[a] or o[a] > hi[a]: return -1.0
+			continue
+		var ta := (lo[a] - o[a]) / d[a]; var tb := (hi[a] - o[a]) / d[a]
+		t0 = maxf(t0, minf(ta, tb)); t1 = minf(t1, maxf(ta, tb))
+	return t0 if t0 <= t1 else -1.0
+
+func _hit_freezer(pos: Vector2) -> float:
+	return _ray_box(freezer, Vector3(0, H / 2, -DP / 2 + 0.035), Vector3(W, H, DP + 0.07), pos)
+
+## What's under the mouse with the freezer open: "pint", "bin0".."bin3" or ""
+func _hit_open(pos: Vector2) -> String:
+	var best := ""; var best_t := 1e9
+	var t := _ray_box(pint, Vector3(0, 0.01, 0), Vector3(0.32, 0.34, 0.32), pos)
+	if t >= 0 and t < best_t: best = "pint"; best_t = t
+	for i in bins.size():
+		t = _ray_box(bins[i].group, Vector3(0, 0.03, -0.02), Vector3(W - 0.16, 0.22, 0.16), pos)
+		if t >= 0 and t < best_t: best = "bin%d" % i; best_t = t
+	return best
+
+
+# =====================================================================
+#   self-test:  -- --scene=kitchen --test-kitchen
+#   Opens the freezer, buys two recipes, takes the pint, turns it, pops the lid, eats it all,
+#   and watches it go in the trash, saving pictures along the way to user://kitchen_*.png
+# =====================================================================
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var path := "user://kitchen_%s.png" % name
+	img.save_png(path)
+	print("SHOT ", ProjectSettings.globalize_path(path), "  state=", state)
+
+func _wait(sec: float) -> void:
+	await get_tree().create_timer(sec).timeout
+
+func _click(pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = pressed; ev.position = pos
+	_unhandled_input(ev)
+
+func _drag(pos: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = pos
+	_unhandled_input(ev)
+
+func _press_button(label_start: String) -> void:
+	for a in last_actions:
+		if String(a.label).begins_with(label_start):
+			print("BUTTON ", a.label)
+			a.fn.call()
+			return
+	print("TEST: no button starting with ", label_start, " in ", last_actions.map(func(x): return x.label))
+
+func _self_test() -> void:
+	Game.coins = 260
+	Game.changed.emit()
+	print("ACTIONS ", last_actions.map(func(x): return x.label))
+	await _wait(0.5)
+	await _shot("1_closed")
+	_press_button("Open the freezer")
+	await _wait(1.6)
+	await _shot("2_open")
+	# buy cookie dough ($60) and marshmallow ($150) by clicking their bins; honeycomb ($200) is now too dear
+	for i in [0, 3, 2]:
+		var p := cam.unproject_position(bins[i].group.global_position)
+		_click(p, true); _click(p, false)
+		await _wait(0.4)
+	print("COINS ", Game.coins, " UP ", Game.up)
+	await _wait(0.3)
+	await _shot("3_bought")
+	var pp := cam.unproject_position(pint.global_position)
+	_click(pp, true); _click(pp, false)
+	await _wait(1.2)
+	await _shot("4_holding")
+	# turn it sideways a bit, then pull the lid up
+	var c := get_viewport().get_visible_rect().size / 2
+	_click(c, true)
+	for s in 20:
+		_drag(c + Vector2(s * 6 * _px(), 0)); await get_tree().process_frame
+	_click(c + Vector2(120 * _px(), 0), false)
+	await _wait(0.8)
+	await _shot("5_turned")
+	_click(c, true)
+	for s in 20:
+		_drag(c - Vector2(0, s * 7 * _px())); await get_tree().process_frame
+	_click(c - Vector2(0, 140 * _px()), false)
+	await _wait(1.3)
+	await _shot("6_lid_off")
+	# eat it: each time press where the ice is highest and drag a little
+	var n := 0
+	var shots := 0
+	while state == "scoop" and n < 400:
+		n += 1
+		var best := -1; var best_h := -1.0
+		for k in ice.IM * ice.IM:
+			if ice.used[k] and ice.h[k] > best_h and Vector2(ice.gx[k], ice.gz[k]).length() < 0.11:
+				best_h = ice.h[k]; best = k
+		var lp := Vector3(ice.gx[best], ice.h[best], ice.gz[best])
+		var sp := cam.unproject_position(ice.global_transform * lp)
+		_click(sp, true)
+		for s in 6:
+			_drag(sp + Vector2(s * 4, s * 2) * _px()); await get_tree().process_frame
+		_click(sp + Vector2(24, 12) * _px(), false)
+		await _wait(0.05)
+		var eaten: float = 1.0 - ice.vol / ice.vol0
+		if shots == 0 and eaten > 0.15: shots += 1; await _shot("7_layer1")
+		elif shots == 1 and eaten > 0.5: shots += 1; await _shot("8_layer2")
+		elif shots == 2 and eaten > 0.85: shots += 1; await _shot("9_layer3")
+	print("SCOOPS ", n, " state=", state, " left=", ice.vol / ice.vol0)
+	await _wait(1.2)
+	await _shot("10_lid_back")
+	await _wait(1.3)
+	await _shot("11_tossing")
+	await _wait(2.0)
+	await _shot("12_done")
+	print("ACTIONS ", last_actions.map(func(x): return x.label))
+	get_tree().quit()

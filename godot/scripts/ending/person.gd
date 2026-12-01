@@ -1,0 +1,224 @@
+extends Node3D
+## A person in the shop (the kid, mom and dad on opening day), built from simple shapes:
+## tapered legs and arms with knees and elbows, shoes, a spun torso, a sphere head with a painted
+## face that blinks and grins, a nose and ears, and one of three hair styles.
+## Ported from the demo's makePerson, blinkPeople and the people part of updateShop.
+##
+##   var kid = PersonScript.new()
+##   kid.build({"h": 1.32, "kid": true, "skin": Color("e8b48f"), ...}, painter)
+##
+## Feet stand at y = 0; the person faces +z.
+
+const Geo = preload("res://scripts/kitchen/geo.gd")
+const ST = preload("res://scripts/ending/shop_textures.gd")
+const PainterScript = preload("res://scripts/kitchen/painter.gd")
+
+var legs := []            # the two thigh joints
+var arms := []            # the two shoulder joints (each has meta "hand" and "elbow")
+var head: Node3D
+var head_top := 0.0       # height of the top of the head
+var phase := 0.0          # walking rhythm
+var base := 0.0           # extra height (for hopping)
+var walk := 0.0           # walking speed (0 = standing)
+var faces := {}           # "open", "blink", "grin" -> texture
+var head_mat: StandardMaterial3D
+var blink_t := 0.0
+var blinking := false
+var mood := "open"
+
+
+## A tube hanging down from its joint (demo: taper)
+func _taper(r0: float, r1: float, length: float, seg: int, mat: Material) -> MeshInstance3D:
+	var m := Geo.mesh(Geo.cyl(r0, r1, length, seg), mat)
+	m.position.y = -length / 2
+	return m
+
+func _put(parent: Node3D, node: Node3D, pos := Vector3.ZERO) -> Node3D:
+	node.position = pos
+	parent.add_child(node)
+	return node
+
+## Build the person from a description o (see ending.gd for the three people)
+func build(o: Dictionary, painter: PainterScript) -> void:
+	rotation_order = EULER_ORDER_XYZ
+	var H: float = o.h
+	var kid: bool = o.get("kid", false)
+	# proportions: kids get a big head and short legs
+	var hip_y := H * 0.45 if kid else H * 0.525
+	var sh_y := H * 0.745 if kid else H * 0.81
+	var head_r := H * 0.098 if kid else H * 0.066
+	var s := H / 1.2 if kid else H / 1.75
+	var knee_y := hip_y * 0.52
+	var waist_y := hip_y + (sh_y - hip_y) * 0.32
+	var chest_y := hip_y + (sh_y - hip_y) * 0.72
+	var shorts: bool = kid and o.get("shorts", false)
+
+	var skin_m := Geo.lam(o.skin)
+	var shirt_t := painter.paint(256, 256, func(c): ST.fabric(c, o.shirt, o.get("top", {})))
+	var shirt_m := Geo.lam(Color.WHITE, shirt_t)
+	var sleeve_m := Geo.lam(Color.WHITE, painter.paint(256, 256, func(c): ST.fabric(c, o.shirt, {})))
+	var pants_t: ImageTexture
+	if o.get("denim", false): pants_t = painter.paint(128, 256, func(c): ST.denim(c, o.pants))
+	else: pants_t = painter.paint(256, 256, func(c): ST.fabric(c, o.pants, {}))
+	var pants_m := Geo.lam(Color.WHITE, pants_t)
+	var hair_m := Geo.lam(Color.WHITE, painter.paint(128, 128, func(c): ST.hair(c, o.hair)), Vector2(2, 2))
+	var shoe_m := Geo.phong(o.get("shoe", Color("3a2a20")), 30)
+	var sole_m := Geo.lam(o.get("sole", Color("e8e2d6")))
+
+	# legs and shoes
+	var fs := 0.72 if kid else 1.0
+	for sd: int in [-1, 1]:
+		var hx: float = sd * 0.085 * s
+		var thigh := _put(self, Geo.group(), Vector3(hx, hip_y, 0))
+		legs.append(thigh)
+		thigh.add_child(_taper(0.078 * s, 0.058 * s, hip_y - knee_y, 12, pants_m))
+		_put(thigh, Geo.mesh(Geo.sphere(0.058 * s, 10, 8), pants_m), Vector3(0, -(hip_y - knee_y), 0))
+		var shin := _put(thigh, Geo.group(), Vector3(0, -(hip_y - knee_y), 0))
+		var shin_len := knee_y - 0.075 * s
+		shin.add_child(_taper(0.04 * s if shorts else 0.055 * s, 0.034 * s if shorts else 0.046 * s, shin_len, 12, skin_m if shorts else pants_m))
+		if shorts:
+			_put(shin, Geo.mesh(Geo.cyl(0.062 * s, 0.06 * s, 0.08 * s, 12), pants_m), Vector3(0, 0.04 * s, 0))
+			_put(shin, Geo.mesh(Geo.cyl(0.037 * s, 0.036 * s, 0.06 * s, 10), Geo.lam(Color("f4efe6"))), Vector3(0, -shin_len + 0.03 * s, 0))
+		var shoe := _put(self, Geo.group(), Vector3(hx, 0, 0.03 * s))
+		shoe.scale = Vector3.ONE * fs
+		_put(shoe, Geo.mesh(Geo.box(0.1 * s, 0.022 * s, 0.27 * s), sole_m), Vector3(0, 0.011 * s, 0))
+		var upper := _put(shoe, Geo.mesh(Geo.sphere(1, 12, 8, 0, TAU, 0, PI * 0.55), shoe_m), Vector3(0, 0.02 * s, 0))
+		upper.scale = Vector3(0.05 * s, 0.07 * s, 0.13 * s)
+		var toe := _put(shoe, Geo.mesh(Geo.sphere(0.048 * s, 10, 6), shoe_m), Vector3(0, 0.035 * s, 0.08 * s))
+		toe.scale = Vector3(1, 0.7, 1.1)
+		if o.has("stripeShoe"):
+			_put(shoe, Geo.mesh(Geo.box(0.104 * s, 0.012 * s, 0.16 * s), Geo.lam(o.stripeShoe)), Vector3(0, 0.04 * s, 0))
+
+	# hips, torso, belt
+	var pel := _put(self, Geo.mesh(Geo.lathe([Vector2(0.15 * s, -0.06 * s), Vector2(0.168 * s, 0.02 * s), Vector2(0.162 * s, 0.11 * s)], 16), pants_m), Vector3(0, hip_y - 0.02 * s, 0))
+	pel.scale.z = 0.7
+	if o.get("belt", false):
+		var belt := _put(self, Geo.mesh(Geo.cyl(0.163 * s, 0.165 * s, 0.035 * s, 16, true), Geo.phong(Color("3a2416"), 20)), Vector3(0, hip_y + 0.085 * s, 0))
+		belt.scale.z = 0.7
+		_put(self, Geo.mesh(Geo.box(0.04 * s, 0.03 * s, 0.01 * s), Geo.phong(Color("c9ced4"), 90)), Vector3(0, hip_y + 0.085 * s, 0.118 * s))
+	var prof := [[0.158, hip_y + 0.07 * s], [0.146, waist_y], [0.17, chest_y], [0.182, sh_y - 0.06 * s], [0.16, sh_y - 0.01 * s], [0.11, sh_y + 0.02 * s], [0.05, sh_y + 0.035 * s]]
+	var pts := []
+	for p in prof: pts.append(Vector2(p[0] * s * (1.05 if kid else 1.0), p[1]))
+	var torso := _put(self, Geo.mesh(Geo.lathe(pts, 20), shirt_m))
+	torso.scale.z = 0.66
+	torso.rotation.y = PI         # the shirt's front (middle of its picture) faces forward
+	if o.get("chest", false):
+		var bust := _put(self, Geo.mesh(Geo.sphere(0.15 * s, 14, 10), shirt_m), Vector3(0, chest_y + 0.01 * s, 0.04 * s))
+		bust.scale = Vector3(1.05, 0.6, 0.55)
+
+	# neck and head
+	_put(self, Geo.mesh(Geo.cyl(0.042 * s * (1.1 if kid else 1.0), 0.05 * s, 0.11 * s, 10), skin_m), Vector3(0, sh_y + 0.05 * s, 0))
+	var head_y := sh_y + 0.09 * s + head_r * 1.02
+	head = _put(self, Geo.group(), Vector3(0, head_y, 0))
+	# a sphere squeezed into a head: narrower jaw, longer face, a little chin
+	var hd := Geo.sphere_data(head_r, 26, 20)
+	var verts: PackedVector3Array = hd.v
+	for i in verts.size():
+		var v: Vector3 = verts[i]
+		var t := v.y / head_r
+		var jaw := 1 + t * (0.18 if kid else 0.3) if t < 0 else 1 - t * t * 0.05
+		v.x *= jaw * (1.0 if kid else 0.92)
+		v.z *= jaw * (1.04 if v.z < 0 else 1.0)
+		if t < -0.2 and v.z > 0: v.z += (-t - 0.2) * head_r * 0.1
+		verts[i] = Vector3(v.x, v.y * (1.04 if kid else 1.14), v.z)
+	hd.v = verts
+	for mode in ["open", "blink", "grin"]:
+		var m: String = mode
+		faces[m] = painter.paint(512, 256, func(c): ST.face(c, o, m))
+	head_mat = Geo.lam(Color.WHITE, faces.open)
+	head.add_child(Geo.mesh(Geo.from_data(hd), head_mat))
+	var nose := _put(head, Geo.mesh(Geo.cone(head_r * 0.14, head_r * 0.34, 5), skin_m), Vector3(0, -head_r * 0.12, head_r * 0.98))
+	nose.rotation.x = PI / 2 + 0.35
+	_put(head, Geo.mesh(Geo.sphere(head_r * 0.1, 8, 6), skin_m), Vector3(0, -head_r * 0.2, head_r * 1.08))
+	for sd: int in [-1, 1]:
+		var ear := _put(head, Geo.mesh(Geo.sphere(head_r * 0.22, 8, 6), skin_m), Vector3(sd * head_r * (0.98 if kid else 0.9), -head_r * 0.02, -head_r * 0.05))
+		ear.scale = Vector3(0.4, 1, 0.75)
+	# hair
+	var cap := _put(head, Geo.mesh(Geo.sphere(head_r * 1.08, 22, 14, 0, TAU, 0, PI * 0.5), hair_m), Vector3(0, head_r * 0.06, 0))
+	cap.scale = Vector3(1.0 if kid else 0.94, 1.08, 1.04)
+	cap.rotation.x = -0.32
+	var back := _put(head, Geo.mesh(Geo.sphere(head_r * 1.06, 18, 12, PI * 0.88, PI * 1.24, PI * 0.35, PI * 0.37), hair_m))
+	back.scale = Vector3(1.0 if kid else 0.94, 1.1, 1.04)
+	var style: String = o.get("hairStyle", "short")
+	if style == "long":
+		Geo.two_sided(hair_m)
+		var fall := _put(head, Geo.mesh(Geo.cyl(head_r * 1.02, head_r * 1.25, head_r * 2.6, 18, true, PI * 0.3, PI * 1.4, 3), hair_m), Vector3(0, -head_r * 0.95, -head_r * 0.08))
+		fall.scale.z = 0.9
+		var part := _put(head, Geo.mesh(Geo.box(head_r * 1.1, head_r * 0.35, head_r * 0.25), hair_m), Vector3(head_r * 0.22, head_r * 0.72, head_r * 0.72))
+		part.rotation = Vector3(0.5, 0, -0.45)
+	elif style == "mop":
+		for b in 5:
+			var tuft := _put(head, Geo.mesh(Geo.sphere(head_r * 0.28, 8, 6), hair_m), Vector3((b - 2) * head_r * 0.3, head_r * 0.62 - absf(b - 2) * head_r * 0.06, head_r * 0.8 - absf(b - 2) * head_r * 0.08))
+			tuft.scale = Vector3(1, 0.6, 0.7)
+	else:
+		for sd: int in [-1, 1]:
+			_put(head, Geo.mesh(Geo.box(head_r * 0.12, head_r * 0.42, head_r * 0.2), hair_m), Vector3(sd * head_r * 0.9, -head_r * 0.08, head_r * 0.18))
+		var fringe := _put(head, Geo.mesh(Geo.box(head_r * 1.2, head_r * 0.2, head_r * 0.3), hair_m), Vector3(0, head_r * 0.8, head_r * 0.62))
+		fringe.rotation.x = 0.55
+
+	# arms: shoulder, elbow, wrist, a hand with a thumb and four fingers
+	var short_sleeve: bool = o.get("shortSleeve", false)
+	var rolled: bool = o.get("rolled", false)
+	for sd: int in [-1, 1]:
+		var sh := _put(self, Geo.group(), Vector3(sd * 0.205 * s, sh_y - 0.035 * s, 0))
+		_put(sh, Geo.mesh(Geo.sphere(0.062 * s, 12, 8), sleeve_m))
+		var up_len := (0.24 if kid else 0.3) * s
+		var fo_len := (0.2 if kid else 0.26) * s
+		sh.add_child(_taper(0.056 * s, 0.05 * s, up_len * 0.45 if short_sleeve else up_len, 10, sleeve_m))
+		if short_sleeve:
+			var bare := _taper(0.044 * s, 0.04 * s, up_len * 0.6, 10, skin_m)
+			bare.position.y = -up_len * 0.4 - up_len * 0.3
+			sh.add_child(bare)
+		var el := _put(sh, Geo.group(), Vector3(0, -up_len, 0))
+		_put(el, Geo.mesh(Geo.sphere(0.045 * s, 10, 8), skin_m if short_sleeve else sleeve_m))
+		el.add_child(_taper(0.044 * s, 0.034 * s, fo_len, 10, skin_m if (rolled or short_sleeve) else sleeve_m))
+		if not short_sleeve and not rolled:
+			_put(el, Geo.mesh(Geo.cyl(0.038 * s, 0.038 * s, 0.03 * s, 10), sleeve_m), Vector3(0, -fo_len + 0.015 * s, 0))
+		var hand := _put(el, Geo.group(), Vector3(0, -fo_len - 0.01 * s, 0))
+		_put(hand, Geo.mesh(Geo.box(0.07 * s, 0.08 * s, 0.03 * s), skin_m), Vector3(0, -0.04 * s, 0))
+		for f in 4:
+			var fl := (0.065 if f == 1 or f == 2 else 0.055) * s
+			var fg := _put(hand, Geo.mesh(Geo.box(0.015 * s, fl, 0.018 * s), skin_m), Vector3((f - 1.5) * 0.017 * s, -0.08 * s - fl / 2, 0.004 * s))
+			fg.rotation.x = 0.25
+		var th := _put(hand, Geo.mesh(Geo.box(0.018 * s, 0.05 * s, 0.02 * s), skin_m), Vector3(-sd * 0.04 * s, -0.045 * s, 0.014 * s))
+		th.rotation.z = sd * 0.6
+		sh.rotation.z = sd * 0.1
+		el.rotation.x = -0.18
+		sh.set_meta("hand", hand)
+		sh.set_meta("elbow", el)
+		arms.append(sh)
+
+	head_top = head_y + head_r * 1.2
+	phase = randf_range(0, 6)
+	blink_t = randf_range(1, 4)
+
+## Change the face: "open", "blink" or "grin"
+func set_mood(m: String) -> void:
+	mood = m
+	head_mat.albedo_texture = faces[m]
+
+## The hand at the end of arm i (0 = their right, 1 = their left)
+func hand(i: int) -> Node3D:
+	return arms[i].get_meta("hand")
+
+## Walk cycle, little head sway and blinking, every frame (demo: updateShop + blinkPeople)
+func animate(dt: float) -> void:
+	if not visible: return
+	phase += dt * 2
+	position.y = base + absf(sin(phase * walk)) * 0.03
+	var sw := sin(phase * walk * 0.5) * 0.42 if walk > 0 else 0.0
+	legs[0].rotation.x = sw
+	legs[1].rotation.x = -sw
+	if walk > 0:
+		arms[0].rotation.x = -sw * 0.7
+		arms[1].rotation.x = sw * 0.7
+	head.rotation.z = sin(phase * 0.5) * 0.04
+	head.rotation.y = sin(phase * 0.23) * 0.08
+	if mood == "grin": return
+	blink_t -= dt
+	if blink_t <= 0 and not blinking:
+		head_mat.albedo_texture = faces.blink
+		blink_t = 0.12; blinking = true
+	elif blink_t <= 0 and blinking:
+		head_mat.albedo_texture = faces.open
+		blinking = false; blink_t = randf_range(2, 5)

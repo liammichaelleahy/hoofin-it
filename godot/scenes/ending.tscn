@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ending/ending.gd" id="1_ending"]
+
+[sub_resource type="Environment" id="Env_shop"]
+background_mode = 1
+background_color = Color(0.749, 0.890, 0.949, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.74, 0.73, 0.74, 1)
+ambient_light_energy = 0.9
+tonemap_mode = 0
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.749, 0.890, 0.949, 1)
+fog_density = 1.0
+fog_depth_begin = 9.0
+fog_depth_end = 24.0
+
+[node name="Ending" type="Node3D"]
+script = ExtResource("1_ending")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_shop")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.55, -8.2)
+current = true
+fov = 40.0
+near = 0.03
+far = 40.0
