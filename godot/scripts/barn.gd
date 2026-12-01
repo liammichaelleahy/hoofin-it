@@ -99,6 +99,7 @@ func _ready() -> void:
 	enter_barn()
 	if "--shot" in OS.get_cmdline_user_args(): _self_test()
 	if "--hoof=all" in OS.get_cmdline_user_args(): _hoof_sheet()
+	if "--pick-looks" in OS.get_cmdline_user_args(): _pick_looks()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -506,6 +507,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		set_grit_look((Mud.grit_look + 1) % Mud.GRIT_LOOKS.size())
 	elif e.keycode == KEY_K and hoof.cloven:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
+	elif e.keycode == KEY_M and Game.tools.pick == 0:
+		set_starter_look((Picks.starter_look + 1) % Picks.STARTER_LOOKS.size())
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -515,6 +518,12 @@ func set_claw_look(n: int) -> void:
 	hoof.reshape(true)
 	new_hoof()
 	Game.toast.emit("Claws: " + hoof.CLAW_LOOKS[n])
+
+## The starter pick: A built in code, B made in Blender (M flips them)
+func set_starter_look(n: int) -> void:
+	Picks.starter_look = n
+	ToolLayer.apply(Picks.rebuild_starter(pick))
+	Game.toast.emit("Hoof pick: " + Picks.STARTER_LOOKS[n])
 
 func set_grit_look(n: int) -> void:
 	Mud.grit_look = n
@@ -526,6 +535,23 @@ func set_grit_look(n: int) -> void:
 ## Every animal's hoof in turn, with the same "random" mud each time (a fixed seed), saved to
 ## user://hoof_<id>.png. Prints a fingerprint of each hoof's mud: if a change to the hoof code
 ## should look the same, the fingerprints before and after must match.
+## Run with:  Godot --path godot -- --pick-looks
+## The starter pick in hand mid-scrape, once per version (user://pick_A.png, pick_B.png), plus a
+## close-up of each, then quits
+func _pick_looks() -> void:
+	await _wait(0.6)
+	_start_phase("pick")
+	seed(1234)
+	for pass_n in 2:
+		await _drag(_screen(80, 140 + 22 * pass_n), _screen(200, 140 + 22 * pass_n), 30)
+	get_tree().current_scene.get_node("UI").visible = false
+	for n in Picks.STARTER_LOOKS.size():
+		set_starter_look(n)
+		_move(_screen(160, 150))
+		await _wait(0.4)
+		_shot("pick_" + "AB"[n])
+	get_tree().quit()
+
 func _hoof_sheet() -> void:
 	for a in Game.ANIMALS: Game.animals_met[a.breed] = 0     # met them all: no arrival badges
 	for i in Game.ANIMALS.size():

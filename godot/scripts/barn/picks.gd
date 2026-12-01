@@ -9,6 +9,13 @@ const Tex := preload("res://scripts/barn/tex.gd")
 
 const DIR := Vector3(0.5, -0.55, 0.67)     # every handle points down, right and toward you
 
+## The starter pick, two versions (Dec 1): A is built here in code, B is the first Blender model
+## (blender/hoof_pick/: parts.json, build.py; exported to models/hoof_pick.glb). M flips them in the barn.
+static var starter_look := 1      # B while Liam tries it
+const STARTER_LOOKS := ["A · code", "B · Blender"]
+const BLENDER_PICK := "res://models/hoof_pick.glb"
+const BLENDER_SCALE := 2.2        # the real 15 cm pick, scaled to today's pick's length in the game
+
 ## All four picks under one node; show one with show_tier()
 static func make_all() -> Node3D:
 	var g := Node3D.new()
@@ -28,7 +35,9 @@ static func make(tier: int) -> Node3D:
 	var dir := DIR.normalized()
 	var steel := Shapes.steel()
 	var wood := Shapes.mat(Color("c9a070"), 0.9, 0.0, Tex.wood(), Vector2(0.3, 1))
-	if tier == 0:
+	if tier == 0 and starter_look == 1:
+		_blender_starter(g, dir)
+	elif tier == 0:
 		# the starter: a thin hook on a ribbed red rubber grip
 		_rod(g, dir, 0.0055, 0.0055, 0.09, steel, 0.06)
 		_rod(g, dir, 0.017, 0.02, 0.21, Shapes.mat(Color.WHITE, 0.6, 0.0, Tex.grip(), Vector2(1, 3)), 0.205)
@@ -62,6 +71,32 @@ static func make(tier: int) -> Node3D:
 		var bar := Shapes.add(g, Shapes.cyl(0.012, 0.012, 0.14, 8), wood, dir * 0.235)
 		bar.rotation.z = PI / 2
 	return g
+
+## The Blender pick. Its handle runs along -Z and its hook curls down (-Y), with the hook's tip at
+## the origin; turn it so the handle points along dir and the hook curls mostly sideways (so you
+## see its curve, like the code-built one) and a little into the hoof (away from the camera, which
+## these tools hang from)
+static func _blender_starter(g: Node3D, dir: Vector3) -> void:
+	var m: Node3D = load(BLENDER_PICK).instantiate()
+	var away := Vector3(0, 0, -1)
+	var side := Vector3(0, 0, 1).cross(dir).normalized()       # up and right on screen
+	var want := side * 0.85 + away * 0.5
+	var hook := (want - dir * want.dot(dir)).normalized()
+	var z := -dir
+	var y := -hook
+	m.basis = Basis(y.cross(z), y, z).scaled(Vector3.ONE * BLENDER_SCALE)
+	g.add_child(m)
+
+## Swap the starter pick's model in place (M in the barn)
+static func rebuild_starter(pick: Node3D) -> Node3D:
+	var old := pick.get_child(0)
+	var fresh := make(0)
+	fresh.visible = old.visible
+	pick.add_child(fresh)
+	pick.move_child(fresh, 0)
+	pick.remove_child(old)
+	old.queue_free()
+	return fresh
 
 ## A handle piece running along dir, centred `at` along it
 static func _rod(g: Node3D, dir: Vector3, r_top: float, r_bottom: float, length: float, m: Material, at: float) -> void:
