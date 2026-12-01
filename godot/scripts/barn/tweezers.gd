@@ -4,7 +4,7 @@ extends Node
 ## glinting (finds.gd) until you pull it. Grab it and drag away: it holds and wiggles harder the
 ## further you pull, then pops free (the shoe's nails have the same feel). Let go too soon and it
 ## settles back.
-## How the tweezers get into your hand: three versions for Liam (X flips them in the barn):
+## How the tweezers get into your hand: Liam chose A, auto (Dec 1). B and C are kept (X flips them in the barn):
 ##   A  auto   the pick turns into tweezers while you hover a bare find
 ##   B  key    T swaps between the pick and the tweezers
 ##   C  tray   a little tool tray at the bottom of the screen: click the pick or the tweezers
@@ -14,7 +14,7 @@ extends Node
 const Kit := preload("res://scripts/shoes/kit.gd")
 const Look := preload("res://scripts/ui/look.gd")
 
-static var look := 0
+static var look := 0          # A, auto
 const LOOKS := ["A · auto", "B · key (T)", "C · tray"]
 
 const REACH := 42.0          # how close (pixels) the mouse has to be to a bare find to grab it
