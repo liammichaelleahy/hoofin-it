@@ -22,6 +22,7 @@ signal meter(label: String, title: String, frac: float)            # the progres
 signal actions(list: Array)                      # bottom-right buttons: [{"label": "Tool shed", "fn": Callable, "primary": bool, "pulse": bool}]
 signal shift_ended                               # the farm bell rang (clock ran out)
 signal tools_changed                             # a tool was bought in the tool shed: swap the model in your hand
+signal animal_arrived(index: int, at: Vector3)   # a newly unlocked animal's first hoof is up: the sunburst moment (ui/unlock.gd)
 
 # The front end listens to these to show its overlays (call the functions below, don't emit them)
 signal card_shown(kicker: String, title: String, body: String)   # the full-screen day card fades in
@@ -278,9 +279,11 @@ func _morning() -> void:
 	start_day()
 	enter_barn()
 
-## An animal comes in for the first time (its first hoof is up)
-func meet(breed: String) -> void:
-	if not animals_met.has(breed): animals_met[breed] = 0
+## An animal's hoof is up. Returns true the first time this run (a new animal).
+func meet(breed: String) -> bool:
+	if animals_met.has(breed): return false
+	animals_met[breed] = 0
+	return true
 
 ## A hoof is finished: today's count and the run's
 func count_hoof(breed: String) -> void:

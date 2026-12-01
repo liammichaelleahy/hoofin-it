@@ -99,7 +99,10 @@ func enter_barn() -> void:
 
 func new_hoof() -> void:
 	hoof_no += 1
-	Game.meet(Game.animal().breed)
+	# a newly unlocked animal (not the one you start with): its arrival moment, full game only
+	var first_ever := Game.animals_met.is_empty()
+	if Game.meet(Game.animal().breed) and not first_ever and Game.mode == "full":
+		Game.animal_arrived.emit(Game.horse, hoof.get_parent().to_global(Vector3.ZERO))    # where the hoof rests
 	hoof.setup_mud()
 	finds.bury()
 	done = false

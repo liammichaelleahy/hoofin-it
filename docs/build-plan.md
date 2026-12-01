@@ -50,11 +50,11 @@ Everything later depends on this, so it comes first.
    ✅ Started (Dec 1): `ANIMALS` in each rule set replaces `HORSES`, with id, name, breed, act, scale, leg, feather, pay, bonus, shod, cloven and unlock (field list at the top of `data/demo.gd`). `Game.animal()` is the animal whose hoof is up. The demo keeps its exact pay; the full game uses the ladder's pay ($12 / $22 / $30) with the full-horse bonus at the demo's ratio ($20 / $37 / $50), as Liam OK'd. Name pools, layer recipes, stuck things, find tables and field guide text get added by the milestones that use them. Animals still take turns; the arrival queue (next) uses `unlock`.
 2. **Arrival queue:** pick the next animal by weight. New animals are common, and older acts' animals get rarer as you go (decided). Pay comes from the animal, not a tier multiplier. ✅ Done (Dec 1): `Game.pick_next_animal()`. The demo takes turns as before. In the full game a newly unlocked animal you haven't met comes next; otherwise it's a weighted pick among the unlocked ones (`NEWEST_WEIGHT` 3 for the newest, 1 for older ones in its act, `OLDER_ACT_WEIGHT` 0.5 for earlier acts; first guesses, to tune in milestone 6). Hollis' "Clydesdale next" only plays when the Clydesdale really is next. Self-test (no window, under a second): `--headless --path godot -- --test-arrivals`.
 3. **Phase list per animal:** `barn.gd ORDER` is built per hoof. Unshod animals skip `shoeOff`/`shoeOn` (goats, cows, bison, moose, water buffalo, satyrs, hippocampi).
-4. **The unlock moment:** when `hooves_total` crosses a threshold, the next new animal arrives with the spinning yellow sunburst behind it, plus a name card and a Hollis line. Build it as its own UI piece (`scripts/ui/unlock.gd`) so it can be triggered from a test flag.
+4. **The unlock moment:** when `hooves_total` crosses a threshold, the next new animal arrives with the spinning yellow sunburst behind it, plus a name card and a Hollis line. Build it as its own UI piece (`scripts/ui/unlock.gd`) so it can be triggered from a test flag. ✅ Done (Dec 1): `Game.animal_arrived` fires on a newly unlocked animal's first hoof (full game only; not the starting horse). Liam chose look C, a small sunburst badge with the name card at the top that pops in and fades after about 3 s without stopping the clock. A (big reveal) and B (behind the hoof) are kept; in the barn, keys 7/8/9 switch looks and U replays. Self-test: `--test-unlock`. Still to do: Hollis' line for it (write with Liam).
 5. **Start with act 1 only:** pony (a scaled horse, the easiest), then donkey, goat, draft horse, cow and Clydesdale, one at a time with Liam testing each. Horse, draft and Clydesdale exist already.
 6. **Test:** `--test-unlock` jumps `hooves_total` past each threshold and screenshots each arrival.
 
-*Ask Liam:* the sunburst look (show 2–3 versions); whether the HUD or the evening card shows progress toward the next animal.
+*Decided:* the sunburst look (C, badge). *Ask Liam:* whether the HUD or the evening card shows progress toward the next animal.
 
 ## Milestone 2: Hoof variety
 
@@ -93,7 +93,7 @@ Everything later depends on this, so it comes first.
    - act 3 is bronze, then silver, then gold, with Hephaestus pieces on top
    - the steam plow, trident and lightning trimmer each need their own effect
 
-   This is a big art job; do one tool line at a time.
+   This is a big art job; do one tool line at a time. A Blender route for the tools is planned in [blender-notes.md](blender-notes.md).
 
 *Ask Liam:* the act 2 and act 3 tool looks (versions side by side).
 
@@ -101,7 +101,7 @@ Everything later depends on this, so it comes first.
 
 Each animal needs a leg and hoof that reads clearly in the PS2 look: a horse leg in brown, grey or white; donkey; goat; cow; reindeer; ox; water buffalo; bison; moose; centaur (a horse leg, plus a human top half in the arrival shot); satyr; unicorn; pegasus (wings flutter if you scrape too fast); hippocampus (a fish tail in view); minotaur. The barn scene shows mostly the hoof and lower leg, so the legs come first; full bodies are only needed for the unlock moment and the field guide.
 
-Decide early whether they're built in code (like now) or in Blender. The design doc's character target (MGS2-level humans) already says the ending's people need real models.
+Decide early whether they're built in code (like now) or in Blender. **See [blender-notes.md](blender-notes.md)** for the plan: headless Blender scripts for measurable things (tools, props, likely legs and hooves), a 3D generator then Blender cleanup for full bodies, a rules file, measurable references and a pilot on one tool first. The design doc's character target (MGS2-level humans) already says the ending's people need real models.
 
 *Ask Liam:* each animal's look, act by act.
 

@@ -18,9 +18,10 @@ const HudScript := preload("res://scripts/ui/hud.gd")
 const IntroScript := preload("res://scripts/ui/intro.gd")
 const CoverScript := preload("res://scripts/ui/cover.gd")
 const ShedScript := preload("res://scripts/ui/tool_shed.gd")
+const UnlockScript := preload("res://scripts/ui/unlock.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -28,6 +29,7 @@ const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "
 var fx: ColorRect
 var hud: Control
 var shed: Control
+var unlock: Control           # the new-animal sunburst moment
 var pause: Control
 var cover: Control
 var intro: Control = null
@@ -59,6 +61,11 @@ func _ready() -> void:
 			_: _goto(direct)
 	else:
 		show_title(true)
+	if "--test-unlock" in OS.get_cmdline_user_args():
+		var tu := Node.new()
+		tu.set_script(load("res://scripts/test_unlock.gd"))
+		tu.set("main", self)
+		add_child(tu)
 	if "--test-arrivals" in OS.get_cmdline_user_args():
 		var ta := Node.new()
 		ta.set_script(load("res://scripts/test_arrivals.gd"))
@@ -146,6 +153,8 @@ void fragment() {
 	hud = HudScript.new()
 	hud.menu_pressed.connect(open_pause)
 	ui.add_child(hud)
+	unlock = UnlockScript.new()
+	ui.add_child(unlock)
 	shed = ShedScript.new()
 	ui.add_child(shed)
 	pause = PauseScript.new()
