@@ -12,6 +12,8 @@ Design pillar: the single scrape must feel good on its own before any idle syste
 
 **Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. **The other path (decided):** you take over Hollis' Horse Farm from Hollis. Still to decide: whether the farm gets renamed in that ending (for example, to your shop's name), how the story is set up along the way, and what each ending shows.
 
+*Idea, not decided:* at the end, the gods offer to raise you to Olympus, where you'll be the greatest hero of all farriers, or you can say no and open your ice cream shop. Whether this replaces taking over Hollis' farm or sits alongside it is open.
+
 *Ideas, not decided:* in the farm ending the sign is just "Hollis'". And if you open the ice cream shop instead, it could also be called "Hollis'" as a tribute to him, which would mean you don't name the shop yourself at the start.
 
 ## Core loop
@@ -66,7 +68,7 @@ Risk: content fatigue. The 500th hoof needs new visuals, sounds, and hoof states
 
 Finds are buried in the deepest mud. They start glinting once you're one layer away, and the next stroke pops them out to sell. Each hoof can hide up to two.
 
-**Extraction tool (decided, details open):** in the full game, finds don't just pop out: you switch to an extraction tool to pull them out of the hoof. The same tool takes out the other special things stuck in hooves, like stones, burrs and barnacles. How you switch to it and how the pull feels are still open.
+**Extraction tool (decided, details open):** in the full game, finds don't just pop out: you switch to an extraction tool to pull them out of the hoof. The same tool takes out the other special things stuck in hooves, like stones, burrs and barnacles. **Drag to tug (decided):** you grab the thing and drag; it resists and wiggles, then pops free, like the nails in the shoe peel. How you switch to the tool is still open.
 
 | Tier | Examples | Value |
 | --- | --- | --- |
