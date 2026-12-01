@@ -598,27 +598,48 @@ function floatText(txt, worldPos, cam, cls){
 
 /* ---------------- audio ---------------- */
 var AC=null, noiseBuf=null, muted=false, lastScr=0;
+// OUT is where sounds go: straight to the speakers, or (inside withEcho) through the barn echo as well
+var OUT=null, echoBus=null;
 function initAudio(){
   if(AC) return;
   try{
     AC = new (window.AudioContext||window.webkitAudioContext)();
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     var d = noiseBuf.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    // the barn echo: a short burst of fading noise makes a small wooden room
+    var len = Math.floor(AC.sampleRate*1.1), ir = AC.createBuffer(2, len, AC.sampleRate);
+    for(var c=0;c<2;c++){ var ch = ir.getChannelData(c); for(var j=0;j<len;j++) ch[j] = (Math.random()*2-1)*Math.pow(1 - j/len, 3.2); }
+    var conv = AC.createConvolver(); conv.buffer = ir;
+    var wet = AC.createGain(); wet.gain.value = 0.35;
+    echoBus = AC.createGain(); echoBus.connect(AC.destination); echoBus.connect(conv); conv.connect(wet); wet.connect(AC.destination);
   }catch(e){ AC=null; }
 }
-function noise(type, freq, q, vol, dur){
-  if(!AC||muted) return; var now=AC.currentTime;
+function withEcho(fn){ OUT = echoBus; try{ fn(); } finally { OUT = null; } }
+function noise(type, freq, q, vol, dur, delay, atk){
+  if(!AC||muted) return; var now=AC.currentTime+(delay||0);
   var s=AC.createBufferSource(); s.buffer=noiseBuf;
   var f=AC.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q;
-  var g=AC.createGain(); g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(vol,now+0.012); g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
-  s.connect(f); f.connect(g); g.connect(AC.destination); s.start(now, Math.random()*0.5, dur+0.05);
+  var g=AC.createGain(); g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(vol,now+(atk||0.012)); g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+  s.connect(f); f.connect(g); g.connect(OUT||AC.destination); s.start(now, Math.random()*0.5, dur+0.05);
 }
 function tone(freq, dur, type, vol, slideTo, delay){
   if(!AC||muted) return; var now=AC.currentTime+(delay||0);
   var o=AC.createOscillator(); o.type=type||'sine'; o.frequency.setValueAtTime(freq,now);
   if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, now+dur);
   var g=AC.createGain(); g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(vol,now+0.01); g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
-  o.connect(g); g.connect(AC.destination); o.start(now); o.stop(now+dur+0.05);
+  o.connect(g); g.connect(OUT||AC.destination); o.start(now); o.stop(now+dur+0.05);
+}
+// Struck metal: several pitches at once that don't line up neatly (that's what makes it sound like
+// metal rather than a beep). Higher ones fade faster.
+var BAR = [1, 2.76, 5.40, 8.93, 13.34];
+function metal(base, gains, decay, vol, delay){
+  if(!AC||muted) return; var now = AC.currentTime+(delay||0);
+  gains.forEach(function(gn, i){
+    var o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = base*BAR[i]*rnd(0.995,1.005);
+    var g = AC.createGain(), d = decay/(1 + i*0.7);
+    g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(vol*gn, now+0.002); g.gain.exponentialRampToValueAtTime(0.0001, now+d);
+    o.connect(g); g.connect(OUT||AC.destination); o.start(now); o.stop(now+d+0.05);
+  });
 }
 var sfx = {
   scrape:function(){ if(!AC) return; var n=AC.currentTime; if(n-lastScr<0.055) return; lastScr=n; noise('bandpass', rnd(900,2600), 0.9, 0.16, 0.09); },
@@ -652,6 +673,22 @@ var sfx = {
   },
   creak:function(){ tone(rnd(180,240), 0.18, 'sawtooth', 0.04, rnd(120,160)); noise('bandpass', 900, 4, 0.06, 0.15); },
   tink:function(){ tone(rnd(400,460), 0.09, 'triangle', 0.11, 300); noise('bandpass', 1200, 2, 0.1, 0.06); tone(140, 0.08, 'sine', 0.1, 90); },
+  // driving a nail: hit i of n. The ping climbs and rings longer as the nail sinks in (sound lab: C. Rising ping)
+  nailTap:function(i, n){ withEcho(function(){
+    var k = n > 1 ? i/(n-1) : 1;
+    metal(1300*(1 + 0.22*i), [1,.45,.2,.1], 0.12 + 0.22*k, 0.09); noise('highpass', 4500, 0.7, 0.1, 0.015, 0, 0.004); tone(150, 0.07, 'sine', 0.12*(1-k*0.5), 85);
+  }); },
+  // the new shoe settles softly onto the hoof (sound lab: D. Settles on)
+  shoeSettle:function(){ withEcho(function(){
+    metal(rnd(620,660), [1,.5,.25,.1], 0.22, 0.07); noise('lowpass', 1200, 0.8, 0.1, 0.05, 0, 0.004); tone(110, 0.1, 'sine', 0.1, 70);
+    metal(rnd(640,680), [1,.4,.2], 0.12, 0.025, 0.07);
+  }); },
+  // the old shoe hits and skitters a couple of times (sound lab: B. Bounce)
+  shoeBounce:function(v){ v = v||1; withEcho(function(){
+    [[0,1],[0.15,.45],[0.26,.22],[0.33,.1]].forEach(function(b){
+      metal(rnd(540,580), [1,.6,.4,.2,.08], 0.4, 0.08*v*b[1], b[0]); noise('bandpass', 3000, 1, 0.1*v*b[1], 0.02, b[0], 0.004); });
+    tone(90, 0.12, 'sine', 0.1*v, 60);
+  }); },
   wipe:function(){ if(!AC) return; var n=AC.currentTime; if(n-lastScr<0.08) return; lastScr=n; noise('bandpass', rnd(1500,2200), 0.6, 0.08, 0.14); },
   squish:function(){ noise('lowpass', 500, 1, 0.12, 0.1); tone(240, 0.1, 'sine', 0.04, 180); },
   snort:function(){ noise('lowpass', 700, 0.8, 0.4, 0.45); tone(420, 0.35, 'sawtooth', 0.05, 210); tone(600, 0.25, 'square', 0.025, 300, 0.05); }
@@ -1710,14 +1747,14 @@ function animWedge(dt, time){
 }
 function shoeComesOff(){
   hoof.phase = 'off-anim'; ptr.down = false; nippers.visible = false; wedge.visible = false;
-  var s = SHOE.old; sfx.clank(1); buzz(30); shake = 0.2;
+  var s = SHOE.old; sfx.shoeBounce(1); buzz(30); shake = 0.2;
   if(SHOE_OFF.glows){ SHOE_OFF.glows.forEach(function(g){ s.remove(g); }); SHOE_OFF.glows = null; }
   s.children.slice(1).forEach(function(nh){ var wp = nh.getWorldPosition(new V3()); s.remove(nh); spawnCrumb(barn, wp, new V3(rnd(-.8,.8), rnd(.6,1.3), rnd(.4,.9)), steelMat, null, 1); });
   barn.attach(s);
   var p0 = s.position.clone(), p1 = new V3(1.95, -0.62, -2.2), q0 = s.quaternion.clone(), q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.2, 0.5, 2.6));
   var ctrl = p0.clone().lerp(p1, 0.5); ctrl.y += 0.9;
   tween(0.85, function(k){ var a=(1-k)*(1-k), b=2*(1-k)*k, c=k*k; s.position.set(p0.x*a+ctrl.x*b+p1.x*c, p0.y*a+ctrl.y*b+p1.y*c, p0.z*a+ctrl.z*b+p1.z*c); s.quaternion.copy(q0).slerp(q1, k); }, function(){
-    barn.remove(s); SHOE.old = null; sfx.clank(0.6);
+    barn.remove(s); SHOE.old = null; sfx.shoeBounce(0.6);
   });
   setTimeout(function(){ hoof.phase = 'pick'; hint(S.hooves < 1 && S.day === 1 ? 'Drag slowly to scrape' : null); }, 350);
 }
@@ -1766,7 +1803,7 @@ function startShoeOn(){
   SHOE.fresh = buildShoe(function(n){ return RIM.h[n]; }, mat);
   hoof.group.add(SHOE.fresh);
   var z1 = SHOE.fresh.position.z; SHOE.fresh.position.z = z1 + 0.5;
-  tween(0.45, function(k){ SHOE.fresh.position.z = z1 + 0.5*(1 - easeOut(k)); }, function(){ sfx.clank(0.7); });
+  tween(0.45, function(k){ SHOE.fresh.position.z = z1 + 0.5*(1 - easeOut(k)); }, function(){ sfx.shoeSettle(); });
   var pts = SHOE.fresh.userData.points; SHOE.spots = [];
   NAIL_AT.forEach(function(f){
     var p = pts[Math.round(f*(pts.length-1))].clone();
@@ -1799,7 +1836,7 @@ function handleNail(e, press){
   var left = 1 - best.hits/need;
   best.nail.position.copy(best.p); best.nail.position.z += 0.004 + 0.032*left;
   best.sprite.material.opacity = 0.35 + 0.65*left;
-  sfx.tink(); buzz(16); shake = 0.06 + (left <= 0 ? 0.04 : 0);
+  sfx.nailTap(best.hits - 1, need); buzz(16); shake = 0.06 + (left <= 0 ? 0.04 : 0);
   if(left <= 0){ best.done = true; SHOE.fresh.remove(best.sprite); }
   if(SHOE.spots.every(function(s){ return s.done; })) setTimeout(finishHoof, 250);
 }

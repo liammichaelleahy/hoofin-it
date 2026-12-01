@@ -53,7 +53,7 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 
 ## To do
 
-- **Sounds (Liam):** full pass. The scraping sound works; the metal sounds (shoe clank, nail taps) and several others sound thin or squeaky.
+- **Sounds (Liam):** full pass, under way. Done: nail taps (rising ping), old shoe coming off (bounce), new shoe settling on. These three ring like real metal and have a little barn echo. Still to go: the nail pops during the peel, the kitchen sounds and the rest. Try new versions side by side in [tools/sound-lab.html](../tools/sound-lab.html).
 - Art on the back of the pint.
 - Save/load (the demo doesn't save; Main menu starts a fresh run).
 
