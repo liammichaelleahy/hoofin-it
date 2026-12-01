@@ -7,9 +7,9 @@ extends RefCounted
 ##   Look.button("Start", "primary", dark)
 ##
 ## Fonts: the demo uses Fraunces (serif, italic headings), Nunito (body) and Josefin Sans (the
-## Lagan Studios intro), from Google Fonts. They aren't bundled yet, so we ask the computer for
-## them by name and fall back to the same fonts the demo falls back to (Georgia, Trebuchet...).
-## If the font files are ever dropped into godot/ui/fonts/, they're used instead.
+## Lagan Studios intro), from Google Fonts. They are bundled in the game: we load
+## them from godot/ui/fonts/ (free, SIL Open Font License, the OFL-*.txt files there).
+## If a file is missing, it falls back to the same fonts the demo does (Georgia, Trebuchet...).
 
 const StitchBox := preload("res://scripts/ui/stitch_box.gd")
 
@@ -48,7 +48,11 @@ static func _font(key: String, files: Array, names: Array, weight: int, italic: 
 	var f: Font = null
 	for path in files:
 		if ResourceLoader.exists(path):
-			f = load(path)
+			# each file holds every weight (a "variable font"), so pick the thickness we want
+			var v := FontVariation.new()
+			v.base_font = load(path)
+			v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+			f = v
 			break
 	if f == null:
 		var s := SystemFont.new()
@@ -64,7 +68,7 @@ static func _font(key: String, files: Array, names: Array, weight: int, italic: 
 static func display(italic := true, bold := false) -> Font:
 	var key := "display_%s_%s" % [italic, bold]
 	var files := ["res://ui/fonts/Fraunces-Italic.ttf"] if italic else ["res://ui/fonts/Fraunces.ttf"]
-	return _font(key, files, ["Fraunces", "Georgia", "Times New Roman", "serif"], 700 if bold else 400, italic)
+	return _font(key, files, ["Fraunces", "Georgia", "Times New Roman", "serif"], 700 if bold else 500, italic)
 
 ## The rounded sans for everything else (demo --body: Nunito, Trebuchet MS)
 static func body(heavy := true) -> Font:
