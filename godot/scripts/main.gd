@@ -42,6 +42,7 @@ func _ready() -> void:
 	_bake_sounds()
 	RenderingServer.set_default_clear_color(Look.NIGHT)
 	Game.goto_requested.connect(_goto)
+	_size_window()
 	get_viewport().size_changed.connect(_rescale)
 	_rescale()
 	_build_ui()
@@ -130,6 +131,22 @@ func _square(freq: float, dur: float, vol: float, delay: float) -> void:
 			w += sin(ph * k) / k
 			k += 2
 		Sfx._buf[start + s] += w * 4.0 / PI * Sfx._env(t, vol, 0.01, dur)
+
+## Open the window at its proper size. On a Mac's Retina screen every point you see is 2x2
+## pixels, so a 1280x720-pixel window showed up a quarter of the size it should (the "little
+## rectangle"). Double it there (never bigger than 90% of the screen) and center it; _rescale
+## then grows the text and cards to match. The window can also be dragged to any size, and
+## fullscreen is in the pause menu (or F11, Cmd+Ctrl+F, Alt+Enter).
+func _size_window() -> void:
+	if DisplayServer.get_name() == "headless" or Game.is_fullscreen(): return
+	var sc := DisplayServer.screen_get_scale()
+	if sc <= 1.0: return
+	var room := Vector2(DisplayServer.screen_get_usable_rect().size) * 0.9
+	var want := Vector2(DisplayServer.window_get_size()) * sc
+	want *= minf(1.0, minf(room.x / want.x, room.y / want.y))     # keep the 16:9 shape
+	var win := get_window()
+	win.size = Vector2i(want)
+	win.move_to_center()
 
 func _rescale() -> void:
 	var h := float(DisplayServer.window_get_size().y)
@@ -294,9 +311,15 @@ func _hoof_done() -> bool:
 		if "done" in c: return bool(c.get("done"))
 	return false
 
-## Esc: skip the intro, close the pause menu or the tool shed, or open the pause menu
+## Fullscreen keys (see Game.toggle_fullscreen). Esc: skip the intro, close the pause menu or the tool shed, or open the pause menu
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo): return
+	# fullscreen on and off: F11, Cmd+Ctrl+F (the Mac's usual keys) or Alt+Enter (Windows')
+	if e.keycode == KEY_F11 or (e.keycode == KEY_F and e.meta_pressed and e.ctrl_pressed) \
+			or (e.keycode in [KEY_ENTER, KEY_KP_ENTER] and e.alt_pressed):
+		Game.toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(intro):
 		if e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			intro.skip()

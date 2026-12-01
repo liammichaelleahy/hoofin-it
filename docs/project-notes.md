@@ -26,7 +26,8 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 
 ## Testing shortcuts
 
-- **Esc** (or the Menu button) pauses: Resume, Sound on/off, **+$99,999 (testing)**, Main menu.
+- **Esc** (or the Menu button) pauses: Resume, Sound on/off, Fullscreen on/off, **+$99,999 (testing)**, Main menu.
+- **The window** (Godot, Dec 1): it opens at its proper size on a Mac's Retina screen (before, it showed a quarter of the size: the "little rectangle"), can be dragged to any size, and goes fullscreen from the pause menu or with **F11**, **Cmd+Ctrl+F** or **Alt+Enter**.
 - The title screen has **Skip to the kitchen** and **Preview the ending** (in Godot: the small **Kitchen** and **Ending** buttons on the title's Testing row, which use the demo's numbers).
 - In Godot, the title's **Start** runs the full game and **Play demo** runs the demo's numbers. Keys 1, 2, 3 on the title flip between the button looks tried (C, stacked, was chosen). With a save, Continue is the main button and Start becomes New game (key 5 shows the other look tried).
 - **Saving (Godot, full game only):** it saves as each day's shift starts, to `user://save.json` (on the Mac: `~/Library/Application Support/Godot/app_userdata/Hoofin' It/`). The demo never saves. Self-tests use `save_test.json` instead. Self-test: `-- --test-save`.

@@ -94,6 +94,14 @@ var LINES: Dictionary:         # everything Old Hollis says
 const FEET := ["front left", "front right", "hind left", "hind right"]
 
 ## The animal whose hoof is up now, e.g. animal().pay
+## The window: fullscreen or a normal window you can drag to any size (Dec 1, Liam asked).
+## The pause menu's button and the keys (F11, Cmd+Ctrl+F on a Mac, Alt+Enter) all come here.
+func is_fullscreen() -> bool:
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+func toggle_fullscreen() -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if is_fullscreen() else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
 func animal() -> Dictionary:
 	return ANIMALS[horse]
 

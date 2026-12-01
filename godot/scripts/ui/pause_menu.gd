@@ -1,5 +1,5 @@
 extends Control
-## The pause menu (Esc or the Menu button): Resume, Sound on/off, +$99,999 (testing) and Main menu,
+## The pause menu (Esc or the Menu button): Resume, Sound on/off, Fullscreen on/off, +$99,999 (testing) and Main menu,
 ## which asks first ("Leave? This run isn't saved."). The game is paused while it's open.
 ##
 ## Ported from the demo's #pause dialog, openPause, closePause and toMainMenu.
@@ -12,6 +12,7 @@ signal main_menu
 var main_btns: VBoxContainer
 var confirm_btns: VBoxContainer
 var sound_btn: Button
+var full_btn: Button
 var resume_btn: Button
 var leave_btn: Button
 var leave_line: Label             # the warning above "Go to main menu"; depends on demo or full game
@@ -48,11 +49,13 @@ func _ready() -> void:
 	resume_btn.pressed.connect(close)
 	sound_btn = Look.button("Sound on")
 	sound_btn.pressed.connect(_toggle_sound)
+	full_btn = Look.button("Fullscreen off")
+	full_btn.pressed.connect(_toggle_fullscreen)
 	var cash := Look.button("+$99,999 (testing)")
 	cash.pressed.connect(_free_money)
 	var to_menu := Look.button("Main menu")
 	to_menu.pressed.connect(_ask_leave)
-	for b in [resume_btn, sound_btn, cash, to_menu]: main_btns.add_child(b)
+	for b in [resume_btn, sound_btn, full_btn, cash, to_menu]: main_btns.add_child(b)
 	col.add_child(main_btns)
 
 	confirm_btns = VBoxContainer.new()
@@ -78,6 +81,7 @@ func open() -> void:
 	# the full game saves each morning; the demo never saves
 	leave_line.text = "Leave? You'll go back to this morning's save." if Game.mode == "full" else "Leave? This run isn't saved."
 	sound_btn.text = "Sound off" if Game.muted else "Sound on"
+	_show_fullscreen()
 	visible = true
 	resume_btn.grab_focus()
 
@@ -92,6 +96,18 @@ func _toggle_sound() -> void:
 	Game.muted = not Game.muted
 	sound_btn.text = "Sound off" if Game.muted else "Sound on"
 	Sfx.play("click")
+
+func _toggle_fullscreen() -> void:
+	Game.toggle_fullscreen()
+	Sfx.play("click")
+
+## The window takes a moment to switch (on a Mac it slides), and the keys can switch it too,
+## so the button keeps checking while the menu is open
+func _process(_dt: float) -> void:
+	if visible: _show_fullscreen()
+
+func _show_fullscreen() -> void:
+	full_btn.text = "Fullscreen on" if Game.is_fullscreen() else "Fullscreen off"
 
 ## Testing helper: free money, so upgrades can be tried without re-earning
 func _free_money() -> void:
