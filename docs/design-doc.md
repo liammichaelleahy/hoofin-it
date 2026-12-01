@@ -10,7 +10,7 @@ Design pillar: the single scrape must feel good on its own before any idle syste
 
 **Story.** You're a young farmhand at Hollis' Horse Farm. Hollis took you in and gave you work, and you're cleaning and trimming hooves to save up for an ice cream shop of your own. The nightly pint is you developing your recipe: each mix-in you unlock becomes part of your flavor. You name the future shop at the start, and every pint carries that name, with a flavor name that grows as you add mix-ins (for example, Vanilla Cookie Dough, then Cookie Dough & Caramel). Money is savings toward the shop, so the long-term goal is opening it (the demo sets the goal at $1,500, shown next to your savings).
 
-**Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. **The other path (decided): Olympus.** At the end, the gods offer to raise you to Olympus, where you'll be the greatest hero of all farriers. Or you say no and open your ice cream shop. (This replaced an earlier pick, taking over Hollis' farm.) Still to decide: how the story is set up along the way, what each ending shows, and where Hollis is in each.
+**Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. **The other path (decided): Olympus.** At the end, the gods offer to raise you to Olympus, where you'll be the greatest hero of all farriers. Or you say no and open your ice cream shop; the shop is only offered then, at the very end, at the same time as the gods' offer. (This replaced an earlier pick, taking over Hollis' farm.) Still to decide: how the story is set up along the way, what each ending shows, and where Hollis is in each.
 
 *Idea, not decided:* if you open the ice cream shop instead, it could also be called "Hollis'" as a tribute to him, which would mean you don't name the shop yourself at the start.
 
@@ -45,22 +45,22 @@ The hoof sole is a 3D surface packed with mud in layers. The player drags the ho
 
 **Tool shed.** Tools are bought at the tool shed in the barn (the clock stops while you shop), so the freezer stays about recipes. Each line is a ladder of tiers, and each tier looks different in your hand: a thin hook, then a spade-tipped pick with a blue grip, a broad scraper, and finally a big red hoof plow; Wide nippers get a blue grip; and the hammer goes from a wooden farrier's hammer to a heavier black-handled driving hammer to an orange power nailer. Tools in your hand are drawn over the hoof so they never sink into it.
 
-| Line | Tier | Effect | Demo price | Full game price |
+| Line | Tier | Effect | Demo price | Full game price (act 1 shed) |
 | --- | --- | --- | --- | --- |
 | Pick | Hoof pick | Starter tool | – | – |
-| Pick | Wide pick | Scrapes a wider path | $80 | $90 |
-| Pick | Broad scraper | Much wider path | $300 | $600 |
-| Pick | Hoof plow | Clears every layer in one swoop and never cuts the sole | $900 | $2,400 |
+| Pick | Wide pick | Scrapes a wider path | $80 | $50 |
+| Pick | Broad scraper | Much wider path | $300 | $150 |
+| Pick | Hoof plow | Clears every layer in one swoop and never cuts the sole | $900 | $300 |
 | Trimming | Nippers | Click to snip | – | – |
-| Trimming | Wide nippers | Bigger bite per snip | $90 | $120 |
-| Trimming | Electric trimmer | Hold and glide around the wall | $250 | $900 |
-| Hoof care | Hoof hardener | Sole takes one extra pass before it thins (the bare sole starts thin, so this matters early) | $120 | $150 |
-| Hoof care | Tough hoof balm | Three extra passes | $350 | $700 |
+| Trimming | Wide nippers | Bigger bite per snip | $90 | $60 |
+| Trimming | Electric trimmer | Hold and glide around the wall | $250 | $180 |
+| Hoof care | Hoof hardener | Sole takes one extra pass before it thins (the bare sole starts thin, so this matters early) | $120 | $50 |
+| Hoof care | Tough hoof balm | Three extra passes | $350 | $120 |
 | Shoeing | Farrier's hammer | Three taps per nail | – | – |
-| Shoeing | Driving hammer | Two taps per nail | $110 | $250 |
-| Shoeing | Power nailer | One tap per nail | $400 | $1,000 |
+| Shoeing | Driving hammer | Two taps per nail | $110 | $70 |
+| Shoeing | Power nailer | One tap per nail | $400 | $160 |
 
-**Three tool ladders, one per act (decided, details open).** Each act has its own set of upgradable tools, and you start over at the bottom when you reach a new group of creatures. That gives three runs of the build-up feeling instead of one: weak tools, then better, then great, three times over. **Earlier animals still come in (decided):** they're mixed in with the new creatures, cleaned with your maxed tools from their own act, so they're a breather and a reminder of how good you've become. They get rarer as you take on more exotic ones. **Same lines, new look (decided):** every act's shed has the same tool lines as act 1 (pick, trimming, hoof care, shoeing, plus the extraction tool), re-themed to fit its creatures, for example an ice chisel as act 2's pick or a golden pick in act 3. You learn the shed once, and each act clearly reads as starting over. The exact tools and prices are open.
+**Three tool ladders, one per act (decided, details open).** Each act has its own set of upgradable tools, and you start over at the bottom when you reach a new group of creatures. That gives three runs of the build-up feeling instead of one: weak tools, then better, then great, three times over. **Recipes don't reset (decided):** the freezer's recipes are about your ice cream, not the animals, so they carry through all three acts. **Earlier animals still come in (decided):** they're mixed in with the new creatures, cleaned with your maxed tools from their own act, so they're a breather and a reminder of how good you've become. They get rarer as you take on more exotic ones. **Same lines, new look (decided):** every act's shed has the same tool lines as act 1 (pick, trimming, hoof care, shoeing, plus the extraction tool), re-themed to fit its creatures, for example an ice chisel as act 2's pick or a golden pick in act 3. You learn the shed once, and each act clearly reads as starting over. The exact tools and prices are open.
 
 Risk: content fatigue. The 500th hoof needs new visuals, sounds, and hoof states to stay satisfying.
 
@@ -128,7 +128,7 @@ The freezer door sells recipes only. Each bin's price is red if you can't afford
 **Animals by act (decided in outline; order within each act, prices and pay still open).** Each new animal should change something you *do* (what's in the hoof, shoes or no shoes, one hoof or two halves), so it feels like new content rather than a bigger number.
 
 - **Act 1, close to home:** ponies, horses, draft horses and Clydesdales (feathered hooves to work around); donkeys and mules (small upright hooves packed with dry grit); goats (cloven, so two small halves; never shod, so no shoe steps; overgrown edges fold over the sole); cows (cloven, unshod; cow hoof trimming is one of the biggest "satisfying" video genres).
-- **Act 2, from far and wide:** reindeer (snow and ice you chip out), water buffalo (sticky rice-paddy clay that clings to the pick), bison (prairie clay with burrs and stones), moose (huge hooves full of bog muck and pond weed), oxen (shod, with a two-piece shoe, one piece per half). A champion racehorse was suggested as a finale; where it goes now is open.
+- **Act 2, from far and wide:** reindeer (snow and ice you chip out), water buffalo (sticky rice-paddy clay that clings to the pick), bison (prairie clay with burrs and stones), moose (huge hooves full of bog muck and pond weed), oxen (shod, with a two-piece shoe, one piece per half).
 - **Act 3, fantastical:** unicorns, pegasi, centaurs (cleaned just like regular horses, to keep some plain cleans in the mix), satyrs and fauns, minotaurs, hippocampi. Each gets its own twist based on what it is (ideas below, not decided). Mythical creatures seeking you out also raises the stakes of the final choice.
   - *Act 3 twists:*
     - **Unicorn (agreed):** a glittery rainbow crust that sparkles as it comes off; finds are gemstones.
@@ -163,26 +163,36 @@ Opening the shop is one of two endings (see **Story arc** above; the other endin
 
 **Character art target:** Metal Gear Solid 2-level humanoids: realistic proportions, jointed limbs with hands and fingers, shaped heads with real noses and ears, painted faces with expressions (eyes that blink, a grin when happy), and clothing details like collars, buttons, belts, denim seams, and sneakers. The demo's customers are built from simple shapes in code as a stand-in. The Godot version needs modeled, rigged, and textured character assets (made in Blender or bought as a low-poly pack) to actually hit that bar.
 
-## Pacing: a 5–6 hour game
+## Pacing: a 4–5 hour game
 
-The target is a game you can beat in 5 to 6 hours, two sittings. That length sets how long hooves take, what they pay, and what everything costs. A day is about 10.5 real minutes (a 9-minute shift plus the evening), so the game runs about 31 days.
+The target is a game you can beat in 4 to 5 hours. A day is about 10.5 real minutes (a 9-minute shift plus the evening), so the game runs about 25 days. Each act starts over with a new tool shed, so the build-up happens three times: every act opens with slow hooves on weak tools and ends fast.
 
-| Act | Days | Real time | Seconds per hoof | Hooves per shift | Pay per hoof | Earned per day | Earned in act |
+| Act | Days | Real time | Seconds per hoof (start → end of act) | Hooves per shift (start → end) | Hooves in act | Pay per hoof (new animals) | Earned in act |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1: Farmhand | 1–8 | \~1.4 h | \~75 | \~7 | \~$14 + finds | \~$125 | \~$1,000 |
-| 2: Trusted hand | 9–20 | \~2.1 h | \~50 | \~11 | \~$30 + finds | \~$450 with one stable hand | \~$5,400 |
-| 3: Head farrier | 21–31 | \~1.9 h | \~30 | \~18 | \~$60 + finds | \~$1,500 with stable hands | \~$16,500 |
+| 1: Close to home | 1–7 | \~1.2 h | 75 → 35 | 6 → 14 | \~70 | $12 → $30 | \~$1,500 |
+| 2: Far and wide | 8–16 | \~1.6 h | 75 → 35 | 8 → 15 | \~110 | $45 → $100 | \~$8,500 |
+| 3: Fantastical | 17–25 | \~1.6 h | 80 → 35 | 8 → 15 | \~120 | $120 → $320 | \~$27,500 |
 
-Hooves get faster because of the tools, not because the hooves get easier: the wider pick, then the electric trimmer, then the hoof plow each cut a big slice off the time. Bigger horse tiers arrive in each act so pay per hoof keeps rising.
+**The rules behind the numbers:**
+
+- **A new act is always a raise.** Each act's first animal pays about 1.5× the last act's best, so even with weak new tools you earn more per hoof than before. That's what keeps the reset from feeling like a punishment.
+- **Old animals are the breather.** They're cleaned with that act's maxed tools in about 30 seconds, so early in a new act they pad out your shift (hooves per shift starts at 8, not 6) while the new creatures are slow.
+- **Something to buy about every day.** Tool prices within an act are spaced so a new tier is affordable roughly once a shift, and the first tier of a new act's shed is affordable within its first day.
+- **Each act's shed costs about 75% of what the act earns,** so buying everything is possible but takes the whole act; the rest goes to recipes, stable hands and the shop.
+- **Tools set the length, not the hoof count.** The end comes after a set number of hooves (about 300), so a player who keeps their tools up to date gets there around day 23 (about 4 hours), and one who lags on upgrades around day 28 (about 5 hours).
 
 **What it all costs (full game):**
 
-- Tool shed: about $5,000 for every tier.
-- Recipes: about $1,100.
-- Stable hands: $800, $1,500 and $3,000.
-- The shop: $10,000.
+| | Act 1 | Act 2 | Act 3 | Total |
+| --- | --- | --- | --- | --- |
+| Tool shed (every tier) | $1,300 | $5,000 | $15,000 | $21,300 |
+| Recipes (they don't reset) | $210 (cookie dough, caramel) | $900 (honeycomb, marshmallow) | | $1,110 |
+| Stable hands | | $300 and $1,500 | $4,000 | $5,800 |
+| The shop | | | $8,000 | $8,000 |
+| **Spent** | | | | **\~$36,000** |
+| **Earned** (hooves, finds, stable hands) | \~$1,500 | \~$8,500 | \~$27,500 | **\~$37,500** |
 
-That is about $21,000 to buy everything and open the shop, which matches what the three acts earn. A focused player who skips the top tiers can open the shop around hour 4.5; a completionist lands near hour 6. The demo uses compressed numbers (a $1,500 goal and cheaper tools) so the whole loop fits in a few minutes.
+Buying everything and the shop just fits in a full run. Stable hands earn about $60, $250 and $700 a day. The shop is offered at the very end, alongside the gods' offer to raise you to Olympus. The demo uses compressed numbers (a $1,500 goal and cheaper tools) so the whole loop fits in a few minutes.
 
 ## Ideas for later
 

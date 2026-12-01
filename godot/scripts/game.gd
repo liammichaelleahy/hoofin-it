@@ -59,7 +59,7 @@ const SHOP_GOAL := 1500        # savings needed to open the shop (the ending)
 
 const HORSES := [
 	{"name": "Buttercup", "breed": "Quarter Horse", "tier": 1.0, "leg": Color("b5703f"), "scale": 1.0, "feather": false},
-	{"name": "Moose", "breed": "Draft Cross", "tier": 1.6, "leg": Color("4a3020"), "scale": 1.08, "feather": false},
+	{"name": "Bramble", "breed": "Draft Cross", "tier": 1.6, "leg": Color("4a3020"), "scale": 1.08, "feather": false},
 	{"name": "Duchess", "breed": "Clydesdale", "tier": 2.4, "leg": Color("e9e3d6"), "scale": 1.18, "feather": true},
 ]
 const FEET := ["front left", "front right", "hind left", "hind right"]
