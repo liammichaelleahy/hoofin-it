@@ -10,8 +10,9 @@ const Tex := preload("res://scripts/barn/tex.gd")
 const DIR := Vector3(0.5, -0.55, 0.67)     # every handle points down, right and toward you
 
 ## The starter pick, two versions (Dec 1): A is built here in code, B is the first Blender model
-## (blender/hoof_pick/: parts.json, build.py; exported to models/hoof_pick.glb). M flips them in the barn.
-static var starter_look := 1      # B while Liam tries it
+## (blender/hoof_pick/: parts.json, build.py; exported to models/hoof_pick.glb). Liam chose B, with
+## the hook opening down and left (Dec 1). A is kept: M flips them in the barn.
+static var starter_look := 1      # B, Blender
 const STARTER_LOOKS := ["A · code", "B · Blender"]
 const BLENDER_PICK := "res://models/hoof_pick.glb"
 const BLENDER_SCALE := 2.2        # the real 15 cm pick, scaled to today's pick's length in the game
@@ -79,7 +80,7 @@ static func make(tier: int) -> Node3D:
 static func _blender_starter(g: Node3D, dir: Vector3) -> void:
 	var m: Node3D = load(BLENDER_PICK).instantiate()
 	var away := Vector3(0, 0, -1)
-	var side := Vector3(0, 0, 1).cross(dir).normalized()       # up and right on screen
+	var side := dir.cross(Vector3(0, 0, 1)).normalized()       # down and left on screen (Liam: the hook faces this way)
 	var want := side * 0.85 + away * 0.5
 	var hook := (want - dir * want.dot(dir)).normalized()
 	var z := -dir

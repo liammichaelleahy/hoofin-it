@@ -75,6 +75,6 @@ Be sceptical of: the character section. It walks through rigging (bones and weig
 Liam picked the starter hoof pick over the hammer (it's the tool on screen most). How it went:
 - `blender/hoof_pick/parts.json` (Liam OK'd it) → `build.py` → `godot/models/hoof_pick.glb`, with `preview.png` (four views) written on every run. The rules for every model are in `blender/CLAUDE.md`.
 - Three fix rounds against the parts list: the triangles went from 1,232 down to 1,158 (budget 1,200), and the hook was widened from 1.5 to 2.5 cm. It came out 17.2 cm long, because the parts' own sizes added up to more than the first guess.
-- In the game, it's scaled ×2.2 to today's pick's length. The first try turned the hook into the hoof, the way a real pick digs, which hid it from the camera. Now it curls mostly side-on, like the code-built one.
-- **M** in the barn flips A (code) and B (Blender) while you hold the starter pick. `-- --pick-looks` shoots both (`user://pick_A.png`, `pick_B.png`).
+- In the game, it's scaled ×2.2 to today's pick's length. The first try turned the hook into the hoof, the way a real pick digs, which hid it from the camera. Now it curls mostly side-on, opening down and to the left (Liam's correction).
+- **Liam chose B, the Blender pick.** M in the barn still flips back to A (code) while you hold the starter pick. `-- --pick-looks` shoots both (`user://pick_A.png`, `pick_B.png`).
 - The whole loop (script, render, check, export, import) takes under a minute a round, all without opening Blender.

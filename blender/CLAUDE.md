@@ -26,4 +26,6 @@ How models are made here. The background (two guides, the reasoning) is in `docs
 
 Every correction Liam gives goes here, so later models don't repeat it.
 
-- (none yet)
+- **Tools in hand show their working end side-on**, so its shape reads from the camera. The starter
+  pick's hook opens down and to the left (Dec 1). A real pick's hook would dig straight into the hoof,
+  but that hides it.
