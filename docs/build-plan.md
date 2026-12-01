@@ -135,7 +135,7 @@ A book of every animal and breed met, plus every find pulled out, each with a sh
 ## Milestone 8: Story and the ending
 
 1. **Hollis through the acts:** lines that set up the arc. The work starts as a means to an end, becomes something you're great at, and people come from far and wide. Write them with Liam, a few per act, at unlocks and evening cards.
-2. **The scripted find** after about 300 hooves: an ordinary hoof holds something from the gods. You tug it out with the extraction tool and get the choice: return it for a reward (enough for the shop) or ascend to Olympus. The object is still open.
+2. **The scripted find** after about 300 hooves: an ordinary hoof holds something from the gods. You tug it out with the extraction tool and get the choice: return it for a reward (enough for the shop) or ascend to Olympus. The object is still open. **If you miss it** (finish that hoof without pulling it out, so it's lost like any find), **it comes back every few hooves until you pull it** (Liam, Dec 1). The exact number of hooves is open.
 3. **The shop ending:** the existing opening-day scene (`scripts/ending/*`), now paid for by the reward. The shop name is open: you might not name it at the start, and it might be "Hollis'".
 4. **The Olympus ending:** a new scene, not designed yet.
 5. Both endings lead to the end card; maybe free play afterwards (design doc ideas).
