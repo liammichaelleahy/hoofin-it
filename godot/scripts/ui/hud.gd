@@ -11,6 +11,7 @@ extends Control
 
 const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
+const NextAnimal := preload("res://scripts/ui/next_animal.gd")
 
 const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui padding)
 const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6")}
@@ -25,6 +26,8 @@ var time_v: Label
 var shift_v: Label
 var menu_btn: Button
 var hollis: PanelContainer
+var next_animal: Control           # bottom left, full game: the next animal to unlock
+var demo_only: Array = []          # top-left bits the full game leaves out (the name, "Saved of $1,500")
 var hollis_line: Label
 var meter_card: PanelContainer
 var meter_name: Label
@@ -79,11 +82,14 @@ func _build() -> void:
 	var name_l := Look.label("Hoofin' It", Look.display(), 22, Look.INK)
 	name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(name_l)
-	row.add_child(Look.vrule(Color(Look.INK, 0.18)))
+	var rule := Look.vrule(Color(Look.INK, 0.18))
+	row.add_child(rule)
 	var kv := VBoxContainer.new()
 	kv.add_theme_constant_override("separation", 0)
 	row.add_child(kv)
-	kv.add_child(Look.label("Saved of " + Game.money(Game.SHOP_GOAL), Look.body(false), 13, Look.MUTED))
+	var saved_of := Look.label("Saved of " + Game.money(Game.SHOP_GOAL), Look.body(false), 13, Look.MUTED)
+	kv.add_child(saved_of)
+	demo_only = [name_l, rule, saved_of]      # the full game shows just the money (Liam, Dec 1)
 	coins_v = Look.label("$40", Look.display(false, true), 20, Look.INK)
 	kv.add_child(coins_v)
 	add_child(stats)
@@ -132,6 +138,10 @@ func _build() -> void:
 	hollis.rotation_degrees = -0.8
 	hollis.modulate.a = 0.0
 	add_child(hollis)
+
+	# bottom left, under Hollis: the next animal to unlock (full game)
+	next_animal = NextAnimal.new()
+	add_child(next_animal)
 
 	# bottom right: the progress card (demo: .card.meter)
 	meter_card = Look.card()
@@ -185,6 +195,7 @@ func _build() -> void:
 
 func refresh() -> void:
 	coins_v.text = Game.money(Game.coins)
+	for c in demo_only: c.visible = Game.mode == "demo"
 	day_v.text = "Day %d" % Game.day
 	if Game.scene == "barn":
 		time_v.text = Game.clock_text()
@@ -355,7 +366,7 @@ func _process(dt: float) -> void:
 	if Game.scene == "barn": refresh()
 
 	clock_card.visible = Game.scene == "barn"
-	meter_card.visible = Game.scene == "barn" and meter_set
+	meter_card.visible = Game.scene == "barn" and meter_set and Game.mode == "demo"     # the full game has no cleaning bar (Liam, Dec 1)
 	_animate_floats(dt)
 	_animate_toasts(dt)
 	_layout()
@@ -410,7 +421,7 @@ func _animate_toasts(dt: float) -> void:
 func _layout() -> void:
 	var w := size.x
 	var h := size.y
-	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box]:
+	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box, next_animal]:
 		c.size = Vector2.ZERO          # shrink to fit what's inside
 	stats.position = PAD
 	menu_btn.position = Vector2(w - PAD.x - menu_btn.size.x, PAD.y)
@@ -423,5 +434,9 @@ func _layout() -> void:
 	meter_card.position = Vector2(right_x - meter_card.size.x, mid_y - meter_card.size.y * 0.5)
 	# Hollis: bottom left, dropping 8 px as he goes quiet
 	hollis.pivot_offset = hollis.size * 0.5
-	hollis.position = Vector2(PAD.x, h - PAD.y - hollis.size.y + 8.0 * (1.0 - hollis_show))
+	var floor_y := h - PAD.y
+	if next_animal.visible:
+		next_animal.position = Vector2(PAD.x, h - PAD.y - next_animal.size.y)
+		floor_y = next_animal.position.y - 10.0       # Hollis speaks from just above the card
+	hollis.position = Vector2(PAD.x, floor_y - hollis.size.y + 8.0 * (1.0 - hollis_show))
 	hint_box.position = Vector2((w - hint_box.size.x) * 0.5, h - 86.0 - hint_box.size.y)

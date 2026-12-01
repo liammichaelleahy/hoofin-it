@@ -59,7 +59,10 @@ Everything later depends on this, so it comes first.
    - The save stores the animal's id, not its place in the list, so new animals can be added anywhere without breaking saves.
 6. **Test:** `--test-unlock` jumps `hooves_total` past each threshold and screenshots each arrival.
 
-*Decided:* the sunburst look (C, badge). *Ask Liam:* whether the HUD or the evening card shows progress toward the next animal.
+7. **Progress toward the next animal (Liam's design, Dec 1):** ✅ Done. Bottom left in the barn (full game only), a card shows a dark silhouette of the next animal to unlock with a slim bar and "2 / 6 hooves" (Liam chose B, the bar; A, "4 hooves to go" in words, is kept on key 4). When you reach it, the silhouette fills in with colour ("Unlocked! Pony") for about 3 s, then the next animal's silhouette takes its place; the card goes once every animal has come. Hollis now speaks from just above it. The silhouettes are placeholders built from simple shapes (`scripts/ui/silhouette.gd`, a few numbers per animal) until there is real art. In the same change, the full game dropped the cleaning % bar ("screen filler") and the top-left name and "Saved of $1,500": the money stands alone. The demo keeps all three. In the barn: 4/5 switch versions, 6 replays the fill-in. Self-test: `--test-next`.
+   - **Later:** a Gallery button under the card, once there is a gallery.
+
+*Decided:* the sunburst look (C, badge); the next-animal card (B, bar).
 
 ## Milestone 2: Hoof variety
 

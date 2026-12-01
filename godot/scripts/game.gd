@@ -23,6 +23,7 @@ signal actions(list: Array)                      # bottom-right buttons: [{"labe
 signal shift_ended                               # the farm bell rang (clock ran out)
 signal tools_changed                             # a tool was bought in the tool shed: swap the model in your hand
 signal animal_arrived(index: int, at: Vector3)   # a newly unlocked animal's first hoof is up: the sunburst moment (ui/unlock.gd)
+signal animal_unlocked(index: int)              # hooves_total just reached an animal's unlock (full game): the next-animal card fills in
 
 # The front end listens to these to show its overlays (call the functions below, don't emit them)
 signal card_shown(kicker: String, title: String, body: String)   # the full-screen day card fades in
@@ -116,6 +117,21 @@ func unlocked_animals() -> Array:
 	for i in ANIMALS.size():
 		if hooves_total >= int(ANIMALS[i].unlock): out.append(i)
 	return out
+
+## The next animal still to unlock (the smallest unlock above hooves_total), or -1 when all have
+func next_unlock() -> int:
+	var best := -1
+	for i in ANIMALS.size():
+		var u := int(ANIMALS[i].unlock)
+		if u > hooves_total and (best < 0 or u < int(ANIMALS[best].unlock)): best = i
+	return best
+
+## The hoof count the last unlock happened at (0 at the start): where the next-animal bar starts
+func last_unlock_at() -> int:
+	var at := 0
+	for a in ANIMALS:
+		if int(a.unlock) <= hooves_total: at = maxi(at, int(a.unlock))
+	return at
 
 ## The index of the animal that comes in after this one's four feet
 func pick_next_animal() -> int:
@@ -296,6 +312,9 @@ func count_hoof(breed: String) -> void:
 	hooves += 1
 	hooves_total += 1
 	animals_met[breed] = animals_met.get(breed, 0) + 1
+	if mode == "full":
+		for i in ANIMALS.size():
+			if int(ANIMALS[i].unlock) == hooves_total: animal_unlocked.emit(i)
 
 ## A find is pulled out: today's list and the run's tally
 func count_find(kind: String) -> void:
