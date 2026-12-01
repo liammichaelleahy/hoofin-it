@@ -86,10 +86,10 @@ Everything later depends on this, so it comes first.
 
 ## Milestone 3: The extraction tool
 
-1. **Finds stop popping on their own** in full mode (the demo keeps the pop). They glint once exposed and stay put until pulled.
-2. **Drag to tug** (decided): grab, drag away, it resists and wiggles, then pops free. Reuse the nail-pop feel from `scripts/phases/shoe_off.gd`.
+1. **Finds stop popping on their own** in full mode (the demo keeps the pop). They glint once exposed and stay put until pulled. ✅ Done (Dec 1): `finds.gd` marks a bare find `exposed` (with a ding and, the first time, a hint). For now a find you never pull still pops out when the hoof is finished (`finds.pop_all()`); whether it's lost instead is a question for Liam.
+2. **Drag to tug** (decided): grab, drag away, it resists and wiggles, then pops free. Reuse the nail-pop feel from `scripts/phases/shoe_off.gd`. ✅ Done (Dec 1): `scripts/barn/tweezers.gd`. The find leans after the mouse and wiggles harder as you pull (creaks), and comes free after 120 px of drag with the nail-pop sound and the usual ding and pay; let go sooner and it settles back. Works while scraping or wiping. Self-test: `--test-tug`.
 3. **Stuck things** use the same tool: stones, burrs and barnacles sit on top of the mud and must be tugged out.
-4. **Switching to the tool** is still open.
+4. **Switching to the tool** is still open. Versions built Dec 1, waiting for Liam's pick (X flips them in the barn): A auto (the pick turns into tweezers while you hover a bare find), B key (T swaps them), C tray (Pick and Tweezers buttons at the bottom of the screen).
 5. **Tool tiers per act:** tweezers, then forceps, then a grabber, with higher tiers tugging free faster.
 6. **Test:** extend `--hoof=` to bury a find and stuck things, and script a tug.
 

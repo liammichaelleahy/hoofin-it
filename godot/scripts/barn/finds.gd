@@ -2,7 +2,8 @@ extends Node
 ## Things buried in the mud: junk, finds and rare finds (see Game.FINDS).
 ## Up to two are hidden in the thickest mud of each hoof (where a "finds" material is on top; barn/mud.gd). When only the last layer is left over
 ## one it shows through and glints; scrape it bare and it pops out toward you, spinning, and its
-## value goes straight into your savings.
+## value goes straight into your savings. In the full game it doesn't pop by itself: once bare it
+## sits there glinting ("exposed") until you pull it out with the tweezers (barn/tweezers.gd).
 ## Ported from the demo: rollFind, findMesh, the burying part of setupMud, updateFinds, popFind,
 ## updatePopping.
 
@@ -11,7 +12,7 @@ const Tex := preload("res://scripts/barn/tex.gd")
 const BarnSet := preload("res://scripts/barn/barn_set.gd")
 
 var barn: Node3D
-var buried := []      # {k (grid point), kind, mesh, glint, glint_mat, popped}
+var buried := []      # {k (grid point), kind, mesh, glint, glint_mat, popped, exposed, base, rot}
 var popping := []     # {node, t, from, glint_mat}
 var time := 0.0
 
@@ -47,8 +48,16 @@ func bury(force := false) -> void:
 				hoof.add_child(m)
 				var gm := BarnSet._glow_material(Tex.glow(Color8(255, 236, 170)), 0.0)
 				var glint := Shapes.add(m, _quad(0.12), gm, Vector3(0, 0, 0.02))
-				buried.append({"k": k, "kind": kind, "mesh": m, "glint": glint, "glint_mat": gm, "popped": false})
+				buried.append({"k": k, "kind": kind, "mesh": m, "glint": glint, "glint_mat": gm, "popped": false,
+					"exposed": false, "base": m.position, "rot": m.rotation.z})
 				break
+
+## The first time something's left bare: how to get it out (depends on the tweezers version)
+func _tweezers_hint() -> String:
+	match barn.tweezers.look:
+		1: return "Press T for the tweezers, then drag it out"
+		2: return "Pick up the tweezers, then drag it out"
+	return "Grab it and drag it out"
 
 func _quad(s: float) -> QuadMesh:
 	var q := QuadMesh.new(); q.size = Vector2(s, s)
@@ -62,7 +71,14 @@ func _process(dt: float) -> void:
 		var L: int = barn.hoof.layers[f.k]
 		f.mesh.visible = L <= 1
 		f.glint_mat.albedo_color.a = 0.55 + sin(time * 1000.0 / 180.0) * 0.35 if L <= 1 else 0.0
-		if L == 0: pop(f)
+		if L == 0:
+			if Game.mode == "demo": pop(f)       # the demo: it pops out by itself
+			elif not f.exposed:                  # the full game: it waits for the tweezers
+				f.exposed = true
+				f.glint.mesh = _quad(0.2)
+				Sfx.play("ding", 0.35)
+				Game.hint.emit("" if Game.get_meta("seen_tweezers", false) else _tweezers_hint())
+				Game.set_meta("seen_tweezers", true)
 	_update_popping(dt)
 
 ## Pop out every find still in the mud (the rag or the pick just finished the hoof)

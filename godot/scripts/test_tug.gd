@@ -1,0 +1,136 @@
+extends Node
+## Self-test for the tweezers (milestone 3). Run with:  Godot --path godot -- --test-tug
+## A find scraped bare stays put in the full game; a short tug and let go puts it back; a long
+## tug pulls it out and pays. Then versions B (T key) and C (tray), and the demo's old pop.
+## Screenshots: user://tug_hover.png, tug_pull.png, tug_tray.png
+
+var main: Node
+var fails := 0
+var barn: Node3D
+
+func _ready() -> void:
+	await _wait(0.3)
+	if is_instance_valid(main.intro): main.intro.skip()
+	await _wait(0.5)
+	Game.reset_run()
+	Game.set_mode("full")
+	Game.animals_met = {"Quarter Horse": 1}
+	main.cover.fade(false)
+	Game.enter_barn()
+	await _wait(1.0)
+	barn = main.world.get_child(0)
+	var tw: Node = barn.tweezers
+	barn._start_phase("pick")
+
+	# A: auto. A bare find waits; hovering it turns the pick into tweezers
+	tw.set_look(0)
+	var f := await _bare_find()
+	await _wait(1.0)
+	_check(f.exposed and not f.popped, "a find scraped bare stays put in the full game")
+	var sp: Vector2 = barn.cam.unproject_position(f.mesh.global_position)
+	_motion(sp + Vector2(200, 0))
+	_check(not tw.model.visible, "away from it: the pick, no tweezers")
+	_motion(sp)
+	_check(tw.model.visible and not barn.pick.visible, "A: hovering it: tweezers in hand")
+	await _wait(0.3)
+	await _shot("hover")
+	# a short tug, then let go: it settles back
+	_press(sp, true)
+	await _move(sp, sp + Vector2(60, -25), 10)
+	_check(tw.pull > 0.3 and tw.pull < 0.8 and not f.popped, "a short tug: it holds (%.2f of the way)" % tw.pull)
+	await _shot("pull")
+	_press(sp + Vector2(60, -25), false)
+	_check(not f.popped and f.mesh.position == f.base, "let go too soon: it settles back")
+	# a long tug: out it comes, and you're paid
+	var coins: int = Game.coins
+	_press(sp, true)
+	await _move(sp, sp + Vector2(130, -50), 16)
+	_press(sp + Vector2(130, -50), false)
+	_check(f.popped and Game.coins > coins, "a long tug pulls it free and pays ($%d)" % (Game.coins - coins))
+
+	# B: the T key
+	tw.set_look(1)
+	f = await _bare_find()
+	sp = barn.cam.unproject_position(f.mesh.global_position)
+	_motion(sp)
+	_check(not tw.model.visible, "B: hovering a find doesn't change the tool")
+	tw.set_held(true)
+	_motion(sp)
+	_check(tw.model.visible, "B: after T, tweezers in hand")
+	_press(sp, true)
+	await _move(sp, sp + Vector2(0, -140), 16)
+	_press(sp + Vector2(0, -140), false)
+	_check(f.popped, "B: pulled out")
+
+	# C: the tray
+	tw.set_look(2)
+	await _wait(0.2)
+	_check(tw.tray.visible, "C: the tool tray shows")
+	tw.tray_tweez.pressed.emit()
+	_check(tw.held, "C: clicking Tweezers puts them in hand")
+	f = await _bare_find()
+	sp = barn.cam.unproject_position(f.mesh.global_position)
+	_motion(sp)
+	await _wait(0.3)
+	await _shot("tray")
+	tw.tray_pick.pressed.emit()
+	_check(not tw.held, "C: clicking Pick puts the pick back")
+	tw.set_look(0)
+
+	# the demo: finds still pop out by themselves
+	main.to_main_menu(false)
+	await _wait(0.3)
+	Game.set_mode("demo")
+	Game.horse = 0
+	main.cover.fade(false)
+	Game.enter_barn()
+	await _wait(1.0)
+	barn = main.world.get_child(0)
+	barn._start_phase("pick")
+	f = await _bare_find()
+	await _wait(0.3)
+	_check(f.popped, "the demo: a bare find pops out by itself")
+
+	print("TUG TEST DONE, %d failed" % fails)
+	get_tree().quit()
+
+## Bury a find and scrape the mud off it (a shortcut): returns it
+func _bare_find() -> Dictionary:
+	barn.finds.bury(true)
+	var f: Dictionary = barn.finds.buried[0]
+	var hoof: Node3D = barn.hoof
+	var ci: int = f.k % hoof.N; var cj: int = f.k / hoof.N
+	for j in range(cj - 6, cj + 7):
+		for i in range(ci - 6, ci + 7):
+			var k: int = j * hoof.N + i
+			if hoof.layers[k] > 0:
+				hoof.layers[k] = 0; hoof.mud -= 1; hoof.vertex_look(k)
+	hoof.mark_dirty()
+	await _wait(0.2)
+	return f
+
+func _motion(at: Vector2) -> void:
+	var mv := InputEventMouseMotion.new(); mv.position = at
+	barn._unhandled_input(mv)
+
+func _press(at: Vector2, down: bool) -> void:
+	var b := InputEventMouseButton.new(); b.button_index = MOUSE_BUTTON_LEFT; b.pressed = down; b.position = at
+	barn._unhandled_input(b)
+
+func _move(a: Vector2, b: Vector2, steps: int) -> void:
+	for s in steps + 1:
+		_motion(a.lerp(b, float(s) / steps))
+		await get_tree().process_frame
+
+func _check(ok: bool, what: String) -> void:
+	if not ok: fails += 1
+	print(("PASS " if ok else "FAIL ") + what)
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var path := "user://tug_%s.png" % name
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SHOT ", ProjectSettings.globalize_path(path))
