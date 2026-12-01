@@ -31,7 +31,7 @@
 <main>
   <h1>Sound lab</h1>
   <p class="lede">Each row plays a sound the way it happens in the game. Grey is what the game has now, green is already chosen, and the leather ones are new tries.</p>
-  <label class="echo"><input type="checkbox" id="echo" checked> Barn echo (applies to every button)</label>
+  <label class="echo"><input type="checkbox" id="echo" checked> Room echo (applies to every button)</label>
   <div id="rows"></div>
 </main>
 <script>
@@ -119,9 +119,21 @@ function voice(o){
   src.start(now); src.stop(now+dur+0.05);
 }
 
+function PINT_POP(){ tone(260, 0.12, 'sine', 0.22, 620); noise('highpass', 2000, 0.7, 0.05, 0.05); }
+function OLD_CLANK(v){ noise('bandpass', 700, 3, 0.14*v, 0.16); tone(240, 0.2, 'triangle', 0.06*v, 170); tone(95, 0.16, 'sine', 0.09*v, 60); }
 /* ---- how each row is played: a little slice of the game ---- */
 function later(t, fn){ setTimeout(fn, t*1000); }
 var SEQ = {
+  // the freezer door opens
+  freezer:  function(v){ v.play(); },
+  // pick up the pint, pop the lid, and (after eating) put the lid back on
+  pint:     function(v){ v.pick(); later(0.9, v.pop); later(2.2, v.close); },
+  // two drags of the spoon through the ice cream
+  scoops:   function(v){ for(var t=0; t<0.6; t+=0.08) later(t, v.play); for(var t2=1.0; t2<1.6; t2+=0.08) later(t2, v.play); },
+  // the spoon finds two crunchy bits and a marshmallow
+  mixins:   function(v){ v.crunch(); later(0.3, v.crunch); later(0.75, v.squish); },
+  // the lid opens, the pint drops in, the lid shuts
+  trash:    function(v){ v.open(); later(0.9, v.thud); later(1.06, v.close); },
   // one nail driven with the starter hammer: three taps
   nail:     function(v){ for(var i=0;i<3;i++) (function(i){ later(i*0.38, function(){ v.play(i, 3); }); })(i); },
   // the shoe pops free, then lands
@@ -141,7 +153,74 @@ var SEQ = {
 };
 
 var ROWS = [
-  { sec:'Barn: new tries' },
+  { sec:'Kitchen: new tries' },
+  { title:'Freezer door', when:'Opening the freezer at night.', seq:'freezer', versions:[
+    { name:'Current', cur:true, play:function(){ tone(160, 0.5, 'sawtooth', 0.03, 90); noise('lowpass', 900, 0.5, 0.08, 0.6); } },
+    { name:'A. Seal pops, cold air', note:'The rubber seal lets go, then a soft breath of cold', play:function(){
+      noise('lowpass', 300, 1, 0.18, 0.08, 0, 0.004); tone(140, 0.08, 'sine', 0.12, 70); noise('highpass', 2500, 0.5, 0.035, 0.7, 0.06, 0.15); noise('lowpass', 600, 0.6, 0.05, 0.6, 0.06, 0.1); } },
+    { name:'B. Heavy door', note:'A solid, weighty unlatch', play:function(){
+      noise('lowpass', 250, 1, 0.2, 0.18, 0, 0.004); tone(90, 0.2, 'sine', 0.16, 60); noise('bandpass', 1200, 4, 0.02, 0.15, 0.05); } },
+    { name:'C. Frosty whoosh', note:'Mostly the rush of cold air', play:function(){
+      noise('bandpass', 800, 1, 0.08, 0.03, 0, 0.003); breath(400, 2500, 0.1, 0.6, 0.02); } }
+  ]},
+  { title:'The pint: pick up, pop the lid, lid back on', when:'All three use the same "bloop" right now.', seq:'pint', versions:[
+    { name:'Current', cur:true, pick:function(){ PINT_POP(); }, pop:function(){ PINT_POP(); }, close:function(){ PINT_POP(); } },
+    { name:'A. Cardboard', note:'A papery grab, a soft pop, a pressed-on lid',
+      pick:function(){ noise('bandpass', 900, 0.8, 0.08, 0.1, 0, 0.01); },
+      pop:function(){ noise('lowpass', 800, 1, 0.2, 0.05, 0, 0.003); tone(220, 0.06, 'sine', 0.12, 110); noise('bandpass', 2500, 1, 0.05, 0.12, 0.03, 0.02); },
+      close:function(){ noise('lowpass', 500, 1, 0.18, 0.06, 0, 0.004); tone(150, 0.06, 'sine', 0.1, 90); } },
+    { name:'B. Suction pop', note:'A clean, satisfying pop off; a little thup on',
+      pick:function(){ noise('bandpass', 900, 0.8, 0.08, 0.1, 0, 0.01); },
+      pop:function(){ tone(380, 0.07, 'sine', 0.16, 900); noise('lowpass', 1500, 0.7, 0.08, 0.04, 0, 0.003); },
+      close:function(){ tone(500, 0.06, 'sine', 0.08, 260); noise('lowpass', 700, 1, 0.12, 0.05, 0, 0.004); } },
+    { name:'C. Soft and quiet', note:'Everything gentler',
+      pick:function(){ noise('lowpass', 1200, 0.7, 0.05, 0.12, 0, 0.02); },
+      pop:function(){ tone(300, 0.08, 'sine', 0.1, 520); },
+      close:function(){ noise('lowpass', 400, 1, 0.1, 0.06, 0, 0.004); } }
+  ]},
+  { title:'Scooping', when:'Two drags of the spoon.', seq:'scoops', versions:[
+    { name:'Current', cur:true, play:function(){ noise('lowpass', rnd(500,900), 0.7, 0.12, 0.12); } },
+    { name:'A. Creamy drag', note:'Thick and soft', play:function(){ noise('lowpass', rnd(300,450), 1.2, 0.12, 0.16, 0, 0.03); } },
+    { name:'B. Icy scrape', note:'Hard-frozen, a bit gritty', play:function(){ noise('bandpass', rnd(1300,1900), 1.5, 0.07, 0.1, 0, 0.01); noise('lowpass', 400, 1, 0.05, 0.1); } },
+    { name:'C. Soft dig', note:'Quiet, in the background', play:function(){ noise('lowpass', rnd(350,550), 0.7, 0.06, 0.14, 0, 0.04); } }
+  ]},
+  { title:'Mix-ins', when:'The spoon hits two crunchy bits, then a marshmallow.', seq:'mixins', versions:[
+    { name:'Current', cur:true, crunch:function(){ noise('bandpass', 3200, 2, 0.14, 0.06); }, squish:function(){ noise('lowpass', 500, 1, 0.12, 0.1); tone(240, 0.1, 'sine', 0.04, 180); } },
+    { name:'A. Crackly', note:'A little cluster of cracks; a soft squish',
+      crunch:function(){ for(var i=0;i<4;i++) noise('bandpass', rnd(1500,3500), 2, rnd(0.06,0.1), 0.02, i*rnd(0.012,0.02), 0.002); noise('lowpass', 600, 1, 0.06, 0.04); },
+      squish:function(){ noise('lowpass', 350, 1, 0.14, 0.14, 0, 0.02); tone(180, 0.12, 'sine', 0.06, 110); } },
+    { name:'B. Snap', note:'One crisp snap; a springy squish',
+      crunch:function(){ noise('highpass', 2500, 0.8, 0.14, 0.025, 0, 0.002); noise('bandpass', 1100, 2, 0.1, 0.04, 0.01, 0.003); },
+      squish:function(){ tone(300, 0.12, 'sine', 0.07, 160); noise('lowpass', 600, 0.8, 0.08, 0.1, 0, 0.02); } },
+    { name:'C. Muffled', note:'Buried in the ice cream',
+      crunch:function(){ noise('bandpass', 1800, 1.5, 0.1, 0.05, 0, 0.003); noise('lowpass', 500, 1, 0.06, 0.05); },
+      squish:function(){ noise('lowpass', 300, 1, 0.1, 0.15, 0, 0.03); } }
+  ]},
+  { title:'Eating a scoop', when:'The spoonful goes in.', seq:'once', versions:[
+    { name:'Current', cur:true, play:function(){ noise('lowpass', 900, 1.2, 0.22, 0.16); noise('lowpass', 700, 1.2, 0.18, 0.14); tone(300, 0.15, 'sine', 0.05, 220, 0.18); } },
+    { name:'A. Happy mmm', note:'A bite, then a contented hum', play:function(){
+      noise('lowpass', 800, 1, 0.1, 0.06, 0, 0.004); voice({ pts:[[0,190],[0.15,240],[0.45,180]], form:[[250,6,1],[900,6,.25],[2200,8,.08]], vib:5, vibAmt:4, vol:0.09, breath:0.01, delay:0.08 }); } },
+    { name:'B. Soft bite', note:'Gentle mouthful, little swallow', play:function(){
+      noise('lowpass', 900, 1, 0.14, 0.08, 0, 0.004); noise('lowpass', 600, 1, 0.08, 0.1, 0.12, 0.02); tone(220, 0.1, 'sine', 0.04, 160, 0.25); } },
+    { name:'C. Bite and gulp', note:'A clear gulp at the end', play:function(){
+      noise('lowpass', 1100, 1, 0.16, 0.06, 0, 0.003); tone(280, 0.09, 'sine', 0.08, 140, 0.22); tone(200, 0.07, 'sine', 0.05, 120, 0.3); } }
+  ]},
+  { title:'Into the trash', when:'The bin lid opens, the empty pint drops in, the lid shuts.', seq:'trash', versions:[
+    { name:'Current', cur:true, open:function(){ OLD_CLANK(0.5); }, thud:function(){ noise('lowpass', 260, 1, 0.3, 0.18); tone(110, 0.12, 'sine', 0.12, 60); }, close:function(){ OLD_CLANK(1); } },
+    { name:'A. Metal pedal bin', note:'A tinny lid that rings when it shuts',
+      open:function(){ metal(700, [1,.5,.3], 0.15, 0.03); noise('bandpass', 2000, 1, 0.04, 0.03, 0, 0.004); },
+      thud:function(){ noise('lowpass', 400, 1, 0.18, 0.1, 0, 0.004); tone(130, 0.08, 'sine', 0.1, 80); },
+      close:function(){ metal(rnd(480,520), [1,.6,.35,.2], 0.45, 0.07); noise('bandpass', 2500, 1, 0.08, 0.02, 0, 0.003); } },
+    { name:'B. Plastic bin', note:'Dull clacks, no ring',
+      open:function(){ noise('bandpass', 1200, 2, 0.06, 0.04, 0, 0.003); },
+      thud:function(){ noise('lowpass', 400, 1, 0.18, 0.1, 0, 0.004); tone(130, 0.08, 'sine', 0.1, 80); },
+      close:function(){ noise('bandpass', 900, 2, 0.16, 0.05, 0, 0.003); tone(180, 0.06, 'sine', 0.1, 110); } },
+    { name:'C. Quiet', note:'Barely there',
+      open:function(){ noise('lowpass', 900, 1, 0.03, 0.04, 0, 0.004); },
+      thud:function(){ noise('lowpass', 300, 1, 0.12, 0.1, 0, 0.004); },
+      close:function(){ noise('lowpass', 600, 1, 0.1, 0.06, 0, 0.004); } }
+  ]},
+  { sec:'Barn: other tries' },
   { title:'Peeling the old shoe', when:'The shoe creaks as you bend it off, and each nail pops out as you pass it.', seq:'peel', versions:[
     { name:'Current', cur:true, creak:function(){ tone(rnd(180,240), 0.18, 'sawtooth', 0.04, rnd(120,160)); noise('bandpass', 900, 4, 0.06, 0.15); },
       pop:function(){ tone(rnd(400,460), 0.09, 'triangle', 0.11, 300); noise('bandpass', 1200, 2, 0.1, 0.06); tone(140, 0.08, 'sine', 0.1, 90); } },

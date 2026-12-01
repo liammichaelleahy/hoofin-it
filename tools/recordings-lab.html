@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recordings Lab</title>
+<style>
+  :root { --bg:#f4ede2; --ink:#2b2118; --muted:#6e5f50; --leather:#8a5a32; --leather-hi:#a06c3e; --stitch:#f1dcc0; --card:#fffaf2; --line:#d9c9b2; --chosen:#3f6b3a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#1c1712; --ink:#f1e7da; --muted:#b3a290; --card:#2a221b; --line:#4a3d31; } }
+  :root[data-theme="dark"] { --bg:#1c1712; --ink:#f1e7da; --muted:#b3a290; --card:#2a221b; --line:#4a3d31; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 Georgia, "Times New Roman", serif; padding:24px 16px 48px; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:28px; }
+  h2.sec { margin:26px 0 10px; font-size:20px; }
+  p.lede { margin:0 0 16px; color:var(--muted); }
+  .row { background:var(--card); border:1px solid var(--line); padding:14px 14px 16px; margin-bottom:14px; }
+  .row h3 { margin:0 0 2px; font-size:18px; }
+  .row .when { margin:0 0 12px; color:var(--muted); font-size:14px; }
+  .btns { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
+  .btns.small { grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); }
+  button { font:inherit; font-size:15px; color:#fff; background:var(--leather); border:0; padding:10px 10px; cursor:pointer; text-align:left;
+    outline:1px dashed var(--stitch); outline-offset:-5px; }
+  button:hover { background:var(--leather-hi); }
+  button small { display:block; opacity:.85; font-size:12.5px; }
+  label.echo { display:inline-flex; gap:8px; align-items:center; margin:0 0 6px; font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Recordings lab</h1>
+  <p class="lede">Real recordings from the Kenney packs. Each button plays a random take, the way the game would, so click a few times to hear the variety. The small grey text is the file name.</p>
+  <label class="echo"><input type="checkbox" id="echo"> Room echo</label>
+  <div id="rows"></div>
+</main>
+<script>
+var GROUPS = {"impact-sounds/footstep_carpet": ["impact-sounds/footstep_carpet_000.ogg", "impact-sounds/footstep_carpet_001.ogg", "impact-sounds/footstep_carpet_002.ogg", "impact-sounds/footstep_carpet_003.ogg", "impact-sounds/footstep_carpet_004.ogg"], "impact-sounds/footstep_concrete": ["impact-sounds/footstep_concrete_000.ogg", "impact-sounds/footstep_concrete_001.ogg", "impact-sounds/footstep_concrete_002.ogg", "impact-sounds/footstep_concrete_003.ogg", "impact-sounds/footstep_concrete_004.ogg"], "impact-sounds/footstep_grass": ["impact-sounds/footstep_grass_000.ogg", "impact-sounds/footstep_grass_001.ogg", "impact-sounds/footstep_grass_002.ogg", "impact-sounds/footstep_grass_003.ogg", "impact-sounds/footstep_grass_004.ogg"], "impact-sounds/footstep_snow": ["impact-sounds/footstep_snow_000.ogg", "impact-sounds/footstep_snow_001.ogg", "impact-sounds/footstep_snow_002.ogg", "impact-sounds/footstep_snow_003.ogg", "impact-sounds/footstep_snow_004.ogg"], "impact-sounds/footstep_wood": ["impact-sounds/footstep_wood_000.ogg", "impact-sounds/footstep_wood_001.ogg", "impact-sounds/footstep_wood_002.ogg", "impact-sounds/footstep_wood_003.ogg", "impact-sounds/footstep_wood_004.ogg"], "impact-sounds/impactBell_heavy": ["impact-sounds/impactBell_heavy_000.ogg", "impact-sounds/impactBell_heavy_001.ogg", "impact-sounds/impactBell_heavy_002.ogg", "impact-sounds/impactBell_heavy_003.ogg", "impact-sounds/impactBell_heavy_004.ogg"], "impact-sounds/impactGeneric_light": ["impact-sounds/impactGeneric_light_000.ogg", "impact-sounds/impactGeneric_light_001.ogg", "impact-sounds/impactGeneric_light_002.ogg", "impact-sounds/impactGeneric_light_003.ogg", "impact-sounds/impactGeneric_light_004.ogg"], "impact-sounds/impactGlass_heavy": ["impact-sounds/impactGlass_heavy_000.ogg", "impact-sounds/impactGlass_heavy_001.ogg", "impact-sounds/impactGlass_heavy_002.ogg", "impact-sounds/impactGlass_heavy_003.ogg", "impact-sounds/impactGlass_heavy_004.ogg"], "impact-sounds/impactGlass_light": ["impact-sounds/impactGlass_light_000.ogg", "impact-sounds/impactGlass_light_001.ogg", "impact-sounds/impactGlass_light_002.ogg", "impact-sounds/impactGlass_light_003.ogg", "impact-sounds/impactGlass_light_004.ogg"], "impact-sounds/impactGlass_medium": ["impact-sounds/impactGlass_medium_000.ogg", "impact-sounds/impactGlass_medium_001.ogg", "impact-sounds/impactGlass_medium_002.ogg", "impact-sounds/impactGlass_medium_003.ogg", "impact-sounds/impactGlass_medium_004.ogg"], "impact-sounds/impactMetal_heavy": ["impact-sounds/impactMetal_heavy_000.ogg", "impact-sounds/impactMetal_heavy_001.ogg", "impact-sounds/impactMetal_heavy_002.ogg", "impact-sounds/impactMetal_heavy_003.ogg", "impact-sounds/impactMetal_heavy_004.ogg"], "impact-sounds/impactMetal_light": ["impact-sounds/impactMetal_light_000.ogg", "impact-sounds/impactMetal_light_001.ogg", "impact-sounds/impactMetal_light_002.ogg", "impact-sounds/impactMetal_light_003.ogg", "impact-sounds/impactMetal_light_004.ogg"], "impact-sounds/impactMetal_medium": ["impact-sounds/impactMetal_medium_000.ogg", "impact-sounds/impactMetal_medium_001.ogg", "impact-sounds/impactMetal_medium_002.ogg", "impact-sounds/impactMetal_medium_003.ogg", "impact-sounds/impactMetal_medium_004.ogg"], "impact-sounds/impactMining": ["impact-sounds/impactMining_000.ogg", "impact-sounds/impactMining_001.ogg", "impact-sounds/impactMining_002.ogg", "impact-sounds/impactMining_003.ogg", "impact-sounds/impactMining_004.ogg"], "impact-sounds/impactPlank_medium": ["impact-sounds/impactPlank_medium_000.ogg", "impact-sounds/impactPlank_medium_001.ogg", "impact-sounds/impactPlank_medium_002.ogg", "impact-sounds/impactPlank_medium_003.ogg", "impact-sounds/impactPlank_medium_004.ogg"], "impact-sounds/impactPlate_heavy": ["impact-sounds/impactPlate_heavy_000.ogg", "impact-sounds/impactPlate_heavy_001.ogg", "impact-sounds/impactPlate_heavy_002.ogg", "impact-sounds/impactPlate_heavy_003.ogg", "impact-sounds/impactPlate_heavy_004.ogg"], "impact-sounds/impactPlate_light": ["impact-sounds/impactPlate_light_000.ogg", "impact-sounds/impactPlate_light_001.ogg", "impact-sounds/impactPlate_light_002.ogg", "impact-sounds/impactPlate_light_003.ogg", "impact-sounds/impactPlate_light_004.ogg"], "impact-sounds/impactPlate_medium": ["impact-sounds/impactPlate_medium_000.ogg", "impact-sounds/impactPlate_medium_001.ogg", "impact-sounds/impactPlate_medium_002.ogg", "impact-sounds/impactPlate_medium_003.ogg", "impact-sounds/impactPlate_medium_004.ogg"], "impact-sounds/impactPunch_heavy": ["impact-sounds/impactPunch_heavy_000.ogg", "impact-sounds/impactPunch_heavy_001.ogg", "impact-sounds/impactPunch_heavy_002.ogg", "impact-sounds/impactPunch_heavy_003.ogg", "impact-sounds/impactPunch_heavy_004.ogg"], "impact-sounds/impactPunch_medium": ["impact-sounds/impactPunch_medium_000.ogg", "impact-sounds/impactPunch_medium_001.ogg", "impact-sounds/impactPunch_medium_002.ogg", "impact-sounds/impactPunch_medium_003.ogg", "impact-sounds/impactPunch_medium_004.ogg"], "impact-sounds/impactSoft_heavy": ["impact-sounds/impactSoft_heavy_000.ogg", "impact-sounds/impactSoft_heavy_001.ogg", "impact-sounds/impactSoft_heavy_002.ogg", "impact-sounds/impactSoft_heavy_003.ogg", "impact-sounds/impactSoft_heavy_004.ogg"], "impact-sounds/impactSoft_medium": ["impact-sounds/impactSoft_medium_000.ogg", "impact-sounds/impactSoft_medium_001.ogg", "impact-sounds/impactSoft_medium_002.ogg", "impact-sounds/impactSoft_medium_003.ogg", "impact-sounds/impactSoft_medium_004.ogg"], "impact-sounds/impactTin_medium": ["impact-sounds/impactTin_medium_000.ogg", "impact-sounds/impactTin_medium_001.ogg", "impact-sounds/impactTin_medium_002.ogg", "impact-sounds/impactTin_medium_003.ogg", "impact-sounds/impactTin_medium_004.ogg"], "impact-sounds/impactWood_heavy": ["impact-sounds/impactWood_heavy_000.ogg", "impact-sounds/impactWood_heavy_001.ogg", "impact-sounds/impactWood_heavy_002.ogg", "impact-sounds/impactWood_heavy_003.ogg", "impact-sounds/impactWood_heavy_004.ogg"], "impact-sounds/impactWood_light": ["impact-sounds/impactWood_light_000.ogg", "impact-sounds/impactWood_light_001.ogg", "impact-sounds/impactWood_light_002.ogg", "impact-sounds/impactWood_light_003.ogg", "impact-sounds/impactWood_light_004.ogg"], "impact-sounds/impactWood_medium": ["impact-sounds/impactWood_medium_000.ogg", "impact-sounds/impactWood_medium_001.ogg", "impact-sounds/impactWood_medium_002.ogg", "impact-sounds/impactWood_medium_003.ogg", "impact-sounds/impactWood_medium_004.ogg"], "interface-sounds/back": ["interface-sounds/back_001.ogg", "interface-sounds/back_002.ogg", "interface-sounds/back_003.ogg", "interface-sounds/back_004.ogg"], "interface-sounds/bong": ["interface-sounds/bong_001.ogg"], "interface-sounds/click": ["interface-sounds/click_001.ogg", "interface-sounds/click_002.ogg", "interface-sounds/click_003.ogg", "interface-sounds/click_004.ogg", "interface-sounds/click_005.ogg"], "interface-sounds/close": ["interface-sounds/close_001.ogg", "interface-sounds/close_002.ogg", "interface-sounds/close_003.ogg", "interface-sounds/close_004.ogg"], "interface-sounds/confirmation": ["interface-sounds/confirmation_001.ogg", "interface-sounds/confirmation_002.ogg", "interface-sounds/confirmation_003.ogg", "interface-sounds/confirmation_004.ogg"], "interface-sounds/drop": ["interface-sounds/drop_001.ogg", "interface-sounds/drop_002.ogg", "interface-sounds/drop_003.ogg", "interface-sounds/drop_004.ogg"], "interface-sounds/error": ["interface-sounds/error_001.ogg", "interface-sounds/error_002.ogg", "interface-sounds/error_003.ogg", "interface-sounds/error_004.ogg", "interface-sounds/error_005.ogg", "interface-sounds/error_006.ogg", "interface-sounds/error_007.ogg", "interface-sounds/error_008.ogg"], "interface-sounds/glass": ["interface-sounds/glass_001.ogg", "interface-sounds/glass_002.ogg", "interface-sounds/glass_003.ogg", "interface-sounds/glass_004.ogg", "interface-sounds/glass_005.ogg", "interface-sounds/glass_006.ogg"], "interface-sounds/glitch": ["interface-sounds/glitch_001.ogg", "interface-sounds/glitch_002.ogg", "interface-sounds/glitch_003.ogg", "interface-sounds/glitch_004.ogg"], "interface-sounds/maximize": ["interface-sounds/maximize_001.ogg", "interface-sounds/maximize_002.ogg", "interface-sounds/maximize_003.ogg", "interface-sounds/maximize_004.ogg", "interface-sounds/maximize_005.ogg", "interface-sounds/maximize_006.ogg", "interface-sounds/maximize_007.ogg", "interface-sounds/maximize_008.ogg", "interface-sounds/maximize_009.ogg"], "interface-sounds/minimize": ["interface-sounds/minimize_001.ogg", "interface-sounds/minimize_002.ogg", "interface-sounds/minimize_003.ogg", "interface-sounds/minimize_004.ogg", "interface-sounds/minimize_005.ogg", "interface-sounds/minimize_006.ogg", "interface-sounds/minimize_007.ogg", "interface-sounds/minimize_008.ogg", "interface-sounds/minimize_009.ogg"], "interface-sounds/open": ["interface-sounds/open_001.ogg", "interface-sounds/open_002.ogg", "interface-sounds/open_003.ogg", "interface-sounds/open_004.ogg"], "interface-sounds/pluck": ["interface-sounds/pluck_001.ogg", "interface-sounds/pluck_002.ogg"], "interface-sounds/question": ["interface-sounds/question_001.ogg", "interface-sounds/question_002.ogg", "interface-sounds/question_003.ogg", "interface-sounds/question_004.ogg"], "interface-sounds/scratch": ["interface-sounds/scratch_001.ogg", "interface-sounds/scratch_002.ogg", "interface-sounds/scratch_003.ogg", "interface-sounds/scratch_004.ogg", "interface-sounds/scratch_005.ogg"], "interface-sounds/scroll": ["interface-sounds/scroll_001.ogg", "interface-sounds/scroll_002.ogg", "interface-sounds/scroll_003.ogg", "interface-sounds/scroll_004.ogg", "interface-sounds/scroll_005.ogg"], "interface-sounds/select": ["interface-sounds/select_001.ogg", "interface-sounds/select_002.ogg", "interface-sounds/select_003.ogg", "interface-sounds/select_004.ogg", "interface-sounds/select_005.ogg", "interface-sounds/select_006.ogg", "interface-sounds/select_007.ogg", "interface-sounds/select_008.ogg"], "interface-sounds/switch": ["interface-sounds/switch_001.ogg", "interface-sounds/switch_002.ogg", "interface-sounds/switch_003.ogg", "interface-sounds/switch_004.ogg", "interface-sounds/switch_005.ogg", "interface-sounds/switch_006.ogg", "interface-sounds/switch_007.ogg"], "interface-sounds/tick": ["interface-sounds/tick_001.ogg", "interface-sounds/tick_002.ogg", "interface-sounds/tick_004.ogg"], "interface-sounds/toggle": ["interface-sounds/toggle_001.ogg", "interface-sounds/toggle_002.ogg", "interface-sounds/toggle_003.ogg", "interface-sounds/toggle_004.ogg"], "rpg-audio/beltHandle": ["rpg-audio/beltHandle1.ogg", "rpg-audio/beltHandle2.ogg"], "rpg-audio/bookClose": ["rpg-audio/bookClose.ogg"], "rpg-audio/bookFlip": ["rpg-audio/bookFlip1.ogg", "rpg-audio/bookFlip2.ogg", "rpg-audio/bookFlip3.ogg"], "rpg-audio/bookOpen": ["rpg-audio/bookOpen.ogg"], "rpg-audio/bookPlace": ["rpg-audio/bookPlace1.ogg", "rpg-audio/bookPlace2.ogg", "rpg-audio/bookPlace3.ogg"], "rpg-audio/chop": ["rpg-audio/chop.ogg"], "rpg-audio/cloth": ["rpg-audio/cloth1.ogg", "rpg-audio/cloth2.ogg", "rpg-audio/cloth3.ogg", "rpg-audio/cloth4.ogg"], "rpg-audio/clothBelt": ["rpg-audio/clothBelt.ogg", "rpg-audio/clothBelt2.ogg"], "rpg-audio/creak": ["rpg-audio/creak1.ogg", "rpg-audio/creak2.ogg", "rpg-audio/creak3.ogg"], "rpg-audio/doorClose": ["rpg-audio/doorClose_1.ogg", "rpg-audio/doorClose_2.ogg", "rpg-audio/doorClose_3.ogg", "rpg-audio/doorClose_4.ogg"], "rpg-audio/doorOpen": ["rpg-audio/doorOpen_1.ogg", "rpg-audio/doorOpen_2.ogg"], "rpg-audio/drawKnife": ["rpg-audio/drawKnife1.ogg", "rpg-audio/drawKnife2.ogg", "rpg-audio/drawKnife3.ogg"], "rpg-audio/dropLeather": ["rpg-audio/dropLeather.ogg"], "rpg-audio/footstep": ["rpg-audio/footstep00.ogg", "rpg-audio/footstep01.ogg", "rpg-audio/footstep02.ogg", "rpg-audio/footstep03.ogg", "rpg-audio/footstep04.ogg", "rpg-audio/footstep05.ogg", "rpg-audio/footstep06.ogg", "rpg-audio/footstep07.ogg", "rpg-audio/footstep08.ogg", "rpg-audio/footstep09.ogg"], "rpg-audio/handleCoins": ["rpg-audio/handleCoins.ogg", "rpg-audio/handleCoins2.ogg"], "rpg-audio/handleSmallLeather": ["rpg-audio/handleSmallLeather.ogg", "rpg-audio/handleSmallLeather2.ogg"], "rpg-audio/knifeSlice": ["rpg-audio/knifeSlice.ogg", "rpg-audio/knifeSlice2.ogg"], "rpg-audio/metalClick": ["rpg-audio/metalClick.ogg"], "rpg-audio/metalLatch": ["rpg-audio/metalLatch.ogg"], "rpg-audio/metalPot": ["rpg-audio/metalPot1.ogg", "rpg-audio/metalPot2.ogg", "rpg-audio/metalPot3.ogg"]};
+var AC = null, out = null, wet = null, cache = {};
+function rnd(a,b){ return a + Math.random()*(b-a); }
+function initAudio(){
+  if(AC) return;
+  AC = new (window.AudioContext||window.webkitAudioContext)();
+  out = AC.createGain(); out.connect(AC.destination);
+  var len = Math.floor(AC.sampleRate*1.1), ir = AC.createBuffer(2, len, AC.sampleRate);
+  for(var c=0;c<2;c++){ var ch = ir.getChannelData(c); for(var j=0;j<len;j++) ch[j] = (Math.random()*2-1)*Math.pow(1 - j/len, 3.2); }
+  var conv = AC.createConvolver(); conv.buffer = ir; wet = AC.createGain(); wet.gain.value = 0;
+  out.connect(conv); conv.connect(wet); wet.connect(AC.destination);
+}
+function load(file){
+  if(!cache[file]) cache[file] = fetch('../sounds/kenney/' + file).then(function(r){ return r.arrayBuffer(); }).then(function(b){ return new Promise(function(ok, no){ AC.decodeAudioData(b, ok, no); }); });
+  return cache[file];
+}
+// play a random take of a group. o.rate = pitch/speed (1 = as recorded), o.vol, o.delay (seconds)
+function play(group, o){
+  o = o || {}; var takes = GROUPS[group]; var file = takes[Math.floor(Math.random()*takes.length)];
+  return load(file).then(function(buf){
+    var s = AC.createBufferSource(); s.buffer = buf; s.playbackRate.value = (o.rate || 1)*rnd(0.97, 1.03);
+    var g = AC.createGain(); g.gain.value = o.vol == null ? 0.8 : o.vol; s.connect(g); g.connect(out);
+    s.start(AC.currentTime + (o.delay||0));
+    return file;
+  });
+}
+var SEQ = {
+  once:    function(g){ return play(g); },
+  nail:    function(g){ return Promise.all([0,1,2].map(function(i){ return play(g, { rate:1 + 0.12*i, delay:i*0.38 }); })); },
+  shoeOff: function(g){ return Promise.all([play(g), play(g, { vol:0.5, delay:0.85 })]); },
+  peel:    function(g, x){ x = x || {}; return Promise.all([0,0.6,1.2].map(function(t){ return play(g, { delay:t, vol:0.6, rate:x.rate }); })); },
+  pops:    function(g){ return Promise.all([0.2,0.6,1.0,1.4].map(function(t){ return play(g, { delay:t }); })); },
+  twice:   function(g){ return Promise.all([play(g), play(g, { delay:0.7 })]); },
+  scrub:   function(g){ return Promise.all([0,0.3,0.6,0.9].map(function(t){ return play(g, { delay:t, vol:0.6 }); })); },
+  snips:   function(g){ return Promise.all([0,0.4,0.8,1.2].map(function(t){ return play(g, { delay:t }); })); },
+  scoops:  function(g){ return Promise.all([0,0.35,1.0,1.35].map(function(t){ return play(g, { delay:t, vol:0.6 }); })); }
+};
+var ROWS = [
+  { sec:'Barn' },
+  { title:'Nail taps', when:'Three taps per nail; each one a little higher as the nail sinks in.', seq:'nail',
+    c:[['impact-sounds/impactMetal_light','Metal, light'],['impact-sounds/impactTin_medium','Tin'],['impact-sounds/impactPlate_light','Plate, light'],['rpg-audio/metalClick','Metal click']] },
+  { title:'Old shoe comes off', when:'It pops free, then lands softer a moment later.', seq:'shoeOff',
+    c:[['impact-sounds/impactMetal_medium','Metal, medium'],['impact-sounds/impactMetal_heavy','Metal, heavy'],['impact-sounds/impactPlate_medium','Plate, medium'],['impact-sounds/impactPlate_heavy','Plate, heavy']] },
+  { title:'New shoe settles on', when:'The fresh shoe drops onto the hoof after trimming.', seq:'once',
+    c:[['impact-sounds/impactMetal_light','Metal, light'],['impact-sounds/impactPlate_light','Plate, light'],['rpg-audio/metalLatch','Metal latch'],['impact-sounds/impactPlate_medium','Plate, medium']] },
+  { title:'Shoe peel: the creak', when:'The shoe bending off the hoof.', seq:'peel',
+    c:[['rpg-audio/creak','Creak'],['rpg-audio/beltHandle','Belt handle'],['rpg-audio/handleSmallLeather','Small leather']] },
+  { title:'Shoe peel: the creak (round 2)', when:'Something slower: the shoe gradually pulling loose from the horn, not a swingset squeak. "Slowed" means played lower and longer.', seq:'peel',
+    c:[['rpg-audio/creak','Creak, slowed',{rate:0.6}],['rpg-audio/drawKnife','Drawing a knife'],['rpg-audio/drawKnife','Drawing a knife, slowed',{rate:0.6}],['rpg-audio/bookFlip','Page tearing'],['impact-sounds/footstep_snow','Snow crunch, slowed',{rate:0.7}],['rpg-audio/doorOpen','Door opening'],['impact-sounds/footstep_wood','Wood, slowed',{rate:0.55}]] },
+  { title:'Shoe peel: nails popping out', when:'Four nails pop out as you peel past them.', seq:'pops',
+    c:[['rpg-audio/metalClick','Metal click'],['impact-sounds/impactTin_medium','Tin'],['impact-sounds/impactMetal_light','Metal, light'],['impact-sounds/impactGeneric_light','Generic, light']] },
+  { title:'Mud clump falls off the pick', when:'Two clumps drop away.', seq:'twice',
+    c:[['impact-sounds/impactSoft_medium','Soft, medium'],['impact-sounds/impactSoft_heavy','Soft, heavy'],['impact-sounds/impactPunch_medium','Punch, medium'],['impact-sounds/footstep_grass','Step on grass']] },
+  { title:'Rag scrub', when:'Four rubs with the rag.', seq:'scrub',
+    c:[['rpg-audio/cloth','Cloth'],['rpg-audio/clothBelt','Cloth belt'],['impact-sounds/footstep_carpet','Step on carpet'],['rpg-audio/handleSmallLeather','Small leather']] },
+  { title:'Nipper snips', when:'Four bites around the wall.', seq:'snips',
+    c:[['rpg-audio/knifeSlice','Knife slice'],['rpg-audio/chop','Chop'],['impact-sounds/impactWood_light','Wood, light'],['impact-sounds/impactPlank_medium','Plank']] },
+  { title:'Find pops out', when:'A buried find comes loose.', seq:'once',
+    c:[['interface-sounds/glass','Glass (ding)'],['interface-sounds/confirmation','Confirmation'],['interface-sounds/pluck','Pluck'],['impact-sounds/impactGlass_light','Glass, light']] },
+  { title:'End of shift bell', when:'The farm bell ends the workday.', seq:'once',
+    c:[['impact-sounds/impactBell_heavy','Heavy bell'],['interface-sounds/bong','Bong']] },
+  { title:'Getting paid / buying', when:'Money changes hands.', seq:'once',
+    c:[['rpg-audio/handleCoins','Handful of coins'],['interface-sounds/confirmation','Confirmation'],['interface-sounds/select','Select']] },
+  { sec:'Kitchen' },
+  { title:'Freezer door opens', when:'Opening the freezer at night.', seq:'once',
+    c:[['rpg-audio/doorOpen','Door open'],['rpg-audio/metalLatch','Metal latch'],['rpg-audio/creak','Creak']] },
+  { title:'Picking up the pint', when:'You grab it from the freezer.', seq:'once',
+    c:[['rpg-audio/handleSmallLeather','Small leather'],['rpg-audio/bookPlace','Book placed'],['interface-sounds/drop','Drop']] },
+  { title:'Lid pops off', when:'You drag the lid up and it pops.', seq:'once',
+    c:[['interface-sounds/pluck','Pluck'],['interface-sounds/open','Open'],['rpg-audio/bookOpen','Book open'],['interface-sounds/maximize','Maximize']] },
+  { title:'Lid back on', when:'After the last bite.', seq:'once',
+    c:[['rpg-audio/bookClose','Book close'],['interface-sounds/close','Close'],['rpg-audio/bookPlace','Book placed'],['interface-sounds/minimize','Minimize']] },
+  { title:'Scooping', when:'Two drags of the spoon, two bites each.', seq:'scoops',
+    c:[['impact-sounds/footstep_snow','Step in snow'],['impact-sounds/footstep_grass','Step on grass'],['impact-sounds/footstep_carpet','Step on carpet']] },
+  { title:'Mix-in: crunchy bit', when:'The spoon finds a chip or nut.', seq:'twice',
+    c:[['impact-sounds/impactWood_light','Wood, light'],['impact-sounds/impactGlass_light','Glass, light'],['impact-sounds/impactMining','Mining'],['impact-sounds/footstep_snow','Step in snow']] },
+  { title:'Mix-in: marshmallow', when:'The spoon squishes a marshmallow.', seq:'once',
+    c:[['impact-sounds/impactSoft_medium','Soft, medium'],['impact-sounds/impactPunch_medium','Punch, medium'],['rpg-audio/dropLeather','Leather drop']] },
+  { title:'Trash lid opens', when:'Before the empty pint goes in.', seq:'once',
+    c:[['impact-sounds/impactTin_medium','Tin'],['rpg-audio/metalPot','Metal pot'],['rpg-audio/metalLatch','Metal latch']] },
+  { title:'Empty pint lands in the trash', when:'', seq:'once',
+    c:[['rpg-audio/dropLeather','Leather drop'],['impact-sounds/impactSoft_medium','Soft, medium'],['rpg-audio/bookPlace','Book placed']] },
+  { title:'Trash lid shuts', when:'', seq:'once',
+    c:[['impact-sounds/impactMetal_medium','Metal, medium'],['rpg-audio/metalPot','Metal pot'],['impact-sounds/impactTin_medium','Tin']] },
+  { sec:'Everything in the packs' }
+];
+function ensure(){ initAudio(); if(AC.state === 'suspended') AC.resume(); wet.gain.value = document.getElementById('echo').checked ? 0.35 : 0; }
+function btn(label, group, onClick){
+  var b = document.createElement('button'); b.innerHTML = label + '<small></small>'; b.querySelector('small').textContent = group.split('/')[1] + ' (' + GROUPS[group].length + ' takes)';
+  b.addEventListener('click', onClick); return b;
+}
+var host = document.getElementById('rows');
+ROWS.forEach(function(r){
+  if(r.sec){ var h = document.createElement('h2'); h.className = 'sec'; h.textContent = r.sec; host.appendChild(h); return; }
+  var sec = document.createElement('section'); sec.className = 'row';
+  sec.innerHTML = '<h3></h3><p class="when"></p><div class="btns"></div>';
+  sec.querySelector('h3').textContent = r.title; sec.querySelector('.when').textContent = r.when;
+  r.c.forEach(function(c){ sec.querySelector('.btns').appendChild(btn(c[1], c[0], function(){ ensure(); SEQ[r.seq](c[0], c[2]); })); });
+  host.appendChild(sec);
+});
+// every sound in the packs, one take per click
+['impact-sounds','interface-sounds','rpg-audio'].forEach(function(pack){
+  var sec = document.createElement('section'); sec.className = 'row';
+  sec.innerHTML = '<h3></h3><div class="btns small"></div>'; sec.querySelector('h3').textContent = pack;
+  Object.keys(GROUPS).filter(function(k){ return k.indexOf(pack + '/') === 0; }).forEach(function(k){
+    sec.querySelector('.btns').appendChild(btn(k.split('/')[1], k, function(){ ensure(); play(k); }));
+  });
+  host.appendChild(sec);
+});
+</script>
+</body>
+</html>
