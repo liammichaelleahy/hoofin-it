@@ -25,6 +25,7 @@ var alpha := 0.0
 # The title's button layout: 0 = A one row, 1 = B two rows, 2 = C stacked.
 # Liam chose C (Dec 1). A and B are kept so keys 1, 2, 3 on the title can still flip between them.
 static var title_look := 2
+var title_btns: VBoxContainer     # the title's buttons, swapped for the New game question
 const TITLE_LOOKS := ["A · one row", "B · two rows", "C · stacked"]
 # How Continue looks when there's a save: 0 = Continue on top, Start renamed New game (Liam chose
 # this, Dec 1); 1 = Continue on top with the run's details under it, kept on key 5 (key 4 = 0)
@@ -142,7 +143,7 @@ func show_title() -> void:
 	name_field.add_theme_stylebox_override("normal", box)
 	name_field.add_theme_stylebox_override("focus", Look.focus_box())
 	name_field.add_theme_stylebox_override("read_only", box)
-	name_field.text_submitted.connect(func(_t): _take_name(); start_pressed.emit())
+	name_field.text_submitted.connect(func(_t): _new_game())
 	field.add_child(name_field)
 	column.add_child(field)
 	column.add_child(_title_buttons())
@@ -153,10 +154,11 @@ func _title_buttons() -> Control:
 	var start := Look.button("Start", "primary", dark)
 	var demo := Look.button("Play demo", "", dark)
 	start.name = "Start"; demo.name = "PlayDemo"
-	start.pressed.connect(func(): Sfx.play("click"); _take_name(); start_pressed.emit())
+	start.pressed.connect(func(): Sfx.play("click"); _new_game())
 	demo.pressed.connect(func(): Sfx.play("click"); _take_name(); demo_pressed.emit())
 	var wrap := VBoxContainer.new()
 	wrap.name = "TitleButtons"
+	title_btns = wrap
 	wrap.add_theme_constant_override("separation", 12)
 	var gap_above := MarginContainer.new()
 	gap_above.add_theme_constant_override("margin_top", 6)     # demo: .btns margin-top 6px
@@ -203,6 +205,34 @@ func _add_continue(wrap: VBoxContainer, save: Dictionary, start: Button) -> void
 		m.add_child(lab)
 		wrap.add_child(m)
 	cont.grab_focus.call_deferred()
+
+## Start / New game. With a save, ask first: starting over replaces the save on day 1.
+func _new_game() -> void:
+	_take_name()
+	if not Game.has_save():
+		start_pressed.emit()
+		return
+	if not is_instance_valid(title_btns) or title_btns.has_node("NewGameAsk"): return
+	for c in title_btns.get_children(): c.visible = false
+	var ask := VBoxContainer.new()
+	ask.name = "NewGameAsk"
+	ask.add_theme_constant_override("separation", 12)
+	ask.add_child(Look.label("Start over? Your saved run will be lost.", Look.body(false), 15, pal.muted))
+	var over := Look.button("Start over", "primary", dark)
+	var keep := Look.button("Keep my save", "", dark)
+	over.name = "StartOver"; keep.name = "KeepSave"
+	for b in [over, keep]:
+		b.custom_minimum_size = Vector2(360, 50)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		ask.add_child(b)
+	over.pressed.connect(func(): Sfx.play("click"); start_pressed.emit())
+	keep.pressed.connect(func():
+		Sfx.play("click")
+		var typed := name_field.text
+		show_title()
+		name_field.text = typed)
+	title_btns.add_child(ask)
+	keep.grab_focus.call_deferred()      # Enter keeps the save, the safe choice
 
 func _row(gap: int) -> HBoxContainer:
 	var r := HBoxContainer.new()

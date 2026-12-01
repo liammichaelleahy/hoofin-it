@@ -61,6 +61,25 @@ func _ready() -> void:
 	await _wait(1.6)
 	_check(Game.scene == "barn" and Game.day == 4 and Game.coins == 777 and Game.brand == "Test Barn", "Continue: back in the barn on day 4")
 
+	# --- New game with a save asks first; Keep my save brings the title back ---
+	main.to_main_menu(false)
+	await _wait(0.3)
+	var ng: Button = main.cover.column.find_child("Start", true, false)
+	_check(ng != null and ng.text == "New game", "with a save, Start reads New game")
+	ng.pressed.emit()
+	await _wait(0.2)
+	_check(main.cover.column.find_child("NewGameAsk", true, false) != null and Game.scene == "cover", "New game asks first")
+	await _shot("new_game_ask")
+	main.cover.column.find_child("KeepSave", true, false).pressed.emit()
+	await _wait(0.2)
+	_check(main.cover.column.find_child("Continue", true, false) != null and Game.read_save().get("brand") == "Test Barn", "Keep my save: title back, save kept")
+	# ... and Start over really starts over (day 1 replaces the save)
+	main.cover.column.find_child("Start", true, false).pressed.emit()
+	await _wait(0.2)
+	main.cover.column.find_child("StartOver", true, false).pressed.emit()
+	await _wait(1.0)
+	_check(Game.scene == "barn" and Game.day == 1 and int(Game.read_save().get("day", 0)) == 1, "Start over: a fresh run on day 1, saved")
+
 	# --- the demo never saves ---
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.save_path))
 	main.to_main_menu(false)
