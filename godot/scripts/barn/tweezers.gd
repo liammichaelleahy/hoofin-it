@@ -4,6 +4,7 @@ extends Node
 ## glinting (finds.gd) until you pull it. Grab it and drag away: it holds and wiggles harder the
 ## further you pull, then pops free (the shoe's nails have the same feel). Let go too soon and it
 ## settles back.
+## Stuck stones (barn/stuck.gd) come out the same way, but they're wedged harder (their "need").
 ## How the tweezers get into your hand: Liam chose A, auto (Dec 1). B and C are kept (X flips them in the barn):
 ##   A  auto   the pick turns into tweezers while you hover a bare find
 ##   B  key    T swaps between the pick and the tweezers
@@ -85,12 +86,12 @@ func _in_hand(mouse: Vector2) -> bool:
 	if look == 0: return not barn.down and nearest(mouse) != null
 	return held
 
-## The bare find nearest the mouse, if one is within reach
+## The bare find or stuck stone nearest the mouse, if one is within reach
 func nearest(mouse: Vector2):
 	var best = null
 	var bd := REACH
-	for f in barn.finds.buried:
-		if f.popped or not f.get("exposed", false): continue
+	for f in barn.finds.buried + barn.stuck.items:
+		if f.popped or not (f.get("exposed", false) or f.get("stuck", false)): continue
 		var d: float = barn.cam.unproject_position(f.mesh.global_position).distance_to(mouse)
 		if d < bd: bd = d; best = f
 	return best
@@ -124,7 +125,7 @@ func _grab(f: Dictionary, mouse: Vector2) -> void:
 ## Dragging while holding a find: it leans after the mouse and wiggles, then pops free
 func _tug(mouse: Vector2) -> void:
 	var f: Dictionary = grip
-	pull = clampf(mouse.distance_to(grip_mouse) / NEED, 0.0, 1.0)
+	pull = clampf(mouse.distance_to(grip_mouse) / f.get("need", NEED), 0.0, 1.0)
 	var a = Kit.plane_hit(barn, grip_mouse)
 	var b = Kit.plane_hit(barn, mouse)
 	var lean := Vector3.ZERO
@@ -143,7 +144,8 @@ func _tug(mouse: Vector2) -> void:
 		grip = null
 		creak_at = 0.0
 		f.mesh.rotation.z = f.rot
-		barn.finds.pop(g)
+		if f.get("stuck", false): barn.stuck.pull_out(g)
+		else: barn.finds.pop(g)
 		Sfx.play("nailOut", 0.5)
 		pull = 0.0
 		_show_at(mouse)

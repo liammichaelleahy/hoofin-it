@@ -73,6 +73,7 @@ var thick := PackedFloat32Array()  # how thick each mud layer is here
 var jit := PackedFloat32Array()    # tiny brightness wobble so it doesn't look flat
 var straw := PackedByteArray()     # 1 = a bit of straw, 2 = a pebble
 var stroke := PackedInt32Array()   # last stroke that touched this point (one layer per stroke)
+var blocked := PackedByteArray()   # 1 = under a stuck stone: can't be scraped or wiped until it's out (barn/stuck.gd)
 var seed3 := [0.0, 0.0, 0.0]
 var stack: Array = Mud.DEFAULT     # this animal's mud materials, top first (from Mud.stack_for)
 
@@ -323,7 +324,7 @@ func _build_heightmap() -> void:
 	var n := N * N
 	inside.resize(n); frog.resize(n); edge.resize(n); layers.resize(n); straw.resize(n)
 	sole.resize(n); start.resize(n); rub.resize(n)
-	base.resize(n); thick.resize(n); jit.resize(n); stroke.resize(n)
+	base.resize(n); thick.resize(n); jit.resize(n); stroke.resize(n); blocked.resize(n)
 	_pos.resize(n); _nrm.resize(n); _col.resize(n); _uv.resize(n)
 	_idx.clear()
 	_claw_pts = []
@@ -428,6 +429,7 @@ func setup_mud() -> void:
 		if randf() < 0.8: blobs.append([s[0] + randf_range(-10, 10), s[1] + randf_range(-10, 10), randf_range(26, 46)])
 	blobs.append([150, 192, 36])
 	mud0 = 0; hurt = 0; pink = 0
+	blocked.fill(0)
 	var extra: int = Game.tool_tier("hard").get("extra", 0)
 	for j in N:
 		for i in N:
@@ -560,7 +562,7 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 	for j in range(maxi(0, floori(cj - r)), mini(N - 1, ceili(cj + r)) + 1):
 		for i in range(maxi(0, floori(ci - r)), mini(N - 1, ceili(ci + r)) + 1):
 			var k := j * N + i
-			if not inside[k] or stroke[k] == stroke_id: continue
+			if not inside[k] or stroke[k] == stroke_id or blocked[k]: continue
 			var d2 := (i - ci) * (i - ci) + (j - cj) * (j - cj)
 			if d2 > r2: continue
 			if d2 > r2 * 0.55 and randf() < 0.45: continue   # ragged, chunky edges
@@ -607,7 +609,7 @@ func rub_disc(ci: float, cj: float, R: float, amt: float) -> Dictionary:
 	for j in range(maxi(0, floori(cj - R)), mini(N - 1, ceili(cj + R)) + 1):
 		for i in range(maxi(0, floori(ci - R)), mini(N - 1, ceili(ci + R)) + 1):
 			var k := j * N + i
-			if not inside[k] or layers[k] == 0: continue
+			if not inside[k] or layers[k] == 0 or blocked[k]: continue
 			var d2 := (i - ci) * (i - ci) + (j - cj) * (j - cj)
 			if d2 > R * R: continue
 			rub[k] += amt * (1.0 - 0.6 * sqrt(d2) / R)

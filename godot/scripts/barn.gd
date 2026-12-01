@@ -22,6 +22,7 @@ const Picks := preload("res://scripts/barn/picks.gd")
 const ToolLayer := preload("res://scripts/barn/tool_layer.gd")
 const Mud := preload("res://scripts/barn/mud.gd")
 const TweezersScript := preload("res://scripts/barn/tweezers.gd")
+const StuckScript := preload("res://scripts/barn/stuck.gd")
 const BarnSounds := preload("res://scripts/barn/barn_sounds.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
 const BarnSet := preload("res://scripts/barn/barn_set.gd")
@@ -60,6 +61,7 @@ var chunk_last = null
 var debris := []             # bits of mud flying off: {node, vel, spin, life}
 var layer_mats := {}
 var tweezers: Node          # the extraction tool (barn/tweezers.gd), full game
+var stuck: Node             # stones wedged in the mud (barn/stuck.gd), full game
 var crumb_mesh := Shapes.tetra(0.012)
 
 # the camera's resting spot, its gentle sway, and a shake when something jolts (demo animate loop)
@@ -82,6 +84,10 @@ func _ready() -> void:
 	finds.name = "Finds"
 	finds.barn = self
 	add_child(finds)
+	stuck = StuckScript.new()
+	stuck.name = "Stuck"
+	stuck.barn = self
+	add_child(stuck)
 	tweezers = TweezersScript.new()
 	tweezers.name = "Tweezers"
 	tweezers.barn = self
@@ -115,6 +121,7 @@ func new_hoof() -> void:
 		Game.animal_arrived.emit(Game.horse, hoof.get_parent().to_global(Vector3.ZERO))    # where the hoof rests
 	hoof.setup_mud()
 	finds.bury()
+	if stuck: stuck.place()
 	if tweezers: tweezers.reset()
 	done = false
 	wiped = false
