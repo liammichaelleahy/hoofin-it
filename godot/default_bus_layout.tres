@@ -1,10 +1,9 @@
-[gd_resource type="AudioBusLayout" load_steps=2 format=3]
+[gd_resource type="AudioBusLayout" format=3 uid="uid://ba3q80xw1am1v"]
 
 [sub_resource type="AudioEffectReverb" id="AudioEffectReverb_barn"]
 room_size = 0.4
 damping = 0.6
 spread = 0.8
-dry = 1.0
 wet = 0.3
 
 [resource]

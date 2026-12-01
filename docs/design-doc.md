@@ -10,6 +10,8 @@ Design pillar: the single scrape must feel good on its own before any idle syste
 
 **Story.** You're a farmhand at Willow Creek, cleaning and trimming hooves to save up for an ice cream shop of your own. The nightly pint is you developing your recipe: each mix-in you unlock becomes part of your flavor. You name the future shop at the start, and every pint carries that name, with a flavor name that grows as you add mix-ins (for example, Vanilla Cookie Dough, then Cookie Dough & Caramel). Money is savings toward the shop, so the long-term goal is opening it (the demo sets the goal at $1,500, shown next to your savings).
 
+**Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. Still to decide: what the other path is exactly, how the story is set up along the way, and what each ending shows.
+
 ## Core loop
 
 Every hoof runs through the steps below. The demo briefly had two builds (**Main**, the latest approved version, and **Test**, which held work in progress); they have been merged back into one, so every hoof runs all five steps.
@@ -130,7 +132,7 @@ Hollis speaks sparingly. Big moments (the first-day intro, a gouge, a rare find,
 
 ## The ending: opening day
 
-Opening the shop is the ending. Once your savings reach the goal, the night after your pint offers "Open \[your shop\]".
+Opening the shop is one of two endings (see **Story arc** above; the other ending isn't designed yet). Once your savings reach the goal, the night after your pint offers "Open \[your shop\]".
 
 1. A title card: opening day.
 2. The camera starts on the street, looking up at your shop's sign over a brick storefront with a striped awning. The bell rings, the door swings open, and the camera glides inside and around behind the counter.
