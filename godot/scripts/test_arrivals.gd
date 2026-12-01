@@ -27,6 +27,10 @@ func _ready() -> void:
 	var r_pony: float = float(counts.get("pony", 0)) / maxf(1.0, counts.get("quarter", 0))
 	_check(r_pony > 2.5 and r_pony < 3.6, "then the pony is about 3x as common (pony/quarter = %.2f)" % r_pony)
 
+	Game.hooves_total = _unlock("donkey")
+	_check(ids.call(Game.pick_next_animal()) == "donkey", "at %d hooves the donkey arrives next" % Game.hooves_total)
+	Game.animals_met["Donkey"] = 4
+
 	Game.hooves_total = _unlock("draft")
 	_check(ids.call(Game.pick_next_animal()) == "draft", "at %d hooves the Draft horse arrives next" % Game.hooves_total)
 

@@ -30,6 +30,9 @@ const ANIMALS := [
 	# new animals go on the end (the order only matters as a tie-break; the save stores the id)
 	{"id": "pony", "name": "Placeholder", "breed": "Pony", "act": 1, "scale": 0.85, "leg": Color("c9a26b"), "feather": false,
 		"pay": 10.0, "bonus": 17.0, "shod": true, "cloven": false, "unlock": 6},
+	# the donkey's dry grit and small upright hoof come with milestone 2 (hoof variety)
+	{"id": "donkey", "name": "Placeholder", "breed": "Donkey", "act": 1, "scale": 0.82, "leg": Color("8a7f74"), "feather": false,
+		"pay": 14.0, "bonus": 23.0, "shod": true, "cloven": false, "unlock": 14},
 ]
 const FINDS := Demo.FINDS
 const LINES := Demo.LINES
