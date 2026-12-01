@@ -10,11 +10,9 @@ Design pillar: the single scrape must feel good on its own before any idle syste
 
 **Story.** You're a young farmhand at Hollis' Horse Farm. Hollis took you in and gave you work, and you're cleaning and trimming hooves to save up for an ice cream shop of your own. The nightly pint is you developing your recipe: each mix-in you unlock becomes part of your flavor. You name the future shop at the start, and every pint carries that name, with a flavor name that grows as you add mix-ins (for example, Vanilla Cookie Dough, then Cookie Dough & Caramel). Money is savings toward the shop, so the long-term goal is opening it (the demo sets the goal at $1,500, shown next to your savings).
 
-**Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. **The other path (decided):** you take over Hollis' Horse Farm from Hollis. Still to decide: whether the farm gets renamed in that ending (for example, to your shop's name), how the story is set up along the way, and what each ending shows.
+**Story arc: good at it, or love it (decided, details open).** At the start the hoof work is just a means to an end: a way to save up for the shop. But as you get really good at it, it becomes fulfilling. People bring you all sorts of animals from far and wide, and taking care of them is noble work that needs doing. So by the end there's a real question: do you give up the thing you're great at for the thing you love? It's a choice at the end of the game, and **both answers are equally right**: either is a valid way to live, and the game doesn't lean toward one. The ending reflects what you chose. Two endings also give players a reason to play it twice, so the game doesn't need padding to feel long enough. **The other path (decided): Olympus.** At the end, the gods offer to raise you to Olympus, where you'll be the greatest hero of all farriers. Or you say no and open your ice cream shop. (This replaced an earlier pick, taking over Hollis' farm.) Still to decide: how the story is set up along the way, what each ending shows, and where Hollis is in each.
 
-*Idea, not decided:* at the end, the gods offer to raise you to Olympus, where you'll be the greatest hero of all farriers, or you can say no and open your ice cream shop. Whether this replaces taking over Hollis' farm or sits alongside it is open.
-
-*Ideas, not decided:* in the farm ending the sign is just "Hollis'". And if you open the ice cream shop instead, it could also be called "Hollis'" as a tribute to him, which would mean you don't name the shop yourself at the start.
+*Idea, not decided:* if you open the ice cream shop instead, it could also be called "Hollis'" as a tribute to him, which would mean you don't name the shop yourself at the start.
 
 ## Core loop
 
@@ -61,6 +59,8 @@ The hoof sole is a 3D surface packed with mud in layers. The player drags the ho
 | Shoeing | Farrier's hammer | Three taps per nail | – | – |
 | Shoeing | Driving hammer | Two taps per nail | $110 | $250 |
 | Shoeing | Power nailer | One tap per nail | $400 | $1,000 |
+
+**Three tool ladders, one per act (decided, details open).** Each act has its own set of upgradable tools, and you start over at the bottom when you reach a new group of creatures. That gives three runs of the build-up feeling instead of one: weak tools, then better, then great, three times over. What each act's tools are, their prices, and whether earlier animals still come in later acts are open.
 
 Risk: content fatigue. The 500th hoof needs new visuals, sounds, and hoof states to stay satisfying.
 
@@ -129,14 +129,13 @@ The freezer door sells recipes only. Each bin's price is red if you can't afford
 
 - **Act 1, close to home:** ponies, horses, draft horses and Clydesdales (feathered hooves to work around); donkeys and mules (small upright hooves packed with dry grit); goats (cloven, so two small halves; never shod, so no shoe steps; overgrown edges fold over the sole); cows (cloven, unshod; cow hoof trimming is one of the biggest "satisfying" video genres).
 - **Act 2, from far and wide:** reindeer (snow and ice you chip out), water buffalo (sticky rice-paddy clay that clings to the pick), bison (prairie clay with burrs and stones), moose (huge hooves full of bog muck and pond weed), oxen (shod, with a two-piece shoe, one piece per half). A champion racehorse was suggested as a finale; where it goes now is open.
-- **Act 3, fantastical:** unicorns, pegasi, centaurs, satyrs and fauns, minotaurs, hippocampi. Each gets its own twist based on what it is (ideas below, not decided). Mythical creatures seeking you out also raises the stakes of the final choice.
+- **Act 3, fantastical:** unicorns, pegasi, centaurs (cleaned just like regular horses, to keep some plain cleans in the mix), satyrs and fauns, minotaurs, hippocampi. Each gets its own twist based on what it is (ideas below, not decided). Mythical creatures seeking you out also raises the stakes of the final choice.
   - *Act 3 twists:*
     - **Unicorn (agreed):** a glittery rainbow crust that sparkles as it comes off; finds are gemstones.
     - **Pegasus (agreed):** lands on rooftops, so the hooves hold shingle grit and stray feathers; it flutters its wings when you work too fast.
     - **Satyr or faun (agreed, without the music):** small cloven hooves full of forest moss, mushrooms and vine.
     - **Minotaur (agreed):** huge cloven bull hooves caked in labyrinth stone dust, with extra layers to dig through; gruff, so a gouge is scary.
     - **Hippocampus (agreed):** ordinary hooves (no webbing) with barnacles to pop off and seaweed and sand caught in them; finds are pearls.
-    - **Centaur (idea, not decided):** a talking client who chats while you work and asks for a fancy shoe.
 - **Unlock moment (decided):** the first time a new animal comes in, it gets a "wow" arrival: you see it come in, with a spinning yellow sunburst of rays behind it showing it off (like the reveal when you unlock something new in other games).
 - **Field guide (wanted, details open):** a glossary of every animal and breed you've met, each with a short cute or funny description. It also holds the finds you've pulled out of hooves, with descriptions, so it doubles as the collection log.
 
@@ -144,10 +143,10 @@ The freezer door sells recipes only. Each bin's price is red if you can't afford
 
 An original folksy old-cowboy mentor who talks the player through the game. He is inspired by the archetype, not modeled on any real person's name, likeness, or catchphrases.
 
-- **Name (decided):** Hollis. He owns Hollis' Horse Farm, took you in as a young farmhand, and is who you take over from in the farm ending.
+- **Name (decided):** Hollis. He owns Hollis' Horse Farm, took you in as a young farmhand, and gives you work.
 - **Look:** sun-cracked face, sweat-stained hat, toothpick, a squint that opens wide on rare finds
 - **Voice:** short, dry one-liners, e.g. "That ain't dirt, son, that's history." / "Clydesdale. Bring a shovel." / on cookie dough: "Man after my own heart."
-- **Role:** runs the tutorial, then speaks less as you level up. He reacts to rare finds and mix-in choices, drops lore about horses he's known, and hints at rare items. In the farm ending he retires and hands you the farm.
+- **Role:** runs the tutorial, then speaks less as you level up. He reacts to rare finds and mix-in choices, drops lore about horses he's known, and hints at rare items.
 
 Hollis speaks sparingly. Big moments (the first-day intro, a gouge, a rare find, the end of a shift) always get a line. Tips like "slow down" or "mind the frog" come once a day at most, and everything else waits behind a cooldown. His speech bubble fades after a few seconds so it never sits over the hoof.
 
