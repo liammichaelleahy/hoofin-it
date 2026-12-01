@@ -19,18 +19,19 @@ func _ready() -> void:
 	await _wait(1.2)
 	_check(arrivals.is_empty(), "the first horse gets no sunburst")
 
-	# 32 hooves in, the Draft horse comes in for the first time: the real trigger
+	# 6 hooves in, the pony comes in for the first time: the real trigger
 	main.to_main_menu(false)
 	await _wait(0.3)
 	Game.set_mode("full")
-	Game.hooves_total = 32
-	Game.animals_met = {"Quarter Horse": 32}
-	Game.horse = 1
+	var pony: int = Game.animal_index("pony")
+	Game.hooves_total = 6
+	Game.animals_met = {"Quarter Horse": 6}
+	Game.horse = pony
 	main.cover.fade(false)
 	main.unlock.look = 0
 	Game.enter_barn()
 	await _wait(0.2)
-	_check(arrivals == [1], "the Draft horse's first hoof triggers it (%s)" % str(arrivals))
+	_check(arrivals == [pony], "the pony's first hoof triggers it (%s)" % str(arrivals))
 	await _wait(0.6)
 	_check(Game.paused, "look A stops the clock")
 	await _shot("A")
@@ -45,7 +46,7 @@ func _ready() -> void:
 	var at: Vector3 = barn.hoof.get_parent().to_global(Vector3.ZERO)
 	for k in [1, 2]:
 		main.unlock.look = k
-		main.unlock.show_arrival(1, at)
+		main.unlock.show_arrival(pony, at)
 		await _wait(0.8)
 		_check(not Game.paused, "look %s doesn't stop the clock" % "ABC"[k])
 		await _shot("ABC"[k])

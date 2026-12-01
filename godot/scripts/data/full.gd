@@ -27,6 +27,9 @@ const ANIMALS := [
 		"pay": 22.0, "bonus": 37.0, "shod": true, "cloven": false, "unlock": 32},
 	{"id": "clyde", "name": "Duchess", "breed": "Clydesdale", "act": 1, "scale": 1.18, "leg": Color("e9e3d6"), "feather": true,
 		"pay": 30.0, "bonus": 50.0, "shod": true, "cloven": false, "unlock": 54},
+	# new animals go on the end (the order only matters as a tie-break; the save stores the id)
+	{"id": "pony", "name": "Placeholder", "breed": "Pony", "act": 1, "scale": 0.85, "leg": Color("c9a26b"), "feather": false,
+		"pay": 10.0, "bonus": 17.0, "shod": true, "cloven": false, "unlock": 6},
 ]
 const FINDS := Demo.FINDS
 const LINES := Demo.LINES

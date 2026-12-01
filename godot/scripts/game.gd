@@ -96,6 +96,12 @@ const FEET := ["front left", "front right", "hind left", "hind right"]
 func animal() -> Dictionary:
 	return ANIMALS[horse]
 
+## The list position of the animal with this id (or the fallback position if there's none)
+func animal_index(id: String, fallback := 0) -> int:
+	for i in ANIMALS.size():
+		if ANIMALS[i].id == id: return i
+	return clampi(fallback, 0, ANIMALS.size() - 1)
+
 
 # ---------- who comes in next ----------
 # Full game: a newly unlocked animal you haven't met comes next (its arrival moment); otherwise a
@@ -401,7 +407,7 @@ func autosave() -> void:
 	if mode != "full": return
 	var data := {
 		"version": SAVE_VERSION, "day": day, "coins": coins, "brand": brand, "flavor": flavor,
-		"horse": horse, "foot": foot, "up": up, "tools": tools,
+		"animal": animal().id, "foot": foot, "up": up, "tools": tools,
 		"hooves_total": hooves_total, "animals_met": animals_met, "finds_found": finds_found,
 	}
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
@@ -428,7 +434,7 @@ func load_game() -> bool:
 	reset_run()
 	set_mode("full")
 	day = int(d.day); coins = int(d.coins); brand = str(d.brand); flavor = int(d.get("flavor", 0))
-	horse = clampi(int(d.horse), 0, ANIMALS.size() - 1); foot = clampi(int(d.foot), 0, 3)
+	horse = animal_index(str(d.get("animal", "")), int(d.get("horse", 0))); foot = clampi(int(d.foot), 0, 3)
 	for k in up: up[k] = bool(d.up.get(k, false))
 	for k in tools: tools[k] = clampi(int(d.tools.get(k, 0)), 0, TOOLS[k].tiers.size() - 1)
 	hooves_total = int(d.hooves_total)

@@ -14,22 +14,30 @@ func _ready() -> void:
 	# only the Quarter Horse at the start
 	Game.animals_met = {"Quarter Horse": 4}
 	Game.hooves_total = 4
+	var counts := {}
 	var seen := {}
 	for n in 200: seen[ids.call(Game.pick_next_animal())] = true
 	_check(seen.keys() == ["quarter"], "start: only the Quarter Horse (%s)" % str(seen.keys()))
 
 	# crossing an unlock: the new animal comes next, every time
-	Game.hooves_total = int(A[1].unlock)
+	Game.hooves_total = _unlock("pony")
+	_check(ids.call(Game.pick_next_animal()) == "pony", "at %d hooves the pony arrives next" % Game.hooves_total)
+	Game.animals_met["Pony"] = 4
+	counts = _count(3000)
+	var r_pony: float = float(counts.get("pony", 0)) / maxf(1.0, counts.get("quarter", 0))
+	_check(r_pony > 2.5 and r_pony < 3.6, "then the pony is about 3x as common (pony/quarter = %.2f)" % r_pony)
+
+	Game.hooves_total = _unlock("draft")
 	_check(ids.call(Game.pick_next_animal()) == "draft", "at %d hooves the Draft horse arrives next" % Game.hooves_total)
 
-	# once met: the newest comes about 3x as often as the older one
+	# once met: the newest comes about 3x as often as each older one
 	Game.animals_met["Draft Cross"] = 4
-	var counts := _count(3000)
+	counts = _count(3000)
 	var ratio: float = float(counts.get("draft", 0)) / maxf(1.0, counts.get("quarter", 0))
 	_check(ratio > 2.5 and ratio < 3.6, "newest about 3x as common (draft/quarter = %.2f, %s)" % [ratio, str(counts)])
 
 	# the Clydesdale
-	Game.hooves_total = int(A[2].unlock)
+	Game.hooves_total = _unlock("clyde")
 	_check(ids.call(Game.pick_next_animal()) == "clyde", "at %d hooves the Clydesdale arrives next" % Game.hooves_total)
 	Game.animals_met["Clydesdale"] = 4
 	counts = _count(3000)
@@ -46,6 +54,9 @@ func _ready() -> void:
 
 	print("ARRIVALS TEST DONE, %d failed" % fails)
 	get_tree().quit()
+
+func _unlock(id: String) -> int:
+	return int(Game.ANIMALS[Game.animal_index(id)].unlock)
 
 func _count(n: int) -> Dictionary:
 	var c := {}
