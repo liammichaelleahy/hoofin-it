@@ -119,7 +119,13 @@ The freezer door sells recipes only. Each bin's price is red if you can't afford
 - **Horse tiers:** pony, then standard horse, then draft horse, then Clydesdale with huge feathered hooves. Bigger hooves pay more and take longer.
 - **Prestige:** sell the ranch and restart with a permanent pay multiplier.
 
-**Note (not built yet): new animals as you progress.** The animals coming through should change as you advance and upgrade. Start on plain, unglamorous horses and work up to more adventurous hooves: goats, moose, bison, and finally human feet. Each new animal is a reward for progressing and a reason to keep going. **Decided:** new animals arrive because of your skill: word spreads as you clean hooves well, which fits the story of people coming from far and wide. (Liam thinks human feet may be too silly; which animals make the list is still open.)
+**Note (not built yet): new animals as you progress.** The animals coming through should change as you advance and upgrade. Start on plain, unglamorous horses and work up to more adventurous hooves: goats, moose, bison, and finally human feet. Each new animal is a reward for progressing and a reason to keep going. **Decided:** new animals arrive because of your skill: word spreads as you clean hooves well, which fits the story of people coming from far and wide. (Human feet are out.)
+
+**Animals by act (decided in outline; order within each act, prices and pay still open).** Each new animal should change something you *do* (what's in the hoof, shoes or no shoes, one hoof or two halves), so it feels like new content rather than a bigger number.
+
+- **Act 1, close to home:** ponies, horses, draft horses and Clydesdales (feathered hooves to work around); donkeys and mules (small upright hooves packed with dry grit); goats (cloven, so two small halves; never shod, so no shoe steps; overgrown edges fold over the sole); cows (cloven, unshod; cow hoof trimming is one of the biggest "satisfying" video genres).
+- **Act 2, from far and wide:** reindeer (snow and ice you chip out), water buffalo (sticky rice-paddy clay that clings to the pick), bison (prairie clay with burrs and stones), moose (huge hooves full of bog muck and pond weed), oxen (shod, with a two-piece shoe, one piece per half). A champion racehorse was suggested as a finale; where it goes now is open.
+- **Act 3, fantastical:** unicorns, pegasi, centaurs, satyrs and fauns, minotaurs, hippocampi. Each gets its own twist based on what it is (ideas below, not decided). Mythical creatures seeking you out also raises the stakes of the final choice.
 
 ## Mentor character
 
