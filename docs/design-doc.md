@@ -60,7 +60,7 @@ The hoof sole is a 3D surface packed with mud in layers. The player drags the ho
 | Shoeing | Driving hammer | Two taps per nail | $110 | $250 |
 | Shoeing | Power nailer | One tap per nail | $400 | $1,000 |
 
-**Three tool ladders, one per act (decided, details open).** Each act has its own set of upgradable tools, and you start over at the bottom when you reach a new group of creatures. That gives three runs of the build-up feeling instead of one: weak tools, then better, then great, three times over. What each act's tools are, their prices, and whether earlier animals still come in later acts are open.
+**Three tool ladders, one per act (decided, details open).** Each act has its own set of upgradable tools, and you start over at the bottom when you reach a new group of creatures. That gives three runs of the build-up feeling instead of one: weak tools, then better, then great, three times over. **Earlier animals still come in (decided):** they're mixed in with the new creatures, cleaned with your maxed tools from their own act, so they're a breather and a reminder of how good you've become. They get rarer as you take on more exotic ones. What each act's tools are and their prices are open.
 
 Risk: content fatigue. The 500th hoof needs new visuals, sounds, and hoof states to stay satisfying.
 
