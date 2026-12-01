@@ -1,0 +1,63 @@
+{
+  "model": "Wire brush (pick tier 2)",
+  "status": "DROPPED by Liam, Dec 1: no brushes in the pick line (thematically off). Kept for the record.",
+  "units": "cm",
+  "anchor": "A real long-handled wire scratch brush, the kind hung up in stables and workshops: one piece of wood about 34 cm long, the front half a block with 4 rows of steel wire tufts underneath, the back half a handle with a gentle upward kick so your knuckles clear the hoof. No code-built version to match; the game scales it to fit the hand view.",
+  "origin": "the middle of the bristle tips, the brush's working face (the game puts that point right under the mouse)",
+  "axes": "the handle runs along +Y away from the block; the bristles point down (-Z), with their tips at Z = 0; X is across the brush's width. The bristle face is long along Y (in line with the handle, as on a real scratch brush) and about 2.6 cm wide across X; because the origin is mid-face, the block reaches 7.25 cm in front of it (-Y) and the handle ends 26.75 cm behind it (+Y)",
+  "budget": {
+    "triangles": 1200,
+    "materials": 3
+  },
+  "materials": {
+    "wood": "the handles' light wood (#c9a070), matte, a little smoother than raw wood as if oiled",
+    "steel": "the game's steel (#b8bec6), metallic 0.35, roughness 0.32, as blender/CLAUDE.md says",
+    "spare": "the third material is not needed: the whole brush is wood and steel"
+  },
+  "parts": [
+    {
+      "name": "block",
+      "material": "wood",
+      "shape": "the front half of the wooden body: a long flat block with softly rounded edges and a rounded front end; the wire tufts are set into its underside",
+      "size": {
+        "length": 14.5,
+        "across": 3.0,
+        "thick": 1.8,
+        "edge_round": 0.3
+      },
+      "attaches_to": "handle (back end, the same piece of wood running on smoothly)"
+    },
+    {
+      "name": "bristles",
+      "material": "steel",
+      "shape": "4 rows of 16 wire tufts (64 in all) sticking straight down out of the block; each tuft is a simple square block that splays out a little toward its tip, with a small gap between tufts so the rows read",
+      "size": {
+        "rows": 4,
+        "tufts_per_row": 16,
+        "length": 2.5,
+        "tuft_base": 0.5,
+        "tuft_tip": 0.6,
+        "spacing_along": 0.85,
+        "spacing_across": 0.65,
+        "face_length": 13.4,
+        "face_across": 2.55
+      },
+      "attaches_to": "block (underside, centred on it)"
+    },
+    {
+      "name": "handle",
+      "material": "wood",
+      "shape": "the back half of the same piece of wood: it narrows a little from the block and curves gently upward over its length, ending in a rounded end",
+      "size": {
+        "length": 19.5,
+        "across_front": 3.0,
+        "across_back": 2.6,
+        "thick_front": 1.8,
+        "thick_back": 1.6,
+        "rise": 2.0
+      },
+      "attaches_to": "block (back end)"
+    }
+  ],
+  "total_length_check": "planned: 34.0 cm from the front of the block to the end of the handle (block 14.5 + handle 19.5); 3.0 cm wide; about 6.3 cm tall from the bristle tips to the top of the handle's end (bristles 2.5 + block 1.8 + handle rise 2.0). Triangles planned: bristles about 640 (64 tufts x 10, no hidden top faces), block and handle about 300, total about 950"
+}

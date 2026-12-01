@@ -98,7 +98,7 @@ Everything later depends on this, so it comes first.
 
 ## Milestone 4: Three tool sheds
 
-1. **`TOOLS` becomes per act,** with the same lines (pick, trimming, hoof care, shoeing) and act-specific names, tiers, prices and effects from the ladder draft. Every ladder climbs real tool → better real tool → over-the-top machine, with no "same but bigger" tiers (Liam, Dec 1); act 1's pick line is hoof pick → pick with a brush → wire brush → power drill with a wire wheel (four tiers, no plow), trimming becomes nippers → hoof rasp → electric trimmer, and shoeing rounding hammer → driving hammer → power nailer.
+1. **`TOOLS` becomes per act,** with the same lines (pick, trimming, hoof care, shoeing) and act-specific names, tiers, prices and effects from the ladder draft. Every ladder climbs real tool → better real tool → over-the-top machine, with no "same but bigger" tiers (Liam, Dec 1); act 1's pick line is hoof pick → loop knife → hoof knife → power drill with a wire wheel (four tiers, no plow, no brushes; the hand tools share wooden handles), trimming becomes nippers → hoof rasp → electric trimmer, and shoeing rounding hammer → driving hammer → power nailer.
 2. **The tool in your hand** follows the current animal's act: an old act 1 horse in act 3 gets your maxed act 1 tools.
 3. **The tool shed UI** (`scripts/ui/tool_shed.gd`) shows the current act's shelf. Earlier acts' shelves stay visible for leftover purchases, maybe as tabs.
 4. **Models:**

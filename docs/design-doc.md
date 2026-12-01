@@ -47,13 +47,13 @@ The hoof sole is a 3D surface packed with mud in layers. The player drags the ho
 
 **Tool shed.** Tools are bought at the tool shed in the barn (the clock stops while you shop), so the freezer stays about recipes. Each line is a ladder of tiers, and each tier looks different in your hand. Tools in your hand are drawn over the hoof so they never sink into it.
 
-**How a ladder climbs (decided, Liam, Dec 1):** each tier is a *different* tool, not the same one made bigger: a real tool, then a better real tool, then an over-the-top machine at the top. The old "same but wider" tiers (wide pick, broad scraper, wide nippers) and the hoof plow are out. The pick line keeps **four** tiers: hoof pick, pick with a brush, wire brush, then a power drill with a wire wheel (Liam chose this over a pressure washer, Dec 1). The other lines have three.
+**How a ladder climbs (decided, Liam, Dec 1):** each tier is a *different* tool, not the same one made bigger: a real tool, then a better real tool, then an over-the-top machine at the top. The old "same but wider" tiers (wide pick, broad scraper, wide nippers) and the hoof plow are out. The pick line keeps **four** tiers: hoof pick, loop knife, hoof knife, then a power drill with a wire wheel (Liam, Dec 1: the drill over a pressure washer; no brushes, they're thematically off; the loop knife before the hoof knife because it looks like it covers less). **The hand tools share wooden handles** (warm wood, two brass rivets, the steel tang showing along the underside), the starter pick included; the drill is the machine. The other lines have three.
 
 | Line | Tier | Effect | Demo price | Full game price (act 1 shed) |
 | --- | --- | --- | --- | --- |
 | Pick | Hoof pick | Starter tool | – | – |
-| Pick | Pick with a brush (a hook plus a stiff bristle brush) | Scrapes a wider path | $80 | $50 |
-| Pick | Wire brush (big, two-handed) | Much wider path | $300 | $150 |
+| Pick | Loop knife (a steel loop on a wooden handle) | Scrapes a wider path | $80 | $50 |
+| Pick | Hoof knife (the farrier's curved blade, hooked tip) | Much wider path | $300 | $150 |
 | Pick | Power drill with a wire wheel (the machine) | *to decide: the plow cleared every layer in one sweep* | $900 | $300 |
 | Trimming | Nippers | Click to snip | – | – |
 | Trimming | Hoof rasp (replaces wide nippers) | *how it works: to decide* | $90 | $60 |
