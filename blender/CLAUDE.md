@@ -37,6 +37,13 @@ How models are made here. The background (two guides, the reasoning) is in `docs
 
 Every correction Liam gives goes here, so later models don't repeat it.
 
+- **Hand tools share one wooden handle style** (Dec 1, from Liam's photos of real hoof and loop
+  knives): warm mid-brown wood (`#9b5b34`, matte, roughness 0.7), an oval cross-section (about
+  2.8 cm tall × 2.0 cm wide) that swells toward the back and ends in a rounded butt, a gentle
+  banana curve along its length, **two brass rivets** (`#c8a046`, about 0.7 cm across, slightly
+  domed) through the side, and the steel tang showing as a thin strip in a slot along the
+  underside. Three materials: wood, the game's steel, brass. The power drill is a machine and
+  doesn't follow this.
 - **Tools in hand show their working end side-on**, so its shape reads from the camera. The starter
   pick's hook opens down and to the left (Dec 1). A real pick's hook would dig straight into the hoof,
   but that hides it.

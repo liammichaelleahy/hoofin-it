@@ -1,0 +1,53 @@
+{
+  "model": "Starter hoof pick, wooden handle (tool tier 0)",
+  "status": "DRAFT - waiting for Liam's OK",
+  "note": "The same hook as the approved starter pick (blender/hoof_pick), on the shared wooden handle style from blender/CLAUDE.md, so the three hand tools match. The red-grip version is kept.",
+  "units": "cm",
+  "anchor": "A real wooden-handled hoof pick is about 17 cm long.",
+  "origin": "the tip of the hook (the game puts the pick's working tip right under the mouse)",
+  "axes": "the handle runs along +Y away from the tip; the hook curls down (-Z); X is left/right",
+  "budget": {"triangles": 1200, "materials": 3},
+  "materials": {
+    "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32",
+    "wood": "#9b5b34, matte (roughness 0.7)",
+    "brass": "#c8a046, a little shiny"
+  },
+  "parts": [
+    {
+      "name": "hook",
+      "material": "steel",
+      "shape": "exactly the approved starter pick's hook: a 5 mm round rod curling about 200 degrees, ending in a blunt flattened chisel tip",
+      "size": {"across": 2.5, "deep": 2.0, "rod": 0.5},
+      "attaches_to": "shank (front end)"
+    },
+    {
+      "name": "shank",
+      "material": "steel",
+      "shape": "the straight 5 mm rod from the hook to the handle; it flattens into the tang where it enters the wood",
+      "size": {"length": 3.5, "rod": 0.5},
+      "attaches_to": "handle (front end) and tang"
+    },
+    {
+      "name": "handle",
+      "material": "wood",
+      "shape": "the shared handle style: an oval section that swells toward the back, a gentle banana curve, a rounded butt, and a slot along the underside",
+      "size": {"length": 11.0, "tall_front": 2.2, "tall_back": 2.8, "wide_front": 1.7, "wide_back": 2.0},
+      "attaches_to": "shank (front end)"
+    },
+    {
+      "name": "tang",
+      "material": "steel",
+      "shape": "the flat steel strip seen in the slot along the handle's underside, the shank carried on into the wood",
+      "size": {"length": 7.5, "wide": 0.3},
+      "attaches_to": "handle (underside slot), shank"
+    },
+    {
+      "name": "rivets",
+      "material": "brass",
+      "shape": "two slightly domed brass rivets through the side of the handle, one each side, like Liam's photos",
+      "size": {"across": 0.7, "spacing": 3.0, "first_from_front": 2.5},
+      "attaches_to": "handle (both sides)"
+    }
+  ],
+  "total_length_check": "hook front about 0.5 ahead of the shank + shank 3.5 + handle 11.0 = about 15 cm along the rod, about 17 cm counting the hook's reach"
+}
