@@ -1,22 +1,25 @@
 extends Node3D
-## The barn, step 1: one hoof, scraping only.
+## The barn: one hoof at a time, worked through in phases:
+##   shoeOff -> pick -> wipe (rag) -> trim -> shoeOn -> paid, next hoof.
+## This file runs the pick phase itself and hands the others to the phase nodes under
+## $Phases (scripts/phases/*.gd), which call next_phase() when they're done.
 ##
-## Drag across the hoof with the left mouse button to pick the mud out. Each stroke takes one
-## layer off whatever the pick passes over; the mud builds up on the pick as a chunk and drops
-## off when you let go. Too fast and the pick chatters over the top and takes nothing.
-## Space starts a fresh hoof.
+## Pick phase: drag across the hoof to pick the mud out. Each stroke takes one layer off
+## whatever the pick passes over; the mud builds up on the pick as a chunk and drops off when
+## you let go. Too fast and the pick chatters over the top and takes nothing.
 ##
-## Ported from the HTML demo (handleBarnMove, scrapeSeg, growChunk, breakChunk, spawnCrumb).
+## Ported from the HTML demo (handleBarnMove, scrapeSeg, growChunk, breakChunk, spawnCrumb,
+## finishHoof, nextHoof, enterBarn).
 
-const PICK_R := 5.2          # the starter hoof pick's reach, in sole grid points
 const TOO_FAST := 2.1        # mouse speed (pixels per millisecond) where the pick starts skipping
 const HoofScript := preload("res://scripts/hoof.gd")
 
 @onready var cam: Camera3D = $Camera3D
 @onready var hoof: Node3D = $Hoof
-@onready var sfx: Node = $Sfx
-@onready var meter: Label = $HUD/Meter
-@onready var tip: Label = $HUD/Tip
+@onready var phases := {"shoeOff": $Phases/ShoeOff, "wipe": $Phases/Rag, "trim": $Phases/Trim, "shoeOn": $Phases/ShoeOn}
+
+const ORDER := ["shoeOff", "pick", "wipe", "trim", "shoeOn"]
+var phase := "pick"
 
 var pick: Node3D
 var stroke_id := 0
@@ -43,8 +46,62 @@ func _ready() -> void:
 	pick = _make_pick()
 	pick.visible = false
 	cam.add_child(pick)
-	_update_meter()
+	for ph in phases.values(): ph.barn = self
+	Game.scene = "barn"
+	new_hoof()
+	if Game.day == 1: Game.say("intro")
 	if "--shot" in OS.get_cmdline_user_args(): _self_test()
+
+
+# ---------- phases ----------
+
+func new_hoof() -> void:
+	hoof.setup_mud()
+	done = false
+	for ph in phases.values(): ph.reset()
+	_start_phase("shoeOff")
+
+func _start_phase(name: String) -> void:
+	phase = name
+	pick.visible = false
+	if name == "pick":
+		Game.hint.emit("Drag slowly to scrape" if Game.day == 1 else "")
+		_update_meter()
+	else:
+		phases[name].begin()
+
+## A phase calls this when it's finished
+func next_phase() -> void:
+	var i := ORDER.find(phase)
+	if i + 1 < ORDER.size(): _start_phase(ORDER[i + 1])
+	else: finish_hoof()
+
+## The hoof is done: get paid, then the next hoof (or home, if the bell has rung)
+func finish_hoof() -> void:
+	done = true
+	break_chunk(false)
+	Game.hint.emit("")
+	var h: Dictionary = Game.HORSES[Game.horse]
+	var pay := roundi((12 + 8 * (h.tier - 1)) * (1.15 if Game.up.dough else 1.0))
+	Game.add_coins(pay)
+	Game.hooves += 1
+	Game.float_text.emit("+$%d" % pay, hoof.global_position + Vector3(0, 0.1, 0.3), "")
+	if Game.foot == 3:
+		var bonus := roundi(20 * h.tier * (1.5 if Game.up.marsh else 1.0))
+		Game.add_coins(bonus)
+		Game.float_text.emit("Full horse +$%d" % bonus, hoof.global_position + Vector3(0, 0.25, 0.3), "gold")
+		Game.say("clyde" if Game.horse == 1 else "horse")
+	await get_tree().create_timer(1.3).timeout
+	if Game.shift_over:
+		Game.shift_done = true
+		Game.say("quit")
+		Game.changed.emit()
+		return
+	Game.foot += 1
+	if Game.foot > 3:
+		Game.foot = 0
+		Game.horse = (Game.horse + 1) % Game.HORSES.size()
+	new_hoof()
 
 
 ## Pulled back a little on narrow windows so the whole hoof fits (same as the demo)
@@ -91,6 +148,9 @@ func _mat(col: Color, rough := 0.9, metal := 0.0) -> StandardMaterial3D:
 	m.albedo_color = col; m.roughness = rough; m.metallic = metal
 	return m
 
+func pick_r() -> float:
+	return Game.tool_tier("pick").r
+
 func layer_mat(layer: String) -> StandardMaterial3D:
 	if not layer_mats.has(layer):
 		layer_mats[layer] = _mat(HoofScript.COL.get(layer, HoofScript.COL.packed), 0.85)
@@ -100,6 +160,10 @@ func layer_mat(layer: String) -> StandardMaterial3D:
 # ---------- mouse ----------
 
 func _unhandled_input(e: InputEvent) -> void:
+	if Game.paused: return
+	if phase != "pick":
+		if e is InputEventMouseButton or e is InputEventMouseMotion: phases[phase].on_input(e)
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			down = true
@@ -116,8 +180,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			_check_done()
 	elif e is InputEventMouseMotion:
 		_move(e.position)
-	elif e is InputEventKey and e.pressed and e.keycode == KEY_SPACE:
-		new_hoof()
 
 func _move(mouse: Vector2) -> void:
 	var h: Dictionary = hoof.hit(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
@@ -144,13 +206,13 @@ func _move(mouse: Vector2) -> void:
 		pick.position += Vector3(randf_range(-0.006, 0.006), randf_range(-0.006, 0.006), 0)
 		if not chattering:
 			chattering = true
-			sfx.play("crunch")
-			tip.text = "Easy — too fast and the pick skips."
+			Sfx.play("crunch")
+			Game.say("fast")
 		last_uv = Vector2(h.ci, h.cj)
 		return
 
 	var from: Vector2 = last_uv if (last_uv != null and last_uv.distance_to(Vector2(h.ci, h.cj)) < 30) else Vector2(h.ci, h.cj)
-	var out: Dictionary = hoof.scrape_seg(from.x, from.y, h.ci, h.cj, PICK_R, stroke_id)
+	var out: Dictionary = hoof.scrape_seg(from.x, from.y, h.ci, h.cj, pick_r(), stroke_id)
 	last_uv = Vector2(h.ci, h.cj)
 	pick.position += Vector3(randf_range(-0.0015, 0.0015), randf_range(-0.0015, 0.0015), 0)
 	if out.mud > 0:
@@ -158,9 +220,14 @@ func _move(mouse: Vector2) -> void:
 		for c in mini(3, out.mud / 8):
 			spawn_crumb(h.point + Vector3(randf_range(-0.02, 0.02), randf_range(-0.02, 0.02), 0.01),
 				Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 0.9), randf_range(0.4, 0.9)), layer_mat(out.layer), randf_range(0.6, 1.2))
-		sfx.scrape(out.layer)
+		Sfx.scrape(out.layer)
 		_update_meter()
-		if hoof.mud <= maxi(2, int(hoof.mud0 * 0.002)): _check_done()
+		if phase == "pick" and hoof.mud <= maxi(2, int(hoof.mud0 * 0.002)):
+			# scraped it all clean in one go: no rag needed
+			break_chunk(false)
+			pick.visible = false
+			phase = "wipe"
+			next_phase()
 
 
 # ---------- the chunk on the pick ----------
@@ -196,7 +263,7 @@ func break_chunk(mid: bool) -> void:
 	c.global_transform = xf
 	var dir_w := cam.global_transform.basis * chunk_dir
 	debris.append({"node": c, "vel": Vector3(dir_w.x * randf_range(0.6, 1.1), randf_range(0.5, 1.0), randf_range(0.5, 0.9)), "spin": _spin(), "life": 0.0})
-	if chunk_amt > 25: sfx.play("clump", 0.5)
+	if chunk_amt > 25: Sfx.play("clump", 0.5)
 	if mid:
 		for i in 3:
 			spawn_crumb(c.global_position, Vector3(randf_range(-0.6, 0.6), randf_range(0.3, 1), randf_range(0.3, 0.8)), c.material_override, randf_range(0.8, 1.4))
@@ -235,25 +302,19 @@ func _process(dt: float) -> void:
 
 # ---------- progress ----------
 
-func _update_meter() -> void:
-	var frac: float = hoof.clean_fraction()
-	meter.text = "Clean  %d%%" % mini(100, int(minf(1.0, frac / 0.95) * 100))
+func barn_label() -> String:
+	var h: Dictionary = Game.HORSES[Game.horse]
+	return "%s · %s · %s" % [h.name, h.breed, Game.FEET[Game.foot]]
 
-## Past 95% clean, the hoof counts as done once you lift the pick. (In the demo the rag takes
-## over at this point; the rag comes in step 2.)
+func _update_meter() -> void:
+	Game.meter.emit(barn_label(), "Clean", minf(1.0, hoof.clean_fraction() / 0.95))
+
+## Past 95% clean, the rag takes over once you lift the pick (never mid-stroke)
 func _check_done() -> void:
-	if done or hoof.clean_fraction() < 0.95: return
-	done = true
+	if phase != "pick" or hoof.clean_fraction() < 0.95: return
 	break_chunk(false)
 	pick.visible = false
-	meter.text = "Clean  100%"
-	tip.text = "Clean! Press Space for another hoof."
-
-func new_hoof() -> void:
-	hoof.setup_mud()
-	done = false
-	tip.text = "Drag across the hoof to pick out the mud."
-	_update_meter()
+	next_phase()
 
 
 # ---------- self-test, for checking the build from the command line ----------

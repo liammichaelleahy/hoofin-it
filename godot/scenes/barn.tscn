@@ -2,7 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/barn.gd" id="1_barn"]
 [ext_resource type="Script" path="res://scripts/hoof.gd" id="2_hoof"]
-[ext_resource type="Script" path="res://scripts/sfx.gd" id="3_sfx"]
+[ext_resource type="Script" path="res://scripts/phases/shoe_off.gd" id="3_shoeoff"]
+[ext_resource type="Script" path="res://scripts/phases/rag.gd" id="4_rag"]
+[ext_resource type="Script" path="res://scripts/phases/trim.gd" id="5_trim"]
+[ext_resource type="Script" path="res://scripts/phases/shoe_on.gd" id="6_shoeon"]
 
 [sub_resource type="Environment" id="Env_barn"]
 background_mode = 1
@@ -74,31 +77,16 @@ mesh = SubResource("Mesh_wall")
 [node name="Hoof" type="Node3D" parent="."]
 script = ExtResource("2_hoof")
 
-[node name="Sfx" type="Node" parent="."]
-script = ExtResource("3_sfx")
+[node name="Phases" type="Node3D" parent="."]
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="ShoeOff" type="Node3D" parent="Phases"]
+script = ExtResource("3_shoeoff")
 
-[node name="Meter" type="Label" parent="HUD"]
-offset_left = 24.0
-offset_top = 20.0
-offset_right = 400.0
-offset_bottom = 60.0
-theme_override_font_sizes/font_size = 26
-text = "Clean  0%"
+[node name="Rag" type="Node3D" parent="Phases"]
+script = ExtResource("4_rag")
 
-[node name="Tip" type="Label" parent="HUD"]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -400.0
-offset_top = -64.0
-offset_right = 400.0
-offset_bottom = -24.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_font_sizes/font_size = 20
-text = "Drag across the hoof to pick out the mud."
-horizontal_alignment = 1
+[node name="Trim" type="Node3D" parent="Phases"]
+script = ExtResource("5_trim")
+
+[node name="ShoeOn" type="Node3D" parent="Phases"]
+script = ExtResource("6_shoeon")
