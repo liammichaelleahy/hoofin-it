@@ -538,12 +538,13 @@ func _hoof_sheet() -> void:
 		if hoof.cloven:                 # each claw shape, with the same mud, the cards hidden
 			var ui: CanvasLayer = get_tree().current_scene.get_node("UI")
 			ui.visible = false
+			var chosen: int = hoof.claw_look
 			for n in hoof.CLAWS.size():
 				seed(1234)
 				set_claw_look(n)
 				await _wait(0.5)
 				_shot("hoof_%s_%s" % [id, "AB"[n]])
-			set_claw_look(0)
+			set_claw_look(chosen)
 			ui.visible = true
 	print("HOOF SHEET DONE")
 	get_tree().quit()
