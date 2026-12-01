@@ -357,7 +357,7 @@ func hurt_horse(at: Vector3) -> void:
 	hoof.hurt += 1
 	BarnSounds.wince()
 	Game.say("hurt")
-	Game.float_text.emit("Ouch! Pay ×%s" % str(snappedf(pay_mult(), 0.01)), at, "bad")
+	Game.float_text.emit("Ouch! Pay ×%.1f" % pay_mult(), at, "bad")
 	shake = 0.35
 	var rx: float = hoof.rotation.x
 	hoof_moving += 1

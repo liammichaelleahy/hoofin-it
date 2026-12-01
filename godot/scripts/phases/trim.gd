@@ -181,9 +181,7 @@ func _finish() -> void:
 
 ## The progress card shows Trim (demo: trimMeter). It only reads 100% once every bit is cut.
 func meter(ev: float) -> void:
-	var label: String = barn.barn_label()
-	if "hurt" in barn and barn.hurt and barn.has_method("pay_mult"):
-		label += " · pay ×%.1f" % barn.pay_mult()
+	var label: String = barn.meter_label()   # includes " · pay ×0.8" once the horse has been hurt
 	Game.meter.emit(label, "Trim", minf(ev, 0.999 + (0.001 if ev >= 1.0 else 0.0)))
 
 
