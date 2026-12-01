@@ -482,11 +482,23 @@ func _test_args() -> void:
 			Game.set_mode("full")
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
 
-## Testing: G flips between the dry grit versions (barn/mud.gd) on an animal that has grit
+## Testing: G flips between the dry grit versions (barn/mud.gd) on an animal that has grit;
+## K flips between the cloven claw shapes (hoof.gd CLAWS) on a goat or cow, with fresh mud
 func _unhandled_key_input(e: InputEvent) -> void:
-	if not (e is InputEventKey and e.pressed and e.keycode == KEY_G) or not ("grit" in hoof.stack): return
-	set_grit_look((Mud.grit_look + 1) % Mud.GRIT_LOOKS.size())
+	if not (e is InputEventKey and e.pressed): return
+	if e.keycode == KEY_G and "grit" in hoof.stack:
+		set_grit_look((Mud.grit_look + 1) % Mud.GRIT_LOOKS.size())
+	elif e.keycode == KEY_K and hoof.cloven:
+		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
+	else:
+		return
 	get_viewport().set_input_as_handled()
+
+func set_claw_look(n: int) -> void:
+	hoof.claw_look = n
+	hoof.reshape(true)
+	new_hoof()
+	Game.toast.emit("Claws: " + hoof.CLAW_LOOKS[n])
 
 func set_grit_look(n: int) -> void:
 	Mud.grit_look = n
@@ -523,6 +535,16 @@ func _hoof_sheet() -> void:
 				await _wait(0.3)
 				_shot("hoof_%s_%s_scraped" % [id, "ABC"[n]])
 			set_grit_look(0)
+		if hoof.cloven:                 # each claw shape, with the same mud, the cards hidden
+			var ui: CanvasLayer = get_tree().current_scene.get_node("UI")
+			ui.visible = false
+			for n in hoof.CLAWS.size():
+				seed(1234)
+				set_claw_look(n)
+				await _wait(0.5)
+				_shot("hoof_%s_%s" % [id, "AB"[n]])
+			set_claw_look(0)
+			ui.visible = true
 	print("HOOF SHEET DONE")
 	get_tree().quit()
 

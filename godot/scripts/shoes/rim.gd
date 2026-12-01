@@ -6,6 +6,8 @@ extends Node3D
 ##
 ## The rim is M points around the wall. Each point has a height above the wall top (h). The
 ## trim phase cuts points down to TGT; a point counts as trimmed once it's within TOL of that.
+## A cloven hoof has two claws, so its M points make two closed loops, one round each claw
+## (loop_of, starts, counts); neighbours wrap round within their own loop (nb).
 ##
 ## Ports the demo's RIM, buildRim, rimVert, flushRim, resetRim, nearestRim, the cutting part of
 ## biteAt, glowLeftovers' colors, and shoeOrder (which part of the rim the shoe covers).
@@ -32,6 +34,9 @@ var h := PackedFloat32Array()        # height above the wall top
 var cut := PackedByteArray()         # 1 = freshly trimmed (shows pale new horn)
 var jitter := PackedFloat32Array()   # tiny brightness wobble per point
 var bulb := PackedByteArray()        # 1 = the heel bulbs at the back, which never need trimming
+var loop_of := PackedInt32Array()    # which loop (claw) each point is on
+var starts := PackedInt32Array()     # each loop's first point...
+var counts := PackedInt32Array()     # ...and how many points it has
 var glowing := false
 
 var _pos := PackedVector3Array()
@@ -40,6 +45,7 @@ var _uv := PackedVector2Array()
 var _idx := PackedInt32Array()
 var _mesh := ArrayMesh.new()
 var _order := PackedInt32Array()     # cached shoeOrder()
+var _mi: MeshInstance3D
 
 
 ## The hoof's rim, made the first time it's asked for
@@ -53,22 +59,33 @@ static func of(barn: Node3D) -> Node3D:
 	return r
 
 
-## Make the rim's points and mesh (demo: buildRim). Run once.
+## Make the rim's points and mesh (demo: buildRim). Run again when the hoof changes shape.
 func build(hoof: Node3D) -> void:
 	position.z = hoof.z0
-	var o := Kit.spaced_points(hoof.OUTER, M, hoof.HS)
-	var i := Kit.spaced_points(hoof.INNER, M, hoof.HS)
-	h.resize(M); cut.resize(M); jitter.resize(M); bulb.resize(M)
-	for n in M:
-		outer.append(o[n]); inner.append(i[n]); mid.append((o[n] + i[n]) / 2.0)
-	var c := center()
-	for n in M:
-		bulb[n] = 1 if absf(atan2(mid[n].y - c.y, mid[n].x - c.x) + PI / 2) <= 0.4 else 0
+	inner.clear(); outer.clear(); mid.clear(); starts.clear(); counts.clear(); _idx.clear()
+	_order = PackedInt32Array()
+	h.resize(M); cut.resize(M); jitter.resize(M); bulb.resize(M); loop_of.resize(M)
+	var claws: Array = hoof.claws
+	for ci in claws.size():
+		var s := ci * (M / claws.size())
+		var cnt: int = (M if ci == claws.size() - 1 else s + M / claws.size()) - s
+		starts.append(s); counts.append(cnt)
+		var o := Kit.spaced_points(claws[ci].outer, cnt, hoof.HS)
+		var i := Kit.spaced_points(claws[ci].inner, cnt, hoof.HS)
+		for n in cnt:
+			outer.append(o[n]); inner.append(i[n]); mid.append((o[n] + i[n]) / 2.0)
+			loop_of[s + n] = ci
+	# the heel bulbs: straight back from the middle of each claw (a claw's are narrower)
+	var w := 0.4 if claws.size() == 1 else 0.22
+	for l in starts.size():
+		var c := loop_center(l)
+		for n in range(starts[l], starts[l] + counts[l]):
+			bulb[n] = 1 if absf(atan2(mid[n].y - c.y, mid[n].x - c.x) + PI / 2) <= w else 0
 	# 6 corners per point: 0 inner-top, 1 outer-top (top strip); 2 outer-top, 3 outer-bottom
 	# (outer side); 4 inner-top, 5 inner-bottom (inner side)
 	_pos.resize(M * 6); _col.resize(M * 6); _uv.resize(M * 6)
 	for n in M:
-		var a := n * 6; var b := ((n + 1) % M) * 6
+		var a := n * 6; var b := nb(n, 1) * 6
 		_idx.append_array([a, b, a + 1, a + 1, b, b + 1])
 		_idx.append_array([a + 2, b + 2, a + 3, a + 3, b + 2, b + 3])
 		_idx.append_array([a + 4, a + 5, b + 4, b + 4, a + 5, b + 5])
@@ -82,15 +99,33 @@ func build(hoof: Node3D) -> void:
 	mat.albedo_color = Color(1.12, 1.12, 1.12)    # the grit averages a little grey; lift it back to the demo's colors
 	mat.roughness = 0.92
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh
-	mi.material_override = mat
-	add_child(mi)
+	if _mi == null:
+		_mi = MeshInstance3D.new()
+		_mi.mesh = _mesh
+		add_child(_mi)
+	_mi.material_override = mat
 
 func center() -> Vector2:
 	var c := Vector2.ZERO
 	for m in mid: c += m
 	return c / M
+
+## The middle of one loop (a claw)
+func loop_center(l: int) -> Vector2:
+	var c := Vector2.ZERO
+	for n in range(starts[l], starts[l] + counts[l]): c += mid[n]
+	return c / counts[l]
+
+## The point d steps along from n, wrapping round n's own loop
+func nb(n: int, d: int) -> int:
+	var l := loop_of[n]
+	return starts[l] + posmod(n - starts[l] + d, counts[l])
+
+## How many steps apart two points are round their loop (a big number if on different claws)
+func steps_apart(a: int, b: int) -> int:
+	if loop_of[a] != loop_of[b]: return 1 << 20
+	var d := absi(a - b)
+	return mini(d, counts[loop_of[a]] - d)
 
 func needs_cut(n: int) -> bool:
 	return h[n] > TGT + TOL
@@ -120,10 +155,11 @@ func reset() -> void:
 	var s0 := randf_range(0, 6); var s1 := randf_range(0, 6)
 	var flares := [randi() % M, randi() % M]
 	for n in M:
-		var t := float(n) / M * TAU
+		var l := loop_of[n]
+		var t := float(n - starts[l]) / counts[l] * TAU
 		var hh := 0.034 + 0.012 * sin(t * 2 + s0) + 0.007 * sin(t * 5 + s1) + randf_range(-0.003, 0.003)
 		for f in flares:
-			var d := mini(absi(n - f), M - absi(n - f))
+			var d := steps_apart(n, f)
 			if d < 10: hh += 0.016 * (1.0 - d / 10.0)
 		if randf() < 0.05: hh -= randf_range(0.004, 0.01)    # an old chip
 		h[n] = maxf(0.02, hh); cut[n] = 0; jitter[n] = randf_range(0.9, 1.07)
@@ -148,8 +184,8 @@ func nearest(lp: Vector3) -> Dictionary:
 ## Cut every untrimmed point within w of n down to the line. Returns how much horn came off. (demo: biteAt)
 func bite(n: int, w: int) -> float:
 	var removed := 0.0
-	for m in range(n - w, n + w + 1):
-		var q := (m + M) % M
+	for m in range(-w, w + 1):
+		var q := nb(n, m)
 		if needs_cut(q):
 			var nh := TGT + randf_range(0, 0.0015)
 			removed += h[q] - nh
@@ -194,18 +230,20 @@ func glow_leftovers(idle: float, t: float) -> void:
 
 ## The rim points a shoe runs along, in order: round the toe and both quarters, stopping short of
 ## the heels at the back. The first is one heel and the last the other. (demo: shoeOrder)
+## Only the first loop: a cloven hoof's two-piece shoe (one per claw) comes later.
 func shoe_order() -> PackedInt32Array:
 	if _order.size() > 0: return _order
-	var c := center()
+	var c := loop_center(0)
+	var m0 := counts[0]
 	var keep := []
-	for n in M:
+	for n in m0:
 		keep.append(absf(atan2(mid[n].y - c.y, mid[n].x - c.x) + PI / 2) > 0.4)
 	var best := PackedInt32Array(); var cur := PackedInt32Array()
-	for j in M * 2:
-		var q := j % M
+	for j in m0 * 2:
+		var q := j % m0
 		if keep[q]:
 			cur.append(q)
-			if cur.size() > best.size() and cur.size() < M: best = cur.duplicate()
+			if cur.size() > best.size() and cur.size() < m0: best = cur.duplicate()
 		else:
 			cur = PackedInt32Array()
 	_order = best

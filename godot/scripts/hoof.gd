@@ -12,7 +12,11 @@ extends Node3D
 ## The hoof is drawn in the demo's 300 x 300 "drawing space" (y pointing down),
 ## then shrunk into 3D. In 3D the sole faces +z, toward the camera.
 ##
-## Other scripts (trim, shoes) use: outline(), T(), OUTER/INNER/FROG, z0, HS, N, vpx/vpy,
+## A hoof is one or more claws: a horse has one, a cloven hoof (goat, cow) has two side by side
+## with a gap between them (see claws, set by the animal's "cloven"). Each claw has its own wall
+## and cupped sole; only the horse's has a frog.
+##
+## Other scripts (trim, shoes) use: outline(), T(), claws, OUTER/INNER/FROG, z0, HS, N, vpx/vpy,
 ## and the per-point arrays below. Keep those stable.
 
 const Tex := preload("res://scripts/barn/tex.gd")
@@ -30,6 +34,17 @@ const SOLE_STEP := 0.0035    # how much the sole sinks for each layer shaved off
 # Outlines as drawing commands: M = move, L = line, C = curve (two handles, then the end point)
 const OUTER := [["M",150,28],["C",232,28,272,96,270,168],["C",268,222,246,262,214,274],["C",206,252,194,236,172,232],["L",128,232],["C",106,236,94,252,86,274],["C",54,262,32,222,30,168],["C",28,96,68,28,150,28]]
 const INNER := [["M",150,46],["C",220,46,252,104,251,166],["C",250,210,234,240,212,252],["C",202,236,190,224,170,219],["L",130,219],["C",110,224,98,236,88,252],["C",66,240,50,210,49,166],["C",48,104,80,46,150,46]]
+# A cloven hoof's right claw (the left one is its mirror image). Its sole outline is this, shrunk
+# toward its middle. Two versions for Liam to choose from (K flips them in the barn):
+#   A beans    even, rounded claws with a straight gap between them
+#   B pointed  toes that meet in a point at the front; the gap opens into a V toward the heels
+const CLAWS := [
+	[["M",170,34],["C",222,38,266,110,264,176],["C",262,232,238,264,208,266],["C",182,268,164,252,161,224],["C",158,176,157,112,160,70],["C",162,48,165,36,170,34]],
+	[["M",157,30],["C",205,40,266,100,266,170],["C",266,228,244,262,214,266],["C",190,268,176,256,172,236],["C",168,200,160,120,155,60],["C",154,44,154,34,157,30]],
+]
+const CLAW_LOOKS := ["A · beans", "B · pointed"]
+static var claw_look := 0
+const CLAW_SOLE := Vector2(0.78, 0.88)     # how much the sole outline shrinks across and lengthwise
 const FROG := [["M",150,112],["C",162,142,184,188,190,214],["C",176,222,164,218,158,208],["L",150,194],["L",142,208],["C",136,218,124,222,110,214],["C",116,188,138,142,150,112]]
 
 # Colors (same as the demo). The mud's own colours are in barn/mud.gd.
@@ -41,6 +56,9 @@ const COL := {
 }
 
 var z0 := 0.0                # height of the top of the wall; the sole sits around here
+var cloven := false          # two claws (goat, cow) instead of one
+var claws: Array = []        # each {outer, inner (drawing commands), c (middle), r (half size)}
+var frog_cmds: Array = []    # the frog's outline (none on a cloven hoof)
 
 # Per-point data for the sole grid (index k = j*N + i)
 var inside := PackedByteArray()    # 1 if the point is on the sole
@@ -73,17 +91,64 @@ var _idx := PackedInt32Array()
 var _uv := PackedVector2Array()
 var _mesh := ArrayMesh.new()
 var _dirty := false
-var _inner_pts := PackedVector2Array()
+var _claw_pts: Array = []          # each claw's sole outline, as points
 var _frog_pts := PackedVector2Array()
+var _wall: MeshInstance3D
 
 
 func _ready() -> void:
 	rotation_order = EULER_ORDER_XYZ      # same as three.js, so the demo's angles mean the same
+	_set_claws(false)
 	_build_wall()
 	_build_leg()
+	_build_sole_node()
 	_build_heightmap()
 	setup_mud()
 	rotation = Vector3(0.22, -0.12, 0.0)
+
+## One claw (a horse) or two (cloven): the outlines everything else is built from
+func _set_claws(two: bool) -> void:
+	cloven = two
+	if not two:
+		claws = [{"outer": OUTER, "inner": INNER, "c": Vector2(150, 142), "r": Vector2(104, 112)}]
+		frog_cmds = FROG
+		return
+	frog_cmds = []
+	claws = []
+	for side in [1, -1]:            # right claw, then its mirror on the left
+		var outer: Array = _mirror(CLAWS[claw_look]) if side < 0 else CLAWS[claw_look]
+		var pts := outline(outer, 10)
+		var lo := Vector2(INF, INF); var hi := -lo
+		for p in pts: lo = lo.min(p); hi = hi.max(p)
+		var c := (lo + hi) / 2.0
+		var inner := _shrink(outer, c, CLAW_SOLE)
+		claws.append({"outer": outer, "inner": inner, "c": c, "r": (hi - lo) / 2.0 * CLAW_SOLE})
+
+## Drawing commands flipped left to right (around x = 150)
+func _mirror(cmds: Array) -> Array:
+	var out := []
+	for c in cmds:
+		var n: Array = [c[0]]
+		for i in range(1, c.size(), 2): n.append_array([300.0 - c[i], c[i + 1]])
+		out.append(n)
+	return out
+
+## Drawing commands shrunk toward point c (a curve's handles shrink with it, so the shape holds)
+func _shrink(cmds: Array, c: Vector2, k: Vector2) -> Array:
+	var out := []
+	for cmd in cmds:
+		var n: Array = [cmd[0]]
+		for i in range(1, cmd.size(), 2): n.append_array([c.x + (cmd[i] - c.x) * k.x, c.y + (cmd[i + 1] - c.y) * k.y])
+		out.append(n)
+	return out
+
+## The animal's hoof shape changed (horse <-> cloven): rebuild the wall, the sole and the rim
+func reshape(two: bool) -> void:
+	_set_claws(two)
+	_build_wall()
+	_build_heightmap()
+	var rim = get_node_or_null("ShoesRim")      # the trimming rim (shoes/rim.gd), if it exists yet
+	if rim: rim.build(self)
 
 
 # ---------- turning drawing-space points into 3D ----------
@@ -128,13 +193,26 @@ func noise(x: float, y: float, s: Array) -> float:
 ## leg, and the inside dropping down to the sole (demo: the extruded, bevelled wall)
 func _build_wall() -> void:
 	z0 = DEPTH + BEVEL_T
-	var o := _ring3d(outline(OUTER, 10), true)
-	var inn := _ring3d(outline(INNER, 10), false)   # same number of points as the outer, so they pair up
-	var n := o.size()
 	var top := SurfaceTool.new()      # the flat top of the wall (horn texture)
 	top.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var side := SurfaceTool.new()     # the rounded edges and sides (growth-ring texture)
 	side.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for claw in claws: _claw_wall(claw, top, side)
+	if _wall == null:
+		_wall = MeshInstance3D.new()
+		_wall.name = "Wall"
+		add_child(_wall)
+	var mesh := top.commit()
+	side.commit(mesh)
+	_wall.mesh = mesh
+	_wall.set_surface_override_material(0, Shapes.mat(Color.WHITE, 0.85, 0.0, Tex.horn()))
+	_wall.set_surface_override_material(1, Shapes.mat(Color.WHITE, 0.85, 0.0, Tex.keratin()))
+
+## One claw's wall, added to the top and side surfaces
+func _claw_wall(claw: Dictionary, top: SurfaceTool, side: SurfaceTool) -> void:
+	var o := _ring3d(outline(claw.outer, 10), true)
+	var inn := _ring3d(outline(claw.inner, 10), false)   # same number of points as the outer, so they pair up
+	var n := o.size()
 	var lo := z0 - BEVEL_T            # where the rounded edge meets the straight side
 	var run_o := 0.0; var run_i := 0.0
 	for i in n:
@@ -164,16 +242,6 @@ func _build_wall() -> void:
 			[Vector2(ud, (1 - z0) * 5), Vector2(uc, (1 - z0) * 5), Vector2(uc, (1 - lo) * 5), Vector2(ud, (1 - lo) * 5)])
 		_quad(side, [d.p + d.n * BEVEL_S, c.p + c.n * BEVEL_S, c.p + c.n * BEVEL_S, d.p + d.n * BEVEL_S], [lo, lo, 0.0, 0.0],
 			[nd, nc, nc, nd], [Vector2(ud, (1 - lo) * 5), Vector2(uc, (1 - lo) * 5), Vector2(uc, 5), Vector2(ud, 5)])
-	var cap_mat := Shapes.mat(Color.WHITE, 0.85, 0.0, Tex.horn())
-	var side_mat := Shapes.mat(Color.WHITE, 0.85, 0.0, Tex.keratin())
-	var mi := MeshInstance3D.new()
-	mi.name = "Wall"
-	var mesh := top.commit()
-	side.commit(mesh)
-	mi.mesh = mesh
-	mi.set_surface_override_material(0, cap_mat)
-	mi.set_surface_override_material(1, side_mat)
-	add_child(mi)
 
 ## Outline points in 3D (x, y), each with the direction that points away from the sole
 ## (outward for the outer edge, inward into the hole for the inner edge, so the bevel grows the wall)
@@ -226,9 +294,10 @@ func _build_leg() -> void:
 		cone.quaternion = Quaternion(Vector3.UP, (to - at).normalized())   # the tip points outward
 	feathers.visible = false
 
-## The animal changed: its leg colour, feathers, and size (demo setHorse)
+## The animal changed: its leg colour, feathers, size and hoof shape (demo setHorse)
 func set_horse() -> void:
 	var h: Dictionary = Game.animal()
+	if h.get("cloven", false) != cloven: reshape(h.get("cloven", false))
 	leg_mat.albedo_color = h.leg
 	feathers.visible = h.feather
 	scale = Vector3.ONE * h.scale
@@ -236,14 +305,31 @@ func set_horse() -> void:
 
 # ---------- the sole as a height field ----------
 
+## The sole's mesh node, made once (its grid is rebuilt by _build_heightmap)
+func _build_sole_node() -> void:
+	# vertex colours, roughened by the grit texture (demo: MeshLambertMaterial with gritTex x7)
+	var mat := Shapes.mat(Color.WHITE, 0.9, 0.0, Tex.grit(), Vector2(7, 7))
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.name = "Sole"
+	mi.mesh = _mesh
+	mi.material_override = mat
+	mi.position.z = z0
+	add_child(mi)
+
 func _build_heightmap() -> void:
 	var n := N * N
 	inside.resize(n); frog.resize(n); edge.resize(n); layers.resize(n); straw.resize(n)
 	sole.resize(n); start.resize(n); rub.resize(n)
 	base.resize(n); thick.resize(n); jit.resize(n); stroke.resize(n)
 	_pos.resize(n); _nrm.resize(n); _col.resize(n); _uv.resize(n)
-	_inner_pts = outline(INNER, 10)
-	_frog_pts = outline(FROG, 10)
+	_idx.clear()
+	_claw_pts = []
+	for claw in claws: _claw_pts.append(outline(claw.inner, 10))
+	_frog_pts = outline(frog_cmds, 10) if not frog_cmds.is_empty() else PackedVector2Array()
+	var claw_of := PackedInt32Array(); claw_of.resize(n)     # which claw each point is on
 
 	for j in N:
 		for i in N:
@@ -253,9 +339,13 @@ func _build_heightmap() -> void:
 			_pos[k] = Vector3(p.x, p.y, -0.012)
 			_nrm[k] = Vector3.BACK
 			_uv[k] = Vector2(float(i) / (N - 1), float(j) / (N - 1))
-			var ins := Geometry2D.is_point_in_polygon(Vector2(px, py), _inner_pts)
+			var ins := false
+			for c in _claw_pts.size():
+				if Geometry2D.is_point_in_polygon(Vector2(px, py), _claw_pts[c]):
+					ins = true; claw_of[k] = c
+					break
 			inside[k] = 1 if ins else 0
-			frog[k] = 1 if ins and Geometry2D.is_point_in_polygon(Vector2(px, py), _frog_pts) else 0
+			frog[k] = 1 if ins and not _frog_pts.is_empty() and Geometry2D.is_point_in_polygon(Vector2(px, py), _frog_pts) else 0
 
 	# points within 4 steps of the wall count as "edge"
 	for j in N:
@@ -279,7 +369,8 @@ func _build_heightmap() -> void:
 			var k := j * N + i
 			if not inside[k]: continue
 			var px := vpx(i); var py := vpy(j)
-			var dx := (px - 150.0) / 104.0; var dy := (py - 142.0) / 112.0
+			var cl: Dictionary = claws[claw_of[k]]     # each claw's sole is cupped around its own middle
+			var dx: float = (px - cl.c.x) / cl.r.x; var dy: float = (py - cl.c.y) / cl.r.y
 			var b := -0.03 * (1.0 - minf(1.0, dx * dx + dy * dy))
 			if frog[k]:
 				var e := minf(1.0, in_frog[k] / 5.0)
@@ -296,18 +387,6 @@ func _build_heightmap() -> void:
 			var a := y * N + x; var bq := a + 1; var c := a + N; var d := c + 1
 			if inside[a] or inside[bq] or inside[c] or inside[d]:
 				_idx.append_array([a, bq, c, bq, d, c])
-
-	# vertex colours, roughened by the grit texture (demo: MeshLambertMaterial with gritTex x7)
-	var mat := Shapes.mat(Color.WHITE, 0.9, 0.0, Tex.grit(), Vector2(7, 7))
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var mi := MeshInstance3D.new()
-	mi.name = "Sole"
-	mi.mesh = _mesh
-	mi.material_override = mat
-	mi.position.z = z0
-	add_child(mi)
 
 ## How many grid steps each point is from the nearest point where seed_fn is true
 func _steps_from(seed_fn: Callable) -> PackedFloat32Array:
