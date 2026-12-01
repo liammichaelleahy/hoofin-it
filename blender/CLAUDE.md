@@ -19,8 +19,17 @@ How models are made here. The background (two guides, the reasoning) is in `docs
 - **Simple shapes:** turned profiles (like a lathe) and swept tubes, with smooth shading. No
   downloaded models.
 - **Budget:** keep under the triangle count in `parts.json`, with at most 3 materials.
+- **References** (when there are some) go in `blender/<model>/ref/`: flat front, side and top
+  pictures of the real thing, one per image, plus one size known for certain (`ref/README.md` says
+  which). Compare the preview with them, not just with the numbers.
 - **The loop:** after each change, render the preview, list what's off in cm, and fix it. Do at
   most 3 rounds, then show Liam.
+- **The joints check, in numbers:** `build.py` prints, for every part, the gap to the part it
+  attaches to (from `parts.json`'s `attaches_to`). Every gap must be 0 (touching or overlapping
+  by under 1 mm), and nothing may float. Fix any gap before showing Liam.
+- **A fresh critic:** after the build, a separate agent that never saw it gets `preview.png`,
+  `parts.json` and the references, and returns at most 5 problems, each with a fix in numbers.
+  The builder fixes what it agrees with (in at most the 3 rounds) and says what it didn't.
 - **The game keeps the old version.** Each Blender model goes in as a switchable version next to
   the code-built one.
 
