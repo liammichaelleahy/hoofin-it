@@ -210,14 +210,6 @@ static func hair() -> Texture2D:
 			p.stroke(PackedVector2Array([Vector2(x, y), Vector2(x + randf_range(-2, 2), y + randf_range(10, 26))]), randf_range(0.6, 1.6), c, 0.22)
 		return p.texture())
 
-## Ribbed red rubber for the starter pick's grip (demo gripTex)
-static func grip() -> Texture2D:
-	return _cached("grip", func():
-		var p := Painter.new(64, 64, Color("8f2a22"), true)
-		for i in 8: p.fill_rect(0, i * 8, 64, 3, Color8(40, 8, 6), 0.55)
-		p.speckle(120, ["b8453a", "5a1610"], 1, 2, 0.3, 0.6)
-		return p.texture())
-
 ## A soft round glow (lantern halo, glints). col is the colour at the middle. (demo glowTex)
 static func glow(col: Color) -> Texture2D:
 	return _cached("glow" + col.to_html(), func():

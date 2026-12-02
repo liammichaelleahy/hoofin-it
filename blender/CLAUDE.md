@@ -30,8 +30,9 @@ How models are made here. The background (two guides, the reasoning) is in `docs
 - **A fresh critic:** after the build, a separate agent that never saw it gets `preview.png`,
   `parts.json` and the references, and returns at most 5 problems, each with a fix in numbers.
   The builder fixes what it agrees with (in at most the 3 rounds) and says what it didn't.
-- **The game keeps the old version.** Each Blender model goes in as a switchable version next to
-  the code-built one.
+- **Switchable versions until Liam picks.** A new model goes in next to the one it replaces, so Liam
+  can flip between them. Once he approves one, the versions no longer used are deleted (models,
+  folders and code), as Liam asked on Dec 1; git's history keeps them.
 
 ## Liam's corrections
 
@@ -51,6 +52,8 @@ Every correction Liam gives goes here, so later models don't repeat it.
   - The front edge of the handle is rounded (about 0.2 cm), not a flat sawn cut.
   - The rivets have 16 sides and a low smooth dome (about 0.08 cm). The handle has at least 18
     sides around.
+- **The hoof grinder is held turned over** (Dec 1): a half turn about its handle, so the steel head
+  sits on top of the disc and the gold shows as a ring around it.
 - **Tools in hand show their working end side-on**, so its shape reads from the camera. The starter
   pick's hook opens down and to the left (Dec 1). A real pick's hook would dig straight into the hoof,
   but that hides it.

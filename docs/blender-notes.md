@@ -76,7 +76,7 @@ Liam picked the starter hoof pick over the hammer (it's the tool on screen most)
 - `blender/hoof_pick/parts.json` (Liam OK'd it) → `build.py` → `godot/models/hoof_pick.glb`, with `preview.png` (four views) written on every run. The rules for every model are in `blender/CLAUDE.md`.
 - Three fix rounds against the parts list: the triangles went from 1,232 down to 1,158 (budget 1,200), and the hook was widened from 1.5 to 2.5 cm. It came out 17.2 cm long, because the parts' own sizes added up to more than the first guess.
 - In the game, it's scaled ×2.2 to today's pick's length. The first try turned the hook into the hoof, the way a real pick digs, which hid it from the camera. Now it curls mostly side-on, opening down and to the left (Liam's correction).
-- **Liam chose B, the Blender pick.** M in the barn still flips back to A (code) while you hold the starter pick. `-- --pick-looks` shoots both (`user://pick_A.png`, `pick_B.png`).
+- **Liam chose B, the Blender pick.** (It was later replaced by the wooden-handled pick and deleted; see below.)
 - The whole loop (script, render, check, export, import) takes under a minute a round, all without opening Blender.
 
 ## The other three picks (Dec 1)
@@ -90,7 +90,8 @@ Liam asked for agents. Three agents each drafted one pick's parts list (wide pic
 ## The wooden-handled line (Dec 1)
 
 Liam swapped the pick line for real tools (hoof pick → loop knife → hoof knife → a machine) on one shared wooden handle, from his photos. One agent per tool built it, each with a fresh critic and 3 rounds:
-- **Approved by Liam:** the wooden hoof pick (1,178 triangles), loop knife (1,176) and hoof knife (1,120). They're the versions the game now uses; M still flips back to the older tries.
+- **Approved by Liam:** the wooden hoof pick (1,178 triangles), loop knife (1,176) and hoof knife (1,120). They're the versions the game now uses.
 - **What the critics caught most:** the tang showing at the front, flat sawn handle fronts, chunky rivets, and on the hoof knife a blade that read as a claw. The fixes became the shared "finishing details" in `blender/CLAUDE.md`.
 - **The hoof knife's hook tip** read as a round knob close up; a fourth round (Liam asked) opened the curl and cut the tip flat.
-- **The top tier** was a power drill with a wire wheel. Liam then chose a Hoof Boss-style disc grinder with a wooden grip (`blender/hoof_grinder/`); the drill is kept as a version.
+- **The top tier** was a power drill with a wire wheel. Liam then chose a Hoof Boss-style disc grinder with a wooden grip (`blender/hoof_grinder/`); Liam approved it after a fresh critic and a fourth round, held turned over (the steel head on top of the disc).
+- **Clean-up:** once the line was approved, Liam had the old versions deleted (the code-built picks, the red-grip pick, wide pick, broad scraper, hoof plow, drill and both brushes, with their folders and models), and M stopped flipping versions. Git's history keeps them.
