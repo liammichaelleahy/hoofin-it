@@ -58,6 +58,17 @@ CORE_Y1, CORE_HD0, CORE_HD1, CORE_HALF, CORE_R, BUTT_R = 31.6, 1.3, 1.5, 0.3, 0.
 PLATE_Y0, PLATE_Y1, PLATE_INSET = 1.9, 31.4, 0.2
 PLATE_X0, PLATE_X1, PLATE_CROWN, PLATE_R, PLATE_END_R = 0.3, 1.0, 0.1, 0.2, 0.5
 RIVET_YS, RIVET_R, RIVET_TALL, RIVET_DOME, RIVET_SIDES = (3.9, 16.65, 29.4), 0.4, 0.04, 0.08, 16
+# The slim handle (Liam asked to compare, Dec 2): the critic's measure of the side-on photo, 1.8 deep
+# swelling to 2.1 instead of 2.6 to 3.0, with the head's throat (where the handle goes in) shrunk to
+# match. Build it with
+#   HANDLE=slim Blender -b --factory-startup --python blender/driving_hammer/build.py
+# which writes driving_hammer_slim.glb and preview_slim.png next to the regular ones.
+if os.environ.get("HANDLE") == "slim":
+    CORE_HD0, CORE_HD1 = 0.9, 1.05
+    THROAT_TOP, THROAT_BOT = HANDLE_Z + 0.9, HANDLE_Z - 0.9
+    OUT_GLB = OUT_GLB.replace(".glb", "_slim.glb")
+    OUT_PNG = OUT_PNG.replace(".png", "_slim.png")
+
 SINK = 0.03                   # how far joints overlap, so parts touch (under the 1 mm the check allows)
 TINY = 0.005                  # "no rounding" (a real 0 would make zero-width faces)
 
