@@ -1,0 +1,149 @@
+{
+  "model": "Hoof nippers (trim tier 1, the starter trimming tool), replacing the code-built nippers in tools.gd",
+  "status": "DRAFT, waiting for Liam's OK",
+  "note": "From Liam's four photos in ref/ (Dec 1): forged black steel nippers with red rubber-dipped grips, the trimming line's look from blender/CLAUDE.md. Two halves cross at a pivot bolt like scissors: each half is one steel piece with a hooked jaw in front of the bolt and a long arm behind it, and the jaw is on the opposite side from its own grip. Closed, the two hooked jaws make the oval loop with a hole in it that the photos show face-on. The model is built closed; the game opens it by turning the halves.",
+  "units": "cm",
+  "anchor": "Real farrier's nippers are about 36 cm (14 inches) long, with jaws about 3.5 cm across (ref/README.md). Proportions from the photos (scaled to 36 cm): the loop is about 4.5 cm long and wide, the pivot bolt about 4.5 cm behind the front, the red grips about 17 cm (just under half the length), the grips about 4 cm apart (centre to centre) where the dip starts and about 5.5 cm apart at the ends.",
+  "origin": "the middle of the closed jaws' cutting edge, where the mouse points: at the very front of the loop, on the seam where the two jaw tips meet, halfway up the jaw's depth",
+  "axes": "the handles run along +Y from the jaws (front, Y = 0) to the grip ends (back). The tool lies flat: the halves open and close in the X-Y plane, so looking down from +Z shows the loop with its hole and the two handles spreading, like the face-on photo (red_grips_closed.png). X is across the tool. Z is the pivot bolt's axis and the jaw's depth (the 3.5 cm bite).",
+  "pivot": {
+    "axis": "the pivot bolt's axis: a line along Z through (X 0, Y 4.5)",
+    "turning": "each half turns about its own local Z, which is that axis (each half's origin sits on it at (0, 4.5, 0)). half_a opens by a positive turn (counter-clockwise seen from above, its jaw tip moving toward +X); half_b opens by the same angle negative. At the game's 0.16 radian spring-open, the jaw tips part about 1.4 cm",
+    "in_godot": "Blender's Z becomes Godot's Y when the .glb is imported, so anim_nippers() will turn the halves about their local Y (rotation.y) instead of rotation.z, and the quarter-turn frame in nippers() may need redoing so the halves still open across the screen"
+  },
+  "side_on": "the game shows the nippers so the halves open across the screen (the camera looks along the pivot axis), so the player sees the loop, its hole and the hooked jaws opening and closing, as in the photos. The 3.5 cm bite points toward the camera",
+  "budget": {
+    "triangles": 1200,
+    "materials": 3,
+    "rough_split": "each half about 520 (jaw 220, tip 30, arm 110, grip 160), the pivot bolt about 100, about 140 to spare"
+  },
+  "materials": {
+    "steel_dark": "the forged black steel: #4a4d52, metallic 0.35, roughness 0.4 (a little duller than the game's 0.32 for the forged finish). A dark grey, not black, so it still reads in the dim barn; full metal would turn black there",
+    "steel_bright": "the ground cutting tips and the bolt head: the game's steel, #c9ccd1, metallic 0.35, roughness 0.32. The photos show the jaw edges ground bright; in the dim barn the bright tips are what say 'sharp'",
+    "rubber": "the red dipped grips: #c8281e, metallic 0, roughness 0.6 (matte with a soft sheen, like the dipped grips in the photos)"
+  },
+  "objects": "half_a and half_b are empties (named parents) with their origins on the pivot axis at (0, 4.5, 0); the parts of each half are their children, so the game turns the whole half by turning the parent. pivot_bolt stays still and belongs to neither half. half_a is the top layer at the pivot, with its jaw on the +X side and its grip on the -X side; half_b is its mirror image (in X and Z): bottom layer, jaw on -X, grip on +X",
+  "parts": [
+    {
+      "name": "half_a_jaw",
+      "parent": "half_a",
+      "material": "steel_dark",
+      "shape": "the +X half of the closed loop: a thick hooked jaw curving forward from the pivot boss, out round the +X side and in to the front middle, where its bright tip (half_a_tip) carries on to the seam at X 0. Seen from above, the loop's outline is a rounded oval and the hole in it is wider than it is long. Deep along Z (the bite), the jaw tapers at its back, behind the hole, down to the pivot boss: a round plate around the bolt, in the top layer only (Z 0 to 0.8). The back of the loop meets half_b's jaw flat on the X 0 plane too, behind the hole",
+      "size": {
+        "loop_outer_wide": 4.4,
+        "loop_outer_long": 3.8,
+        "hole_wide": 2.4,
+        "hole_long": 1.5,
+        "hole_from_front": 0.8,
+        "band_front": 0.8,
+        "band_sides": 1.0,
+        "deep": 3.5,
+        "boss_across": 2.4,
+        "boss_thick": 0.8,
+        "boss_centre_y": 4.5
+      },
+      "attaches_to": "half_a_tip (front end), half_a_arm (back of the boss), pivot_bolt (through the boss)",
+      "build_note": "the loop's outline runs from Y 0 (front) to Y 3.8 at X +-2.2; the hole from Y 0.8 to 2.3 at X +-1.2. The jaw is 3.5 deep (Z +-1.75) round the loop, then between Y 2.3 and 3.6 its top comes down from 1.75 to 0.8 and its bottom comes up from -1.75 to 0, into the boss"
+    },
+    {
+      "name": "half_a_tip",
+      "parent": "half_a",
+      "material": "steel_bright",
+      "shape": "the last 0.6 cm of the hook, ground bright: a wedge carrying on the jaw's front band to the seam. The front (outer) face stays a smooth continuation of the loop's outline; the inner (hole) side is ground back at a bevel, so the band thins from 0.8 to 0.15 at the seam. The tip ends in a flat face on the X 0 plane that meets half_b_tip's flat face exactly when closed (no gap, no overlap). The cutting edge is that face's front line, at the origin",
+      "size": {
+        "long": 0.6,
+        "deep": 3.5,
+        "band_at_cut_face": 0.8,
+        "band_at_seam": 0.15
+      },
+      "attaches_to": "half_a_jaw (a flat cut face, joined flush), half_b_tip (meets it at the seam when closed)"
+    },
+    {
+      "name": "half_a_arm",
+      "parent": "half_a",
+      "material": "steel_dark",
+      "shape": "a flat forged bar from the back of the boss to inside the grip, crossing to the -X side. It leaves the boss in the top layer and steps down (a smooth joggle) to sit centred on Z 0 by Y 7.5. It runs close beside half_b's arm for a while (a gap of about 0.5 between them, as in the photos), then splays out gently to the grip. Rounded edges (about 0.15), swept along a smooth curve through the points below",
+      "size": {
+        "wide": 1.3,
+        "thick": 0.8,
+        "path_x_at_y": {
+          "5.7": 0.0,
+          "7.5": -0.9,
+          "11.0": -1.2,
+          "20.0": -2.05
+        },
+        "edge_round": 0.15
+      },
+      "attaches_to": "half_a_jaw (back of the boss), half_a_grip (runs 1.0 cm into it)",
+      "build_note": "the steel shows from the boss back to Y 19.0 (about 13 cm), then carries on 1.0 cm hidden inside the grip so there's no gap"
+    },
+    {
+      "name": "half_a_grip",
+      "parent": "half_a",
+      "material": "rubber",
+      "shape": "the red rubber dip over the back of the arm: a smooth oval tube (wider across than it is thick), carrying on the arm's straight line, with a thin flat rim where the dip starts and a rounded, slightly pointed bullet end, like the photos. At least 10 sides around",
+      "size": {
+        "long": 17.0,
+        "wide": 1.8,
+        "thick": 1.3,
+        "end_long": 1.5,
+        "starts_at_y": 19.0,
+        "centre_x_at_start": -2.0,
+        "centre_x_at_end": -2.8,
+        "sides": 10
+      },
+      "attaches_to": "half_a_arm (the arm's last 1.0 cm is inside it)"
+    },
+    {
+      "name": "half_b_jaw",
+      "parent": "half_b",
+      "material": "steel_dark",
+      "shape": "half_a_jaw mirrored: the -X half of the loop, its boss in the bottom layer (Z -0.8 to 0)",
+      "size": "as half_a_jaw",
+      "attaches_to": "half_b_tip (front end), half_b_arm (back of the boss), pivot_bolt (through the boss), half_a_jaw (boss faces touch, stacked)"
+    },
+    {
+      "name": "half_b_tip",
+      "parent": "half_b",
+      "material": "steel_bright",
+      "shape": "half_a_tip mirrored",
+      "size": "as half_a_tip",
+      "attaches_to": "half_b_jaw (a flat cut face, joined flush), half_a_tip (meets it at the seam when closed)"
+    },
+    {
+      "name": "half_b_arm",
+      "parent": "half_b",
+      "material": "steel_dark",
+      "shape": "half_a_arm mirrored: crosses to the +X side, stepping up from the bottom layer to centre on Z 0",
+      "size": "as half_a_arm, with X positive",
+      "attaches_to": "half_b_jaw (back of the boss), half_b_grip (runs 1.0 cm into it)"
+    },
+    {
+      "name": "half_b_grip",
+      "parent": "half_b",
+      "material": "rubber",
+      "shape": "half_a_grip mirrored",
+      "size": "as half_a_grip, with X positive",
+      "attaches_to": "half_b_arm (the arm's last 1.0 cm is inside it)"
+    },
+    {
+      "name": "pivot_bolt",
+      "parent": "none (the model's root); it doesn't move",
+      "material": "steel_bright",
+      "shape": "the bolt the halves turn on: a round shaft through both bosses, a low domed round head on top (on half_a's boss) and a short round peened end below (on half_b's boss). 16 sides around. Its origin is on the pivot axis",
+      "size": {
+        "shaft_across": 0.7,
+        "head_across": 1.4,
+        "head_tall": 0.3,
+        "head_dome": 0.1,
+        "tail_across": 1.1,
+        "tail_tall": 0.25,
+        "centre": [0, 4.5, 0],
+        "sides": 16
+      },
+      "attaches_to": "half_a_jaw (head on the boss's top face), half_b_jaw (tail on the boss's bottom face)"
+    }
+  ],
+  "left_out": "the stamped lettering (NORDIC FORGE, FORGED) and any return spring between the handles: lettering would need a texture, and the photos show no spring. The Wide nippers tier: the game makes them by scaling the nippers 1.3 times and swapping to blue grips, which it can still do by tinting the rubber material in code",
+  "total_size_check": "along Y: the cutting edge at Y 0 (the origin), the loop to Y 3.8, the pivot at Y 4.5 (bosses from 3.3 to 5.7), steel arms showing from 5.7 to 19.0, red grips from 19.0 to 36.0: 36.0 cm long. Across X: 4.4 at the loop, about 4.3 at the arms where the grips start (centres +-2.0, plus half the grip's 1.8), 7.4 at the grip ends (centres +-2.8). Up Z: 3.5 at the jaws (+-1.75); 1.6 at the stacked bosses, 2.15 with the bolt's head and tail; 1.3 at the grips; 0.8 at the arms. So about 36 x 7.4 x 3.5 cm, closed"
+}

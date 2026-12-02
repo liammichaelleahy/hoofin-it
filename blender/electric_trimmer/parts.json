@@ -1,0 +1,204 @@
+{
+  "model": "Electric trimmer (trimming tier 3, the top trimming tool), replacing the code-built stand-in in tools.gd's electric()",
+  "status": "DRAFT, waiting for Liam's OK",
+  "note": "From Liam's angle grinder photos (Dec 1): a red and black angle grinder with a dark toothed carving disc, a black guard, a grey gear head and a black side handle, glided around the hoof wall. It follows the trimming line's red grips. It must read as a different tool from the hoof grinder (a slim wooden wand with a small gold disc): chunky, red and black, a disc more than twice as big, dark with steel teeth, and the side handle sticking out.",
+  "units": "cm",
+  "anchor": "a 12.5 cm (5 inch) disc; the body, from the front of the gear head to the back end, is about 30 cm long (29.4 here). The photos are in perspective, so the other sizes are proportions taken from them. The game scales the model to fit the hand view.",
+  "origin": "the point on the disc's rim that touches the hoof: the rim point straight ahead of the head (-Y), at the middle of the disc's thickness. The steel teeth reach 0.2 past it",
+  "axes": "the body runs along +Y from the gear head (front) to the black back end. The disc lies in the X-Y plane at the front, under the gear head, as on a real grinder: the head is on top (+Z), the guard sits between the head and the disc, and the disc's outer face, with the nut and the teeth, faces down (-Z). The side handle sticks out to -X (the right, looking forward from the back, as in the photos); the switch is on +X. The body's centre line is at Z 4.6",
+  "spin_axis": "the disc's own origin is its centre (0, 6.25, 0), and it spins about its local Z. The teeth and the nut are their own objects and turn with it (in picks.gd's terms: spin 'disc', spin_with ['teeth', 'nut'], like the hoof grinder's washer)",
+  "budget": {
+    "triangles": 1800,
+    "materials": 3,
+    "per_part_targets": {
+      "disc": 370,
+      "teeth": 96,
+      "nut": 96,
+      "head": 240,
+      "lock_button": 36,
+      "guard": 220,
+      "body": 180,
+      "rear_cap": 260,
+      "switch": 36,
+      "side_handle": 236,
+      "cord_stub": 30
+    }
+  },
+  "materials": {
+    "red": "the trimming line's red plastic: #c8281e, not metal, a little glossy (roughness 0.4), for the motor body and the switch ring",
+    "black": "black plastic and rubber: #232323, matte (roughness 0.75), for the back end, the guard, the side handle, the lock button, the cord stub and the disc",
+    "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32, for the grey gear head (and its spindle neck), the disc's teeth and the nut"
+  },
+  "parts": [
+    {
+      "name": "disc",
+      "material": "black",
+      "shape": "the spinning carving disc: a flat round plate with its edges softened (0.1), eight round holes through it in a ring, and solid in the middle (the nut covers one side, the head's neck the other, so no centre hole is needed). Its origin is its centre",
+      "size": {
+        "across": 12.5,
+        "thick": 1.0,
+        "sides": 32,
+        "holes": 8,
+        "hole_across": 1.3,
+        "holes_ring_across": 8.6,
+        "hole_sides": "8, or 6 if the budget is tight"
+      },
+      "attaches_to": "head (the bottom of its spindle neck, on the disc's top face)",
+      "build_note": "centre at (0, 6.25, 0), from Z -0.5 to +0.5. The holes sit halfway between the teeth"
+    },
+    {
+      "name": "teeth",
+      "material": "steel",
+      "shape": "eight small carbide teeth around the rim on the disc's outer (bottom, -Z) face, evenly spaced: small steel blocks lying almost along the rim, each turned 30 degrees in from the rim's direction like the photo's, the outer corner reaching just past the rim so they show from above, below and edge-on. One object, turning with the disc",
+      "size": {
+        "count": 8,
+        "long": 1.1,
+        "wide": 0.4,
+        "tall_below_face": 0.45,
+        "past_rim": 0.2,
+        "turned_in_degrees": 30
+      },
+      "attaches_to": "disc (its bottom face, sunk 0.05 into it)"
+    },
+    {
+      "name": "nut",
+      "material": "steel",
+      "shape": "the round flange nut holding the disc on, on its outer (bottom) face, with the spindle's threaded tip showing in the middle as a smaller round step. A turned profile, edges rounded 0.06. Turns with the disc",
+      "size": {
+        "across": 3.6,
+        "thick": 0.5,
+        "spindle_tip_across": 1.4,
+        "spindle_tip_tall": 0.35,
+        "sides": 16
+      },
+      "attaches_to": "disc (the middle of its bottom face)",
+      "build_note": "from Z -0.5 down to -1.0, the tip to -1.35"
+    },
+    {
+      "name": "head",
+      "material": "steel",
+      "shape": "the grey gear head over the disc: a rounded block whose front, seen from above, is a half circle round the disc's spin axis, widening toward the back, with its top edges rounded 0.6 and its back face flat against the red body. Under it, a short round spindle neck comes straight down to the disc's top face",
+      "size": {
+        "long": 6.85,
+        "wide_front": 5.2,
+        "wide_back": 6.0,
+        "tall": 5.0,
+        "top_edge_round": 0.6,
+        "neck_across": 3.0,
+        "neck_tall": 1.3
+      },
+      "attaches_to": "body (its front face), disc",
+      "build_note": "from Y 3.65 to 10.5 (the front half circle is 2.6 round the spin axis at Y 6.25), Z 1.8 to 6.8. The neck runs from Z 1.8 down to 0.5, touching the disc"
+    },
+    {
+      "name": "lock_button",
+      "material": "black",
+      "shape": "the round spindle lock button on top of the head, right over the disc's spin axis, its top domed",
+      "size": {
+        "across": 1.4,
+        "proud": 0.45,
+        "sides": 12
+      },
+      "attaches_to": "head (top)"
+    },
+    {
+      "name": "guard",
+      "material": "black",
+      "shape": "the disc guard: a half round cover over the back half of the disc (the body side, +Y), open at the front where the disc meets the hoof. A flat plate just above the disc, a curved skirt down round its rim to just below it, a narrow lip turned out along the skirt's bottom edge, and a collar ring round the head's neck that holds it on. One steady height all round",
+      "size": {
+        "covers_degrees": 180,
+        "skirt_inner_across": 14.0,
+        "thick": 0.2,
+        "plate_gap_above_disc": 0.3,
+        "skirt_below_disc": 0.2,
+        "lip_out": 0.3,
+        "collar_across": 4.0,
+        "collar_hole_across": 3.0
+      },
+      "attaches_to": "head (the collar round its neck)",
+      "build_note": "plate from Z 0.8 to 1.0, skirt from Z 1.0 down to -0.7, its ends at X +/-7.2 level with the spin axis. Collar from Z 0.8 up to the head's bottom at 1.8. The skirt clears the teeth by 0.55"
+    },
+    {
+      "name": "body",
+      "material": "red",
+      "shape": "the red motor body: a turned shape, flat at the front where the head bolts on (bigger than the head, as in the photos), slimming to a waist where the hand holds it, and widening a little again where it meets the black back end",
+      "size": {
+        "length": 13.0,
+        "across_front": 6.6,
+        "across_waist": 5.8,
+        "across_back": 6.0,
+        "sides": 20
+      },
+      "attaches_to": "head (front), rear_cap (back)",
+      "build_note": "from Y 10.5 to 23.5 on the centre line Z 4.6. Profile (Y, across): 10.5 6.6, 12.5 6.6, 16.5 6.0, 20.0 5.8, 23.5 6.0"
+    },
+    {
+      "name": "rear_cap",
+      "material": "black",
+      "shape": "the black back end: a turned shape the same width as the body where they meet, rounding off at the back (edge rounded 0.8) into a flat end, with three vent slots sunk into each side",
+      "size": {
+        "length": 9.5,
+        "across_front": 6.0,
+        "across_back": 5.4,
+        "back_face_across": 3.6,
+        "sides": 20,
+        "vents_each_side": 3,
+        "vent_long": 2.6,
+        "vent_tall": 0.45,
+        "vent_deep": 0.2,
+        "vent_spacing": 0.9
+      },
+      "attaches_to": "body (back)",
+      "build_note": "from Y 23.5 to 33.0. Profile (Y, across): 23.5 6.0, 29.5 6.0, 32.2 5.4, 33.0 3.6. Vents centred at Y 27.5"
+    },
+    {
+      "name": "switch",
+      "material": "red",
+      "shape": "the round red switch on the +X side, just behind the red-black seam: a red ring, so the black of the back end shows through its middle like the photos' black centre",
+      "size": {
+        "across": 1.8,
+        "hole_across": 0.9,
+        "proud": 0.35,
+        "sides": 12
+      },
+      "attaches_to": "rear_cap (its +X side)",
+      "build_note": "centred at Y 24.6, Z 4.6"
+    },
+    {
+      "name": "side_handle",
+      "material": "black",
+      "shape": "the black side handle, screwed into the -X side of the head and sticking straight out: a short neck, a round flared hand guard near the head, then the grip, swelling a little toward the end, which is domed",
+      "size": {
+        "length": 12.4,
+        "neck_across": 1.6,
+        "hand_guard_across": 4.4,
+        "hand_guard_thick": 0.4,
+        "grip_across": 3.2,
+        "end_across": 2.6,
+        "sides": 14
+      },
+      "attaches_to": "head (its -X side)",
+      "build_note": "on a line along -X at Y 7.0, Z 4.3, from X -2.6 (sunk 0.3 into the head) to -15.0. Profile (distance out, across): 0 1.6, 0.6 1.6, 0.9 4.4, 1.3 4.4, 1.7 2.2, 3.0 2.8, 8.0 3.2, 11.0 3.1, 12.0 2.6, 12.4 dome end"
+    },
+    {
+      "name": "cord_stub",
+      "material": "black",
+      "shape": "the short tapered strain relief where the cord leaves the back end, cut off short (no trailing cord)",
+      "size": {
+        "length": 3.0,
+        "across_front": 1.8,
+        "across_back": 1.0,
+        "sides": 8
+      },
+      "attaches_to": "rear_cap (the middle of its back face)",
+      "build_note": "from Y 33.0 to 36.0 on the centre line. Optional: it says 'corded power tool' for 30 triangles and doesn't swing about, but can be dropped"
+    }
+  ],
+  "left_out": "the power cord itself (it would swing around the screen, as with the hoof grinder), the label, the screws on the head, the grip dots on the side handle and the guard's clamp screw: too small to read in the hand view",
+  "choices_for_liam": [
+    "The disc is black, which keeps it to 3 materials. The photos' disc is a dark gunmetal, a little lighter than the black guard; a 4th material (dark steel, #3d4046, metallic 0.35, roughness 0.4) would make it read as metal and stand apart from the guard. The steel teeth and nut separate them anyway, so 3 should do.",
+    "The cord stub: kept as a short 3 cm stub, or dropped.",
+    "The side handle on the right (-X) as in the photos, or mirrored to the left."
+  ],
+  "total_size_check": "teeth front at Y -0.2, disc rim at the origin, disc centre at Y 6.25, head from Y 3.65 to 10.5, red body 10.5 to 23.5, black back end 23.5 to 33.0, cord stub to 36.0: the body about 29.4 cm from the head's front to the back end, 36.2 cm overall. Side to side: the side handle's end at X -15.0 to the guard at +7.2, 22.2 cm. Top to bottom: the nut's tip at Z -1.35 to the red body's top at 7.9, about 9.3 cm"
+}

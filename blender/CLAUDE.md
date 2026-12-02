@@ -56,6 +56,12 @@ Every correction Liam gives goes here, so later models don't repeat it.
   on black steel (like their photos), the hoof rasp a red grip, and the electric trimmer a red and
   black body like its angle grinder photos. Each tool line has its own look: wood for the picks,
   red for trimming.
+- **The shoeing line has black and gold handles** (Dec 1, Liam's idea; the exact look is settled
+  in the parts lists he OKs): like `driving_hammer/ref/side_plated_handle.webp`, a flat handle with
+  a black steel core showing along its edges and **gold plates on both sides** (#d4a93a, a little
+  shiny: metallic 0.35, roughness 0.35), held by black rivets. The hammers' heads are the game's
+  steel. The power nailer is a black body with gold side panels on its grip, not a brand's colours.
+  So the lines are wood (picks), red (trimming) and gold (shoeing).
 - **The hoof grinder is held turned over** (Dec 1): a half turn about its handle, so the steel head
   sits on top of the disc and the gold shows as a ring around it.
 - **Tools in hand show their working end side-on**, so its shape reads from the camera. The starter

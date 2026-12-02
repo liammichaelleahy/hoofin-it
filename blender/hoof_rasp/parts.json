@@ -1,0 +1,131 @@
+{
+  "model": "Hoof rasp (trimming tier 2)",
+  "status": "DRAFT, waiting for Liam's OK",
+  "note": "A classic farrier's rasp from Liam's photos (ref/classic_wooden_handle.png for the shape, ref/rubber_handle_teeth.png for the teeth and the red grip): a long flat steel blade with rows of pyramid teeth on its coarse face, a short narrow tang, a steel ferrule and a red rubber grip with a black end band. The trimming line shares red grips (blender/CLAUDE.md), so no wood here. The mesh rasp (ref/mesh_rasp_in_use.webp) is a different kind of tool and isn't used.",
+  "units": "cm",
+  "anchor": "A farrier's rasp blade is about 36 cm long and 4.5 cm wide; with its handle, about 48 cm (ref/README.md). Every other size is a proportion from the photos. The game scales it to fit the hand view.",
+  "origin": "the middle of the toothed field on the coarse face, on the flat steel the teeth stand on (Z = 0): where the mouse points and the rasp meets the hoof",
+  "axes": "the handle runs along +Y from the blade's tip (front, -Y) to the grip's end. The coarse, toothed face points up (+Z), so in the hand view (the 'blade' turn in picks.gd, like the loop knife) it faces the camera and the teeth show. X is across the blade's width. The fine face is the underside (-Z)",
+  "side_on_note": "For a rasp the shape that has to read is the flat toothed face, so it faces the camera instead of being turned edge-on. A real rasp would have that face pressed against the hoof, away from you: the same kind of cheat as the starter pick's hook",
+  "budget": {
+    "triangles": 1600,
+    "materials": 3,
+    "why_over_1500": "the teeth alone are about 880 triangles (221 four-sided pyramids); everything else is about 650"
+  },
+  "materials": {
+    "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32, for the blade, teeth, tang and ferrule",
+    "red_rubber": "red rubber: #c8281e, matte (roughness 0.75, metallic 0), the grip",
+    "black_rubber": "black rubber: #1e1e20, matte (roughness 0.8, metallic 0), the end band, so the grip reads as a grip and not a red stick"
+  },
+  "teeth_plan": {
+    "how": "real raised pyramids made with two arrays (one for the 5-tooth rows, one for the 4-tooth rows, offset half a step), then applied so they export as plain mesh",
+    "why": "The tool is about 350 px long on screen, so 1 cm is about 7 px. A real coarse rasp's teeth are about 0.4 cm apart, which would be about 3 px each: too small, and they'd shimmer as the tool moves. At 0.7 cm apart each tooth is about 5 px, big enough to read as the diamond grid in the photos. Real geometry catches the barn light differently on each face as the rasp moves, which a flat picture can't, and it needs no extra material or image file",
+    "exaggerated": "about twice a real coarse rasp's tooth size and height, so they read at game size",
+    "rejected": "a texture (cheaper, 2 triangles, but it reads as a flat printed pattern, and would need its own material in place of the black band) and fewer, larger bumps (under about 3 across the blade it stops looking like a rasp and starts looking like a cheese grater)"
+  },
+  "parts": [
+    {
+      "name": "blade",
+      "material": "steel",
+      "shape": "a long flat steel bar with square edges. The tip end is straight across with its two corners rounded. At the back, the last 1.0 cm narrows with two inward (concave) curves from the full width down to the tang's width, like the photo's shoulders. Both faces are flat; the teeth sit on the top face. The last 5.0 cm before the shoulders is plain steel (where real rasps carry the maker's stamp), and a 1.6 cm plain strip is left at the tip",
+      "size": {
+        "length": 36.0,
+        "wide": 4.5,
+        "thick": 0.45,
+        "tip_corner_round": 0.4,
+        "shoulder_length": 1.0,
+        "plain_at_tip": 1.6,
+        "plain_at_heel": 5.1
+      },
+      "position": "tip at Y -16.25, shoulders end at Y +19.75; top face at Z 0, bottom face at Z -0.45; centred on X",
+      "attaches_to": "tang (back end)"
+    },
+    {
+      "name": "teeth",
+      "material": "steel",
+      "shape": "rows of small four-sided pyramids standing on the coarse face, in a staggered (diamond) grid like the photos: rows of 5 teeth and rows of 4 teeth take turns, each row shifted half a step sideways. Each tooth's point leans 0.1 toward the tip (-Y), so its front face is steep and its back face gentle, the way real rasp teeth face away from the handle; that gives each tooth one bright and one dark side under the barn light. Bases only, no bottom faces (they sit on the blade). One object, made with arrays",
+      "size": {
+        "base_across": 0.55,
+        "base_along": 0.5,
+        "tall": 0.2,
+        "lean_toward_tip": 0.1,
+        "step_across": 0.7,
+        "step_along": 0.6,
+        "rows": 49,
+        "teeth_in_long_rows": 5,
+        "teeth_in_short_rows": 4,
+        "total_teeth": 221,
+        "field_length": 29.3,
+        "field_wide": 3.35,
+        "edge_margin_each_side": 0.58
+      },
+      "position": "row centres from Y -14.4 to +14.4 (field from -14.65 to +14.65); long rows at X -1.4, -0.7, 0, 0.7, 1.4, short rows at X -1.05, -0.35, 0.35, 1.05; the first and last rows are long rows; bases at Z 0, points at Z 0.2",
+      "attaches_to": "blade (top face)"
+    },
+    {
+      "name": "tang",
+      "material": "steel",
+      "shape": "a short flat steel strip from the blade's shoulders back into the ferrule, the same thickness as the blade and centred on it. 1.0 cm shows; the last 0.5 cm is hidden inside the ferrule",
+      "size": {
+        "length": 1.5,
+        "showing": 1.0,
+        "wide": 1.2,
+        "thick": 0.45
+      },
+      "position": "Y +19.75 to +21.25; Z -0.45 to 0",
+      "attaches_to": "blade (shoulders) and ferrule (front)"
+    },
+    {
+      "name": "ferrule",
+      "material": "steel",
+      "shape": "a short steel ring (turned profile, 20 sides) where the tang goes into the grip, with its front edge rounded 0.15 cm and a closed front face that the tang enters, like the photo's",
+      "size": {
+        "length": 1.5,
+        "across": 2.2,
+        "front_round": 0.15,
+        "sides": 20
+      },
+      "position": "Y +20.75 to +22.25, centred on the blade's mid-thickness (Z -0.225)",
+      "attaches_to": "tang and grip (front end)"
+    },
+    {
+      "name": "grip",
+      "material": "red_rubber",
+      "shape": "a round turned handle (20 sides), the same width as the ferrule where they meet, swelling gently to its widest two-thirds of the way back, then easing in toward the end band, like the pear-shaped handle in the classic photo. Straight, no banana curve, no rivets (those are the pick line's wooden style)",
+      "size": {
+        "length": 8.0,
+        "across_front": 2.2,
+        "across_widest": 3.0,
+        "widest_at_from_front": 5.5,
+        "across_back": 2.7,
+        "sides": 20
+      },
+      "position": "Y +22.25 to +30.25, on the same axis as the ferrule",
+      "attaches_to": "ferrule (back end)"
+    },
+    {
+      "name": "end_band",
+      "material": "black_rubber",
+      "shape": "the black end of the grip: a short straight band the same width as the grip's back, closed with a low rounded dome (3 rings), so the handle ends round, not in a flat cut",
+      "size": {
+        "length": 1.5,
+        "across": 2.7,
+        "dome": 0.6,
+        "sides": 20
+      },
+      "position": "Y +30.25 to +31.75 (the dome is inside that length), on the grip's axis",
+      "attaches_to": "grip (back end)"
+    }
+  ],
+  "left_out": "the fine (file) face's cut lines on the underside, which faces away from the camera in hand, so it stays flat steel; the tiny file teeth along the blade's edges and the maker's stamp, each under 1 px at game size; and the mesh rasp from the fourth photo, a different tool",
+  "triangle_estimate": {
+    "teeth": 884,
+    "blade": 100,
+    "tang": 12,
+    "ferrule": 140,
+    "grip": 240,
+    "end_band": 140,
+    "total": 1516
+  },
+  "total_size_check": "tip at Y -16.25, blade to the shoulders at +19.75 (36.0), tang showing to +20.75 (1.0), ferrule to +22.25 (1.5), red grip to +30.25 (8.0), black band to +31.75 (1.5): 48.0 cm in all, the anchor's length. 4.5 cm wide at the blade (3.0 at the grip's widest). Thickness: the blade is 0.45, 0.65 with the teeth; the grip is 3.0 across, centred 0.225 under the coarse face, so the whole tool spans Z -1.725 to +1.275. At about 350 px on screen, 1 cm is about 7 px: the blade is about 33 px wide and each tooth about 5 px"
+}
