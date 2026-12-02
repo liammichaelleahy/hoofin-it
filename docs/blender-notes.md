@@ -86,3 +86,11 @@ Liam asked for agents. Three agents each drafted one pick's parts list (wide pic
 - **Full-metal steel shows black** in the barn's dim light. All three were rebuilt with the game's own steel (metallic 0.35); this is now a rule in `blender/CLAUDE.md`.
 - The test shots had to force the pick visible, because the pick hides while the mouse rests.
 
+
+## The wooden-handled line (Dec 1)
+
+Liam swapped the pick line for real tools (hoof pick → loop knife → hoof knife → a machine) on one shared wooden handle, from his photos. One agent per tool built it, each with a fresh critic and 3 rounds:
+- **Approved by Liam:** the wooden hoof pick (1,178 triangles), loop knife (1,176) and hoof knife (1,120). They're the versions the game now uses; M still flips back to the older tries.
+- **What the critics caught most:** the tang showing at the front, flat sawn handle fronts, chunky rivets, and on the hoof knife a blade that read as a claw. The fixes became the shared "finishing details" in `blender/CLAUDE.md`.
+- **Left for later:** close up, the hoof knife's hook tip reads as a knob. Opening the curl (`HOOK_R1` about 0.15–0.2 in its `build.py`) should fix it.
+- **The top tier** was a power drill with a wire wheel. Liam then chose a Hoof Boss-style disc grinder with a wooden grip (`blender/hoof_grinder/`); the drill is kept as a version.

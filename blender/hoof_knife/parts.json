@@ -1,6 +1,6 @@
 {
   "model": "Hoof knife (pick tier 2)",
-  "status": "OK'd by Liam, Dec 1",
+  "status": "Built and approved by Liam, Dec 1",
   "units": "cm",
   "anchor": "A real farrier's hoof knife from Liam's reference photos: a curved wooden handle about 12 cm long and a flat steel blade about 7.5 cm long that sweeps into a curve and ends in a small hook. About 19.5 cm overall. Real sizes; the game scales it to fit the hand view. The handle follows the shared hand-tool handle style in blender/CLAUDE.md.",
   "origin": "the middle of the curved part of the edge (the 'belly'), halfway along the sweep. A farrier pares by drawing the knife toward himself with the belly's edge against the sole: the straight part near the handle hardly touches, and the hook is for clearing the grooves beside the frog. So the belly is the point that does the paring and goes under the mouse.",
