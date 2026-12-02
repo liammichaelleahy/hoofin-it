@@ -37,7 +37,7 @@ TALL, TALL_HOOK = 1.3, 0.6                       # blade height along the straig
 SPINE, BEVEL = 0.25, 0.5                         # spine thickness; height of the ground bevel above the edge
 EDGE_W = 0.02                                    # the edge isn't a knife-thin sliver, so it shades cleanly
 HOOK_TURN, HOOK_STRIP = 180, 0.5                 # the hook curls 180 degrees; the strip narrows to 0.5 tall
-HOOK_R0, HOOK_R1 = 0.22, 0.06                    # the curl's inside (the edge) tightens from this radius to this
+HOOK_R0, HOOK_R1 = 0.22, 0.18                    # the curl's inside (the edge) tightens from this radius to this, leaving an open gap
 HOOK_STEPS, SWEEP_STEPS = 10, 8
 INTO_HANDLE = 0.7                               # the blade carries on 0.7 cm into the wood, where the tang takes over
 HANDLE, BOW = 12.0, 0.5                          # handle length; how far its middle bows up from the blade line
@@ -53,6 +53,7 @@ TANG_W, TANG_TALL, TANG_SUNK = 0.25, 1.6, 0.05   # thickness, height (up inside 
 RIVETS = (2.5, 5.5)                              # rivets' distance from the handle's front
 RIVET_R, DOME, SINK, PIN_R = 0.35, 0.08, 0.05, 0.15
 RIVET_SIDES = 16
+HOOK_EDGE = []                                   # the hook's edge line, kept for the report
 
 # ---------- helpers ----------
 
@@ -90,15 +91,19 @@ def finish(bm, name, mat):
     return ob
 
 
-def loft(name, path, sections, mat):
+def loft(name, path, sections, mat, tangents=None):
     """A solid along a path in the Y-Z plane. sections[i] is a loop of (x, n) points (in cm): x across,
     n in the path's plane, toward its 'up' side (+Z when the path heads toward -Y). A loop shrunk to
-    nothing closes the end to a point; otherwise the ends are capped flat."""
+    nothing closes the end to a point; otherwise the ends are capped flat. Pass `tangents` to set each
+    section's facing exactly (so two lofts that meet line up), otherwise it's guessed from the neighbours."""
     side = Vector((1, 0, 0))
     bm = bmesh.new()
     rings = []
     for i, p in enumerate(path):
-        t = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        if tangents:
+            t = tangents[i].normalized()
+        else:
+            t = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
         n = t.cross(side).normalized()
         pts = [p + side * x + n * y for x, y in sections[i]]
         if max((q - p).length for q in pts) < 1e-6:
@@ -197,12 +202,16 @@ def build():
         return TALL + (TALL_HOOK - TALL) * (u - STRAIGHT) / SWEEP
 
     us = [-INTO_HANDLE, 0.0, STRAIGHT] + [STRAIGHT + SWEEP * i / SWEEP_STEPS for i in range(1, SWEEP_STEPS + 1)]
-    blade = loft("blade", [edge_at(u)[0] for u in us], [blade_section(blade_h(u)) for u in us], steel)
+    def facing(th):
+        return Vector((0, -math.cos(th), -math.sin(th)))
+
+    blade = loft("blade", [edge_at(u)[0] for u in us], [blade_section(blade_h(u)) for u in us], steel,
+                 [facing(edge_at(u)[1]) for u in us])
     belly = edge_at(STRAIGHT + SWEEP / 2)[0]          # the origin
 
     # ---- hook: the edge keeps curling, tighter and tighter, until the tip points back at the handle ----
     p, th = edge_at(STRAIGHT + SWEEP)
-    hp, hs = [p.copy()], [blade_section(TALL_HOOK)]
+    hp, hs, ht = [p.copy()], [blade_section(TALL_HOOK)], [facing(th)]   # starts exactly where the blade ends
     dth = math.radians(HOOK_TURN) / HOOK_STEPS
     for i in range(1, HOOK_STEPS + 1):
         f = i / HOOK_STEPS
@@ -211,11 +220,11 @@ def build():
         t = Vector((0, -math.cos(th), -math.sin(th)))
         p = p + t * r * dth
         hp.append(p.copy())
+        ht.append(facing(th + dth / 2) if i < HOOK_STEPS else facing(th))
         hs.append(blade_section(TALL_HOOK + (HOOK_STRIP - TALL_HOOK) * min(1.0, f * 2)))
-    for adv, k in ((0.05, 0.75), (0.09, 0.4)):          # round the very tip off
-        hp.append(p + t * adv)
-        hs.append(blade_section(HOOK_STRIP * k))
-    hook = loft("hook", hp, hs, steel)
+    # the tip ends in a short flat-cut end, like a real hoof knife's hook
+    HOOK_EDGE[:] = [q - belly for q in hp]
+    hook = loft("hook", hp, hs, steel, ht)
 
     # ---- handle: oval sections with a slot notched into the underside; built butt-first so 'up' is +Z ----
     rings = [(FRONT_ROUND * (1 - math.cos(math.radians(f))), FRONT_ROUND * (1 - math.sin(math.radians(f))))
@@ -308,6 +317,11 @@ def report(parts, belly):
     print(f"HANDLE ends {z0:.2f} and {z1:.2f} from the blade line (within 0.3), middle bows {zm:.2f}; "
           f"front {2 * FRONT[0]:.1f} wide x {2 * FRONT[1]:.1f} tall, back {2 * BACK[0]:.1f} x {2 * BACK[1]:.1f}; "
           f"{OVAL + 2} points round; front edge rounded {FRONT_ROUND:.2f}")
+    # the gap inside the hook: from the tip's edge to the nearest point of the edge on the other side of the curl
+    tip = HOOK_EDGE[-1]
+    far = [q for q in HOOK_EDGE if (q - tip).length > 0 and HOOK_EDGE.index(q) <= len(HOOK_EDGE) // 2]
+    print(f"HOOK inside gap: {min((q - tip).length for q in far):.2f} cm across the opening, "
+          f"inside radius {HOOK_R0:.2f} to {HOOK_R1:.2f}; tip cut flat")
     tg = verts(by["tang"])
     hv = verts(by["handle"])
     zlow = min(v.z for v in tg)

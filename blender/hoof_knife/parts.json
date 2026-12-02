@@ -34,11 +34,13 @@
     {
       "name": "hook",
       "material": "steel",
-      "shape": "the tip: the edge keeps curling, tighter and tighter, a further 180 degrees until the tip points back toward the handle; the sharp edge carries on round its inside (critic's round: strip 0.5 instead of 0.35, about 1.1 across)",
+      "shape": "the tip: the edge keeps curling a further 180 degrees, with an open inside radius of about 0.2 cm, until the tip points back toward the handle; it ends in a short flat-cut end, and the sharp edge carries on round its inside (Liam's hook round, Dec 1: the curl opened from 0.06 to 0.18 inside radius so a gap shows; with the 0.5 strip on both sides of that gap it measures 1.35 across, not 1.1)",
       "size": {
-        "across": 1.1,
+        "across": 1.35,
         "strip_tall": 0.5,
-        "curl_degrees": 180
+        "curl_degrees": 180,
+        "inside_radius": 0.18,
+        "inside_gap": 0.27
       },
       "attaches_to": "blade (front end)"
     },
@@ -98,5 +100,5 @@
       "attaches_to": "handle (both sides), through the tang"
     }
   ],
-  "total_length_check": "built (critic's round, Dec 1): 19.3 cm along Y from the front of the hook to the handle's butt; the blade reaches 7.3 cm out of the handle. The handle's ends sit on the blade line and its middle bows 0.5 cm up. The origin (the belly) is 5.5 cm in front of the handle and 1.8 cm behind the front of the hook. The edge drops 1.4 cm by the end of the sweep; the hook measures 1.2 x 0.9 cm, its tip ends 1.6 cm below the straight edge line, and its lowest point is 2.2 cm below it. 1,120 triangles."
+  "total_length_check": "built (critic's round, Dec 1): 19.3 cm along Y from the front of the hook to the handle's butt; the blade reaches 7.3 cm out of the handle. The handle's ends sit on the blade line and its middle bows 0.5 cm up. The origin (the belly) is 5.5 cm in front of the handle and 1.8 cm behind the front of the hook. The edge drops 1.4 cm by the end of the sweep; the hook measures 1.35 x 1.1 cm with a 0.27 cm opening inside, its flat-cut tip ends 1.8 cm below the straight edge line, and its lowest point is 2.2 cm below it. 1,100 triangles."
 }
