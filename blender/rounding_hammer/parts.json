@@ -1,6 +1,6 @@
 {
   "model": "Rounding hammer (shoeing tier 0, the starter hammer), replacing the code-built Farrier's hammer in tools.gd",
-  "status": "DRAFT, waiting for Liam's OK",
+  "status": "OK'd by Liam, Dec 1",
   "note": "From Liam's photos (ref/): a short double-faced steel head, a round drum at each end, a waist behind each drum, and a bigger middle block around the eye. The photos have wooden handles, but the shoeing line has black and gold handles (blender/CLAUDE.md), so the handle follows driving_hammer/ref/side_plated_handle.webp instead: a flat black steel core with gold plates on both sides and black rivets. Faces are round (the forged photo's eight-sided faces and all maker's marks are left out).",
   "units": "cm",
   "anchor": "A farrier's rounding hammer: head about 11 cm long with faces about 4 cm across; the whole hammer about 36 cm long (top of the head to the end of the handle).",

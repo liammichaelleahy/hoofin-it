@@ -1,6 +1,6 @@
 {
   "model": "Power nailer (Shoeing tier 2, the top tier), replacing the code-built orange nailer in tools.gd",
-  "status": "DRAFT, waiting for Liam's OK",
+  "status": "OK'd by Liam, Dec 1",
   "note": "A cordless nail gun, from Liam's reference photos in ref/ (side_view, three_quarter_view, in_use). Only the general shape is copied: a steel nose poking forward from the top of a tall nail magazine at the front, a long body on top, a D-shaped gap, a pistol grip with a trigger, and a battery under it all. No logo, name or brand colours: it follows the shoeing line's black and gold look (blender/CLAUDE.md), a black body with gold plates on both sides of the grip held by black rivets, like the hammers' handles. On these compact nailers the nail fires straight forward out of the nose, like a pistol, and the nails stack in the magazine below it.",
   "units": "cm",
   "anchor": "A cordless brad nailer is about 25 cm long (ref/README.md). The length is set to 25.0 from the nose tip to the back of the body; every other size is taken from the side photo's proportions at that scale (1 cm is about 38 pixels in side_view.webp). The photo makes it about 23 cm tall, a little under the README's rough 25, so it's 22.7 here (see choices_for_liam). The game scales it to fit.",

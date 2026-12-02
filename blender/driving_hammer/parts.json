@@ -1,6 +1,6 @@
 {
   "model": "Driving hammer (shoeing tier 1, two taps a nail), replacing the code-built Driving hammer (tier 1) in tools.gd",
-  "status": "DRAFT, waiting for Liam's OK",
+  "status": "OK'd by Liam, Dec 1",
   "note": "From Liam's photos (ref/), mainly side_plated_handle.webp and claw_closeup.webp: a one-piece steel head with a small square face (corners chamfered), a curved neck with a triangular pocket in it, and a long claw swept back toward the handle and split down its middle for gripping nail ends. The handle is the shoeing line's black and gold (blender/CLAUDE.md), with the same cross-section, plate inset, black neck and rivet layout as rounding_hammer/parts.json, only 3 cm shorter. Maker's marks and engraving are left out.",
   "units": "cm",
   "anchor": "A driving hammer is about 33 cm long (the front of the head to the end of the handle, along the handle) with a head about 11 cm from the face to the claw tip (ref/README.md). The shape of the head (how far the face sits below the handle line, how far the claw sweeps back) is measured off side_plated_handle.webp, scaled so face to claw tip is 11 cm.",

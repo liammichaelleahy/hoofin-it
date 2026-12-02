@@ -43,12 +43,12 @@
     {
       "name": "teeth",
       "material": "steel",
-      "shape": "rows of small four-sided pyramids standing on the coarse face, in a staggered (diamond) grid like the photos: rows of 5 teeth and rows of 4 teeth take turns, each row shifted half a step sideways. Each tooth's point leans 0.1 toward the tip (-Y), so its front face is steep and its back face gentle, the way real rasp teeth face away from the handle; that gives each tooth one bright and one dark side under the barn light. Bases only, no bottom faces (they sit on the blade). One object, made with arrays",
+      "shape": "rows of small four-sided pyramids standing on the coarse face, in a staggered (diamond) grid like the photos: rows of 5 teeth and rows of 4 teeth take turns, each row shifted half a step sideways. Each tooth's point leans 0.05 toward the tip (-Y), so its front face is steep and its back face gentle, the way real rasp teeth face away from the handle; that gives each tooth one bright and one dark side under the barn light. Bases only, no bottom faces (they sit on the blade). One object, made with arrays",
       "size": {
         "base_across": 0.55,
         "base_along": 0.5,
-        "tall": 0.2,
-        "lean_toward_tip": 0.1,
+        "tall": 0.28,
+        "lean_toward_tip": 0.05,
         "step_across": 0.7,
         "step_along": 0.6,
         "rows": 49,
@@ -59,7 +59,7 @@
         "field_wide": 3.35,
         "edge_margin_each_side": 0.58
       },
-      "position": "row centres from Y -14.4 to +14.4 (field from -14.65 to +14.65); long rows at X -1.4, -0.7, 0, 0.7, 1.4, short rows at X -1.05, -0.35, 0.35, 1.05; the first and last rows are long rows; bases at Z 0, points at Z 0.2",
+      "position": "row centres from Y -14.4 to +14.4 (field from -14.65 to +14.65); long rows at X -1.4, -0.7, 0, 0.7, 1.4, short rows at X -1.05, -0.35, 0.35, 1.05; the first and last rows are long rows; bases at Z 0, points at Z 0.28",
       "attaches_to": "blade (top face)"
     },
     {
@@ -127,5 +127,5 @@
     "end_band": 140,
     "total": 1516
   },
-  "total_size_check": "tip at Y -16.25, blade to the shoulders at +19.75 (36.0), tang showing to +20.75 (1.0), ferrule to +22.25 (1.5), red grip to +30.25 (8.0), black band to +31.75 (1.5): 48.0 cm in all, the anchor's length. 4.5 cm wide at the blade (3.0 at the grip's widest). Thickness: the blade is 0.45, 0.65 with the teeth; the grip is 3.0 across, centred 0.225 under the coarse face, so the whole tool spans Z -1.725 to +1.275. At about 350 px on screen, 1 cm is about 7 px: the blade is about 33 px wide and each tooth about 5 px"
+  "total_size_check": "tip at Y -16.25, blade to the shoulders at +19.75 (36.0), tang showing to +20.75 (1.0), ferrule to +22.25 (1.5), red grip to +30.25 (8.0), black band to +31.75 (1.5): 48.0 cm in all, the anchor's length. 4.5 cm wide at the blade (3.0 at the grip's widest). Thickness: the blade is 0.45, 0.73 with the teeth; the grip is 3.0 across, centred 0.225 under the coarse face, so the whole tool spans Z -1.725 to +1.275. At about 350 px on screen, 1 cm is about 7 px: the blade is about 33 px wide and each tooth about 5 px"
 }
