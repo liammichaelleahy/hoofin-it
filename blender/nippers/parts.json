@@ -1,6 +1,6 @@
 {
   "model": "Hoof nippers (trim tier 1, the starter trimming tool), replacing the code-built nippers in tools.gd",
-  "status": "DRAFT, waiting for Liam's OK",
+  "status": "OK'd by Liam, Dec 1",
   "note": "From Liam's four photos in ref/ (Dec 1): forged black steel nippers with red rubber-dipped grips, the trimming line's look from blender/CLAUDE.md. Two halves cross at a pivot bolt like scissors: each half is one steel piece with a hooked jaw in front of the bolt and a long arm behind it, and the jaw is on the opposite side from its own grip. Closed, the two hooked jaws make the oval loop with a hole in it that the photos show face-on. The model is built closed; the game opens it by turning the halves.",
   "units": "cm",
   "anchor": "Real farrier's nippers are about 36 cm (14 inches) long, with jaws about 3.5 cm across (ref/README.md). Proportions from the photos (scaled to 36 cm): the loop is about 4.5 cm long and wide, the pivot bolt about 4.5 cm behind the front, the red grips about 17 cm (just under half the length), the grips about 4 cm apart (centre to centre) where the dip starts and about 5.5 cm apart at the ends.",

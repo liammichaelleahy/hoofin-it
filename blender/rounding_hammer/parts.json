@@ -1,0 +1,149 @@
+{
+  "model": "Rounding hammer (shoeing tier 0, the starter hammer), replacing the code-built Farrier's hammer in tools.gd",
+  "status": "DRAFT, waiting for Liam's OK",
+  "note": "From Liam's photos (ref/): a short double-faced steel head, a round drum at each end, a waist behind each drum, and a bigger middle block around the eye. The photos have wooden handles, but the shoeing line has black and gold handles (blender/CLAUDE.md), so the handle follows driving_hammer/ref/side_plated_handle.webp instead: a flat black steel core with gold plates on both sides and black rivets. Faces are round (the forged photo's eight-sided faces and all maker's marks are left out).",
+  "units": "cm",
+  "anchor": "A farrier's rounding hammer: head about 11 cm long with faces about 4 cm across; the whole hammer about 36 cm long (top of the head to the end of the handle).",
+  "origin": "the centre of the flat striking face, where the mouse points and the nail is hit (the same as the stand-in in tools.gd, whose face sits exactly at the origin)",
+  "axes": "the head's axis runs along +Z from the striking face (Z 0) up to the domed face (Z 11.0), so the striking face points down (-Z), into the shoe. The handle runs along +Y from the head, its centre line at Z 5.4 (the middle of the head). X is across: the gold plates face +X and -X, so looking from +X shows the side-on view: the head's waisted outline and a gold plate with its rivets, like the Estwing photo",
+  "striking_face": "the flat face (face_flat) strikes in the game: it taps the nail, three taps a nail. The domed face (face_round) is the real hammer's shaping face and is never used in the game",
+  "swing": "in the game the swing pivots at the hand, near the end of the handle (tools.gd puts the pivot at the handle's end), and turns about the model's X axis, so the striking face travels along -Z onto the nail",
+  "budget": {
+    "triangles": 1200,
+    "materials": 3,
+    "breakdown": "faces 2 x about 270 (18 sides around), eye block about 150, core about 50, plates 2 x about 70, rivets 6 x about 48 (16 sides): about 1,170"
+  },
+  "materials": {
+    "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32, for the whole head",
+    "gold": "the shoeing line's gold: #d4a93a, metallic 0.35, roughness 0.35, for the two handle plates",
+    "black": "#1f1f22, roughness 0.6 (metallic 0), for the handle's core and the rivets"
+  },
+  "parts": [
+    {
+      "name": "face_flat",
+      "material": "steel",
+      "shape": "the striking end, a turned profile around the Z axis: a flat round face with a small chamfer round its edge, a short round drum behind it (the collar), whose back edge curves in over a rounded shoulder to a narrower round waist, which then flares out (a 0.4 fillet) into the eye block. Its back end runs 0.2 into the block so there's no seam",
+      "size": {
+        "across": 4.0,
+        "face_across": 3.4,
+        "chamfer": 0.3,
+        "drum_length": 2.2,
+        "shoulder": 0.4,
+        "waist_across": 2.9,
+        "waist_length": 0.8,
+        "into_block": 0.2,
+        "sides": 18
+      },
+      "position": "Z 0 (the face, at the origin) to Z 3.4 (where the block starts): chamfer Z 0 to 0.3, drum to 2.2, shoulder to 2.6, waist to 3.4",
+      "attaches_to": "eye_block (its -Z end)"
+    },
+    {
+      "name": "face_round",
+      "material": "steel",
+      "shape": "the other end, the mirror of face_flat (waist, shoulder, drum, chamfer) except that its face is slightly domed: a smooth low dome over the 3.4 face inside the chamfer, the 'rounding' face. The dome needs 2 rings to read as curved",
+      "size": {
+        "across": 4.0,
+        "face_across": 3.4,
+        "chamfer": 0.3,
+        "drum_length": 2.2,
+        "shoulder": 0.4,
+        "waist_across": 2.9,
+        "waist_length": 0.8,
+        "dome": 0.2,
+        "dome_rings": 2,
+        "into_block": 0.2,
+        "sides": 18
+      },
+      "position": "Z 7.4 (where the block ends) to Z 11.0: waist to 8.2, shoulder to 8.6, drum to 10.5, chamfer to 10.8, dome to 11.0",
+      "attaches_to": "eye_block (its +Z end)"
+    },
+    {
+      "name": "eye_block",
+      "material": "steel",
+      "shape": "the middle of the head, around the eye: a rounded block, taller along the handle (Y) than the faces are across, so it bulges up above and down below the waists like the photos' eye bosses, with flat cheeks facing +X and -X. Edges rounded (about 0.8 along Y's ends, 0.4 elsewhere). An oval eye runs through it along Y, longer along the head (Z) than across; the core's shank fills it, so from the top (-Y) you see a black oval set in the steel, like the wedged handle end in the polished photo",
+      "size": {
+        "length_z": 4.0,
+        "tall_y": 4.8,
+        "wide_x": 3.6,
+        "round_y_ends": 0.8,
+        "round_other": 0.4,
+        "eye_z": 2.6,
+        "eye_x": 1.2
+      },
+      "position": "centred on (0, 0, 5.4): Z 3.4 to 7.4, Y -2.4 to 2.4",
+      "attaches_to": "face_flat, face_round (and the core passes through its eye)"
+    },
+    {
+      "name": "core",
+      "material": "black",
+      "shape": "the handle's black steel core: one flat bar along +Y at Z 5.4. Its top part, the shank, is an oval 2.6 x 1.2 that fills the eye, its end flush with the block's top (-Y) face, and carries on 0.4 below the block before the plates start (a short black neck shows between the steel head and the gold). From there it is a flat bar, deep along Z and thin along X, swelling slightly toward the butt; its edges along +Z and -Z show as black strips past the gold plates. The butt end's corners are rounded",
+      "size": {
+        "length": 36.0,
+        "shank_z": 2.6,
+        "shank_x": 1.2,
+        "shank_length": 5.2,
+        "deep_z_at_head": 2.6,
+        "deep_z_at_butt": 3.0,
+        "thick_x": 0.6,
+        "butt_round": 0.4,
+        "edge_round": 0.1
+      },
+      "position": "Y -2.4 (flush with the block's top) to Y 33.6 (the butt); shank Y -2.4 to 2.8, bar Y 2.8 to 33.6",
+      "attaches_to": "eye_block (through the eye)"
+    },
+    {
+      "name": "plate_right",
+      "material": "gold",
+      "shape": "the gold grip plate on the +X side of the core: a flat slab as long as the grip, following the core's swell, set in 0.2 from the core's front and back edges so a black strip of core shows along both edges (from the edge you see black between two gold edges). Its outer face is gently crowned and its edges rounded, so it's comfortable to hold; its two ends are rounded. It starts 0.4 below the head and stops 0.2 short of the butt so the core shows at both ends, like the Estwing",
+      "size": {
+        "length": 30.6,
+        "deep_z_at_head": 2.2,
+        "deep_z_at_butt": 2.6,
+        "inset_from_core_edges": 0.2,
+        "thick_x": 0.7,
+        "crown": 0.1,
+        "edge_round": 0.2,
+        "end_round": 0.5
+      },
+      "position": "Y 2.8 to 33.4, X 0.3 to 1.0 (lying on the core's +X face)",
+      "attaches_to": "core (+X face)"
+    },
+    {
+      "name": "plate_left",
+      "material": "gold",
+      "shape": "the mirror of plate_right on the core's -X face",
+      "size": {
+        "length": 30.6,
+        "deep_z_at_head": 2.2,
+        "deep_z_at_butt": 2.6,
+        "inset_from_core_edges": 0.2,
+        "thick_x": 0.7,
+        "crown": 0.1,
+        "edge_round": 0.2,
+        "end_round": 0.5
+      },
+      "position": "Y 2.8 to 33.4, X -1.0 to -0.3",
+      "attaches_to": "core (-X face)"
+    },
+    {
+      "name": "rivets",
+      "material": "black",
+      "shape": "three black rivets through both plates and the core, like the Estwing photo's: one near the head, one in the middle, one near the butt, on the plate's centre line. Each shows a short, low smooth-domed round head on both sides (6 heads), 16 sides each, sitting on the plate's crowned face",
+      "size": {
+        "across": 0.8,
+        "head_tall": 0.04,
+        "dome": 0.08,
+        "from_plate_front": [
+          2.0,
+          15.3,
+          28.6
+        ],
+        "sides": 16
+      },
+      "position": "Y 4.8, 18.1 and 31.4; centred on Z 5.4; heads standing on the plates' outer faces at X about +/-1.1",
+      "attaches_to": "plate_right and plate_left (both outer faces)"
+    }
+  ],
+  "left_out": "maker's marks and logos, the forged head's eight-sided faces and hammered texture, the wooden handle and its wedge (the shoeing line uses black and gold instead), and any grain or engraving on the plates",
+  "total_size_check": "length along Y: 36.0 (top of the eye block at Y -2.4 to the butt at Y 33.6). Head along Z: 11.0 (flat face at Z 0, drum, waist, 4.0 block, waist, drum, dome top at Z 11.0); faces 4.0 across; block 4.8 tall (Y) x 3.6 wide (X). Handle: 2.0 thick (X) over the plates, about 2.4 at the rivet heads; 2.6 deep (Z) at the head swelling to 3.0 at the butt. The handle's centre line (Z 5.4) sits under the head's middle, so the head stands 5.4 either side of it (5.6 on the domed side). Widest part: 4.0 (the faces). Triangles: about 1,170 of 1,200; build.py reports the real count"
+}

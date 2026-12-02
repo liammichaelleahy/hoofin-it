@@ -1,0 +1,227 @@
+{
+  "model": "Power nailer (Shoeing tier 2, the top tier), replacing the code-built orange nailer in tools.gd",
+  "status": "DRAFT, waiting for Liam's OK",
+  "note": "A cordless nail gun, from Liam's reference photos in ref/ (side_view, three_quarter_view, in_use). Only the general shape is copied: a steel nose poking forward from the top of a tall nail magazine at the front, a long body on top, a D-shaped gap, a pistol grip with a trigger, and a battery under it all. No logo, name or brand colours: it follows the shoeing line's black and gold look (blender/CLAUDE.md), a black body with gold plates on both sides of the grip held by black rivets, like the hammers' handles. On these compact nailers the nail fires straight forward out of the nose, like a pistol, and the nails stack in the magazine below it.",
+  "units": "cm",
+  "anchor": "A cordless brad nailer is about 25 cm long (ref/README.md). The length is set to 25.0 from the nose tip to the back of the body; every other size is taken from the side photo's proportions at that scale (1 cm is about 38 pixels in side_view.webp). The photo makes it about 23 cm tall, a little under the README's rough 25, so it's 22.7 here (see choices_for_liam). The game scales it to fit.",
+  "origin": "the centre of the nose's flat front face, where the nail comes out and where the mouse points",
+  "axes": "the nail fires along -Y (forward); the body runs back along +Y from the nose to the rounded back end at Y 25.0, the same way round as the picks (working end at the front, handle toward +Y). Z is up: the body sits around the nose's height (Z -3.2 to +3.2), and the magazine, grip and battery hang down below it to Z -19.5. X is across the tool, and both gold grip plates face out to +X and -X. So the pistol outline (nose, magazine, body, D-shaped gap, grip, battery) lies in the Y-Z plane: looking from +X shows it exactly like side_view.webp, flipped to point the other way",
+  "side_on": "in the game, the +X side (a gold grip plate) should face mostly toward the camera, so the pistol outline reads. That points the nose across the screen rather than straight into the shoe: the same cheat as the starter pick, whose hook would really dig into the hoof (blender/CLAUDE.md). Tilting it a little into the hoof, like the picks' side/away turn in picks.gd, keeps a hint of the nose pressing on the shoe",
+  "hand": "the middle of the grip, at about Y 20.0, Z -7.9, X 0. tools.gd swings every hammer tier about the hand (the pivot), so this is where that pivot goes",
+  "budget": {
+    "triangles": 1800,
+    "materials": 3,
+    "rough_split": {
+      "nose": 100,
+      "magazine": 220,
+      "magazine_rail": 60,
+      "housing": 380,
+      "frame": 260,
+      "grip": 200,
+      "grip_plates": 112,
+      "grip_rivets": 144,
+      "trigger": 80,
+      "battery": 160,
+      "battery_stripe": 48,
+      "housing_stripes": 24
+    },
+    "rough_total": 1788
+  },
+  "materials": {
+    "black": "#1f1f22, not metallic, roughness 0.6: the body, frame, magazine, grip core, trigger, rivets and battery",
+    "gold": "#d4a93a, metallic 0.35, roughness 0.35 (the shoeing line's gold, a little shiny): the grip plates and the two thin stripes",
+    "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32: the nose and the magazine's rail"
+  },
+  "parts": [
+    {
+      "name": "nose",
+      "material": "steel",
+      "shape": "the steel snout the nail comes out of: a short tapered block, square-ish in section, narrowing to a small flat front face (the origin is its centre). The edges are rounded about 0.15 so it doesn't look like a raw box. Its back 1.0 is sunk into the magazine's front face",
+      "size": {
+        "length": 4.0,
+        "tip_tall": 1.0,
+        "tip_wide": 1.0,
+        "back_tall": 2.4,
+        "back_wide": 2.0,
+        "edge_round": 0.15,
+        "sunk_into_magazine": 1.0
+      },
+      "position": "Y 0 to 4.0, centred on Z 0 and X 0",
+      "attaches_to": "magazine (front face, near its top)"
+    },
+    {
+      "name": "magazine",
+      "material": "black",
+      "shape": "the tall nail magazine down the front of the tool: a flat upright box with its four upright edges rounded 0.3, a long shallow groove down each side (like the photos' slots), and at the bottom a heel that reaches back under the frame to meet the battery's front, so the tool stands flat. Its back edge is sunk into the housing and the frame column",
+      "size": {
+        "deep": 5.0,
+        "wide": 2.4,
+        "tall": 21.9,
+        "edge_round": 0.3,
+        "groove_long": 12.0,
+        "groove_wide": 0.4,
+        "groove_deep": 0.15,
+        "heel_tall": 4.5,
+        "heel_reaches_back_to_Y": 10.5
+      },
+      "position": "Y 3.0 to 8.0 (the heel to 10.5), Z +2.4 down to -19.5 (the heel Z -15.0 to -19.5), centred on X 0",
+      "attaches_to": "housing (front face) and frame (front of the column, and the underside of the base over the heel)"
+    },
+    {
+      "name": "magazine_rail",
+      "material": "steel",
+      "shape": "a thin steel channel clasping the magazine's front edge below the nose: one strip across the front face that wraps back a little along each side, so side-on it shows as a steel band down the front of the black magazine",
+      "size": {
+        "front_wide": 2.6,
+        "wraps_back_each_side": 0.8,
+        "thick": 0.15,
+        "long": 13.6
+      },
+      "position": "on the magazine's front face (Y 3.0, standing 0.15 proud), from Z -1.4 (just under the nose) down to Z -15.0 (just above the heel)",
+      "attaches_to": "magazine (front face)"
+    },
+    {
+      "name": "housing",
+      "material": "black",
+      "shape": "the long top body that holds the motor and driver: a rounded box, seen side-on as a long shape with a big rounded back end (corner radius 2.5 at the top back, 1.5 at the bottom back) and a slightly rounded front top corner (0.8). Its long edges are rounded 0.8, so its sides are flat from Z -2.4 to +2.4 and its top is soft. The magazine and nose are sunk into its front face",
+      "size": {
+        "length": 18.5,
+        "tall": 6.4,
+        "wide": 5.0,
+        "back_top_round": 2.5,
+        "back_bottom_round": 1.5,
+        "front_top_round": 0.8,
+        "edge_round": 0.8
+      },
+      "position": "Y 6.5 to 25.0, Z -3.2 to +3.2, centred on X 0",
+      "attaches_to": "frame (the column's top), grip (top end)"
+    },
+    {
+      "name": "frame",
+      "material": "black",
+      "shape": "an upside-down L, seen side-on: the front column that drops from under the housing behind the magazine, and the flat base (the battery mount) running back along the bottom to the grip. Together with the housing and the grip it frames the D-shaped gap your fingers go through. Edges rounded 0.4, the base's back end rounded 0.8, and three shallow vent slots on each side of the column",
+      "size": {
+        "column_deep": 5.5,
+        "column_tall": 12.1,
+        "base_long": 16.0,
+        "base_tall": 2.5,
+        "wide": 4.4,
+        "edge_round": 0.4,
+        "vents_each_side": 3,
+        "vent_long": 1.2,
+        "vent_tall": 0.4,
+        "vent_deep": 0.15
+      },
+      "position": "column Y 7.5 to 13.0 from Z -2.9 (0.3 up inside the housing) down to Z -15.0; base Y 7.5 to 23.5, Z -15.0 to -12.5; vents at about Z -7.5; centred on X 0",
+      "attaches_to": "housing (underside), magazine (back edge), battery (top), grip (bottom end)"
+    },
+    {
+      "name": "grip",
+      "material": "black",
+      "shape": "the pistol grip, the black core under the gold plates: a straight bar of rounded-rectangle section (flat sides, rounded front and back), leaning back about 11 degrees toward the bottom like the photo's. Its ends are sunk 0.3 into the housing and the base",
+      "size": {
+        "length": 10.1,
+        "deep": 5.0,
+        "wide": 3.2,
+        "corner_round": 1.0,
+        "lean_back_degrees": 11.4,
+        "sides": 16,
+        "rings": 6
+      },
+      "position": "centre line from Y 19.0, Z -2.9 (top) to Y 21.0, Z -12.8 (bottom), on X 0. The D-shaped gap between the frame's column (Y 13.0) and the grip's front is about 3.5 cm wide at the top and 5.5 at the bottom, 9.3 tall",
+      "attaches_to": "housing (underside) and frame (top of the base)"
+    },
+    {
+      "name": "grip_plates",
+      "material": "gold",
+      "shape": "two flat gold plates, one on each flat side of the grip, like the hammers' side-plated handles: rounded-corner rectangles following the grip's lean, narrower than the side so the black core shows along the grip's front and back edges, and stopping short of both ends so black shows above and below too",
+      "size": {
+        "long": 7.0,
+        "wide": 2.6,
+        "thick": 0.2,
+        "corner_round": 0.6,
+        "black_showing_at_each_end": 1.2,
+        "black_flat_showing_each_edge": 0.2
+      },
+      "position": "on the grip's flat sides at X +1.6 to +1.8 and -1.6 to -1.8, centred on the grip's depth and on its length",
+      "attaches_to": "grip (both flat sides)"
+    },
+    {
+      "name": "grip_rivets",
+      "material": "black",
+      "shape": "four small low-domed black rivets, two through each gold plate on its centre line, like the hammers' black rivets",
+      "size": {
+        "count": 4,
+        "across": 0.6,
+        "dome": 0.1,
+        "sides": 12,
+        "from_plate_top": [
+          1.8,
+          5.2
+        ],
+        "spacing": 3.4
+      },
+      "attaches_to": "grip_plates (outer face, both sides)"
+    },
+    {
+      "name": "trigger",
+      "material": "black",
+      "shape": "a curved finger paddle hanging from the housing's underside just in front of the grip's top: wider at its root, its front face curved back (hollow) for the finger, tip rounded",
+      "size": {
+        "tall": 3.0,
+        "deep_at_root": 1.2,
+        "deep_at_tip": 0.7,
+        "wide": 1.0,
+        "curve_back": 0.4,
+        "sunk_into_housing": 0.2
+      },
+      "position": "root at Y 15.2 to 16.4, Z -3.0; tip at about Z -6.0. About 0.2 to 0.4 clear of the grip's front",
+      "attaches_to": "housing (underside)"
+    },
+    {
+      "name": "battery",
+      "material": "black",
+      "shape": "the battery pack slid under the base: a rounded box (edges rounded 0.5), wider than the tool above it, as on real cordless tools. Its bottom lines up with the magazine's heel so the nailer stands flat",
+      "size": {
+        "long": 13.5,
+        "wide": 5.6,
+        "tall": 4.5,
+        "edge_round": 0.5
+      },
+      "position": "Y 10.5 to 24.0, Z -19.5 to -15.0, centred on X 0",
+      "attaches_to": "frame (underside of the base), magazine (the heel's back face)"
+    },
+    {
+      "name": "battery_stripe",
+      "material": "gold",
+      "shape": "a thin gold band around the battery's two sides and back, standing just proud, ending at the front corners",
+      "size": {
+        "tall": 0.4,
+        "proud": 0.08,
+        "long_around": 32.6
+      },
+      "position": "centred at Z -16.2 (1.2 below the battery's top)",
+      "attaches_to": "battery (sides and back)"
+    },
+    {
+      "name": "housing_stripes",
+      "material": "gold",
+      "shape": "one thin straight gold stripe along each flat side of the housing, the body's only gold, so it ties to the grip and battery without becoming a brand-style paint scheme",
+      "size": {
+        "long": 13.5,
+        "tall": 0.5,
+        "proud": 0.08
+      },
+      "position": "Y 9.0 to 22.5, centred at Z +1.6, on X +2.5 and -2.5",
+      "attaches_to": "housing (both flat sides)"
+    }
+  ],
+  "left_out": "every logo, name and label; the belt hook, the LED panel and mode button, the depth wheel, the trip catch and the steel latch on top of the magazine (three_quarter_view's steel top plate); the photos' rubber grip texture and the housing's top window. They're small at game size, and the plate would be more steel than the list asked for",
+  "choices_for_liam": [
+    "Height: 22.7 cm tall from the side photo's proportions at 25 cm long, not the README's rough 25 cm.",
+    "Where the gold goes: the grip plates (settled), plus a thin stripe along each side of the body and one round the battery. Either stripe can go, or the body's stripe could become a bigger gold panel. The trigger is black; it could be gold.",
+    "Side-on in the game means the nose points across the screen, not straight into the shoe (a cheat, like the starter pick).",
+    "How it moves on each nail: tools.gd gives it the hammers' tap, a 0.22 radian (about 13 degree) lift about the hand that comes down in 0.16 s. A nailer could instead give a short kick back along the nail line. That's game code, for later."
+  ],
+  "total_size_check": "length: nose tip Y 0 to the housing's back Y 25.0 = 25.0 (nose 0 to 4.0, magazine 3.0 to 8.0, housing 6.5 to 25.0; the battery stops at 24.0). Height: housing top Z +3.2 to the magazine heel and battery bottom Z -19.5 = 22.7 (housing 6.4, frame column 12.1 under it to Z -15.0, battery 4.5). Width: 5.6 at the battery; housing 5.0, frame 4.4, grip 3.2 (3.6 with the plates, about 3.8 with the rivet heads), magazine 2.4 (2.6 at the rail). Joints: nose sunk 1.0 into the magazine; magazine sunk 1.5 into the housing and 0.5 into the frame column, heel top on the base's underside at Z -15.0 and heel back on the battery's front at Y 10.5; frame column 0.3 into the housing; grip ends 0.3 into the housing and the base; trigger 0.2 into the housing; battery top on the base at Z -15.0; plates on the grip's flat sides, rivets on the plates, stripes on their parts. Triangles: about 1,790 by the rough split"
+}

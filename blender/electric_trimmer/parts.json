@@ -1,6 +1,6 @@
 {
   "model": "Electric trimmer (trimming tier 3, the top trimming tool), replacing the code-built stand-in in tools.gd's electric()",
-  "status": "DRAFT, waiting for Liam's OK",
+  "status": "OK'd by Liam, Dec 1",
   "note": "From Liam's angle grinder photos (Dec 1): a red and black angle grinder with a dark toothed carving disc, a black guard, a grey gear head and a black side handle, glided around the hoof wall. It follows the trimming line's red grips. It must read as a different tool from the hoof grinder (a slim wooden wand with a small gold disc): chunky, red and black, a disc more than twice as big, dark with steel teeth, and the side handle sticking out.",
   "units": "cm",
   "anchor": "a 12.5 cm (5 inch) disc; the body, from the front of the gear head to the back end, is about 30 cm long (29.4 here). The photos are in perspective, so the other sizes are proportions taken from them. The game scales the model to fit the hand view.",

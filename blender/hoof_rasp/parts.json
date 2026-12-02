@@ -1,6 +1,6 @@
 {
   "model": "Hoof rasp (trimming tier 2)",
-  "status": "DRAFT, waiting for Liam's OK",
+  "status": "OK'd by Liam, Dec 1",
   "note": "A classic farrier's rasp from Liam's photos (ref/classic_wooden_handle.png for the shape, ref/rubber_handle_teeth.png for the teeth and the red grip): a long flat steel blade with rows of pyramid teeth on its coarse face, a short narrow tang, a steel ferrule and a red rubber grip with a black end band. The trimming line shares red grips (blender/CLAUDE.md), so no wood here. The mesh rasp (ref/mesh_rasp_in_use.webp) is a different kind of tool and isn't used.",
   "units": "cm",
   "anchor": "A farrier's rasp blade is about 36 cm long and 4.5 cm wide; with its handle, about 48 cm (ref/README.md). Every other size is a proportion from the photos. The game scales it to fit the hand view.",

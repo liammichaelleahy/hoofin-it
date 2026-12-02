@@ -1,0 +1,151 @@
+{
+  "model": "Driving hammer (shoeing tier 1, two taps a nail), replacing the code-built Driving hammer (tier 1) in tools.gd",
+  "status": "DRAFT, waiting for Liam's OK",
+  "note": "From Liam's photos (ref/), mainly side_plated_handle.webp and claw_closeup.webp: a one-piece steel head with a small square face (corners chamfered), a curved neck with a triangular pocket in it, and a long claw swept back toward the handle and split down its middle for gripping nail ends. The handle is the shoeing line's black and gold (blender/CLAUDE.md), with the same cross-section, plate inset, black neck and rivet layout as rounding_hammer/parts.json, only 3 cm shorter. Maker's marks and engraving are left out.",
+  "units": "cm",
+  "anchor": "A driving hammer is about 33 cm long (the front of the head to the end of the handle, along the handle) with a head about 11 cm from the face to the claw tip (ref/README.md). The shape of the head (how far the face sits below the handle line, how far the claw sweeps back) is measured off side_plated_handle.webp, scaled so face to claw tip is 11 cm.",
+  "origin": "the centre of the flat striking face, where the mouse points and the nail is hit (the same as the stand-in in tools.gd and the rounding hammer)",
+  "axes": "the same as the rounding hammer. The head rises along +Z from the striking face (Z 0) to the claw tip (Z 10.8), so the face points down (-Z), into the shoe. The handle runs along +Y, its centre line at Z 5.5, level with the middle of the head. The claw sweeps back toward the handle (+Y) as it rises. X is across: the gold plates face +X and -X, so looking from +X gives the side-on view of the Estwing photo: the face, the curved neck with its pocket, the swept claw and a gold plate with its 3 rivets. The claw's split runs down its middle in X, so it shows when the claw is seen from the front or above (from -Y or +Z), not from straight side-on",
+  "striking_face": "the square face strikes in the game: two taps a nail. The claw (for bending and wringing off the nail ends) is shape only; nothing in the game uses it yet",
+  "swing": "in the game the swing pivots at the hand, near the end of the handle (tools.gd puts the pivot at the handle's end), and turns about the model's X axis, so the face travels along -Z onto the nail",
+  "budget": {
+    "triangles": 1200,
+    "materials": 3,
+    "breakdown": "face about 90, head about 380 (with the pocket), claw about 120, core about 60, plates 2 x about 70, rivets 6 x about 48 (16 sides): about 1,080"
+  },
+  "materials": {
+    "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32, for the face, head and claw",
+    "gold": "the shoeing line's gold: #d4a93a, metallic 0.35, roughness 0.35, for the two handle plates",
+    "black": "#1f1f22, roughness 0.6 (metallic 0), for the handle's core and the rivets"
+  },
+  "parts": [
+    {
+      "name": "face",
+      "material": "steel",
+      "shape": "the small square striking block at the bottom of the head: a square prism along Z with its four long corners chamfered (so the face is an eight-sided square, like the close-up), a flat striking face with a small bevel round its edge, and a sloped shoulder at its top where it steps in to the narrower neck",
+      "size": {
+        "across_x": 1.8,
+        "across_y": 1.8,
+        "tall_z": 1.4,
+        "corner_chamfer": 0.35,
+        "face_edge_bevel": 0.1,
+        "shoulder_tall": 0.2,
+        "steps_in_to": "1.4 (X) x 1.5 (Y), the neck's section"
+      },
+      "position": "centred on X 0, Y 0; Z 0 (the face, at the origin) to Z 1.4, shoulder Z 1.4 to 1.6",
+      "attaches_to": "head (the shoulder's top meets the neck's bottom at Z 1.6)"
+    },
+    {
+      "name": "head",
+      "material": "steel",
+      "shape": "the forged body, one flat steel piece 1.4 thick (X) with all its long edges rounded 0.2: the neck rises from the face, leaning a little forward (-Y), bends over the top, and carries on as the claw's root; under the bend a short throat runs back along +Y into the handle. Side outline (Y, Z), going round: the neck's front edge from (-0.75, 1.6) up to (-1.4, 4.5), straight up to (-1.4, 6.0), then curving over the top to the claw's root top edge at (-1.06, 7.43). The claw's root (a cut across the claw, square to its direction, centre (-0.5, 7.1), 1.3 deep) joins the claw part there. The claw's root underside at (0.06, 6.78) curves into the throat's top (a 0.7 round inside corner); the throat's top runs at Z 6.8 to its end at Y 1.5, its flat end face goes down to Z 4.2 (a 2.6 deep end, centred on the handle line Z 5.5), its underside runs back along Z 4.2 and curves (a 0.9 round inside corner) into the neck's back edge, which runs down from about (0.2, 4.2) to (0.75, 1.6). A triangular pocket is sunk into both flat sides of the bend, like the Estwing's: its point aims down the neck toward the face, its wide end near the claw's root, with at least 0.3 of steel round it everywhere",
+      "size": {
+        "thick_x": 1.4,
+        "edge_round": 0.2,
+        "neck_deep_y_at_face": 1.5,
+        "neck_lean_forward_degrees": 12,
+        "front_most_y": -1.4,
+        "throat_deep_z": 2.6,
+        "throat_end_y": 1.5,
+        "inside_corner_claw_side": 0.7,
+        "inside_corner_face_side": 0.9,
+        "pocket_corners_yz": [
+          [-0.6, 3.0],
+          [-0.9, 6.3],
+          [0.3, 6.0]
+        ],
+        "pocket_deep_each_side": 0.3,
+        "pocket_edge_round": 0.1
+      },
+      "position": "X -0.7 to 0.7; Y -1.4 (the neck's front) to 1.5 (the throat's end); Z 1.6 to about 7.4",
+      "attaches_to": "face (bottom of the neck), claw (its root), core (the throat's end face)"
+    },
+    {
+      "name": "claw",
+      "material": "steel",
+      "shape": "the long straight claw, swept back about 30 degrees from the head's line toward the handle, tapering in depth from root to tip, split down its middle (in X) into two prongs side by side, like the close-up. The split is a straight slot open at the tip with a rounded end at its root. Each prong's tip is cut square to the claw with a small bevel. Widened from the real hammer's hairline slot so it reads at game size: about 4 px wide when the whole tool is 350 px",
+      "size": {
+        "length": 4.3,
+        "wide_x": 1.4,
+        "deep_at_root": 1.3,
+        "deep_at_tip": 0.7,
+        "sweep_back_degrees": 30,
+        "split_wide": 0.4,
+        "split_length_from_tip": 2.6,
+        "prong_wide_x": 0.5,
+        "tip_bevel": 0.15,
+        "edge_round": 0.1
+      },
+      "position": "centre line from the root (Y -0.5, Z 7.1) to the tip (Y 1.7, Z 10.8); X -0.7 to 0.7, the slot X -0.2 to 0.2; the split starts 1.7 along from the root",
+      "attaches_to": "head (the claw's root)"
+    },
+    {
+      "name": "core",
+      "material": "black",
+      "shape": "the handle's black steel core, as on the rounding hammer: its top part is a short rounded shank (1.2 x 2.6) whose end butts flat against the throat's end face and shows as a 0.4 black neck between the steel and the gold. From there it is a flat bar, deep along Z and thin along X, swelling slightly toward the butt; its edges along +Z and -Z show as black strips past the gold plates. The butt end's corners are rounded",
+      "size": {
+        "length": 30.1,
+        "shank_z": 2.6,
+        "shank_x": 1.2,
+        "shank_length": 0.4,
+        "deep_z_at_head": 2.6,
+        "deep_z_at_butt": 3.0,
+        "thick_x": 0.6,
+        "butt_round": 0.4,
+        "edge_round": 0.1
+      },
+      "position": "Y 1.5 (against the throat's end) to Y 31.6 (the butt), centred on Z 5.5; shank Y 1.5 to 1.9, bar Y 1.9 to 31.6",
+      "attaches_to": "head (the throat's end face)"
+    },
+    {
+      "name": "plate_right",
+      "material": "gold",
+      "shape": "the gold grip plate on the +X side of the core, as on the rounding hammer: a flat slab as long as the grip, following the core's swell, set in 0.2 from the core's top and bottom edges so a black strip of core shows along both edges. Its outer face is gently crowned, its edges rounded and its two ends rounded. It starts at the end of the black neck and stops 0.2 short of the butt, so the black core frames the gold all round",
+      "size": {
+        "length": 29.5,
+        "deep_z_at_head": 2.2,
+        "deep_z_at_butt": 2.6,
+        "inset_from_core_edges": 0.2,
+        "thick_x": 0.7,
+        "crown": 0.1,
+        "edge_round": 0.2,
+        "end_round": 0.5
+      },
+      "position": "Y 1.9 to 31.4, X 0.3 to 1.0 (lying on the core's +X face), centred on Z 5.5",
+      "attaches_to": "core (+X face)"
+    },
+    {
+      "name": "plate_left",
+      "material": "gold",
+      "shape": "the mirror of plate_right on the core's -X face",
+      "size": {
+        "length": 29.5,
+        "deep_z_at_head": 2.2,
+        "deep_z_at_butt": 2.6,
+        "inset_from_core_edges": 0.2,
+        "thick_x": 0.7,
+        "crown": 0.1,
+        "edge_round": 0.2,
+        "end_round": 0.5
+      },
+      "position": "Y 1.9 to 31.4, X -1.0 to -0.3",
+      "attaches_to": "core (-X face)"
+    },
+    {
+      "name": "rivets",
+      "material": "black",
+      "shape": "three black rivets through both plates and the core, as on the rounding hammer and the Estwing photo: one near the head, one in the middle, one near the butt, on the plate's centre line. Each shows a short, low smooth-domed round head on both sides (6 heads), 16 sides each, sitting on the plate's crowned face",
+      "size": {
+        "across": 0.8,
+        "head_tall": 0.04,
+        "dome": 0.08,
+        "from_plate_front": [2.0, 14.75, 27.5],
+        "sides": 16
+      },
+      "position": "Y 3.9, 16.65 and 29.4; centred on Z 5.5; heads standing on the plates' outer faces at X about +/-1.1",
+      "attaches_to": "plate_right and plate_left (both outer faces)"
+    }
+  ],
+  "left_out": "maker's marks, logos and the engraving on the photo's handle, the wooden handle (the shoeing line uses black and gold instead), and the slight angle the real face has to the handle (here the face is square to it, so it lands flat on the nail)",
+  "total_size_check": "length along Y: 33.0 (the neck's front at Y -1.4 to the butt at Y 31.6). Head along Z: face at Z 0 to the claw tip's centre at (Y 1.7, Z 10.8), 10.9 face to tip, top corner of the tip at about Z 11.0. The handle's centre line (Z 5.5) sits 5.5 above the face, so the face hangs 5.5 below it and the claw tip rises 5.3 above it and lands at Y 1.7, level with the top of the black neck (like the photo, where the claw tip lines up with the top of the handle plates). Widest part: 2.0 over the plates (about 2.4 at the rivet heads); the face is 1.8, the head and claw 1.4. Handle 2.6 deep (Z) at the head swelling to 3.0 at the butt. Triangles: about 1,080 of 1,200; build.py reports the real count"
+}
