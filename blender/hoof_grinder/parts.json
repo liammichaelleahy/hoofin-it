@@ -7,7 +7,10 @@
   "origin": "the point on the disc's rim that touches the hoof: the rim point straight ahead of the head (-Y)",
   "axes": "the body runs along +Y from the head (front) to the back end. The disc lies in the X-Y plane at the front, face up (+Z), and spins about Z, so looking down from +Z shows the disc's round face and the whole tool's outline, like Liam's photo",
   "spin_axis": "the disc's own origin is its centre, and it spins about its local Z",
-  "budget": {"triangles": 1500, "materials": 3},
+  "budget": {
+    "triangles": 1500,
+    "materials": 3
+  },
   "materials": {
     "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32, for the grey nose, the head, the guard and the trigger lever",
     "wood": "the shared handle wood: #9b5b34, matte (roughness 0.7)",
@@ -18,52 +21,94 @@
       "name": "disc",
       "material": "grit",
       "shape": "the spinning part: a flat round disc with a bumpy gritty face and rim, and a hole in the middle where the steel washer sits",
-      "size": {"across": 5.0, "thick": 0.6, "hole_across": 1.6},
+      "size": {
+        "across": 5.0,
+        "thick": 0.4,
+        "hole_across": 1.0
+      },
       "attaches_to": "head (the spindle under its washer)"
     },
     {
       "name": "washer",
       "material": "steel",
-      "shape": "a round steel washer with a small bolt head in the middle, holding the disc on",
-      "size": {"across": 1.8, "thick": 0.3, "bolt_across": 0.5},
+      "shape": "a wide round steel washer lying on the disc's top face (not down in the hole), with a 6-sided hex bolt head in the middle, holding the disc on",
+      "size": {
+        "across": 2.4,
+        "thick": 0.25,
+        "bolt_across_flats": 0.8,
+        "bolt_tall": 0.3
+      },
       "attaches_to": "disc (its top face)"
     },
     {
       "name": "guard",
       "material": "steel",
-      "shape": "a half guard: a curved steel strip around the back-left half of the disc's rim, a little taller than the disc, so the front and right of the disc are open to the hoof",
-      "size": {"covers_degrees": 150, "tall": 1.4, "thick": 0.12, "gap_to_disc": 0.3},
-      "attaches_to": "head"
+      "shape": "a half guard: a curved steel strip around the back-left of the disc's rim, one steady height all the way round (no step or notch), with a lip along its top edge bent inward over the disc so a steel crescent shows from above. The front and right of the disc are open to the hoof. A flat plate under the disc, across the middle of the arc only, carries it in to the head",
+      "size": {
+        "covers_degrees": 150,
+        "tall": 1.2,
+        "from_below_disc": 0.2,
+        "to_above_disc": 0.6,
+        "thick": 0.2,
+        "gap_to_disc": 0.3,
+        "lip_wide": 0.5,
+        "lip_over_rim": 0.2,
+        "plate_degrees": 110,
+        "plate_thick": 0.12,
+        "gap_under_disc": 0.08
+      },
+      "attaches_to": "head",
+      "build_note": "gap_to_disc is the gap round the rim. The plate under the disc sits 0.08 under it, so the strip's bottom edge (0.2 under the disc) and the plate line up. The plate covers only the middle 110 degrees so the strip's two ends show a clean edge"
     },
     {
       "name": "head",
       "material": "steel",
       "shape": "the right-angle gear head under the disc: a short round housing that turns the drive 90 degrees down into the disc",
-      "size": {"across": 2.6, "tall": 2.6},
+      "size": {
+        "across": 2.6,
+        "tall": 2.6
+      },
       "attaches_to": "nose (front end), disc"
     },
     {
       "name": "nose",
       "material": "steel",
-      "shape": "the long grey neck from the head back to the motor, a turned shape widening from 2.4 across at the head to 4.0 at the back, with a small round button on top and three vent slots each side near the back",
-      "size": {"length": 13.0, "across_front": 2.4, "across_back": 4.0},
+      "shape": "the long grey neck from the head back to the motor, a turned shape widening from 2.0 across at the head to 3.0 at the back, with a small round button on top and three vent slots each side near the back",
+      "size": {
+        "length": 15.0,
+        "across_front": 2.0,
+        "across_back": 3.0
+      },
       "attaches_to": "head (front), handle (back)"
     },
     {
       "name": "handle",
       "material": "wood",
-      "shape": "the motor grip in the shared handle wood: a long oval section (taller than it is wide) with a rounded back end and a rounded front edge where it meets the steel nose. No banana curve: it's a machine, so it stays straight",
-      "size": {"length": 19.0, "tall": 4.6, "wide": 4.0},
+      "shape": "the motor grip in the shared handle wood: a slim oval section (taller than it is wide) with a smooth rounded back end (a dome of at least 6 rings and 24 sides around) and a front edge rounded about 0.2 where it meets the steel nose. No banana curve: it's a machine, so it stays straight",
+      "size": {
+        "length": 17.0,
+        "tall": 3.4,
+        "wide": 3.0,
+        "butt_dome_rings": 6,
+        "sides": 24
+      },
       "attaches_to": "nose (front end)"
     },
     {
       "name": "lever",
       "material": "steel",
-      "shape": "the long trigger paddle along the top of the handle, like the photo's: a slim steel strip hinged near the back, angled slightly up at the front",
-      "size": {"length": 14.0, "wide": 1.6, "thick": 0.3, "lift_at_front": 0.6},
+      "shape": "the long trigger paddle along the top of the handle, like the photo's: a slim steel strip with rounded ends, its back 2 cm lying flat on the wood (the hinge) with no gap, tilting up toward the front",
+      "size": {
+        "length": 12.0,
+        "wide": 1.0,
+        "thick": 0.4,
+        "end_radius": 0.5,
+        "lift_at_front": 0.3,
+        "flat_at_back": 2.0
+      },
       "attaches_to": "handle (top, hinged near the back)"
     }
   ],
   "left_out": "the power cord and plug, the black plastic and the brass rivets: a trailing cord would swing around the screen, and each would be a fourth material",
-  "total_size_check": "disc front at the origin, head centre at Y 2.5, nose from Y 3.8 to 16.8, handle from 16.8 to 35.8: about 36 cm long, 5 cm wide at the disc, about 5.5 cm tall with the lever"
+  "total_size_check": "disc front at the origin, head centre at Y 2.5, nose from Y 3.8 to 18.8, handle from 18.8 to 35.8: about 36 cm long, 5.5 cm wide at the guard, about 4 cm tall with the lever"
 }

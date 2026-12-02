@@ -34,7 +34,7 @@ const VERSIONS := [
 	[{"name": "code (plow)"},
 		{"name": "hoof plow", "file": "res://models/hoof_plow.glb", "scale": 2.2, "blade": true},
 		{"name": "power drill", "file": "res://models/drill.glb", "scale": 1.0, "blade": true},
-		{"name": "hoof grinder", "file": "res://models/hoof_grinder.glb", "scale": 1.0, "blade": true, "spin": "disc"}],
+		{"name": "hoof grinder", "file": "res://models/hoof_grinder.glb", "scale": 1.0, "blade": true, "spin": "disc", "spin_with": ["washer"]}],
 ]
 static var looks := [2, 2, 2, 3]          # per tier, an index into VERSIONS: the new line
 
@@ -103,8 +103,18 @@ static func make(tier: int) -> Node3D:
 static func _blender(g: Node3D, dir: Vector3, spec: Dictionary) -> void:
 	var m: Node3D = load(spec.file).instantiate()
 	if spec.has("spin"):
-		var part := m.find_child(spec.spin, true, false)
-		if part: part.add_child(Spinner.new())
+		var part := m.find_child(spec.spin, true, false) as Node3D
+		if part:
+			part.add_child(Spinner.new())
+			# parts that turn with it (the washer and bolt on the disc), keeping where they are
+			for name in spec.get("spin_with", []):
+				var rider := m.find_child(name, true, false) as Node3D
+				if rider:
+					var at := rider.transform
+					rider.get_parent().remove_child(rider)
+					rider.owner = null
+					part.add_child(rider)
+					rider.transform = part.transform.affine_inverse() * at
 	if spec.get("blade", false):
 		# the edge runs across the screen (as level as the handle allows), the blade rising toward you
 		var across := Vector3(1, 0, 0)
