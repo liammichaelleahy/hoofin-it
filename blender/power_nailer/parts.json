@@ -7,7 +7,7 @@
   "origin": "the centre of the nose's flat front face, where the nail comes out and where the mouse points",
   "axes": "the nail fires along -Y (forward); the body runs back along +Y from the nose to the rounded back end at Y 25.0, the same way round as the picks (working end at the front, handle toward +Y). Z is up: the body sits around the nose's height (Z -3.2 to +3.2), and the magazine, grip and battery hang down below it to Z -19.5. X is across the tool, and both gold grip plates face out to +X and -X. So the pistol outline (nose, magazine, body, D-shaped gap, grip, battery) lies in the Y-Z plane: looking from +X shows it exactly like side_view.webp, flipped to point the other way",
   "side_on": "in the game, the +X side (a gold grip plate) should face mostly toward the camera, so the pistol outline reads. That points the nose across the screen rather than straight into the shoe: the same cheat as the starter pick, whose hook would really dig into the hoof (blender/CLAUDE.md). Tilting it a little into the hoof, like the picks' side/away turn in picks.gd, keeps a hint of the nose pressing on the shoe",
-  "hand": "the middle of the grip, at about Y 20.0, Z -7.9, X 0. tools.gd swings every hammer tier about the hand (the pivot), so this is where that pivot goes",
+  "hand": "the middle of the grip, at about Y 20.9, Z -7.9, X 0 (the tapered grip's middle at that height: front 18.3, back 23.5). tools.gd swings every hammer tier about the hand (the pivot), so this is where that pivot goes",
   "budget": {
     "triangles": 1800,
     "materials": 3,
@@ -52,28 +52,26 @@
     {
       "name": "magazine",
       "material": "black",
-      "shape": "the tall nail magazine down the front of the tool: a flat upright box with its four upright edges rounded 0.3, a long shallow groove down each side (like the photos' slots), and at the bottom a heel that reaches back under the frame to meet the battery's front, so the tool stands flat. Its back edge is sunk into the housing and the frame column",
+      "shape": "the tall nail magazine down the front of the tool: a flat upright box with its four upright edges rounded 0.3, and at the bottom a heel that reaches back under the frame to meet the battery's front, so the tool stands flat. The heel's back face slopes, from Y 8.0 at Z -15.0 down to Y 10.5 at Z -18.6 (upright below that, where it meets the battery), so a wedge of shadow separates the magazine's foot from the battery. Its back edge is sunk into the housing and the frame column. (Round 3, Dec 2, from the critic: the side grooves are dropped because they didn't show, and the heel's back is sloped.)",
       "size": {
         "deep": 5.0,
         "wide": 2.4,
         "tall": 21.9,
         "edge_round": 0.3,
-        "groove_long": 12.0,
-        "groove_wide": 0.4,
-        "groove_deep": 0.15,
         "heel_tall": 4.5,
-        "heel_reaches_back_to_Y": 10.5
+        "heel_reaches_back_to_Y": 10.5,
+        "heel_back_slope": "from Y 8.0 at Z -15.0 down to Y 10.5 at Z -18.6, then upright to the bottom"
       },
-      "position": "Y 3.0 to 8.0 (the heel to 10.5), Z +2.4 down to -19.5 (the heel Z -15.0 to -19.5), centred on X 0",
+      "position": "Y 3.0 to 8.0 (the heel to 10.5 at its bottom), Z +2.4 down to -19.5, centred on X 0",
       "attaches_to": "housing (front face) and frame (front of the column, and the underside of the base over the heel)"
     },
     {
       "name": "magazine_rail",
       "material": "steel",
-      "shape": "a thin steel channel clasping the magazine's front edge below the nose: one strip across the front face that wraps back a little along each side, so side-on it shows as a steel band down the front of the black magazine",
+      "shape": "a thin steel channel clasping the magazine's front edge below the nose: one strip across the front face that wraps 2.2 back along each side, so side-on it shows as a steel band about 2.2 wide down the front of the 5.0-deep black magazine. (Round 3, Dec 2, from the critic: the wrap went from 0.8 to 2.2 so the magazine reads apart from the frame.)",
       "size": {
         "front_wide": 2.6,
-        "wraps_back_each_side": 0.8,
+        "wraps_back_each_side": 2.2,
         "thick": 0.15,
         "long": 13.6
       },
@@ -83,13 +81,13 @@
     {
       "name": "housing",
       "material": "black",
-      "shape": "the long top body that holds the motor and driver: a rounded box, seen side-on as a long shape with a big rounded back end (corner radius 2.5 at the top back, 1.5 at the bottom back) and a slightly rounded front top corner (0.8). Its long edges are rounded 0.8, so its sides are flat from Z -2.4 to +2.4 and its top is soft. The magazine and nose are sunk into its front face",
+      "shape": "the long top body that holds the motor and driver: a rounded box, seen side-on as a long shape with a big rounded back end (corner radius 2.5 at the top back, 1.0 at the bottom back (was 1.5, round 3)) and a slightly rounded front top corner (0.8). Its long edges are rounded 0.8, so its sides are flat from Z -2.4 to +2.4 and its top is soft. The magazine and nose are sunk into its front face",
       "size": {
         "length": 18.5,
         "tall": 6.4,
         "wide": 5.0,
         "back_top_round": 2.5,
-        "back_bottom_round": 1.5,
+        "back_bottom_round": 1.0,
         "front_top_round": 0.8,
         "edge_round": 0.8
       },
@@ -99,10 +97,10 @@
     {
       "name": "frame",
       "material": "black",
-      "shape": "an upside-down L, seen side-on: the front column that drops from under the housing behind the magazine, and the flat base (the battery mount) running back along the bottom to the grip. Together with the housing and the grip it frames the D-shaped gap your fingers go through. Edges rounded 0.4, the base's back end rounded 0.8, and three shallow vent slots on each side of the column",
+      "shape": "an upside-down L, seen side-on: the front column that drops from under the housing behind the magazine, and the flat base (the battery mount) running back along the bottom to the grip. Together with the housing and the grip it frames the D-shaped gap your fingers go through. Edges rounded 0.4; the base's back end rounded 0.3 at the top (so the grip's upright back runs straight down into it) and 0.8 at the bottom; three shallow vent slots on each side of the column. The D-gap's top front corner (the column's back meeting the housing's underside) is rounded 1.5 and its bottom front corner 1.0 (the bottom back corner is rounded 1.0 on the grip). To carry the 1.5 rounding the column's top goes 1.0 up inside the housing (Z -2.2), not 0.3. A slot 0.3 wide is cut into each side of the column's front, from Y 8.0 (the magazine's back) to 8.3 and from Z -15.0 up into the housing. Its floor is 0.5 in behind the magazine's side (X ±0.7, so 1.5 in from the column's side), and a dark line splits the magazine from the column. The column's core between X -0.7 and +0.7 still holds the magazine's back. (Round 3, Dec 2, from the critic: the slot, the rounded D-gap corners and the 0.3 top back corner are new; the column top moved from -2.9 to -2.2.)",
       "size": {
         "column_deep": 5.5,
-        "column_tall": 12.1,
+        "column_tall": 12.8,
         "base_long": 16.0,
         "base_tall": 2.5,
         "wide": 4.4,
@@ -110,40 +108,48 @@
         "vents_each_side": 3,
         "vent_long": 1.2,
         "vent_tall": 0.4,
-        "vent_deep": 0.15
+        "vent_deep": 0.15,
+        "gap_top_front_round": 1.5,
+        "gap_bottom_front_round": 1.0,
+        "base_back_top_round": 0.3,
+        "base_back_bottom_round": 0.8,
+        "slot_wide": 0.3,
+        "slot_deep": 0.5
       },
-      "position": "column Y 7.5 to 13.0 from Z -2.9 (0.3 up inside the housing) down to Z -15.0; base Y 7.5 to 23.5, Z -15.0 to -12.5; vents at about Z -7.5; centred on X 0",
+      "position": "column Y 7.5 to 13.0 from Z -2.2 (1.0 up inside the housing) down to Z -15.0; base Y 7.5 to 23.5, Z -15.0 to -12.5; vents at Z -7.5, Y 8.4 to 12.5; centred on X 0",
       "attaches_to": "housing (underside), magazine (back edge), battery (top), grip (bottom end)"
     },
     {
       "name": "grip",
       "material": "black",
-      "shape": "the pistol grip, the black core under the gold plates: a straight bar of rounded-rectangle section (flat sides, rounded front and back), leaning back about 11 degrees toward the bottom like the photo's. Its ends are sunk 0.3 into the housing and the base",
+      "shape": "the pistol grip, the black core under the gold plates: a bar of rounded-rectangle section (flat sides, rounded front and back), tapering like the photo's: its back edge upright at Y 23.5, its front edge leaning back from Y 17.1 at the top to Y 19.5 at the bottom, so it's 6.4 deep at the top and 4.0 at the bottom. Where its front meets the base it's rounded 1.0 into it (the D-gap's bottom back corner). Its ends are sunk 0.3 into the housing and the base. (Round 3, Dec 2, from the critic: tapered instead of a straight 5.0 bar leaning back 11 degrees; corner_round 1.0 to 0.8.)",
       "size": {
-        "length": 10.1,
-        "deep": 5.0,
         "wide": 3.2,
-        "corner_round": 1.0,
-        "lean_back_degrees": 11.4,
+        "corner_round": 0.8,
         "sides": 16,
-        "rings": 6
+        "rings": 5,
+        "deep_top": 6.4,
+        "deep_bottom": 4.0,
+        "bottom_front_round": 1.0
       },
-      "position": "centre line from Y 19.0, Z -2.9 (top) to Y 21.0, Z -12.8 (bottom), on X 0. The D-shaped gap between the frame's column (Y 13.0) and the grip's front is about 3.5 cm wide at the top and 5.5 at the bottom, 9.3 tall",
+      "position": "from Z -2.9 (top, 0.3 inside the housing) to Z -12.8 (bottom, 0.3 inside the base), on X 0; back edge at Y 23.5, front edge from Y 17.1 to 19.5. The housing now overhangs the grip's back by 1.5. The D-shaped gap between the frame's column (Y 13.0) and the grip's front is about 4.1 wide at the top and 6.4 at the bottom, 9.3 tall",
       "attaches_to": "housing (underside) and frame (top of the base)"
     },
     {
       "name": "grip_plates",
       "material": "gold",
-      "shape": "two flat gold plates, one on each flat side of the grip, like the hammers' side-plated handles: rounded-corner rectangles following the grip's lean, narrower than the side so the black core shows along the grip's front and back edges, and stopping short of both ends so black shows above and below too",
+      "shape": "two flat gold plates, one on each flat side of the grip, like the hammers' side-plated handles: rounded-corner tapering plates, 4.6 wide at the top and 2.4 at the bottom, centred on the grip's depth at each height, so the black core shows along the grip's front and back edges and above and below. The outer face's edge is bevelled 0.06 so it catches a line of light. (Round 3, Dec 2, from the critic: tapered to match the grip; they were 2.6 wide all the way.)",
       "size": {
         "long": 7.0,
-        "wide": 2.6,
         "thick": 0.2,
         "corner_round": 0.6,
         "black_showing_at_each_end": 1.2,
-        "black_flat_showing_each_edge": 0.2
+        "wide_top": 4.6,
+        "wide_bottom": 2.4,
+        "edge_bevel": 0.06,
+        "black_showing_each_edge": "about 0.7 at the top to 1.0 at the bottom, seen side-on (the grip's 0.8 rounded corners are black, and a flat plate can't cover them)"
       },
-      "position": "on the grip's flat sides at X +1.6 to +1.8 and -1.6 to -1.8, centred on the grip's depth and on its length",
+      "position": "on the grip's flat sides at X +1.6 to +1.8 and -1.6 to -1.8, Z -4.35 to -11.35 (the middle of the grip's height), centred on the grip's depth at each height",
       "attaches_to": "grip (both flat sides)"
     },
     {
@@ -168,27 +174,29 @@
       "material": "black",
       "shape": "a curved finger paddle hanging from the housing's underside just in front of the grip's top: wider at its root, its front face curved back (hollow) for the finger, tip rounded",
       "size": {
-        "tall": 3.0,
-        "deep_at_root": 1.2,
-        "deep_at_tip": 0.7,
+        "tall": 3.4,
+        "deep_at_root": 1.8,
+        "deep_at_tip": 1.1,
         "wide": 1.0,
-        "curve_back": 0.4,
+        "curve_back": 0.6,
         "sunk_into_housing": 0.2
       },
-      "position": "root at Y 15.2 to 16.4, Z -3.0; tip at about Z -6.0. About 0.2 to 0.4 clear of the grip's front",
+      "position": "root at Y 14.8 to 16.6, Z -3.0; tip at Z -6.6. At least 0.5 clear of the grip's front. (Round 3, Dec 2, from the critic: chunkier. The critic asked for the root at Y 15.0 to 16.8, but that left only 0.3 to the new grip front, so the root moved 0.2 forward.)",
       "attaches_to": "housing (underside)"
     },
     {
       "name": "battery",
       "material": "black",
-      "shape": "the battery pack slid under the base: a rounded box (edges rounded 0.5), wider than the tool above it, as on real cordless tools. Its bottom lines up with the magazine's heel so the nailer stands flat",
+      "shape": "the battery pack slid under the base: a rounded box (edges rounded 0.5), wider than the tool above it, as on real cordless tools. Its bottom lines up with the magazine's heel so the nailer stands flat. A narrower neck, 0.3 tall, joins it to the base, so a dark seam runs round under the base and the battery reads as its own pack. (Round 3, Dec 2, from the critic: the seam is new; the pack itself is now 4.2 tall, Z -19.5 to -15.3.)",
       "size": {
         "long": 13.5,
         "wide": 5.6,
         "tall": 4.5,
-        "edge_round": 0.5
+        "edge_round": 0.5,
+        "seam_tall": 0.3,
+        "seam_inset_each_side": 0.9
       },
-      "position": "Y 10.5 to 24.0, Z -19.5 to -15.0, centred on X 0",
+      "position": "Y 10.5 to 24.0, Z -19.5 to -15.3; the neck Y 11.0 to 22.7, X -1.9 to 1.9, Z -15.3 to -15.0; centred on X 0",
       "attaches_to": "frame (underside of the base), magazine (the heel's back face)"
     },
     {
@@ -223,5 +231,5 @@
     "Side-on in the game means the nose points across the screen, not straight into the shoe (a cheat, like the starter pick).",
     "How it moves on each nail: tools.gd gives it the hammers' tap, a 0.22 radian (about 13 degree) lift about the hand that comes down in 0.16 s. A nailer could instead give a short kick back along the nail line. That's game code, for later."
   ],
-  "total_size_check": "length: nose tip Y 0 to the housing's back Y 25.0 = 25.0 (nose 0 to 4.0, magazine 3.0 to 8.0, housing 6.5 to 25.0; the battery stops at 24.0). Height: housing top Z +3.2 to the magazine heel and battery bottom Z -19.5 = 22.7 (housing 6.4, frame column 12.1 under it to Z -15.0, battery 4.5). Width: 5.6 at the battery; housing 5.0, frame 4.4, grip 3.2 (3.6 with the plates, about 3.8 with the rivet heads), magazine 2.4 (2.6 at the rail). Joints: nose sunk 1.0 into the magazine; magazine sunk 1.5 into the housing and 0.5 into the frame column, heel top on the base's underside at Z -15.0 and heel back on the battery's front at Y 10.5; frame column 0.3 into the housing; grip ends 0.3 into the housing and the base; trigger 0.2 into the housing; battery top on the base at Z -15.0; plates on the grip's flat sides, rivets on the plates, stripes on their parts. Triangles: about 1,790 by the rough split"
+  "total_size_check": "length: nose tip Y 0 to the housing's back Y 25.0 = 25.0 (nose 0 to 4.0, magazine 3.0 to 8.0, housing 6.5 to 25.0; the battery stops at 24.0). Height: housing top Z +3.2 to the magazine heel and battery bottom Z -19.5 = 22.7 (housing 6.4, frame column 12.1 under it to Z -15.0, battery 4.5). Width: 5.6 at the battery; housing 5.0, frame 4.4, grip 3.2 (3.6 with the plates, 3.8 with the rivet heads), magazine 2.4 (2.6 at the rail). Joints: nose sunk 1.0 into the magazine; magazine sunk 1.5 into the housing and 0.5 into the frame column, heel's sloped back meeting the base's underside at Y 8.0 and the battery's front below Z -18.6; frame column 1.0 into the housing (to carry the D-gap's 1.5 rounded corner); grip ends 0.3 into the housing and the base; trigger 0.2 into the housing; battery's neck on the base at Z -15.0; plates on the grip's flat sides, rivets on the plates, stripes on their parts. Triangles: about 1,790 by the rough split"
 }

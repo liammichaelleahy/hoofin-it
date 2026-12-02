@@ -42,7 +42,7 @@ HIDDEN = {
     frozenset(("nose", "magazine")): (1.0, "the nose's back 1.0 is sunk into the magazine's front face"),
     frozenset(("magazine", "housing")): (1.5, "the magazine's top back runs 1.5 into the housing's front"),
     frozenset(("magazine", "frame")): (0.5, "the magazine's back edge is 0.5 into the frame's column"),
-    frozenset(("frame", "housing")): (0.3, "the column's top is 0.3 up inside the housing"),
+    frozenset(("frame", "housing")): (1.0, "the column's top is 1.0 up inside the housing, to carry the D-gap's rounded corner"),
     frozenset(("grip", "housing")): (0.3, "the grip's top end is 0.3 up inside the housing"),
     frozenset(("grip", "frame")): (0.3, "the grip's bottom end is 0.3 down inside the base"),
     frozenset(("trigger", "housing")): (0.2, "the trigger's root is 0.2 up inside the housing"),
@@ -236,17 +236,23 @@ S_TRIG, S_BATT, S_BSTR, S_HSTR = SPEC["trigger"], SPEC["battery"], SPEC["battery
 
 MAG_Y0, MAG_Y1, MAG_TOP, MAG_BOT = 3.0, 8.0, 2.4, -19.5
 HEEL_TOP, HEEL_BACK = -15.0, S_MAG["heel_reaches_back_to_Y"] + SINK   # pushed a hair into the battery's front
+HEEL_SLOPE_END = -18.6       # the heel's back slopes from (Y 8.0, Z -15.0) to here, then stands upright
 HOUS_Y0, HOUS_Y1, HOUS_Z0, HOUS_Z1 = 6.5, 25.0, -3.2, 3.2
-COL_Y0, COL_Y1, COL_TOP = 7.5, 13.0, -2.9
+COL_Y0, COL_Y1, COL_TOP = 7.5, 13.0, -2.2
 BASE_Y1, BASE_Z0, BASE_Z1 = 23.5, -15.0, -12.5
-GRIP_TOP, GRIP_BOT = (19.0, -2.9), (21.0, -12.8)        # (Y, Z) of the grip's centre line ends
-BATT_Y0, BATT_Y1, BATT_Z0, BATT_Z1 = 10.5, 24.0, -19.5, -15.0
+GRIP_Z0, GRIP_Z1 = -2.9, -12.8                          # the grip's top and bottom
+GRIP_BACK, GRIP_FRONT0, GRIP_FRONT1 = 23.5, 17.1, 19.5  # back edge upright; front edge at the top, at the bottom
+BATT_Y0, BATT_Y1, BATT_Z0, BATT_Z1 = 10.5, 24.0, -19.5, -15.3   # the pack; a 0.3 neck joins it to the base
+SEAM_HX, SEAM_Y0, SEAM_Y1 = 1.9, 11.0, 22.7             # the neck (the dark seam under the base)
 
 
-def grip_y(z):
-    """the grip's centre line: its Y at height z"""
-    (y0, z0), (y1, z1) = GRIP_TOP, GRIP_BOT
-    return y0 + (y1 - y0) * (z - z0) / (z1 - z0)
+def grip_front(z):
+    """the grip's front edge: its Y at height z"""
+    return GRIP_FRONT0 + (GRIP_FRONT1 - GRIP_FRONT0) * (z - GRIP_Z0) / (GRIP_Z1 - GRIP_Z0)
+
+
+def grip_mid(z):
+    return (grip_front(z) + GRIP_BACK) / 2
 
 
 def build():
@@ -273,21 +279,15 @@ def build():
     bm.faces.new(rings[-1])
     parts.append(finish(bm, "nose", steel))
 
-    # magazine: an upright slab (side outline an L: the tall box and its heel reaching back under
-    # the frame), edges rounded, a long shallow groove down each side
+    # magazine: an upright slab (side outline: the tall box and its heel reaching back under the
+    # frame, the heel's back sloping so a wedge of shadow parts it from the battery), edges rounded
     m = S_MAG
     bm = bmesh.new()
-    corners = [(MAG_Y0, MAG_BOT, m["edge_round"], 3), (HEEL_BACK, MAG_BOT, m["edge_round"], 3),
-               (HEEL_BACK, HEEL_TOP, 0, 0), (MAG_Y1, HEEL_TOP, 0, 0),
+    corners = [(MAG_Y0, MAG_BOT, m["edge_round"], 3), (HEEL_BACK, MAG_BOT, 0.2, 2),
+               (HEEL_BACK, HEEL_SLOPE_END, 0, 0), (MAG_Y1, HEEL_TOP, 0, 0),
                (MAG_Y1, MAG_TOP, 0, 0), (MAG_Y0, MAG_TOP, m["edge_round"], 3)]
     slab(bm, lambda i: rounded_outline(corners, i), m["wide"] / 2, m["edge_round"], 2)
-    mag = finish(bm, "magazine", black)
-    gy = (MAG_Y0 + S_RAIL["wraps_back_each_side"] + COL_Y0) / 2   # the middle of the side between the rail and the frame
-    gz0 = -2.4
-    hw = m["wide"] / 2
-    cut(mag, [(s * hw - m["groove_deep"] if s > 0 else -hw - 1, hw + 1 if s > 0 else -hw + m["groove_deep"],
-               gy - m["groove_wide"] / 2, gy + m["groove_wide"] / 2, gz0 - m["groove_long"], gz0) for s in (1, -1)])
-    parts.append(mag)
+    parts.append(finish(bm, "magazine", black))
 
     # magazine rail: a thin steel U-channel down the magazine's front, seen from above
     r = S_RAIL
@@ -305,35 +305,53 @@ def build():
     bm = bmesh.new()
     corners = [(HOUS_Y0, HOUS_Z0, 0, 0), (HOUS_Y1, HOUS_Z0, h["back_bottom_round"], 3),
                (HOUS_Y1, HOUS_Z1, h["back_top_round"], 5), (HOUS_Y0, HOUS_Z1, h["front_top_round"], 3)]
-    slab(bm, lambda i: rounded_outline(corners, i), h["wide"] / 2, h["edge_round"], 4)
+    slab(bm, lambda i: rounded_outline(corners, i), h["wide"] / 2, h["edge_round"], 3)
     parts.append(finish(bm, "housing", black))
 
     # frame: the upside-down L (column and base) under the housing, with three vents each side
     f = S_FRAME
     bm = bmesh.new()
-    corners = [(COL_Y0, BASE_Z0, 0.4, 2), (BASE_Y1, BASE_Z0, 0.8, 2), (BASE_Y1, BASE_Z1, 0.8, 2),
-               (COL_Y1, BASE_Z1, 0.6, 3), (COL_Y1, COL_TOP, 0, 0), (COL_Y0, COL_TOP, 0, 0)]
+    # the D-gap's corners are rounded: 1.0 at the bottom front, 1.5 at the top front, where a thin
+    # tail of the frame runs back along the housing's underside (hidden inside it) to carry the curve
+    tail_z, tail_y = HOUS_Z0 + 0.1, 15.2
+    corners = [(COL_Y0, BASE_Z0, 0.4, 2), (BASE_Y1, BASE_Z0, f["base_back_bottom_round"], 2),
+               (BASE_Y1, BASE_Z1, f["base_back_top_round"], 1), (COL_Y1, BASE_Z1, f["gap_bottom_front_round"], 3),
+               (COL_Y1, tail_z, f["gap_top_front_round"], 3), (tail_y, tail_z, 0, 0),
+               (tail_y, COL_TOP, 0, 0), (COL_Y0, COL_TOP, 0, 0)]
     slab(bm, lambda i: rounded_outline(corners, i), f["wide"] / 2, f["edge_round"], 2)
     frame = finish(bm, "frame", black)
     hw, vz = f["wide"] / 2, -7.5
-    boxes = []
+    slot_y1 = MAG_Y1 + f["slot_wide"]           # the slot runs from the magazine's back to here
+    slot_x = S_MAG["wide"] / 2 - f["slot_deep"]       # the slot's floor: 0.5 in behind the magazine's side
+    boxes = [(slot_x, hw + 1, COL_Y0 - 0.5, slot_y1, BASE_Z0 - 0.5, -2.9),
+             (-hw - 1, -slot_x, COL_Y0 - 0.5, slot_y1, BASE_Z0 - 0.5, -2.9)]
+    vy = (slot_y1 + COL_Y1 - f["edge_round"]) / 2     # the vents sit in the middle of the column's flat side
     for s in (1, -1):
         for k in (-1, 0, 1):
-            yc = (COL_Y0 + COL_Y1) / 2 + k * (f["vent_long"] + 0.3)
+            yc = vy + k * (f["vent_long"] + 0.25)
             x0, x1 = (hw - f["vent_deep"], hw + 1) if s > 0 else (-hw - 1, -hw + f["vent_deep"])
             boxes.append((x0, x1, yc - f["vent_long"] / 2, yc + f["vent_long"] / 2, vz - f["vent_tall"] / 2, vz + f["vent_tall"] / 2))
     cut(frame, boxes)
     parts.append(frame)
 
-    # grip: flat-sided rounded bar, leaning back toward the bottom; its rings are level (horizontal),
-    # so its ends sit flat in the housing and the base
+    # grip: a flat-sided rounded bar, its back upright and its front leaning back, so it tapers
+    # toward the bottom; its rings are level, so its ends sit flat in the housing and the base. Where
+    # its front meets the base it curves forward into it (the D-gap's rounded bottom back corner).
     g = S_GRIP
+    rf = g["bottom_front_round"]
+    up = Vector((grip_front(BASE_Z1 + 1) - grip_front(BASE_Z1), 1)).normalized()   # up the front edge, (Y, Z)
+    k_pt = Vector((grip_front(BASE_Z1), BASE_Z1))                                  # the sharp corner
+    alpha = math.acos(Vector((-1, 0)).dot(up))
+    tl = rf / math.tan(alpha / 2)
+    foot, tang = k_pt + Vector((-tl, 0)), k_pt + up * tl
+    centre = foot + Vector((0, rf))
+    midp = centre + (k_pt - centre).normalized() * rf
+    levels = [(GRIP_Z0, grip_front(GRIP_Z0)), (tang.y, tang.x), (midp.y, midp.x), (BASE_Z1, foot.x), (GRIP_Z1, foot.x)]
     bm = bmesh.new()
-    sect = rounded_outline(rrect(0, 0, g["deep"] / 2, g["wide"] / 2, g["corner_round"], 3))   # (Y, X)
     rings = []
-    for k in range(g["rings"]):
-        z = GRIP_TOP[1] + (GRIP_BOT[1] - GRIP_TOP[1]) * k / (g["rings"] - 1)
-        rings.append([bm.verts.new(v(p.y, grip_y(z) + p.x, z)) for p in sect])
+    for z, fy in levels:
+        sect = rounded_outline(rrect((fy + GRIP_BACK) / 2, 0, (GRIP_BACK - fy) / 2, g["wide"] / 2, g["corner_round"], 3))
+        rings.append([bm.verts.new(v(p.y, p.x, z)) for p in sect])
     bridge(bm, rings)
     bm.faces.new(list(reversed(rings[0])))
     bm.faces.new(rings[-1])
@@ -341,21 +359,18 @@ def build():
 
     # grip plates: a flat rounded gold plate on each side, following the grip's lean
     pl = S_PLATE
-    (ya, za), (yb, zb) = GRIP_TOP, GRIP_BOT
-    along = Vector((yb - ya, zb - za)).normalized()          # down the grip, in (Y, Z)
-    across = Vector((along.y, -along.x))                     # across it, toward the back
-    if across.x < 0:
-        across = -across
-    mid = Vector(((ya + yb) / 2, (za + zb) / 2))
-    corners = rrect(0, 0, pl["long"] / 2, pl["wide"] / 2, pl["corner_round"], 3)
+    pz0 = (GRIP_Z0 + GRIP_Z1) / 2 + pl["long"] / 2          # the plate's top, centred on the grip's height
+    pz1 = pz0 - pl["long"]
+    wt, wb = pl["wide_top"] / 2, pl["wide_bottom"] / 2
+    corners = [(grip_mid(pz1) - wb, pz1, pl["corner_round"], 3), (grip_mid(pz1) + wb, pz1, pl["corner_round"], 3),
+               (grip_mid(pz0) + wt, pz0, pl["corner_round"], 3), (grip_mid(pz0) - wt, pz0, pl["corner_round"], 3)]
     bev = 0.06                    # the outer face's edge is bevelled, so it catches a bright line of light
     x_in, x_out = g["wide"] / 2 - SINK, g["wide"] / 2 + pl["thick"]
     bm = bmesh.new()
     for s in (1, -1):
         rings = []
         for x, ins in ((x_in, 0.0), (x_out - bev, 0.0), (x_out, bev)):
-            rings.append([bm.verts.new(v(s * x, *(mid + along * p.x + across * p.y)))
-                          for p in rounded_outline(corners, ins)])
+            rings.append([bm.verts.new(v(s * x, p.x, p.y)) for p in rounded_outline(corners, ins)])
         bridge(bm, rings)
         bm.faces.new(list(reversed(rings[0])))
         bm.faces.new(rings[-1])
@@ -367,7 +382,7 @@ def build():
     face = g["wide"] / 2 + pl["thick"]
     for s in (1, -1):
         for d in rv["from_plate_top"]:
-            c = mid + along * (d - pl["long"] / 2)
+            c = Vector((grip_mid(pz0 - d), pz0 - d))
             rr = rv["across"] / 2
             prof = [(face - SINK, rr), (face + rv["dome"] * 0.6, rr * 0.75)]
             rings = []
@@ -385,9 +400,9 @@ def build():
     # trigger: a finger paddle hanging under the housing, its front face hollow, its tip rounded
     t = S_TRIG
     root_z = HOUS_Z0 + t["sunk_into_housing"]
-    tip_z = -6.0
-    front_root, back_root = 15.2, 15.2 + t["deep_at_root"]
-    tip_front = 15.6
+    tip_z = HOUS_Z0 - t["tall"]                     # Z -6.6: it hangs 3.4 below the housing's underside
+    front_root, back_root = 14.8, 14.8 + t["deep_at_root"]
+    tip_front = 15.1
     tip_back = tip_front + t["deep_at_tip"]
     rt = t["deep_at_tip"] / 2
     zc = tip_z + rt
@@ -402,6 +417,8 @@ def build():
         u = k / 3
         pts.append((back_root + (tip_back - back_root) * u + 0.08 * math.sin(math.pi * u),
                     root_z + (zc - root_z) * u))
+    clear = min(grip_front(min(z, HOUS_Z0)) - y for y, z in pts)   # the root is measured where it leaves the housing
+    print(f"TRIGGER clear of the grip's front by at least {clear:.2f} cm")
     bm = bmesh.new()
     slab(bm, lambda i: miter_outline(pts, i), t["wide"] / 2, 0.12, 1)
     parts.append(finish(bm, "trigger", black))
@@ -410,13 +427,16 @@ def build():
     b = S_BATT
     bm = bmesh.new()
     br = b["edge_round"]
-    corners = rrect((BATT_Y0 + BATT_Y1) / 2, (BATT_Z0 + BATT_Z1) / 2, b["long"] / 2, b["tall"] / 2, br, 2)
+    corners = rrect((BATT_Y0 + BATT_Y1) / 2, (BATT_Z0 + BATT_Z1) / 2, b["long"] / 2, (BATT_Z1 - BATT_Z0) / 2, br, 2)
     slab(bm, lambda i: rounded_outline(corners, i), b["wide"] / 2, br, 2)
+    # the neck: narrower than both the base and the pack, so a dark seam runs round between them
+    neck = [(SEAM_Y0, BATT_Z1 - SINK), (SEAM_Y1, BATT_Z1 - SINK), (SEAM_Y1, BASE_Z0 + SINK), (SEAM_Y0, BASE_Z0 + SINK)]
+    prism(bm, neck, lambda a, bb, x: Vector((x, a, bb)), -SEAM_HX, SEAM_HX)
     parts.append(finish(bm, "battery", black))
 
     # battery stripe: a thin gold band round the battery's sides and back
     bs = S_BSTR
-    zc = BATT_Z1 - 1.2
+    zc = BASE_Z0 - 1.2                 # 1.2 below the battery's top (where it meets the base)
     hx = b["wide"] / 2
     path = [(Vector((-hx, BATT_Y0 + br)), Vector((-1, 0)))]        # (point on the battery, outward)
     for sx in (-1, 1):
