@@ -13,6 +13,7 @@ const Kit := preload("res://scripts/shoes/kit.gd")
 ## flips between them and the code-built tools below (blender = false).
 const NIPPERS_GLB := "res://models/nippers.glb"
 const ELECTRIC_GLB := "res://models/electric_trimmer.glb"
+const RASP_GLB := "res://models/hoof_rasp.glb"
 static var blender := true
 
 ## A Blender tool's turn in the hand: its handle (glTF -Z) points along TOOL_DIR and its top
@@ -105,6 +106,19 @@ static func anim_nippers(nip: Node3D, dt: float) -> void:
 	var open := 0.0 if snap > 0 else 0.16
 	a.rotation[ax] += (open - a.rotation[ax]) * minf(1.0, dt * (40.0 if snap > 0 else 10.0))
 	b.rotation[ax] = -a.rotation[ax]
+
+
+# ---------- hoof rasp (trimming tier 1) ----------
+
+## The Blender rasp: its toothed face toward you, the middle of the teeth under the mouse
+static func rasp() -> Node3D:
+	var root := Node3D.new()
+	var m: Node3D = load(RASP_GLB).instantiate()
+	m.basis = _held(0.75)
+	root.add_child(m)
+	root.visible = false
+	Kit.as_hand_tool(root)
+	return root
 
 
 # ---------- electric trimmer ----------

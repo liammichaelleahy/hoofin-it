@@ -62,7 +62,7 @@ const TOOLS := {
 		{"name": "Hoof grinder", "r": 20, "price": 300, "effect": "Clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Nippers"},
-		{"name": "Wide nippers", "price": 60, "effect": "Bigger bite per snip"},
+		{"name": "Hoof rasp", "price": 60, "effect": "File the wall level"},     # how it plays: R in the barn flips Liam's two tries
 		{"name": "Electric trimmer", "price": 180, "effect": "Hold and glide around the wall"}]},
 	"hard": {"title": "Hoof care", "tiers": [
 		{"name": "No treatment"},

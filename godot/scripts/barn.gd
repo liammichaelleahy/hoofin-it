@@ -102,6 +102,7 @@ func _ready() -> void:
 	if "--hoof=all" in OS.get_cmdline_user_args(): _hoof_sheet()
 	if "--pick-looks" in OS.get_cmdline_user_args(): _pick_looks()
 	if "--trim-looks" in OS.get_cmdline_user_args(): _trim_looks()
+	if "--rasp-looks" in OS.get_cmdline_user_args(): _rasp_looks()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -512,6 +513,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		Tools.blender = not Tools.blender
 		phases.trim.rebuild_tools()
 		Game.toast.emit("Trimming tools: " + ("Blender" if Tools.blender else "code-built"))
+	elif e.keycode == KEY_R and phase == "trim":
+		phases.trim.flip_rasp_mode()
+		Game.toast.emit("Hoof rasp: " + ("file in strokes" if phases.trim.rasp_mode == "strokes" else "swipe across"))
 	elif e.keycode == KEY_K and hoof.cloven:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
 	else:
@@ -553,11 +557,70 @@ func _pick_looks() -> void:
 		_shot("pick_%d" % t)
 	get_tree().quit()
 
+## Run with:  Godot --path godot -- --full --rasp-looks
+## The hoof rasp's two tries (trim.gd): scrubbing strokes along the wall, then swipes across the
+## hoof, with shots (user://rasp_*.png) and how much of the wall each did. Then quits.
+func _rasp_looks() -> void:
+	await _wait(0.6)
+	Game.tools.trim = 1
+	phases.shoeOff.reset()          # take the old shoe off, so the wall shows
+	_start_phase("trim")
+	await _wait(0.3)
+	var tr = phases.trim
+	var rim = tr.rim
+	var at := func(n: int) -> Vector2:
+		var m: Vector2 = rim.mid[n]
+		return cam.unproject_position(hoof.global_transform * Vector3(m.x, m.y, hoof.z0 + 0.02))
+	# strokes: back and forth over the same stretch at the toe, three times
+	tr.rasp_mode = "strokes"
+	var n0: int = rim.starts[0] + rim.counts[0] / 4
+	var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.position = at.call(n0)
+	_unhandled_input(press)
+	for s in 6:
+		for k in 19:
+			var n: int = rim.nb(n0, k if s % 2 == 0 else 18 - k)
+			var mv := InputEventMouseMotion.new(); mv.position = at.call(n)
+			last_ms -= 20
+			_unhandled_input(mv)
+			await get_tree().process_frame
+		print("RASP strokes: after stroke %d the wall is %d%% trimmed" % [s + 1, roundi(rim.even() * 100)])
+		if s == 0: _shot("rasp_strokes_1")
+	var rel := InputEventMouseButton.new(); rel.button_index = MOUSE_BUTTON_LEFT; rel.pressed = false; rel.position = at.call(n0)
+	_unhandled_input(rel)
+	await _wait(0.4)
+	_shot("rasp_strokes_6")
+	# swipe: a fresh wall, then lines across the hoof
+	tr.reset(); tr.begin()
+	tr.rasp_mode = "swipe"
+	await _wait(0.3)
+	var lines := [[Vector2(40, 120), Vector2(260, 180)], [Vector2(150, 30), Vector2(150, 280)],
+		[Vector2(50, 230), Vector2(250, 60)], [Vector2(40, 60), Vector2(270, 250)]]
+	for i in lines.size():
+		var a: Vector2 = _screen(lines[i][0].x, lines[i][0].y)
+		var b: Vector2 = _screen(lines[i][1].x, lines[i][1].y)
+		var pr := InputEventMouseButton.new(); pr.button_index = MOUSE_BUTTON_LEFT; pr.pressed = true; pr.position = a
+		_unhandled_input(pr)
+		for k in 13:
+			var mv := InputEventMouseMotion.new(); mv.position = a.lerp(b, k / 12.0)
+			last_ms -= 20
+			_unhandled_input(mv)
+			await get_tree().process_frame
+		if i == 0: _shot("rasp_swipe_drag")
+		var re := InputEventMouseButton.new(); re.button_index = MOUSE_BUTTON_LEFT; re.pressed = false; re.position = b
+		_unhandled_input(re)
+		await _wait(0.2)
+		print("RASP swipe: after swipe %d the wall is %d%% trimmed" % [i + 1, roundi(rim.even() * 100)])
+		if i == 0: _shot("rasp_swipe_1")
+	await _wait(0.3)
+	_shot("rasp_swipe_4")
+	get_tree().quit()
+
 ## Run with:  Godot --path godot -- --full --trim-looks
 ## The nippers and the electric trimmer in hand while trimming, the Blender models and the
 ## code-built ones (user://trim_<tool>_<look>.png), then quits
 func _trim_looks() -> void:
 	await _wait(0.6)
+	phases.shoeOff.reset()          # take the old shoe off, so the wall shows
 	_start_phase("trim")
 	await _wait(0.3)
 	get_tree().current_scene.get_node("UI").visible = false

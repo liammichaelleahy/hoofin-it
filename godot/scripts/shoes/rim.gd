@@ -178,8 +178,10 @@ func nearest(lp: Vector3) -> Dictionary:
 		var d := (mid[n].x - lp.x) * (mid[n].x - lp.x) + (mid[n].y - lp.y) * (mid[n].y - lp.y)
 		if d < bd: bd = d; best = n
 		if needs_cut(n) and d < bud: bud = d; bu = n
-	if bu >= 0: return {"n": bu, "d": sqrt(bud)}
-	return {"n": best, "d": sqrt(bd)}
+	# n: the nearest point still to cut, if one is close (the nippers aim there); any: the nearest
+	# point of all (the rasp files where it is)
+	if bu >= 0: return {"n": bu, "d": sqrt(bud), "any": best}
+	return {"n": best, "d": sqrt(bd), "any": best}
 
 ## Cut every untrimmed point within w of n down to the line. Returns how much horn came off. (demo: biteAt)
 func bite(n: int, w: int) -> float:
@@ -193,6 +195,27 @@ func bite(n: int, w: int) -> float:
 			vert(q)
 	if removed > 0: flush()
 	return removed
+
+## The hoof rasp: file each point in pts part of the way down toward the line (frac of what's
+## left above it; once it's within TOL it's down). Returns how much horn came off.
+func file(pts: Array, frac: float) -> float:
+	var removed := 0.0
+	for q in pts:
+		if not needs_cut(q): continue
+		var nh: float = TGT + (h[q] - TGT) * (1.0 - frac)
+		if nh <= TGT + TOL: nh = TGT + randf_range(0, 0.0015)
+		removed += h[q] - nh
+		h[q] = nh; cut[q] = 1
+		vert(q)
+	if removed > 0: flush()
+	return removed
+
+## Signed steps from a to b round their loop (0 if they're on different claws)
+func steps_signed(a: int, b: int) -> int:
+	if loop_of[a] != loop_of[b]: return 0
+	var c := counts[loop_of[a]]
+	var d := posmod(b - a, c)
+	return d - c if d > c / 2 else d
 
 ## Fraction of the wall that's trimmed (demo: RIM.even)
 func even() -> float:
