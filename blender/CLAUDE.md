@@ -52,6 +52,10 @@ Every correction Liam gives goes here, so later models don't repeat it.
   - The front edge of the handle is rounded (about 0.2 cm), not a flat sawn cut.
   - The rivets have 16 sides and a low smooth dome (about 0.08 cm). The handle has at least 18
     sides around.
+- **The trimming line shares red grips** (Dec 1, Liam): the nippers have red rubber-dipped grips
+  on black steel (like their photos), the hoof rasp a red grip, and the electric trimmer a red and
+  black body like its angle grinder photos. Each tool line has its own look: wood for the picks,
+  red for trimming.
 - **The hoof grinder is held turned over** (Dec 1): a half turn about its handle, so the steel head
   sits on top of the disc and the gold shows as a ring around it.
 - **Tools in hand show their working end side-on**, so its shape reads from the camera. The starter
