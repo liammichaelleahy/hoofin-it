@@ -493,11 +493,13 @@ func _update_debris(dt: float) -> void:
 
 # ---------- self-test, for checking the build from the command line ----------
 
-## Testing flags:  --horse=2 starts on Duchess, --pick=3 gives you the hoof plow
+## Testing flags:  --horse=2 starts on Duchess, --pick=3 gives you the hoof grinder, --trim=1 the
+## hoof rasp (R while trimming flips its two tries)
 func _test_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--horse="): Game.horse = int(a.trim_prefix("--horse="))
 		if a.begins_with("--pick="): Game.tools.pick = int(a.trim_prefix("--pick="))
+		if a.begins_with("--trim="): Game.tools.trim = int(a.trim_prefix("--trim="))   # 1 = the hoof rasp
 		if a.begins_with("--hoof="):          # one animal's hoof, by id (full game), or "all" for the sheet
 			Game.set_mode("full")
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
