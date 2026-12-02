@@ -382,7 +382,7 @@ def paint_pocket(ob, mat):
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     steel = material("steel", "#c9ccd1", 0.32, 0.35)
-    gold = material("gold", "#deac30", 0.3, 0.35)   # a touch richer and shinier than #d4a93a / 0.35, which read as mustard
+    gold = material("gold", "#dcb244", 0.25, 0.35)   # the shoeing line's gold, Liam's pick (Dec 2)
     black = material("black", "#1f1f22", 0.6)
 
     # face: the eight-sided striking block, a small bevel round the striking face, and a sloped

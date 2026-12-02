@@ -15,7 +15,7 @@
   },
   "materials": {
     "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32, for the whole head",
-    "gold": "the shoeing line's gold, built as #dcb244, metallic 0.35, roughness 0.25 (the house #d4a93a at roughness 0.35 read as mustard in the preview), for the two handle plates",
+    "gold": "the shoeing line's gold: #dcb244, metallic 0.35, roughness 0.25 (Liam's pick, Dec 2), for the two handle plates",
     "black": "#1f1f22, roughness 0.6 (metallic 0), for the handle's core and the rivets"
   },
   "parts": [

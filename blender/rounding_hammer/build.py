@@ -290,7 +290,7 @@ def build_rivets(black):
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     steel = material("steel", "#c9ccd1", 0.32, 0.35)
-    gold = material("gold", "#dcb244", 0.25, 0.35)   # parts.json: #d4a93a, 0.35 (read as mustard)
+    gold = material("gold", "#dcb244", 0.25, 0.35)   # the shoeing line's gold, Liam's pick (Dec 2)
     black = material("black", "#1f1f22", 0.6)
     return [build_face("face_flat", steel, False), build_face("face_round", steel, True),
             build_block(steel), build_core(black),

@@ -15,7 +15,7 @@
   },
   "materials": {
     "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32, for the face, head and claw",
-    "gold": "the shoeing line's gold, nudged to #deac30, metallic 0.35, roughness 0.3 for this model (build.py): #d4a93a at roughness 0.35 read as mustard in the preview's light. For the two handle plates",
+    "gold": "the shoeing line's gold: #dcb244, metallic 0.35, roughness 0.25 (Liam's pick, Dec 2). For the two handle plates",
     "black": "#1f1f22, roughness 0.6 (metallic 0), for the handle's core, the rivets, and the floor and walls of the head's pocket (added by the builder after the fresh critic: plain steel, the pocket barely showed, and the game draws no shadows)"
   },
   "parts": [

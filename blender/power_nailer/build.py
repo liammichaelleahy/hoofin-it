@@ -34,7 +34,7 @@ SINK = 0.05  # how far a part pushes into the one it sits on, so they touch (und
 
 # the colours (parts.json's materials)
 BLACK = ("#2a2a2e", 0.5, 0.0)   # lightened from #1f1f22 / 0.6: in a dim light the black parts ran together
-GOLD = ("#d4a93a", 0.35, 0.35)
+GOLD = ("#dcb244", 0.25, 0.35)   # the shoeing line's gold, Liam's pick (Dec 2)
 STEEL = ("#c9ccd1", 0.32, 0.35)
 
 # parts set into another on purpose, as parts.json says: (part, part) -> how deep that may go (cm), why
