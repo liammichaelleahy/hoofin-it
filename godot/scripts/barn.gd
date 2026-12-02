@@ -509,7 +509,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
 	elif e.keycode == KEY_M:
 		var t: int = Game.tools.pick
-		set_pick_look(t, (Picks.looks[t] + 1) % Picks.LOOKS.size())
+		set_pick_look(t, (Picks.looks[t] + 1) % Picks.VERSIONS[t].size())
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -520,11 +520,11 @@ func set_claw_look(n: int) -> void:
 	new_hoof()
 	Game.toast.emit("Claws: " + hoof.CLAW_LOOKS[n])
 
-## The pick in hand: A built in code, B made in Blender (M flips them)
+## The pick in hand: which of its versions (picks.gd VERSIONS; M cycles them)
 func set_pick_look(tier: int, n: int) -> void:
 	Picks.looks[tier] = n
 	ToolLayer.apply(Picks.rebuild(pick, tier))
-	Game.toast.emit("%s: %s" % [Game.TOOLS.pick.tiers[tier].name, Picks.LOOKS[n]])
+	Game.toast.emit("%s: %s" % [Game.TOOLS.pick.tiers[tier].name, Picks.VERSIONS[tier][n].name])
 
 func set_grit_look(n: int) -> void:
 	Mud.grit_look = n
@@ -537,7 +537,7 @@ func set_grit_look(n: int) -> void:
 ## user://hoof_<id>.png. Prints a fingerprint of each hoof's mud: if a change to the hoof code
 ## should look the same, the fingerprints before and after must match.
 ## Run with:  Godot --path godot -- --pick-looks
-## Each pick in hand mid-scrape, once per version (user://pick_<tier>_A.png, _B.png), then quits
+## Each pick in hand mid-scrape, once per version (user://pick_<tier>_A.png, _B.png, ...), then quits
 func _pick_looks() -> void:
 	await _wait(0.6)
 	_start_phase("pick")
@@ -547,15 +547,16 @@ func _pick_looks() -> void:
 	get_tree().current_scene.get_node("UI").visible = false
 	for t in 4:
 		Game.tools.pick = t
-		for n in Picks.LOOKS.size():
+		var chosen: int = Picks.looks[t]
+		for n in Picks.VERSIONS[t].size():
 			set_pick_look(t, n)
 			Picks.show_tier(pick, t)
 			_move(_screen(160, 150))
 			await _wait(0.4)
 			pick.visible = true          # it hides when the mouse rests; keep it in the shot
 			await _wait(0.05)
-			_shot("pick_%d_%s" % [t, "AB"[n]])
-		set_pick_look(t, 1)
+			_shot("pick_%d_%s" % [t, "ABCD"[n]])
+		set_pick_look(t, chosen)
 	get_tree().quit()
 
 func _hoof_sheet() -> void:

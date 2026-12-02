@@ -1,6 +1,6 @@
 {
   "model": "Power drill with a wire wheel (pick tier 3, the top tier)",
-  "status": "DRAFT - waiting for Liam's OK",
+  "status": "OK'd by Liam, Dec 1",
   "units": "cm",
   "anchor": "A real compact 18 V cordless drill: about 18 cm from chuck to back, about 20 cm tall with its battery, 1.5 kg. In its chuck, a real 75 mm (3 inch) wire wheel brush on a 6 mm hex shank. No code-built version to match; the game scales it to fit the hand view.",
   "origin": "the point on the wire wheel's rim that touches the hoof: the wheel's lowest point (-Z), in the middle of its 1.6 cm face",
@@ -17,8 +17,8 @@
       "name": "wire_wheel",
       "material": "steel",
       "shape": "the spinning part: a round steel hub with 24 tufts of steel wire bristles fanning out to the rim, with small gaps between tufts so you can see it spin. A 6 mm six-sided steel shank runs from the hub back into the chuck",
-      "size": {"across": 7.5, "face_width": 1.6, "tufts": 24, "hub_across": 3.0, "hub_width": 1.2, "shank_across": 0.64, "shank_length": 4.5, "shank_from_y": 0.0, "shank_to_y": 4.5},
-      "attaches_to": "chuck (its shank goes 1 cm into the chuck's nose)"
+      "size": {"across": 7.5, "face_width": 1.6, "tufts": 24, "hub_across": 3.0, "hub_width": 1.2, "shank_across": 0.64, "shank_length": 3.5, "shank_from_y": 0.0, "shank_to_y": 3.5},
+      "attaches_to": "chuck (its shank ends against the chuck's nose; the joints check allows under 1 mm of overlap, so it no longer goes 1 cm inside)"
     },
     {
       "name": "chuck",

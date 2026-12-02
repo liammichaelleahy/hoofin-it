@@ -1,0 +1,69 @@
+{
+  "model": "Hoof grinder (pick tier 3, the top tier), replacing the power drill",
+  "status": "OK'd by Liam, Dec 1",
+  "note": "From Liam's photos of a Hoof Boss hoof trimming tool (Dec 1): a long straight body with a right-angle head and a gritty abrasive disc, but with the motor grip made of the shared wooden handle wood so it matches the hand tools. The drill model is kept as a switchable version.",
+  "units": "cm",
+  "anchor": "A real Hoof Boss: a 2 inch (5 cm) disc, the whole tool about 36 cm long. The game scales it to fit the hand view.",
+  "origin": "the point on the disc's rim that touches the hoof: the rim point straight ahead of the head (-Y)",
+  "axes": "the body runs along +Y from the head (front) to the back end. The disc lies in the X-Y plane at the front, face up (+Z), and spins about Z, so looking down from +Z shows the disc's round face and the whole tool's outline, like Liam's photo",
+  "spin_axis": "the disc's own origin is its centre, and it spins about its local Z",
+  "budget": {"triangles": 1500, "materials": 3},
+  "materials": {
+    "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32, for the grey nose, the head, the guard and the trigger lever",
+    "wood": "the shared handle wood: #9b5b34, matte (roughness 0.7)",
+    "grit": "the gold abrasive disc: #c8902a, rough (roughness 0.9), with a bumpy grit surface"
+  },
+  "parts": [
+    {
+      "name": "disc",
+      "material": "grit",
+      "shape": "the spinning part: a flat round disc with a bumpy gritty face and rim, and a hole in the middle where the steel washer sits",
+      "size": {"across": 5.0, "thick": 0.6, "hole_across": 1.6},
+      "attaches_to": "head (the spindle under its washer)"
+    },
+    {
+      "name": "washer",
+      "material": "steel",
+      "shape": "a round steel washer with a small bolt head in the middle, holding the disc on",
+      "size": {"across": 1.8, "thick": 0.3, "bolt_across": 0.5},
+      "attaches_to": "disc (its top face)"
+    },
+    {
+      "name": "guard",
+      "material": "steel",
+      "shape": "a half guard: a curved steel strip around the back-left half of the disc's rim, a little taller than the disc, so the front and right of the disc are open to the hoof",
+      "size": {"covers_degrees": 150, "tall": 1.4, "thick": 0.12, "gap_to_disc": 0.3},
+      "attaches_to": "head"
+    },
+    {
+      "name": "head",
+      "material": "steel",
+      "shape": "the right-angle gear head under the disc: a short round housing that turns the drive 90 degrees down into the disc",
+      "size": {"across": 2.6, "tall": 2.6},
+      "attaches_to": "nose (front end), disc"
+    },
+    {
+      "name": "nose",
+      "material": "steel",
+      "shape": "the long grey neck from the head back to the motor, a turned shape widening from 2.4 across at the head to 4.0 at the back, with a small round button on top and three vent slots each side near the back",
+      "size": {"length": 13.0, "across_front": 2.4, "across_back": 4.0},
+      "attaches_to": "head (front), handle (back)"
+    },
+    {
+      "name": "handle",
+      "material": "wood",
+      "shape": "the motor grip in the shared handle wood: a long oval section (taller than it is wide) with a rounded back end and a rounded front edge where it meets the steel nose. No banana curve: it's a machine, so it stays straight",
+      "size": {"length": 19.0, "tall": 4.6, "wide": 4.0},
+      "attaches_to": "nose (front end)"
+    },
+    {
+      "name": "lever",
+      "material": "steel",
+      "shape": "the long trigger paddle along the top of the handle, like the photo's: a slim steel strip hinged near the back, angled slightly up at the front",
+      "size": {"length": 14.0, "wide": 1.6, "thick": 0.3, "lift_at_front": 0.6},
+      "attaches_to": "handle (top, hinged near the back)"
+    }
+  ],
+  "left_out": "the power cord and plug, the black plastic and the brass rivets: a trailing cord would swing around the screen, and each would be a fourth material",
+  "total_size_check": "disc front at the origin, head centre at Y 2.5, nose from Y 3.8 to 16.8, handle from 16.8 to 35.8: about 36 cm long, 5 cm wide at the disc, about 5.5 cm tall with the lever"
+}

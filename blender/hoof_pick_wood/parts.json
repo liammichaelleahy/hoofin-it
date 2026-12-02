@@ -1,6 +1,6 @@
 {
   "model": "Starter hoof pick, wooden handle (tool tier 0)",
-  "status": "DRAFT - waiting for Liam's OK",
+  "status": "OK'd by Liam, Dec 1",
   "note": "The same hook as the approved starter pick (blender/hoof_pick), on the shared wooden handle style from blender/CLAUDE.md, so the three hand tools match. The red-grip version is kept.",
   "units": "cm",
   "anchor": "A real wooden-handled hoof pick is about 17 cm long.",
@@ -45,7 +45,7 @@
       "name": "rivets",
       "material": "brass",
       "shape": "two slightly domed brass rivets through the side of the handle, one each side, like Liam's photos",
-      "size": {"across": 0.7, "spacing": 3.0, "first_from_front": 2.5},
+      "size": {"across": 0.7, "dome": 0.1, "first_from_front": 2.5, "second_from_front": 5.5, "spacing": 3.0, "note": "the same rivet places on all three wooden-handled tools"},
       "attaches_to": "handle (both sides)"
     }
   ],

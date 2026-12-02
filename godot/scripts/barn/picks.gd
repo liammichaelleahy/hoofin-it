@@ -6,25 +6,37 @@ extends RefCounted
 
 const Shapes := preload("res://scripts/barn/shapes.gd")
 const Tex := preload("res://scripts/barn/tex.gd")
+const Spinner := preload("res://scripts/barn/spinner.gd")
 
 const DIR := Vector3(0.5, -0.55, 0.67)     # every handle points down, right and toward you
 
-## Each pick has two versions (Dec 1): A is built here in code, B is made in Blender
-## (blender/<model>/: parts.json, build.py; exported to models/<model>.glb). M flips the one in hand.
-## Liam chose B for all four (the starter pick's hook opening down and left). He isn't keen on
-## the wide pick as a kind of tool (a shovel doesn't look right for the job), so tier 1 may change.
-static var looks := [1, 1, 1, 1]          # per tier: 0 A code, 1 B Blender
-const LOOKS := ["A · code", "B · Blender"]
-## The Blender models. Each was built at real size with its working edge at the origin and its
-## handle along -Z (Blender's +Y), then scaled to the code-built pick's length.
-##   side / away: how a hook or tip's working face is turned (see _blender)
-##   blade: a wide edge (along Blender's X) that lies across the screen instead, like the code ones
-const BLENDER := [
-	{"file": "res://models/hoof_pick.glb", "scale": 2.2, "side": 0.85, "away": 0.5},
-	{"file": "res://models/wide_pick.glb", "scale": 2.2, "blade": true},
-	{"file": "res://models/broad_scraper.glb", "scale": 2.2, "blade": true},
-	{"file": "res://models/hoof_plow.glb", "scale": 2.2, "blade": true},
+## Every version of each pick level is kept, and M cycles through the one in hand. The first
+## is always the one built here in code; the others are made in Blender (blender/<model>/:
+## parts.json, build.py; exported to models/<model>.glb).
+## The pick line, Liam's call (Dec 1): hoof pick → loop knife → hoof knife → hoof grinder (a
+## Hoof Boss-style disc grinder with a wooden grip), the hand tools on matching wooden handles.
+## Earlier tries are kept (red-grip pick, wide pick, broad scraper, hoof plow, power drill).
+##   spin: the name of a part that spins about its own Z (the grinder's disc)
+## Each Blender model was built at real size with its working edge at the origin and its handle
+## along -Z (Blender's +Y), and is scaled to fit the hand view.
+##   side / away: a hook or curved blade, turned so its curve shows side-on (see _blender)
+##   blade: a wide or flat working end that faces you, lying across the screen
+const VERSIONS := [
+	[{"name": "code"},
+		{"name": "red grip", "file": "res://models/hoof_pick.glb", "scale": 2.2, "side": 0.85, "away": 0.5},
+		{"name": "wooden handle", "file": "res://models/hoof_pick_wood.glb", "scale": 2.0, "side": 0.85, "away": 0.5}],
+	[{"name": "code (wide pick)"},
+		{"name": "wide pick", "file": "res://models/wide_pick.glb", "scale": 2.2, "blade": true},
+		{"name": "loop knife", "file": "res://models/loop_knife.glb", "scale": 1.9, "blade": true}],
+	[{"name": "code (scraper)"},
+		{"name": "broad scraper", "file": "res://models/broad_scraper.glb", "scale": 2.2, "blade": true},
+		{"name": "hoof knife", "file": "res://models/hoof_knife.glb", "scale": 1.9, "side": 0.85, "away": 0.5}],
+	[{"name": "code (plow)"},
+		{"name": "hoof plow", "file": "res://models/hoof_plow.glb", "scale": 2.2, "blade": true},
+		{"name": "power drill", "file": "res://models/drill.glb", "scale": 1.0, "blade": true},
+		{"name": "hoof grinder", "file": "res://models/hoof_grinder.glb", "scale": 1.0, "blade": true, "spin": "disc"}],
 ]
+static var looks := [2, 2, 2, 3]          # per tier, an index into VERSIONS: the new line
 
 ## All four picks under one node; show one with show_tier()
 static func make_all() -> Node3D:
@@ -45,8 +57,9 @@ static func make(tier: int) -> Node3D:
 	var dir := DIR.normalized()
 	var steel := Shapes.steel()
 	var wood := Shapes.mat(Color("c9a070"), 0.9, 0.0, Tex.wood(), Vector2(0.3, 1))
-	if looks[tier] == 1 and ResourceLoader.exists(BLENDER[tier].file):
-		_blender(g, dir, BLENDER[tier])
+	var v: Dictionary = VERSIONS[tier][looks[tier]]
+	if v.has("file") and ResourceLoader.exists(v.file):
+		_blender(g, dir, v)
 	elif tier == 0:
 		# the starter: a thin hook on a ribbed red rubber grip
 		_rod(g, dir, 0.0055, 0.0055, 0.09, steel, 0.06)
@@ -89,6 +102,9 @@ static func make(tier: int) -> Node3D:
 ## opens down and left (Liam).
 static func _blender(g: Node3D, dir: Vector3, spec: Dictionary) -> void:
 	var m: Node3D = load(spec.file).instantiate()
+	if spec.has("spin"):
+		var part := m.find_child(spec.spin, true, false)
+		if part: part.add_child(Spinner.new())
 	if spec.get("blade", false):
 		# the edge runs across the screen (as level as the handle allows), the blade rising toward you
 		var across := Vector3(1, 0, 0)

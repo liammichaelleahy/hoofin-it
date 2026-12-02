@@ -42,8 +42,15 @@ Every correction Liam gives goes here, so later models don't repeat it.
   2.8 cm tall × 2.0 cm wide) that swells toward the back and ends in a rounded butt, a gentle
   banana curve along its length, **two brass rivets** (`#c8a046`, about 0.7 cm across, slightly
   domed) through the side, and the steel tang showing as a thin strip in a slot along the
-  underside. Three materials: wood, the game's steel, brass. The power drill is a machine and
-  doesn't follow this.
+  underside. Three materials: wood, the game's steel, brass. Machines (the hoof grinder, which
+  replaced the power drill) only borrow the wood for their grip: straight, no rivets or tang.
+  Finishing details, so all three match (from the critics, Dec 1):
+  - The tang follows the handle's curve, sits 0.05 cm under the wood surface in a slot wider than
+    itself (a dark gap each side), and stops 0.4 cm short of the front face. From the front you see
+    only the steel going into the wood.
+  - The front edge of the handle is rounded (about 0.2 cm), not a flat sawn cut.
+  - The rivets have 16 sides and a low smooth dome (about 0.08 cm). The handle has at least 18
+    sides around.
 - **Tools in hand show their working end side-on**, so its shape reads from the camera. The starter
   pick's hook opens down and to the left (Dec 1). A real pick's hook would dig straight into the hoof,
   but that hides it.

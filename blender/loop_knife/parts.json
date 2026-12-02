@@ -1,0 +1,92 @@
+{
+  "model": "Loop knife (pick tier 1)",
+  "status": "OK'd by Liam, Dec 1",
+  "note": "A real farrier's loop knife, from Liam's reference photos (as described to me; no ref/ pictures in this folder yet). The handle is the shared wooden handle style from blender/CLAUDE.md, with the same sizes as the hoof_pick_wood draft so the hand tools match, only 0.5 cm longer.",
+  "units": "cm",
+  "anchor": "A real loop knife is about 18-20 cm long: a closed steel loop about 3 cm wide and 4 cm long, a short neck, and a wooden handle about 11-12 cm long.",
+  "origin": "the middle of the loop's front edge, on its sharpened bottom edge, where it meets the hoof",
+  "axes": "the handle runs along +Y away from the loop; the loop lies flat with its open face pointing down (-Z), so its oval outline is seen from above; the sharpened edge is the loop's bottom edge, at Z = 0; X is across the loop's width",
+  "budget": {
+    "triangles": 1200,
+    "materials": 3
+  },
+  "materials": {
+    "steel": "the game's steel: #c9ccd1 (same as the starter pick), metallic 0.35, roughness 0.32",
+    "wood": "the shared handle wood: #9b5b34, warm mid-brown, matte (roughness 0.7)",
+    "brass": "#c8a046, a little shiny (roughness 0.3); metallic 0.35 like the steel, so it doesn't turn dark in the dim barn"
+  },
+  "parts": [
+    {
+      "name": "loop",
+      "material": "steel",
+      "shape": "a flat steel band bent into a closed oval ring, standing on its edge so the oval is seen from above; its bottom edge is ground to a sharp bevel on the outside (the cutting edge), its top edge is left square; the two ends of the band meet at the back of the oval and run into the neck",
+      "size": {
+        "across": 3.0,
+        "length": 4.0,
+        "band_height": 1.0,
+        "band_thick": 0.25,
+        "bevel_height": 0.3
+      },
+      "attaches_to": "neck (back of the oval)"
+    },
+    {
+      "name": "neck",
+      "material": "steel",
+      "shape": "a short flat steel bar, standing on edge like the band, from the back of the loop to the front of the handle; it rises gently so the handle sits just above the hoof while the loop lies flat; it widens from 0.5 to 0.6 cm thick over its last part, where it goes into the wood",
+      "size": {
+        "length": 3.5,
+        "tall": 0.9,
+        "thick": 0.5,
+        "rise": 1.1,
+        "thick_at_handle": 0.6
+      },
+      "attaches_to": "loop (back of the oval) and handle (front end)"
+    },
+    {
+      "name": "handle",
+      "material": "wood",
+      "shape": "the shared handle style: an oval section (taller than it is wide) that swells toward the back, a gentle banana curve (bowed upward in the middle), a rounded butt, a 0.2 cm rounded edge round the flat front end, and a slot along the underside for the tang",
+      "size": {
+        "length": 11.5,
+        "tall_front": 2.2,
+        "tall_back": 2.8,
+        "wide_front": 1.7,
+        "wide_back": 2.0,
+        "curve": 0.5,
+        "butt_round": 1.0,
+        "slot_wide": 0.35,
+        "front_round": 0.2
+      },
+      "attaches_to": "neck (front end)"
+    },
+    {
+      "name": "tang",
+      "material": "steel",
+      "shape": "the flat steel strip seen in the slot along the handle's underside, following the handle's curve; it sits 0.05 cm up inside the slot (the slot is wider, so a dark gap shows each side), starts 0.4 cm behind the front face and stops short of the rounded butt. It is the neck carried on inside the wood, so it doesn't touch the neck where you can see",
+      "size": {
+        "length": 8.5,
+        "wide": 0.3,
+        "sunk": 0.05,
+        "starts_behind_front": 0.4
+      },
+      "attaches_to": "handle (underside slot)"
+    },
+    {
+      "name": "rivets",
+      "material": "brass",
+      "shape": "two low, smooth-domed brass rivets through the side of the handle and the tang, 2.5 cm and 5.5 cm from the handle's front end (the same on all three handles), each showing a head on both sides",
+      "size": {
+        "across": 0.7,
+        "dome": 0.08,
+        "from_handle_front": [
+          2.5,
+          5.5
+        ],
+        "spacing": 3.0,
+        "sides": 16
+      },
+      "attaches_to": "handle (both sides)"
+    }
+  ],
+  "total_length_check": "built: 19.0 cm from the outside front of the loop to the end of the handle (loop 4.0 + neck 3.5 + handle 11.5); the origin, on the cutting edge at the band's inside face, is 0.25 cm behind the loop's outside front. 3.0 cm wide at the loop (the handle is 2.0, about 2.2 with rivet heads); 4.1 cm tall from the cutting edge to the top of the handle (the first guess of 3.5 was low: the neck's 1.1 cm rise lines its bottom up with the handle's underside, so the handle's centre sits 2.25 cm up, plus the 0.5 cm curve). Triangles: see build.py's report"
+}

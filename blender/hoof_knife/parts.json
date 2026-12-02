@@ -1,0 +1,102 @@
+{
+  "model": "Hoof knife (pick tier 2)",
+  "status": "OK'd by Liam, Dec 1",
+  "units": "cm",
+  "anchor": "A real farrier's hoof knife from Liam's reference photos: a curved wooden handle about 12 cm long and a flat steel blade about 7.5 cm long that sweeps into a curve and ends in a small hook. About 19.5 cm overall. Real sizes; the game scales it to fit the hand view. The handle follows the shared hand-tool handle style in blender/CLAUDE.md.",
+  "origin": "the middle of the curved part of the edge (the 'belly'), halfway along the sweep. A farrier pares by drawing the knife toward himself with the belly's edge against the sole: the straight part near the handle hardly touches, and the hook is for clearing the grooves beside the frog. So the belly is the point that does the paring and goes under the mouse.",
+  "axes": "the handle runs along +Y away from the blade; the blade is a flat strip standing in the Y-Z plane (its flat faces point +X and -X), with the spine on top (+Z) and the sharp edge underneath (-Z); it curves down (-Z) toward the tip and the hook curls back toward the handle, so the whole curve shows in profile when looked at from the side (along X). When paring, the flat -X face is the one that lies against the sole, so in the game that face should be turned toward the hoof and the curve will read from the camera.",
+  "budget": {
+    "triangles": 1200,
+    "materials": 3
+  },
+  "materials": {
+    "wood": "the shared handle wood: warm mid-brown (#9b5b34), matte, roughness 0.7",
+    "steel": "the game's steel (#b8bec6): metallic 0.35, roughness 0.32, as blender/CLAUDE.md says",
+    "brass": "the rivets' brass (#c8a046), half metallic, fairly smooth"
+  },
+  "parts": [
+    {
+      "name": "blade",
+      "material": "steel",
+      "shape": "a flat steel strip, thick along the spine and ground to a sharp edge underneath (a single bevel on the +X face, flat on the -X face); a slim 1.3 cm tall for its first 4 cm out of the handle (a clear step down from the 2.2 cm handle front), then the edge line itself sweeps down 55 degrees over the next 3.2 cm while the spine comes down to meet it, narrowing the blade to 0.6 cm (critic's round, Dec 1: was 1.8 cm tall and 40 degrees)",
+      "size": {
+        "straight": 4.0,
+        "sweep": 3.2,
+        "sweep_degrees": 55,
+        "tall_at_handle": 1.3,
+        "tall_at_hook": 0.6,
+        "spine_thick": 0.25,
+        "bevel_height": 0.5,
+        "into_handle": 0.7
+      },
+      "attaches_to": "tang (back end, the same piece of steel going into the handle), hook (front end)"
+    },
+    {
+      "name": "hook",
+      "material": "steel",
+      "shape": "the tip: the edge keeps curling, tighter and tighter, a further 180 degrees until the tip points back toward the handle; the sharp edge carries on round its inside (critic's round: strip 0.5 instead of 0.35, about 1.1 across)",
+      "size": {
+        "across": 1.1,
+        "strip_tall": 0.5,
+        "curl_degrees": 180
+      },
+      "attaches_to": "blade (front end)"
+    },
+    {
+      "name": "tang",
+      "material": "steel",
+      "shape": "the blade's flat steel tail, following the handle's curve in a 0.35 cm slot along its underside: it sits 0.05 cm up inside the slot (a dark gap each side) and stops 0.4 cm short of the front face, so from the front you only see the blade going into the wood; it is 1.6 cm tall inside the wood so both rivets pass through it",
+      "size": {
+        "length": 8.5,
+        "showing_wide": 0.25,
+        "tall": 1.6,
+        "sunk_in_slot": 0.05,
+        "stops_short_of_front": 0.4
+      },
+      "attaches_to": "handle (in its underside slot, from the front end back), blade (front end)"
+    },
+    {
+      "name": "handle",
+      "material": "wood",
+      "shape": "the shared hand-tool handle: an oval cross-section (18 sides plus the slot), taller than wide, that swells toward the back and ends in a rounded butt; a gentle banana curve with both ends level with the blade line and the middle bowed 0.5 cm up (+Z); the front edge rounded over 0.2 cm; a 0.35 cm slot along the underside for the tang",
+      "size": {
+        "length": 12.0,
+        "tall_front": 2.2,
+        "wide_front": 1.6,
+        "tall_back": 2.8,
+        "wide_back": 2.0,
+        "bow": 0.5,
+        "slot_wide": 0.35,
+        "slot_deep": 0.3,
+        "front_round": 0.2,
+        "sides": 18
+      },
+      "attaches_to": "tang (held in its slot by the rivets)"
+    },
+    {
+      "name": "rivet_front",
+      "material": "brass",
+      "shape": "a brass pin straight through the handle and the tang from side to side, with a low smooth domed head (16 sides) showing on each side",
+      "size": {
+        "across": 0.7,
+        "dome": 0.08,
+        "from_handle_front": 2.5,
+        "sides": 16
+      },
+      "attaches_to": "handle (both sides), through the tang"
+    },
+    {
+      "name": "rivet_back",
+      "material": "brass",
+      "shape": "the same as the front rivet, further back",
+      "size": {
+        "across": 0.7,
+        "dome": 0.08,
+        "from_handle_front": 5.5,
+        "sides": 16
+      },
+      "attaches_to": "handle (both sides), through the tang"
+    }
+  ],
+  "total_length_check": "built (critic's round, Dec 1): 19.3 cm along Y from the front of the hook to the handle's butt; the blade reaches 7.3 cm out of the handle. The handle's ends sit on the blade line and its middle bows 0.5 cm up. The origin (the belly) is 5.5 cm in front of the handle and 1.8 cm behind the front of the hook. The edge drops 1.4 cm by the end of the sweep; the hook measures 1.2 x 0.9 cm, its tip ends 1.6 cm below the straight edge line, and its lowest point is 2.2 cm below it. 1,120 triangles."
+}

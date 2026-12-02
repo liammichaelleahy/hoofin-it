@@ -56,9 +56,10 @@ const UPG := [
 const TOOLS := {
 	"pick": {"title": "Hoof pick", "tiers": [
 		{"name": "Hoof pick", "r": 5.2},
-		{"name": "Wide pick", "r": 6.8, "price": 50, "effect": "Scrapes a wider path"},
-		{"name": "Broad scraper", "r": 9.5, "price": 150, "effect": "Scrapes a broad swath"},
-		{"name": "Hoof plow", "r": 20, "price": 300, "effect": "Clears every layer in one sweep", "plow": true}]},
+		{"name": "Loop knife", "r": 6.8, "price": 50, "effect": "Scrapes a wider path"},
+		{"name": "Hoof knife", "r": 9.5, "price": 150, "effect": "Pares a broad swath"},
+		# the plow's power for now (clears every layer); what the grinder does is still Liam's call
+		{"name": "Hoof grinder", "r": 20, "price": 300, "effect": "Clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Nippers"},
 		{"name": "Wide nippers", "price": 60, "effect": "Bigger bite per snip"},
