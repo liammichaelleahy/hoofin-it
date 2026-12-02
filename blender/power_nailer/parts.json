@@ -28,7 +28,7 @@
     "rough_total": 1788
   },
   "materials": {
-    "black": "#1f1f22, not metallic, roughness 0.6: the body, frame, magazine, grip core, trigger, rivets and battery",
+    "black": "#2a2a2e, not metallic, roughness 0.5: the body, frame, magazine, grip core, trigger, rivets and battery. (Lightened from #1f1f22 and roughness 0.6 when it was built, Dec 2: in a dim light the black parts ran together into one blob.)",
     "gold": "#d4a93a, metallic 0.35, roughness 0.35 (the shoeing line's gold, a little shiny): the grip plates and the two thin stripes",
     "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32: the nose and the magazine's rail"
   },
