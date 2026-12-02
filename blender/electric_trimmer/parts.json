@@ -4,7 +4,7 @@
   "note": "From Liam's angle grinder photos (Dec 1): a red and black angle grinder with a dark toothed carving disc, a black guard, a grey gear head and a black side handle, glided around the hoof wall. It follows the trimming line's red grips. It must read as a different tool from the hoof grinder (a slim wooden wand with a small gold disc): chunky, red and black, a disc more than twice as big, dark with steel teeth, and the side handle sticking out.",
   "units": "cm",
   "anchor": "a 12.5 cm (5 inch) disc; the body, from the front of the gear head to the back end, is about 30 cm long (29.4 here). The photos are in perspective, so the other sizes are proportions taken from them. The game scales the model to fit the hand view.",
-  "origin": "the point on the disc's rim that touches the hoof: the rim point straight ahead of the head (-Y), at the middle of the disc's thickness. The steel teeth reach 0.2 past it",
+  "origin": "the point on the disc's rim that touches the hoof: the rim point straight ahead of the head (-Y), at the middle of the disc's thickness. The steel teeth reach 0.35 past it",
   "axes": "the body runs along +Y from the gear head (front) to the black back end. The disc lies in the X-Y plane at the front, under the gear head, as on a real grinder: the head is on top (+Z), the guard sits between the head and the disc, and the disc's outer face, with the nut and the teeth, faces down (-Z). The side handle sticks out to -X (the right, looking forward from the back, as in the photos); the switch is on +X. The body's centre line is at Z 4.6",
   "spin_axis": "the disc's own origin is its centre (0, 6.25, 0), and it spins about its local Z. The teeth and the nut are their own objects and turn with it (in picks.gd's terms: spin 'disc', spin_with ['teeth', 'nut'], like the hoof grinder's washer)",
   "budget": {
@@ -32,12 +32,13 @@
   "parts": [
     {
       "name": "disc",
-      "material": "black",
-      "shape": "the spinning carving disc: a flat round plate with its edges softened (0.1), eight round holes through it in a ring, and solid in the middle (the nut covers one side, the head's neck the other, so no centre hole is needed). Its origin is its centre",
+      "material": "black, with a steel rim",
+      "shape": "the spinning carving disc: a flat round plate (its outer 0.6 on the top face and its edge are steel, so the cutting edge reads: the critic's fix Liam picked, Dec 2) with its edges softened (0.1), eight round holes through it in a ring, and solid in the middle (the nut covers one side, the head's neck the other, so no centre hole is needed). Its origin is its centre",
       "size": {
         "across": 12.5,
         "thick": 1.0,
-        "sides": 32,
+        "sides": 28,
+        "steel_rim_wide": 0.6,
         "holes": 8,
         "hole_across": 1.3,
         "holes_ring_across": 8.6,
@@ -55,7 +56,7 @@
         "long": 1.1,
         "wide": 0.4,
         "tall_below_face": 0.45,
-        "past_rim": 0.2,
+        "past_rim": 0.35,
         "turned_in_degrees": 30
       },
       "attaches_to": "disc (its bottom face, sunk 0.05 into it)"
@@ -135,12 +136,12 @@
     {
       "name": "rear_cap",
       "material": "black",
-      "shape": "the black back end: a turned shape the same width as the body where they meet, rounding off at the back (edge rounded 0.8) into a flat end, with three vent slots sunk into each side",
+      "shape": "the black back end: a turned shape the same width as the body where they meet, rounding off at the back (edge rounded 0.8) into a broad flat end (blunter than first built: the critic's fix Liam picked, Dec 2), with three vent slots sunk into each side",
       "size": {
         "length": 9.5,
         "across_front": 6.0,
         "across_back": 5.4,
-        "back_face_across": 3.6,
+        "back_face_across": 4.6,
         "sides": 20,
         "vents_each_side": 3,
         "vent_long": 2.6,
@@ -159,7 +160,7 @@
         "across": 1.8,
         "hole_across": 0.9,
         "proud": 0.35,
-        "sides": 12
+        "sides": 6
       },
       "attaches_to": "rear_cap (its +X side)",
       "build_note": "centred at Y 24.6, Z 4.6"

@@ -42,11 +42,11 @@ SINK = 0.05  # how far joints overlap, so parts touch (under the 1 mm the check 
 # ---------- the sizes (parts.json) ----------
 # disc
 DISC_C = Vector((0, 6.25, 0))          # its centre: its front rim point is the origin
-DISC_R, DISC_T, DISC_SOFT, DISC_SIDES = 6.25, 1.0, 0.1, 32
+DISC_R, DISC_T, DISC_SOFT, DISC_SIDES = 6.25, 1.0, 0.1, 28
 HOLES, HOLE_R, HOLE_RING_R, HOLE_SIDES = 8, 0.65, 4.3, 6
 DISC_TOP, DISC_BOT = DISC_T / 2, -DISC_T / 2
 # teeth: one at the very front (-Y), the holes halfway between them
-TEETH, TOOTH_LONG, TOOTH_WIDE, TOOTH_TALL, TOOTH_PAST, TOOTH_TURN = 8, 1.1, 0.4, 0.45, 0.2, 30
+TEETH, TOOTH_LONG, TOOTH_WIDE, TOOTH_TALL, TOOTH_PAST, TOOTH_TURN = 8, 1.1, 0.4, 0.45, 0.35, 30
 # nut, with the spindle's threaded tip
 NUT_R, NUT_T, TIP_R, TIP_TALL, NUT_SIDES, TIP_SIDES = 1.8, 0.5, 0.7, 0.35, 16, 8
 # head: the grey gear head over the disc, and its spindle neck
@@ -67,10 +67,10 @@ BODY_SIDES = 20
 BODY_PROFILE = [(10.5, 3.3), (12.5, 3.3), (16.5, 3.0), (20.0, 2.9), (23.5, 3.0)]   # (y, radius)
 VENT_Y, VENT_LONG, VENT_TALL, VENT_DEEP = 27.5, 2.6, 0.75, 0.35   # 0.45 x 0.2 didn't show (round 2)
 REAR_PROFILE = [(23.5, 3.0), (VENT_Y - VENT_LONG / 2, 3.0), (VENT_Y + VENT_LONG / 2, 3.0),
-                (29.5, 3.0), (32.2, 2.7), (33.0, 1.8)]
+                (29.5, 3.0), (32.0, 2.85), (33.0, 2.3)]
 RING_START = 9.0               # the 20-sided rings have flat faces looking straight out to +X and -X
 # switch
-SWITCH_Y, SWITCH_R, SWITCH_HOLE_R, SWITCH_PROUD, SWITCH_SIDES = 24.6, 0.9, 0.45, 0.35, 12
+SWITCH_Y, SWITCH_R, SWITCH_HOLE_R, SWITCH_PROUD, SWITCH_SIDES = 24.6, 0.9, 0.45, 0.35, 6
 # side handle: along -X from the head's side. (distance out, radius)
 SH_X0, SH_Y, SH_Z, SH_SIDES = -2.6, 7.0, 4.3, 14
 SH_PROFILE = [(0, 0.8), (0.6, 0.8), (0.9, 2.2), (1.3, 2.2), (1.7, 1.1), (3.0, 1.4), (8.0, 1.6),
@@ -78,20 +78,11 @@ SH_PROFILE = [(0, 0.8), (0.6, 0.8), (0.9, 2.2), (1.3, 2.2), (1.7, 1.1), (3.0, 1.
 # cord stub
 CORD_Y0, CORD_Y1, CORD_R0, CORD_R1, CORD_SIDES = 33.0, 36.0, 0.9, 0.5, 8
 
-# The critic's two fixes, as a version to compare (Liam asked, Dec 2). Build it with
-#   TRIM=fixes Blender -b --factory-startup --python blender/electric_trimmer/build.py
-# which writes electric_trimmer_fixes.glb and preview_fixes.png next to the regular ones:
-#   1. a steel rim: the disc's outer 0.6 on its top face (the side the camera sees) and its edge are
-#      steel, and the teeth stand 0.35 past the rim instead of 0.2, so the cutting edge reads
-#   2. a blunter back end: it rounds off into a broad flat end (radius 2.3, was 1.8) instead of a point
-#   To stay under the 1,800 budget: the disc has 28 sides (was 32), the switch 6 (was 12)
-FIXES = os.environ.get("TRIM") == "fixes"
+# The critic's two fixes, which Liam picked over the first build (Dec 2): a steel rim (the disc's
+# outer RIM_WIDE on its top face, the side the camera sees, and its edge), teeth 0.35 past it (was
+# 0.2), and a blunter back end (a flat end of radius 2.3, was 1.8). To stay under the 1,800 budget
+# the disc has 28 sides (was 32) and the switch 6 (was 12).
 RIM_WIDE = 0.6
-if FIXES:
-    DISC_SIDES, SWITCH_SIDES, TOOTH_PAST = 28, 6, 0.35
-    REAR_PROFILE = REAR_PROFILE[:4] + [(32.0, 2.85), (33.0, 2.3)]
-    OUT_GLB = OUT_GLB.replace(".glb", "_fixes.glb")
-    OUT_PNG = OUT_PNG.replace(".png", "_fixes.png")
 
 # parts that sit inside another deeper than the 0.1 the check allows, on purpose:
 # (part, part) -> how deep that's allowed to go (cm), why
@@ -192,7 +183,7 @@ def polar(c, r, deg, z):
 # ---------- the parts ----------
 
 
-def build_disc(black, steel=None):
+def build_disc(black, steel):
     """A flat plate with a softened rim and a ring of round holes, built round its own centre.
     The rim point straight ahead (-Y) is a vertex: it's the origin."""
     soft_r = DISC_R - DISC_SOFT
@@ -203,18 +194,17 @@ def build_disc(black, steel=None):
     mid = [bm.verts.new(polar(o, DISC_R, a, 0.0)) for a in angs]
     bot = [bm.verts.new(polar(o, soft_r, a, DISC_BOT)) for a in angs]
     bridge(bm, [top, mid, bot])
-    if FIXES:
-        # the steel rim: a ring RIM_WIDE in from the edge on the top face; the band out to the edge
-        # and the edge itself are steel (material 1)
-        for f in bm.faces:
-            f.material_index = 1
-        rim_in = [bm.verts.new(polar(o, DISC_R - RIM_WIDE, a, DISC_TOP)) for a in angs]
-        n0 = len(bm.faces)
-        bridge(bm, [rim_in, top])
-        bm.faces.ensure_lookup_table()
-        for f in bm.faces[n0:]:
-            f.material_index = 1
-        top = rim_in
+    # the steel rim: a ring RIM_WIDE in from the edge on the top face; the band out to the edge
+    # and the edge itself are steel (material 1)
+    for f in bm.faces:
+        f.material_index = 1
+    rim_in = [bm.verts.new(polar(o, DISC_R - RIM_WIDE, a, DISC_TOP)) for a in angs]
+    n0 = len(bm.faces)
+    bridge(bm, [rim_in, top])
+    bm.faces.ensure_lookup_table()
+    for f in bm.faces[n0:]:
+        f.material_index = 1
+    top = rim_in
     holes2d = []
     tops, bots = list(top), list(bot)
     for j in range(HOLES):
@@ -235,8 +225,7 @@ def build_disc(black, steel=None):
     for t in tris:
         bm.faces.new([bots[i] for i in t])
     ob = finish(bm, "disc", black, smooth_deg=65)
-    if FIXES:
-        ob.data.materials.append(steel)
+    ob.data.materials.append(steel)
     # turn it so its local Z (once exported, Y up) is its axle, and put its origin at its centre
     turn = Matrix.Rotation(math.radians(-90), 4, "X")
     ob.data.transform(turn.inverted())
