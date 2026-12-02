@@ -555,7 +555,7 @@ func _pick_looks() -> void:
 			await _wait(0.4)
 			pick.visible = true          # it hides when the mouse rests; keep it in the shot
 			await _wait(0.05)
-			_shot("pick_%d_%s" % [t, "ABCD"[n]])
+			_shot("pick_%d_%s" % [t, "ABCDEF"[n]])
 		set_pick_look(t, chosen)
 	get_tree().quit()
 

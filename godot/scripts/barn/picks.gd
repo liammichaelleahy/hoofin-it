@@ -34,7 +34,9 @@ const VERSIONS := [
 	[{"name": "code (plow)"},
 		{"name": "hoof plow", "file": "res://models/hoof_plow.glb", "scale": 2.2, "blade": true},
 		{"name": "power drill", "file": "res://models/drill.glb", "scale": 1.0, "blade": true},
-		{"name": "hoof grinder", "file": "res://models/hoof_grinder.glb", "scale": 1.0, "blade": true, "spin": "disc", "spin_with": ["washer"]}],
+		{"name": "hoof grinder", "file": "res://models/hoof_grinder.glb", "scale": 1.0, "blade": true, "spin": "disc", "spin_with": ["washer"]},
+		{"name": "hoof grinder, turned over", "file": "res://models/hoof_grinder.glb", "scale": 1.0, "blade": true, "turn_over": true, "spin": "disc", "spin_with": ["washer"]},
+		{"name": "hoof grinder, mirrored", "file": "res://models/hoof_grinder.glb", "scale": 1.0, "blade": true, "mirror": true, "spin": "disc", "spin_with": ["washer"]}],
 ]
 static var looks := [2, 2, 2, 3]          # per tier, an index into VERSIONS: the new line
 
@@ -119,7 +121,13 @@ static func _blender(g: Node3D, dir: Vector3, spec: Dictionary) -> void:
 		# the edge runs across the screen (as level as the handle allows), the blade rising toward you
 		var across := Vector3(1, 0, 0)
 		var x := -(across - dir * across.dot(dir)).normalized()
-		m.basis = Basis(x, (-dir).cross(x), -dir).scaled(Vector3.ONE * spec.scale)
+		var y := (-dir).cross(x)
+		if spec.get("turn_over", false):     # rolled half a turn about the handle: its underside shows
+			x = -x
+			y = -y
+		if spec.get("mirror", false):        # its mirror image: the same face shows, left and right swapped
+			x = -x
+		m.basis = Basis(x, y, -dir).scaled(Vector3.ONE * spec.scale)
 		g.add_child(m)
 		return
 	var away := Vector3(0, 0, -1)
