@@ -61,6 +61,8 @@ Every correction Liam gives goes here, so later models don't repeat it.
   a black steel core showing along its edges and **gold plates on both sides** (#dcb244, metallic 0.35,
   roughness 0.25: Liam picked it on Dec 2 over the first #d4a93a, which read as mustard), held by black rivets. The hammers' heads are the game's
   steel. The power nailer is a black body with gold side panels on its grip, not a brand's colours.
+  The hammer handles stay deep (2.6 cm swelling to 3.0), deeper than a real one: Liam compared a
+  slim 1.8-to-2.1 version on Dec 2 and kept the deep one, so critics shouldn't suggest slimming it.
   So the lines are wood (picks), red (trimming) and gold (shoeing).
 - **The hoof grinder is held turned over** (Dec 1): a half turn about its handle, so the steel head
   sits on top of the disc and the gold shows as a ring around it.
