@@ -78,6 +78,21 @@ SH_PROFILE = [(0, 0.8), (0.6, 0.8), (0.9, 2.2), (1.3, 2.2), (1.7, 1.1), (3.0, 1.
 # cord stub
 CORD_Y0, CORD_Y1, CORD_R0, CORD_R1, CORD_SIDES = 33.0, 36.0, 0.9, 0.5, 8
 
+# The critic's two fixes, as a version to compare (Liam asked, Dec 2). Build it with
+#   TRIM=fixes Blender -b --factory-startup --python blender/electric_trimmer/build.py
+# which writes electric_trimmer_fixes.glb and preview_fixes.png next to the regular ones:
+#   1. a steel rim: the disc's outer 0.6 on its top face (the side the camera sees) and its edge are
+#      steel, and the teeth stand 0.35 past the rim instead of 0.2, so the cutting edge reads
+#   2. a blunter back end: it rounds off into a broad flat end (radius 2.3, was 1.8) instead of a point
+#   To stay under the 1,800 budget: the disc has 28 sides (was 32), the switch 6 (was 12)
+FIXES = os.environ.get("TRIM") == "fixes"
+RIM_WIDE = 0.6
+if FIXES:
+    DISC_SIDES, SWITCH_SIDES, TOOTH_PAST = 28, 6, 0.35
+    REAR_PROFILE = REAR_PROFILE[:4] + [(32.0, 2.85), (33.0, 2.3)]
+    OUT_GLB = OUT_GLB.replace(".glb", "_fixes.glb")
+    OUT_PNG = OUT_PNG.replace(".png", "_fixes.png")
+
 # parts that sit inside another deeper than the 0.1 the check allows, on purpose:
 # (part, part) -> how deep that's allowed to go (cm), why
 HIDDEN = {frozenset(("side_handle", "head")): (0.3, "its threaded end is screwed into the head's side "
@@ -177,7 +192,7 @@ def polar(c, r, deg, z):
 # ---------- the parts ----------
 
 
-def build_disc(black):
+def build_disc(black, steel=None):
     """A flat plate with a softened rim and a ring of round holes, built round its own centre.
     The rim point straight ahead (-Y) is a vertex: it's the origin."""
     soft_r = DISC_R - DISC_SOFT
@@ -188,6 +203,18 @@ def build_disc(black):
     mid = [bm.verts.new(polar(o, DISC_R, a, 0.0)) for a in angs]
     bot = [bm.verts.new(polar(o, soft_r, a, DISC_BOT)) for a in angs]
     bridge(bm, [top, mid, bot])
+    if FIXES:
+        # the steel rim: a ring RIM_WIDE in from the edge on the top face; the band out to the edge
+        # and the edge itself are steel (material 1)
+        for f in bm.faces:
+            f.material_index = 1
+        rim_in = [bm.verts.new(polar(o, DISC_R - RIM_WIDE, a, DISC_TOP)) for a in angs]
+        n0 = len(bm.faces)
+        bridge(bm, [rim_in, top])
+        bm.faces.ensure_lookup_table()
+        for f in bm.faces[n0:]:
+            f.material_index = 1
+        top = rim_in
     holes2d = []
     tops, bots = list(top), list(bot)
     for j in range(HOLES):
@@ -204,8 +231,12 @@ def build_disc(black):
     tris = tessellate_polygon([[p.co.to_2d() for p in top]] + holes2d)
     for t in tris:
         bm.faces.new([tops[i] for i in t])
+    tris = tessellate_polygon([[p.co.to_2d() for p in bots[:DISC_SIDES]]] + holes2d)
+    for t in tris:
         bm.faces.new([bots[i] for i in t])
     ob = finish(bm, "disc", black, smooth_deg=65)
+    if FIXES:
+        ob.data.materials.append(steel)
     # turn it so its local Z (once exported, Y up) is its axle, and put its origin at its centre
     turn = Matrix.Rotation(math.radians(-90), 4, "X")
     ob.data.transform(turn.inverted())
@@ -419,7 +450,7 @@ def build():
     red = material("red", "#c8281e", 0.4)
     black = material("black", "#232323", 0.75)
     steel = material("steel", "#c9ccd1", 0.32, 0.35)
-    parts = [build_disc(black), build_teeth(steel), build_nut(steel), build_head(steel),
+    parts = [build_disc(black, steel), build_teeth(steel), build_nut(steel), build_head(steel),
              build_lock_button(black), build_guard(black), build_body(red), build_rear_cap(black),
              build_switch(red), build_side_handle(black), build_cord_stub(black)]
     assert [p.name for p in parts] == [p["name"] for p in PARTS["parts"]], [p.name for p in parts]
