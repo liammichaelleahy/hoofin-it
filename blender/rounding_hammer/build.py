@@ -63,17 +63,6 @@ CROWN, PLATE_EDGE, PLATE_END = 0.1, 0.2, 0.5
 RIVET_R, RIVET_TALL, RIVET_DOME, RIVET_SIDES = 0.4, 0.04, 0.08, 16
 RIVET_YS = [PLATE_Y0 + d for d in PARTS["parts"][6]["size"]["from_plate_front"]]   # 4.8, 18.1, 31.4
 
-# The slim handle (Liam asked to compare, Dec 2): the critic's measure of the side-on photo, 1.8 deep
-# swelling to 2.1 instead of 2.6 to 3.0, with the eye and plates shrunk to match. Build it with
-#   HANDLE=slim Blender -b --factory-startup --python blender/rounding_hammer/build.py
-# which writes rounding_hammer_slim.glb and preview_slim.png next to the regular ones.
-if os.environ.get("HANDLE") == "slim":
-    CORE_H0, CORE_H1 = 0.9, 1.05
-    PLATE_H0, PLATE_H1 = 0.7, 0.85
-    EYE_HZ = 0.9
-    OUT_GLB = OUT_GLB.replace(".glb", "_slim.glb")
-    OUT_PNG = OUT_PNG.replace(".png", "_slim.png")
-
 SINK = 0.05                                       # how far joints overlap, so parts touch (under the 1 mm the check allows)
 
 # ---------- helpers ----------
@@ -242,7 +231,7 @@ def build_core(black):
     # the shank. Its flat top end stands EYE_PROUD out of the block's top face; that face is only
     # flat from Z 4.2 to 6.6 (its 0.8 corners curve away beyond), so the end's oval is drawn 0.2
     # shorter (2.4 long) to stay on the flat, and widens to the full 2.6 eye inside the block
-    flat = min((BLOCK_Z1 - BLOCK_Z0) / 2 - ROUND_Y, EYE_HZ)
+    flat = (BLOCK_Z1 - BLOCK_Z0) / 2 - ROUND_Y - 0.0
     end = [(x, CORE_Y0 - EYE_PROUD, AXIS_Z + (z - AXIS_Z) * flat / EYE_HZ) for x, _, z in eye_ring(0.0)]
     loft(bm, [end, eye_ring(SHANK_Y1)])
     e = CORE_EDGE
