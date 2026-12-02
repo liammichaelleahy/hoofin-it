@@ -32,29 +32,29 @@
       "size": {
         "loop_outer_wide": 4.4,
         "loop_outer_long": 3.8,
-        "hole_wide": 2.4,
-        "hole_long": 1.5,
+        "hole_wide": 2.7,
+        "hole_long": 1.8,
         "hole_from_front": 0.8,
         "band_front": 0.8,
-        "band_sides": 1.0,
+        "band_sides": 0.85,
         "deep": 3.5,
         "boss_across": 2.4,
         "boss_thick": 0.8,
         "boss_centre_y": 4.5
       },
       "attaches_to": "half_a_tip (front end), half_a_arm (back of the boss), pivot_bolt (through the boss)",
-      "build_note": "the loop's outline runs from Y 0 (front) to Y 3.8 at X +-2.2; the hole from Y 0.8 to 2.3 at X +-1.2. The jaw is 3.5 deep (Z +-1.75) round the loop, then between Y 2.3 and 3.6 its top comes down from 1.75 to 0.8 and its bottom comes up from -1.75 to 0, into the boss"
+      "build_note": "the loop's outline runs from Y 0 (front) to Y 3.8 at X +-2.2; the hole from Y 0.8 to 2.6 at X +-1.35. The jaw is 3.5 deep (Z +-1.75) round the loop, then behind the hole its top comes down from 1.75 to 0.8 (Y 2.6 to 3.6) and its bottom comes up from -1.75 to 0 (Y 2.6 to 3.3), into the boss. Changed in the build (Dec 2, from the critic, to tell Liam): the hole was 2.4 x 1.5 (Y 0.8 to 2.3) and the taper started at Y 2.3; the bottom now reaches 0 by Y 3.3 instead of 3.6 so it clears half_b's boss (which starts at Y 3.3); and the back half of the outline is rounder-cornered (roundness 2.2, front 3.0), so the loop narrows into the boss instead of pinching in at it"
     },
     {
       "name": "half_a_tip",
       "parent": "half_a",
       "material": "steel_bright",
-      "shape": "the last 0.6 cm of the hook, ground bright: a wedge carrying on the jaw's front band to the seam. The front (outer) face stays a smooth continuation of the loop's outline; the inner (hole) side is ground back at a bevel, so the band thins from 0.8 to 0.15 at the seam. The tip ends in a flat face on the X 0 plane that meets half_b_tip's flat face exactly when closed (no gap, no overlap). The cutting edge is that face's front line, at the origin",
+      "shape": "the last 0.6 cm of the hook, ground bright: a wedge carrying on the jaw's front band to the seam. The front (outer) face stays a smooth continuation of the loop's outline; the inner (hole) side is ground back at a bevel, so the band thins from 0.8 to 0.45 at the seam (0.15 in the first list: seen from above, the loop read as open at the front). The tip ends in a flat face on the X 0 plane that meets half_b_tip's flat face exactly when closed (no gap, no overlap). The cutting edge is that face's front line, at the origin",
       "size": {
         "long": 0.6,
         "deep": 3.5,
         "band_at_cut_face": 0.8,
-        "band_at_seam": 0.15
+        "band_at_seam": 0.45
       },
       "attaches_to": "half_a_jaw (a flat cut face, joined flush), half_b_tip (meets it at the seam when closed)"
     },
@@ -62,9 +62,10 @@
       "name": "half_a_arm",
       "parent": "half_a",
       "material": "steel_dark",
-      "shape": "a flat forged bar from the back of the boss to inside the grip, crossing to the -X side. It leaves the boss in the top layer and steps down (a smooth joggle) to sit centred on Z 0 by Y 7.5. It runs close beside half_b's arm for a while (a gap of about 0.5 between them, as in the photos), then splays out gently to the grip. Rounded edges (about 0.15), swept along a smooth curve through the points below",
+      "shape": "a flat forged bar from the back of the boss to inside the grip, crossing to the -X side. It leaves the boss in the top layer and steps down (a smooth joggle) to sit centred on Z 0 by Y 7.7 (7.5 in the first list; the wider root below means the arms only clear each other by Y 7.26, so the step runs from 7.26 to 7.7). It runs close beside half_b's arm for a while (a gap of about 0.5 between them, as in the photos), then splays out gently to the grip. Rounded edges (about 0.15), swept along a smooth curve through the points below",
       "size": {
         "wide": 1.3,
+        "root_wide": "1.8 at Y 5.7 (the forged root behind the boss, from the critic), narrowing smoothly to 1.3 by Y 8.5; 1.2 at its hidden start inside the boss (Y 5.0)",
         "thick": 0.8,
         "path_x_at_y": {
           "5.7": 0.0,

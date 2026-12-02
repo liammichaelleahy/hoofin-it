@@ -144,8 +144,8 @@
         "sides": 20,
         "vents_each_side": 3,
         "vent_long": 2.6,
-        "vent_tall": 0.45,
-        "vent_deep": 0.2,
+        "vent_tall": 0.75,
+        "vent_deep": 0.35,
         "vent_spacing": 0.9
       },
       "attaches_to": "body (back)",

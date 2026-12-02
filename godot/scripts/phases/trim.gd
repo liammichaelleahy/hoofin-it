@@ -62,6 +62,18 @@ func _wire() -> void:
 	barn.cam.add_child(nippers)
 	barn.cam.add_child(electric)
 
+## Swap in fresh nippers and trimmer (B in the barn flips Blender/code, see shoes/tools.gd)
+func rebuild_tools() -> void:
+	if nippers == null: return
+	var was_n := nippers.visible; var was_e := electric.visible
+	var at := tool().position
+	nippers.queue_free(); electric.queue_free()
+	nippers = Tools.nippers(); electric = Tools.electric()
+	barn.cam.add_child(nippers); barn.cam.add_child(electric)
+	shown_tier = -1
+	nippers.visible = was_n; electric.visible = was_e
+	nippers.position = at; electric.position = at
+
 func electric_on() -> bool:
 	return Game.tools.trim >= 2
 

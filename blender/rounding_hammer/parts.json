@@ -15,26 +15,26 @@
   },
   "materials": {
     "steel": "the game's steel: #c9ccd1, metallic 0.35, roughness 0.32, for the whole head",
-    "gold": "the shoeing line's gold: #d4a93a, metallic 0.35, roughness 0.35, for the two handle plates",
+    "gold": "the shoeing line's gold, built as #dcb244, metallic 0.35, roughness 0.25 (the house #d4a93a at roughness 0.35 read as mustard in the preview), for the two handle plates",
     "black": "#1f1f22, roughness 0.6 (metallic 0), for the handle's core and the rivets"
   },
   "parts": [
     {
       "name": "face_flat",
       "material": "steel",
-      "shape": "the striking end, a turned profile around the Z axis: a flat round face with a small chamfer round its edge, a short round drum behind it (the collar), whose back edge curves in over a rounded shoulder to a narrower round waist, which then flares out (a 0.4 fillet) into the eye block. Its back end runs 0.2 into the block so there's no seam",
+      "shape": "the striking end, a turned profile around the Z axis: a flat round face with a small chamfer round its edge, a short round drum behind it (the collar), whose back edge curves in over a rounded shoulder to a narrower round waist, which then flares out (a 0.4 fillet) into the eye block. Its back end runs 0.05 into the block so there's no seam (built: 0.05, not 0.2, so the joint stays under 1 mm; the fillet flares along Y, where the block is tall)",
       "size": {
         "across": 4.0,
         "face_across": 3.4,
         "chamfer": 0.3,
         "drum_length": 2.2,
-        "shoulder": 0.4,
+        "shoulder": 0.2,
         "waist_across": 2.9,
-        "waist_length": 0.8,
-        "into_block": 0.2,
+        "waist_length": 1.0,
+        "into_block": 0.05,
         "sides": 18
       },
-      "position": "Z 0 (the face, at the origin) to Z 3.4 (where the block starts): chamfer Z 0 to 0.3, drum to 2.2, shoulder to 2.6, waist to 3.4",
+      "position": "Z 0 (the face, at the origin) to Z 3.4 (where the block starts): chamfer Z 0 to 0.3, drum to 2.2, shoulder to 2.4, waist to 3.4 (built: shoulder 0.2, not 0.4, for a crisper collar, from the critic)",
       "attaches_to": "eye_block (its -Z end)"
     },
     {
@@ -46,21 +46,21 @@
         "face_across": 3.4,
         "chamfer": 0.3,
         "drum_length": 2.2,
-        "shoulder": 0.4,
+        "shoulder": 0.2,
         "waist_across": 2.9,
-        "waist_length": 0.8,
+        "waist_length": 1.0,
         "dome": 0.2,
         "dome_rings": 2,
-        "into_block": 0.2,
+        "into_block": 0.05,
         "sides": 18
       },
-      "position": "Z 7.4 (where the block ends) to Z 11.0: waist to 8.2, shoulder to 8.6, drum to 10.5, chamfer to 10.8, dome to 11.0",
+      "position": "Z 7.4 (where the block ends) to Z 11.0: waist to 8.4, shoulder to 8.6, drum to 10.5, chamfer to 10.8, dome to 11.0 (built: shoulder 0.2, not 0.4)",
       "attaches_to": "eye_block (its +Z end)"
     },
     {
       "name": "eye_block",
       "material": "steel",
-      "shape": "the middle of the head, around the eye: a rounded block, taller along the handle (Y) than the faces are across, so it bulges up above and down below the waists like the photos' eye bosses, with flat cheeks facing +X and -X. Edges rounded (about 0.8 along Y's ends, 0.4 elsewhere). An oval eye runs through it along Y, longer along the head (Z) than across; the core's shank fills it, so from the top (-Y) you see a black oval set in the steel, like the wedged handle end in the polished photo",
+      "shape": "the middle of the head, around the eye: a rounded block, taller along the handle (Y) than the faces are across, so it bulges up above and down below the waists like the photos' eye bosses, with flat cheeks facing +X and -X. Edges rounded (about 0.8 along Y's ends, 0.4 elsewhere). An oval eye runs through it along Y, longer along the head (Z) than across; the core's shank fills it, so from the top (-Y) you see a black oval set in the steel, like the wedged handle end in the polished photo. Built: the eye isn't cut as a real hole (it cost about 70 triangles over the budget); the core's shank runs through the solid block and its end stands 0.02 out of the top face. That end is 2.4 long, not 2.6, so it stays on the flat part of the top (Z 4.2 to 6.6) between the 0.8 rounded corners",
       "size": {
         "length_z": 4.0,
         "tall_y": 4.8,

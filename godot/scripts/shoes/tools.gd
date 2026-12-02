@@ -9,12 +9,45 @@ extends RefCounted
 
 const Kit := preload("res://scripts/shoes/kit.gd")
 
+## The Blender models (blender/<model>/, Dec 2). Until Liam picks, B in the barn while trimming
+## flips between them and the code-built tools below (blender = false).
+const NIPPERS_GLB := "res://models/nippers.glb"
+const ELECTRIC_GLB := "res://models/electric_trimmer.glb"
+static var blender := true
+
+## A Blender tool's turn in the hand: its handle (glTF -Z) points along TOOL_DIR and its top
+## (glTF +Y) turns toward you, the way the picks' flat tools lie (barn/picks.gd)
+static func _held(s: float) -> Basis:
+	var dir := Kit.TOOL_DIR.normalized()
+	var across := Vector3(1, 0, 0)
+	var x := -(across - dir * across.dot(dir)).normalized()
+	return Basis(x, (-dir).cross(x), -dir).scaled(Vector3.ONE * s)
+
 
 # ---------- hoof nippers ----------
 
+static func nippers() -> Node3D:
+	if blender and ResourceLoader.exists(NIPPERS_GLB): return _nippers_blender()
+	return _nippers_code()
+
+## The Blender nippers: half_a and half_b turn about the bolt, which is their local Y in Godot
+## (half_a opens with +, half_b with -)
+static func _nippers_blender() -> Node3D:
+	var root := Node3D.new()
+	var m: Node3D = load(NIPPERS_GLB).instantiate()
+	m.basis = _held(0.9)
+	root.add_child(m)
+	root.set_meta("a", m.find_child("half_a", true, false))
+	root.set_meta("b", m.find_child("half_b", true, false))
+	root.set_meta("axis", 1)
+	root.set_meta("snap", 0.0)
+	root.visible = false
+	Kit.as_hand_tool(root)
+	return root
+
 ## Two steel halves crossing at a pivot, with red rubber grips (blue on the Wide nippers).
 ## The jaws open and close by turning the halves: see anim_nippers().
-static func nippers() -> Node3D:
+static func _nippers_code() -> Node3D:
 	var root := Node3D.new()
 	var frame := Node3D.new()
 	# Polish: the demo's halves opened mostly away from the camera and overlapped on screen;
@@ -68,15 +101,44 @@ static func anim_nippers(nip: Node3D, dt: float) -> void:
 	var snap: float = maxf(0.0, nip.get_meta("snap") - dt)
 	nip.set_meta("snap", snap)
 	var a: Node3D = nip.get_meta("a"); var b: Node3D = nip.get_meta("b")
+	var ax: int = nip.get_meta("axis", 2)       # the code-built halves turn about z, the Blender ones about y
 	var open := 0.0 if snap > 0 else 0.16
-	a.rotation.z += (open - a.rotation.z) * minf(1.0, dt * (40.0 if snap > 0 else 10.0))
-	b.rotation.z = -a.rotation.z
+	a.rotation[ax] += (open - a.rotation[ax]) * minf(1.0, dt * (40.0 if snap > 0 else 10.0))
+	b.rotation[ax] = -a.rotation[ax]
 
 
 # ---------- electric trimmer ----------
 
-## A yellow body with a black grip and a cord, and a spinning steel disc half-hidden by a guard.
 static func electric() -> Node3D:
+	if blender and ResourceLoader.exists(ELECTRIC_GLB): return _electric_blender()
+	return _electric_code()
+
+## The Blender trimmer: an angle grinder whose disc spins about its own Z, with its teeth and
+## nut moved onto the disc so they turn with it
+static func _electric_blender() -> Node3D:
+	var root := Node3D.new()
+	var m: Node3D = load(ELECTRIC_GLB).instantiate()
+	m.basis = _held(0.9)
+	root.add_child(m)
+	var disc := m.find_child("disc", true, false) as Node3D
+	for name in ["teeth", "nut"]:
+		var rider := m.find_child(name, true, false) as Node3D
+		if disc and rider:
+			var at := rider.transform
+			rider.get_parent().remove_child(rider)
+			rider.owner = null
+			disc.add_child(rider)
+			rider.transform = disc.transform.affine_inverse() * at
+	root.set_meta("disc", disc)
+	root.set_meta("disc_axis", Vector3(0, 0, 1))
+	root.set_meta("spin", 0.0)
+	root.set_meta("kick", 0.0)
+	root.visible = false
+	Kit.as_hand_tool(root)
+	return root
+
+## A yellow body with a black grip and a cord, and a spinning steel disc half-hidden by a guard.
+static func _electric_code() -> Node3D:
 	var root := Node3D.new()
 	var frame := Node3D.new()
 	# Polish: an eighth turn about the handle tips the disc toward you (the demo showed it edge-on)
@@ -119,7 +181,8 @@ static func anim_electric(el: Node3D, on: bool, dt: float) -> void:
 	spin += ((60.0 if on else 0.0) - spin) * minf(1.0, dt * (8.0 if on else 2.0))
 	el.set_meta("spin", spin)
 	var disc: Node3D = el.get_meta("disc")
-	disc.rotation.y += spin * dt
+	if el.has_meta("disc_axis"): disc.rotate_object_local(el.get_meta("disc_axis"), spin * dt)
+	else: disc.rotation.y += spin * dt
 	el.set_meta("kick", maxf(0.0, el.get_meta("kick") - dt))
 	if el.visible and on:
 		el.position.x += randf_range(-0.0012, 0.0012)

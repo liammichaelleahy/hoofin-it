@@ -20,6 +20,7 @@ const HoofScript := preload("res://scripts/hoof.gd")
 const Shapes := preload("res://scripts/barn/shapes.gd")
 const Picks := preload("res://scripts/barn/picks.gd")
 const ToolLayer := preload("res://scripts/barn/tool_layer.gd")
+const Tools := preload("res://scripts/shoes/tools.gd")
 const Mud := preload("res://scripts/barn/mud.gd")
 const TweezersScript := preload("res://scripts/barn/tweezers.gd")
 const StuckScript := preload("res://scripts/barn/stuck.gd")
@@ -100,6 +101,7 @@ func _ready() -> void:
 	if "--shot" in OS.get_cmdline_user_args(): _self_test()
 	if "--hoof=all" in OS.get_cmdline_user_args(): _hoof_sheet()
 	if "--pick-looks" in OS.get_cmdline_user_args(): _pick_looks()
+	if "--trim-looks" in OS.get_cmdline_user_args(): _trim_looks()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -501,10 +503,15 @@ func _test_args() -> void:
 
 ## Testing: G flips between the dry grit versions (barn/mud.gd) on an animal that has grit;
 ## K flips between the cloven claw shapes (hoof.gd CLAWS) on a goat or cow, with fresh mud
+## B, while trimming, flips the nippers and trimmer between the Blender models and the code-built ones
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed): return
 	if e.keycode == KEY_G and "grit" in hoof.stack:
 		set_grit_look((Mud.grit_look + 1) % Mud.GRIT_LOOKS.size())
+	elif e.keycode == KEY_B and phase == "trim":
+		Tools.blender = not Tools.blender
+		phases.trim.rebuild_tools()
+		Game.toast.emit("Trimming tools: " + ("Blender" if Tools.blender else "code-built"))
 	elif e.keycode == KEY_K and hoof.cloven:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
 	else:
@@ -544,6 +551,27 @@ func _pick_looks() -> void:
 		pick.visible = true          # it hides when the mouse rests; keep it in the shot
 		await _wait(0.05)
 		_shot("pick_%d" % t)
+	get_tree().quit()
+
+## Run with:  Godot --path godot -- --full --trim-looks
+## The nippers and the electric trimmer in hand while trimming, the Blender models and the
+## code-built ones (user://trim_<tool>_<look>.png), then quits
+func _trim_looks() -> void:
+	await _wait(0.6)
+	_start_phase("trim")
+	await _wait(0.3)
+	get_tree().current_scene.get_node("UI").visible = false
+	for look in [true, false]:
+		Tools.blender = look
+		phases.trim.rebuild_tools()
+		for t in [0, 2]:
+			Game.tools.trim = t
+			await _wait(0.1)
+			_wipe_hover(_screen(160, 150))
+			await _wait(0.4)
+			phases.trim.tool().visible = true
+			await _wait(0.3)
+			_shot("trim_%s_%s" % ["nippers" if t == 0 else "electric", "blender" if look else "code"])
 	get_tree().quit()
 
 func _hoof_sheet() -> void:

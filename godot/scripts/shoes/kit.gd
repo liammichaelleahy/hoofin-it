@@ -182,6 +182,15 @@ static func as_hand_tool(root: Node) -> void:
 				m.use_z_clip_scale = true
 				m.z_clip_scale = TOOL_Z_CLIP
 				c.material_override = m
+			elif c.mesh:
+				# a Blender model's materials live on its mesh: squeeze a copy of each one
+				for i in c.mesh.get_surface_count():
+					var sm := c.mesh.surface_get_material(i) as BaseMaterial3D
+					if sm:
+						sm = sm.duplicate()
+						sm.use_z_clip_scale = true
+						sm.z_clip_scale = TOOL_Z_CLIP
+						c.set_surface_override_material(i, sm)
 		as_hand_tool(c)
 
 
