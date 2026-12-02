@@ -50,9 +50,18 @@
         "inside_corner_claw_side": 0.7,
         "inside_corner_face_side": 0.9,
         "pocket_corners_yz": [
-          [-0.6, 3.0],
-          [-0.9, 6.3],
-          [0.3, 6.0]
+          [
+            -0.6,
+            3.0
+          ],
+          [
+            -0.9,
+            6.3
+          ],
+          [
+            0.3,
+            6.0
+          ]
         ],
         "pocket_deep_each_side": 0.3,
         "pocket_edge_round": 0.1
@@ -139,7 +148,11 @@
         "across": 0.8,
         "head_tall": 0.04,
         "dome": 0.08,
-        "from_plate_front": [2.0, 14.75, 27.5],
+        "from_plate_front": [
+          2.0,
+          14.75,
+          27.5
+        ],
         "sides": 16
       },
       "position": "Y 3.9, 16.65 and 29.4; centred on Z 5.5; heads standing on the plates' outer faces at X about +/-1.1",
@@ -147,5 +160,6 @@
     }
   ],
   "left_out": "maker's marks, logos and the engraving on the photo's handle, the wooden handle (the shoeing line uses black and gold instead), and the slight angle the real face has to the handle (here the face is square to it, so it lands flat on the nail)",
-  "total_size_check": "As built (build.py, with the claw at 40 degrees): 33.0 long (Y -1.4 to 31.6), 10.98 tall (face Z 0 to the claw tip's top corner), 2.24 wide over the rivet heads, claw tip centre at (Y 2.65, Z 10.85), 11.2 from the face. The draft numbers below are for the old 30 degree claw. length along Y: 33.0 (the neck's front at Y -1.4 to the butt at Y 31.6). Head along Z: face at Z 0 to the claw tip's centre at (Y 1.7, Z 10.8), 10.9 face to tip, top corner of the tip at about Z 11.0. The handle's centre line (Z 5.5) sits 5.5 above the face, so the face hangs 5.5 below it and the claw tip rises 5.3 above it and lands at Y 1.7, level with the top of the black neck (like the photo, where the claw tip lines up with the top of the handle plates). Widest part: 2.0 over the plates (about 2.4 at the rivet heads); the face is 1.8, the head and claw 1.4. Handle 2.6 deep (Z) at the head swelling to 3.0 at the butt. Triangles: about 1,080 of 1,200; build.py reports the real count"
+  "total_size_check": "As built (build.py, with the claw at 40 degrees): 33.0 long (Y -1.4 to 31.6), 10.98 tall (face Z 0 to the claw tip's top corner), 2.24 wide over the rivet heads, claw tip centre at (Y 2.65, Z 10.85), 11.2 from the face. The draft numbers below are for the old 30 degree claw. length along Y: 33.0 (the neck's front at Y -1.4 to the butt at Y 31.6). Head along Z: face at Z 0 to the claw tip's centre at (Y 1.7, Z 10.8), 10.9 face to tip, top corner of the tip at about Z 11.0. The handle's centre line (Z 5.5) sits 5.5 above the face, so the face hangs 5.5 below it and the claw tip rises 5.3 above it and lands at Y 1.7, level with the top of the black neck (like the photo, where the claw tip lines up with the top of the handle plates). Widest part: 2.0 over the plates (about 2.4 at the rivet heads); the face is 1.8, the head and claw 1.4. Handle 2.6 deep (Z) at the head swelling to 3.0 at the butt. Triangles: about 1,080 of 1,200; build.py reports the real count",
+  "kept_as_is": "The neck bulges forward a little past the face (front at Y -1.4, face at -0.9), where the photo's neck rises straight. Liam kept it on Dec 2, along with the deep handle."
 }
