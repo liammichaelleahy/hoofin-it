@@ -322,6 +322,7 @@ def build():
     # each side of the hoof past the toe, and a short fringe droops over the heels. Flat tapered locks
     # facing the camera, never over the sole. Built beside the old feathers until Liam picks
     parts.append(finish(curtains_and_fringe(outline, s0, d1, w1), "feathers_new", feather, smooth_deg=80))
+    parts.append(finish(curtains_and_fringe(outline, s0, d1, w1, lite=True), "feathers_lite", feather, smooth_deg=80))
     return parts, outline
 
 
@@ -350,47 +351,57 @@ def bez(p0, p1, p2, p3, n):
 
 
 CURTAIN_LOCKS = 30            # each side, in two overlapping layers
+CURTAIN_LOCKS_LITE = 14       # the lighter version's
 SKIRT_LOCKS = 10              # behind the hoof, showing below the toe between the curtains
 PASTERN_LOCKS = 8             # lying over the back of the pastern (the side facing the camera)
 FRINGE_LOCKS = 14             # flopping over the heels' edge
 
 
-def curtains_and_fringe(outline, s0, d1, w1):
+def curtains_and_fringe(outline, s0, d1, w1, lite=False):
     """Round 3 follows the fresh critic: wider overlapping locks so the curtains read as a mass, a
     skirt below the toe, hair over the back of the pastern, a fringe that shows over the heel edge,
-    and ends that hang straight with a ragged hem instead of flaring like a broom"""
+    and ends that hang straight with a ragged hem instead of flaring like a broom.
+    Both sides mirror each other (Liam found them lopsided, Dec 5). lite (Liam, Dec 5: "a bit much"):
+    thinner curtains staying closer to the hoof, and no hair over the pastern"""
     bm = bmesh.new()
     half_w = max(p.x for p in outline)                  # the wall's half width, about 6.1
     toe_y = max(p.y for p in outline)
     heel_y = min(p.y for p in outline)
     rnd = np.random.default_rng(7)
 
-    def wavy(path, side, lo=0.3, hi=0.6):
-        wave = rnd.uniform(lo, hi); ph = rnd.uniform(0, 6.3); n = len(path) - 1
+    def wavy(path, side, wave, ph):
+        n = len(path) - 1
         return [q + Vector((side * wave * math.sin(ph + 2.2 * math.pi * j / n) * min(1, j / 3), 0, 0)) for j, q in enumerate(path)]
 
-    for side in (1, -1):
-        for i in range(CURTAIN_LOCKS):
-            u = (i // 2) / (CURTAIN_LOCKS // 2 - 1)      # spread evenly up the leg; the front layer sits half a lock over
-            u = min(1.0, max(0.0, u + (0.5 / (CURTAIN_LOCKS // 2) if i % 2 else 0.0) + rnd.uniform(-0.02, 0.02)))
-            t_up = 0.5 + 8.5 * u
-            root = s0 + d1 * t_up + Vector((side * rnd.uniform(3.6, 4.4), 0, 0)) - w1 * rnd.uniform(-1.0, 1.5)
-            zl = (-1.5 if i % 2 == 0 else 0.5) + rnd.uniform(-0.3, 0.3)
-            x_out = half_w + 0.3 + 3.0 * u ** 0.7       # higher roots hang further out
-            end_y = toe_y + rnd.uniform(1.0, 7.0) - 1.0 * u
+    locks = CURTAIN_LOCKS_LITE if lite else CURTAIN_LOCKS
+    spread = 0.9 if lite else 3.0                       # how far out past the wall the highest locks hang
+    for i in range(locks):
+        u = (i // 2) / (locks // 2 - 1)                 # spread evenly up the leg; the front layer sits half a lock over
+        u = min(1.0, max(0.0, u + (0.5 / (locks // 2) if i % 2 else 0.0) + rnd.uniform(-0.02, 0.02)))
+        t_up = 0.5 + 8.5 * u
+        rx, rb = rnd.uniform(3.6, 4.4), rnd.uniform(-1.0, 1.5)
+        # the light curtains hang level with the wall (Z 1.8 to 3.2), so the game's slight turn of the hoof
+        # doesn't push one side out further than the other on screen (Liam: lopsided)
+        zl = ((1.8 if i % 2 == 0 else 3.2) if lite else (-1.5 if i % 2 == 0 else 0.5)) + rnd.uniform(-0.3, 0.3)
+        x_out = half_w + 0.3 + spread * u ** 0.7        # higher roots hang further out
+        end_y = toe_y + rnd.uniform(1.0, 7.0) - 1.0 * u
+        wdt = rnd.uniform(2.2, 2.8) if lite else rnd.uniform(3.5, 4.5)
+        wave, ph = rnd.uniform(0.3, 0.6), rnd.uniform(0, 6.3)
+        for side in (1, -1):                             # the same lock on both sides, mirrored
+            root = s0 + d1 * t_up + Vector((side * rx, 0, 0)) - w1 * rb
             p1 = Vector((side * (half_w + 0.1), root.y + 3.0, zl - 0.6))
             p2 = Vector((side * x_out, (root.y + end_y) * 0.5, zl))
             p3 = Vector((side * (x_out - 0.5), end_y, zl - 0.3))
-            ribbon(bm, wavy(bez(root, p1, p2, p3, 10), side), rnd.uniform(3.5, 4.5), 1.0)
+            ribbon(bm, wavy(bez(root, p1, p2, p3, 10), side, wave, ph), wdt, 1.0)
     # the skirt: behind the hoof, from behind the heels and pastern down past the toe
     for i in range(SKIRT_LOCKS):
         x = -5.0 + 10.0 * i / (SKIRT_LOCKS - 1) + rnd.uniform(-0.3, 0.3)
         root = s0 + d1 * rnd.uniform(1.0, 4.0) + Vector((x * 0.8, 0, 0))
         end = Vector((x, toe_y + rnd.uniform(3.0, 7.0), -3.5 + rnd.uniform(-0.3, 0.3)))
         p1 = Vector((x * 0.9, heel_y, -3.6)); p2 = Vector((x, (heel_y + end.y) * 0.5, -3.6))
-        ribbon(bm, wavy(bez(root, p1, p2, end, 10), 1, 0.2, 0.4), 4.0, 1.0)
+        ribbon(bm, wavy(bez(root, p1, p2, end, 10), 1, rnd.uniform(0.2, 0.4), rnd.uniform(0, 6.3)), 4.0, 1.0)
     # over the back of the pastern: lying 0.35 off the leg on the side facing the camera, down to the heels
-    for i in range(PASTERN_LOCKS):
+    for i in range(0 if lite else PASTERN_LOCKS):
         x = -3.0 + 6.0 * i / (PASTERN_LOCKS - 1) + rnd.uniform(-0.2, 0.2)
         t0 = rnd.uniform(7.0, 10.0)
         path = []
@@ -431,7 +442,7 @@ def gap(a, b):
 
 
 ATTACH = [("hairline", "leg"), ("heel_bulbs", "leg"), ("heel_bulbs", "hairline"), ("ergot", "leg"), ("feathers", "leg"),
-          ("feathers_new", "leg")]
+          ("feathers_new", "leg"), ("feathers_lite", "leg")]
 
 
 def report(parts, outline):
@@ -535,7 +546,7 @@ def render(lo, hi, outline, coat_hex="#8b5a33"):
     game_dir = Vector((0.12, 0.22, 1)).normalized()
     S = 512
     views = [   # name, direction, up, what it fits, label, feathers shown (the Clydesdale)
-        ("game", game_dir, -Y, whole_front, "the game's view, new Clydesdale feathers", True),
+        ("game", game_dir, -Y, whole_front, "the game's view, light Clydesdale feathers", True),
         ("sole", Z, -Y, near, "from the sole (+Z), heels up", False),
         ("side", X, Z, whole, "SIDE, from +X: sole to the right", False),
         ("back", -Y, Z, near, "from the heels (-Y), Clydesdale feathers", True),
@@ -543,8 +554,9 @@ def render(lo, hi, outline, coat_hex="#8b5a33"):
         ("threeq_back", Vector((0.9, -0.9, -0.4)).normalized(), Z, whole, "from behind, Clydesdale feathers", True),
     ]
     tiles = {}
-    feathers = bpy.data.objects["feathers_new"]
-    bpy.data.objects["feathers"].hide_render = True        # the old feathers (git's preview history has them)
+    feathers = bpy.data.objects["feathers_lite"]
+    for old in ("feathers", "feathers_new"):                # the other versions (git's preview history has them)
+        bpy.data.objects[old].hide_render = True
     for name, d, up, bx, text, show_f in views:
         feathers.hide_render = not show_f
         scene.render.resolution_x = scene.render.resolution_y = S

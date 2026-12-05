@@ -512,7 +512,7 @@ func _test_args() -> void:
 ## Testing: G flips between the dry grit versions (barn/mud.gd) on an animal that has grit;
 ## K flips between the cloven claw shapes (hoof.gd CLAWS) on a goat or cow, with fresh mud
 ## B, while trimming, flips the nippers and trimmer between the Blender models and the code-built ones;
-## while shoeing, the hammers; F, on a feathered animal (the Clydesdale), flips its old and new feathers
+## while shoeing, the hammers; F, on a feathered animal (the Clydesdale), cycles its feathers (old, full, light)
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed): return
 	if e.keycode == KEY_G and "grit" in hoof.stack:
@@ -526,9 +526,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		phases.shoeOn.rebuild_hammer()
 		Game.toast.emit("Hammers: " + ("Blender" if Tools.blender else "code-built"))
 	elif e.keycode == KEY_F and not e.meta_pressed and Game.animal().feather:
-		hoof.new_feathers = not hoof.new_feathers
+		hoof.feather_look = (hoof.feather_look + 1) % hoof.FEATHER_LOOKS.size()
 		hoof.show_leg()
-		Game.toast.emit("Feathers: " + ("new" if hoof.new_feathers else "old"))
+		Game.toast.emit("Feathers: " + hoof.FEATHER_LOOKS[hoof.feather_look])
 	elif e.keycode == KEY_K and hoof.cloven:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
 	else:
