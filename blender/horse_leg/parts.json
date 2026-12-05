@@ -1,0 +1,31 @@
+{
+  "model": "Horse lower leg (horse, pony, draft horse and Clydesdale), replacing the code-built leg in hoof.gd _build_leg (a ring, a tube and a ball)",
+  "status": "OK'd by Liam (Dec 4); built with 3 rounds and a fresh critic. As built: the pastern, fetlock and cannon are one smooth tube (leg); the bulbs are low merged pads; the hairline only overhangs the wall over the back 3 cm; feathers are 10 broad drooping locks in #e8e2d6. The three choices were left at their first options: dark bulbs, feathers only on the Clydesdale, no socks",
+  "note": "From Liam's photos (ref/): a front hoof held up by a farrier, sole toward the camera. The game already draws the hoof wall, sole, frog, mud and trimming rim in code (hoof.gd, rim.gd); this model is everything above the hoof: the hairline where hair meets the wall, the two heel bulbs, the pastern, the fetlock and the bottom of the cannon, rising from the heels toward the horse. One model serves all four horses: the game tints its coat per animal (hoof.gd set_horse: leg colour) and scales it (pony 0.85 and so on). The Clydesdale's long feathers are a separate part, shown only on feathered animals.",
+  "units": "cm",
+  "anchor": "The game's hoof is 0.76 units across, which is a riding horse's front hoof, about 12.2 cm across and 12.5 cm toe to heel; so 1 game unit is about 16 cm. The hairline follows the game's hoof outline (hoof.gd OUTER, read by build.py) exactly, so leg and wall meet with no gap. Pastern, fetlock and cannon sizes are from the photos' proportions at that scale.",
+  "origin": "the middle of the hoof outline, on the plane where the wall meets the hairline (hoof.gd's z = 0, the back of the wall)",
+  "axes": "the hoof's own space: X across the hoof, +Y toward the toe, +Z out of the sole toward the camera. The heels are at -Y, and the leg leaves from there going -Y and -Z (up the screen and away from you, since the game turns the hoof heels-up). The game converts glTF's Y-up back to this in one line",
+  "pose": "held up like the photos: the pastern leaves the heels about 40 degrees back from the sole's plane, the fetlock bends, and the cannon carries on up and out of the top of the screen. It doesn't move (no bones)",
+  "parts": {
+    "hairline": "a soft roll of short hair hugging the whole hoof outline: 1.2 wide, 1.0 deep, sitting just behind the wall's back edge and overhanging it by 0.3 (the photos' hair just covers the top of the wall). Coat",
+    "heel_bulbs": "two rounded pads side by side at the heels, each about 4.5 wide, 4.0 tall and 3.5 deep, with a shallow 1.0 groove between them where the frog's cleft runs up. They sit where the wall's heels end and fill the notch at the back of the hoof outline, so the hoof's top edge on screen is the two bulbs, like the photos. Bulb skin",
+    "pastern": "the short column from the bulbs to the fetlock: 9.0 long, 8.0 across and 6.5 deep where it leaves the hoof, narrowing to 7.0 by 6.0 at the top, oval in section, with two faint folds across its back (ref/held_up_rasp.webp). Coat",
+    "fetlock": "the rounded joint: 10.5 across, 9.0 deep, 9.0 tall, a little wider than the pastern on both sides, with the bend between pastern and cannon about 35 degrees. Coat",
+    "ergot": "a small tuft of longer hair at the back of the fetlock: about 2.5 long, pointing down the leg. Coat",
+    "cannon": "the bottom of the cannon: 30.0 long from the fetlock, 8.5 across and 7.0 deep, nearly straight, open at the top (it runs off the top of the screen). Coat",
+    "feathers": "Clydesdale only (shown when the animal has feather: true): long hair from the back of the fetlock and the pastern falling over the heel bulbs and the hairline, about 10 long, made of about 16 tapered, slightly curved locks (photo held_up_white_feathered.webp). Feather hair"
+  },
+  "materials": {
+    "coat": "short hair, not metallic, roughness 0.95, white so the game can tint it per animal; with UVs for the game's hair texture (Tex.hair) running along the leg",
+    "bulb_skin": "the heel bulbs: dark grey-brown #5a4a40, roughness 0.8, slightly lighter on top",
+    "feather_hair": "long white hair #e8e2d6 (the critic's, a little less glaring than the first #f3efe6), roughness 0.95"
+  },
+  "budget": {"triangles": 3000, "materials": 3},
+  "left_out": "the horse above the cannon (out of frame), the farrier's hands, chestnuts (on the inside of the leg higher up), markings like socks or blazes (the game tints the whole coat one colour for now), and any hair texture modelled into the mesh",
+  "choices_for_liam": [
+    "Heel bulbs: dark skin (like the grey and the dark horse in the photos) or the coat colour like the rest of the leg?",
+    "Feathers: only the Clydesdale (as now), or a little on the draft horse too?",
+    "Socks: real horses often have a white lower leg. Leave out for now (one coat colour), or add a white sock version?"
+  ]
+}

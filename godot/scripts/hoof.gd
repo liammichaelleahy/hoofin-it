@@ -30,6 +30,10 @@ const DEPTH := 0.26          # how deep the wall is
 const BEVEL_T := 0.016       # the wall's rounded top edge: how far down it goes...
 const BEVEL_S := 0.008       # ...and how far it bulges out
 const SOLE_STEP := 0.0035    # how much the sole sinks for each layer shaved off it
+## The hoof is turned half a turn on screen (Liam, Dec 4, from his photos of hooves held up): the
+## heels sit at the top next to the leg, and the toe points down. Everything is built in the
+## hoof's own space (toe at +y) and turned as a whole, so add TURN wherever rotation.z is set.
+const TURN := PI
 
 # Outlines as drawing commands: M = move, L = line, C = curve (two handles, then the end point)
 const OUTER := [["M",150,28],["C",232,28,272,96,270,168],["C",268,222,246,262,214,274],["C",206,252,194,236,172,232],["L",128,232],["C",106,236,94,252,86,274],["C",54,262,32,222,30,168],["C",28,96,68,28,150,28]]
@@ -105,7 +109,7 @@ func _ready() -> void:
 	_build_sole_node()
 	_build_heightmap()
 	setup_mud()
-	rotation = Vector3(0.22, -0.12, 0.0)
+	rotation = Vector3(0.22, -0.12, TURN)
 
 ## One claw (a horse) or two (cloven): the outlines everything else is built from
 func _set_claws(two: bool) -> void:
@@ -273,34 +277,78 @@ func _quad(st: SurfaceTool, ps: Array, zs: Array, ns: Array, uvs: Array) -> void
 
 # ---------- a bit of leg above the hoof ----------
 
-## Coronet, pastern and fetlock going up and away from you, in the horse's hair colour,
-## and the long white feathers a Clydesdale has round its hoof (demo buildHoof)
+## The Blender horse leg (blender/horse_leg/, Dec 4): hairline, heel bulbs, pastern, fetlock,
+## cannon and the Clydesdale's feathers, built in this hoof's own space in cm. Until Liam picks,
+## L in the barn flips it with the code-built leg (blender_leg = false). Cloven animals keep the
+## code-built leg: its hairline follows the horse's outline, not two claws.
+const LEG_GLB := "res://models/horse_leg.glb"
+const LEG_SCALE := 6.25        # the model is in metres at real size; 1 hoof unit is 16 cm
+static var blender_leg := true
+var leg_code: Node3D           # the code-built leg (and its feathers)
+var leg_blender: Node3D        # the Blender leg, or null if the model isn't there
+var feathers_blender: Node3D
+
+## Coronet, pastern and fetlock going up and away from you from the heels (-y in the hoof's own
+## space, the top of the screen once TURN is applied), in the horse's hair colour, and the long
+## white feathers a Clydesdale has round its hoof (demo buildHoof, which had the leg at the toe)
 func _build_leg() -> void:
 	leg_mat = Shapes.mat(Game.ANIMALS[0].leg, 0.95, 0.0, Tex.hair(), Vector2(3, 1))
-	var coronet := Shapes.add(self, Shapes.cyl(0.3, 0.38, 0.12, 16, false), leg_mat, Vector3(0, 0.02, -0.03))
+	_build_leg_blender()
+	leg_code = Node3D.new()
+	leg_code.name = "LegCode"
+	add_child(leg_code)
+	var coronet := Shapes.add(leg_code, Shapes.cyl(0.3, 0.38, 0.12, 16, false), leg_mat, Vector3(0, -0.02, -0.03))
 	coronet.rotation.x = PI / 2
-	var leg := Shapes.add(self, Shapes.cyl(0.2, 0.27, 2.3, 14, false), leg_mat, Vector3(0, 0.82, -0.86))
-	leg.rotation.x = -PI / 4
-	var fet := Shapes.add(self, Shapes.sphere(0.235, 14, 10), leg_mat, Vector3(0, 0.5, -0.56))
+	var leg := Shapes.add(leg_code, Shapes.cyl(0.2, 0.27, 2.3, 14, false), leg_mat, Vector3(0, -0.82, -0.86))
+	leg.rotation.x = PI / 4
+	var fet := Shapes.add(leg_code, Shapes.sphere(0.235, 14, 10), leg_mat, Vector3(0, -0.5, -0.56))
 	fet.scale = Vector3(1, 1.2, 0.95)
 	feathers = Node3D.new()
 	feathers.name = "Feathers"
-	add_child(feathers)
+	leg_code.add_child(feathers)
 	var fm := Shapes.mat(Color("f3efe6"), 0.95, 0.0, Tex.hair())
 	for i in 16:
 		var a := i / 16.0 * TAU
-		var at := Vector3(cos(a) * 0.34, 0.12 + sin(a) * 0.34, -0.18)
-		var to := Vector3(cos(a) * 0.9, 0.12 + sin(a) * 0.9, 0.05)
+		var at := Vector3(cos(a) * 0.34, -0.12 + sin(a) * 0.34, -0.18)
+		var to := Vector3(cos(a) * 0.9, -0.12 + sin(a) * 0.9, 0.05)
 		var cone := Shapes.add(feathers, Shapes.cyl(0.0, 0.09, 0.5, 4), fm, at)
 		cone.quaternion = Quaternion(Vector3.UP, (to - at).normalized())   # the tip points outward
 	feathers.visible = false
+
+## The Blender leg: glTF's Y-up turned back into the hoof's space (x across, +y toe, +z sole),
+## its coat sharing leg_mat so it takes each animal's colour and the hair texture
+func _build_leg_blender() -> void:
+	if not ResourceLoader.exists(LEG_GLB): return
+	leg_blender = load(LEG_GLB).instantiate()
+	leg_blender.name = "LegBlender"
+	leg_blender.basis = Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)).scaled(Vector3.ONE * LEG_SCALE)
+	add_child(leg_blender)
+	feathers_blender = leg_blender.find_child("feathers", true, false) as Node3D
+	_coat_to(leg_blender)
+
+func _coat_to(n: Node) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D and c.mesh:
+			for i in c.mesh.get_surface_count():
+				var m: Material = c.mesh.surface_get_material(i)
+				if m and m.resource_name == "coat": c.set_surface_override_material(i, leg_mat)
+		_coat_to(c)
+
+## Which leg shows: the Blender one unless it's switched off (L) or the hoof is cloven
+func show_leg() -> void:
+	var h: Dictionary = Game.animal()
+	var use_b := blender_leg and leg_blender != null and not cloven
+	leg_code.visible = not use_b
+	if leg_blender: leg_blender.visible = use_b
+	feathers.visible = h.feather
+	if feathers_blender: feathers_blender.visible = h.feather
 
 ## The animal changed: its leg colour, feathers, size and hoof shape (demo setHorse)
 func set_horse() -> void:
 	var h: Dictionary = Game.animal()
 	if h.get("cloven", false) != cloven: reshape(h.get("cloven", false))
 	leg_mat.albedo_color = h.leg
-	feathers.visible = h.feather
+	show_leg()
 	scale = Vector3.ONE * h.scale
 
 

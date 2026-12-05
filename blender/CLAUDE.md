@@ -2,8 +2,10 @@
 
 How models are made here. The background (two guides, the reasoning) is in `docs/blender-notes.md`.
 
-- **Blender:** `/Applications/Blender.app/Contents/MacOS/Blender` on the MacBook (5.2.2). Check the
-  Windows desktop's path before using it there.
+- **Blender:** `/Applications/Blender.app/Contents/MacOS/Blender` on the MacBook (5.2.2). On the
+  Windows desktop it's `C:\Users\Liam\AppData\Local\Programs\Blender\Blender Foundation\Blender 5.3\blender.exe`
+  (5.3.0, unpacked there on Dec 4 without admin rights; blender.org refuses scripted downloads, so it
+  came from the official Berkeley mirror, checked against winget's checksum).
 - **One folder per model** (`blender/hoof_pick/`), holding:
   - `parts.json`: every part's size in **cm**, what it's made of and what it attaches to. Liam OKs it
     before anything is built.

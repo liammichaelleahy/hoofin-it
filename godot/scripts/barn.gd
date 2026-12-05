@@ -109,7 +109,7 @@ func _ready() -> void:
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
 func enter_barn() -> void:
 	hoof.position = Vector3.ZERO
-	hoof.rotation = Vector3(0.22, -0.12, 0)
+	hoof.rotation = Vector3(0.22, -0.12, hoof.TURN)      # TURN: heels at the top (hoof.gd)
 	hoof.set_horse()
 	hint_shown = false
 	new_hoof()
@@ -224,13 +224,13 @@ func next_hoof() -> void:
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
 		hoof.position.y = -_ease_in_out(k) * 1.6
-		hoof.rotation.z = k * 0.4, 0.0, 1.0, 0.45)
+		hoof.rotation.z = hoof.TURN + k * 0.4, 0.0, 1.0, 0.45)
 	tw.tween_callback(func():
 		hoof.set_horse()          # the foot and animal already moved on in finish_hoof
 		new_hoof())
 	tw.tween_method(func(k: float):
 		hoof.position.y = -1.6 + _ease_out(k) * 1.6
-		hoof.rotation.z = 0.4 * (1 - k), 0.0, 1.0, 0.55)
+		hoof.rotation.z = hoof.TURN + 0.4 * (1 - k), 0.0, 1.0, 0.55)
 	tw.tween_callback(func(): hoof_moving -= 1)
 
 ## Run fn after sec seconds, unless the barn has gone by then
@@ -265,7 +265,7 @@ func _process(dt: float) -> void:
 	var sk := shake * 0.06
 	cam.position = cam_pos + Vector3(sin(time * 0.35) * 0.03 + randf_range(-sk, sk), sin(time * 0.5) * 0.015 + randf_range(-sk, sk), 0)
 	cam.look_at(cam_look)
-	if hoof_moving == 0: hoof.rotation.z = sin(time * 0.8) * 0.025
+	if hoof_moving == 0: hoof.rotation.z = hoof.TURN + sin(time * 0.8) * 0.025
 	if Game.tools.pick != pick_tier:
 		pick_tier = Game.tools.pick
 		Picks.show_tier(pick, pick_tier)
@@ -512,7 +512,7 @@ func _test_args() -> void:
 ## Testing: G flips between the dry grit versions (barn/mud.gd) on an animal that has grit;
 ## K flips between the cloven claw shapes (hoof.gd CLAWS) on a goat or cow, with fresh mud
 ## B, while trimming, flips the nippers and trimmer between the Blender models and the code-built ones;
-## while shoeing, the hammers
+## while shoeing, the hammers; L flips the horse leg between the Blender model and the code-built one
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed): return
 	if e.keycode == KEY_G and "grit" in hoof.stack:
@@ -525,6 +525,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		Tools.blender = not Tools.blender
 		phases.shoeOn.rebuild_hammer()
 		Game.toast.emit("Hammers: " + ("Blender" if Tools.blender else "code-built"))
+	elif e.keycode == KEY_L:
+		hoof.blender_leg = not hoof.blender_leg
+		hoof.show_leg()
+		Game.toast.emit("Leg: " + ("Blender" if hoof.blender_leg else "code-built"))
 	elif e.keycode == KEY_K and hoof.cloven:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
 	else:
