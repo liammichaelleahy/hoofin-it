@@ -295,14 +295,13 @@ func _quad(st: SurfaceTool, ps: Array, zs: Array, ns: Array, uvs: Array) -> void
 
 # ---------- a bit of leg above the hoof ----------
 
-## The Blender horse leg (blender/horse_leg/, Dec 4): hairline, heel bulbs, pastern, fetlock,
-## cannon and the Clydesdale's feathers, built in this hoof's own space in cm. Until Liam picks,
-## L in the barn flips it with the code-built leg (blender_leg = false). Cloven animals keep the
-## code-built leg: its hairline follows the horse's outline, not two claws.
+## The Blender horse leg (blender/horse_leg/, approved by Liam on Dec 4): hairline, heel bulbs,
+## pastern, fetlock, cannon and the Clydesdale's feathers, built in this hoof's own space in cm.
+## Cloven animals (goat, cow) keep the code-built leg until they get their own: its hairline
+## follows the horse's outline, not two claws.
 const LEG_GLB := "res://models/horse_leg.glb"
 const LEG_SCALE := 6.25        # the model is in metres at real size; 1 hoof unit is 16 cm
-static var blender_leg := true
-var leg_code: Node3D           # the code-built leg (and its feathers)
+var leg_code: Node3D           # the code-built leg (and its feathers), for cloven hooves
 var leg_blender: Node3D        # the Blender leg, or null if the model isn't there
 var feathers_blender: Node3D
 
@@ -352,10 +351,10 @@ func _coat_to(n: Node) -> void:
 				if m and m.resource_name == "coat": c.set_surface_override_material(i, leg_mat)
 		_coat_to(c)
 
-## Which leg shows: the Blender one unless it's switched off (L) or the hoof is cloven
+## Which leg shows: the Blender one, or the code-built one on a cloven hoof
 func show_leg() -> void:
 	var h: Dictionary = Game.animal()
-	var use_b := blender_leg and leg_blender != null and not cloven
+	var use_b := leg_blender != null and not cloven
 	leg_code.visible = not use_b
 	if leg_blender: leg_blender.visible = use_b
 	feathers.visible = h.feather
