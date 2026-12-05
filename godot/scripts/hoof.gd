@@ -70,6 +70,7 @@ const COL := {
 }
 # A cloven claw's heel bulb (Liam, Dec 5, from his goat drawings): part of the sole like the horse's
 # frog, a soft pinkish patch at the heel end of each claw that stands a little proud, with a grey edge.
+# Only on animals with "bulbs" (the goat): Liam didn't want them on the cow.
 # Centre and half size as fractions of the claw's sole (its c and r), toward the heel (+y in drawing space)
 const BULB_AT := Vector2(0.05, 0.5)
 const BULB_SIZE := Vector2(0.78, 0.46)
@@ -82,6 +83,7 @@ var heel := PackedFloat32Array()    # 0..1: on a cloven claw's heel bulb (1 in i
 
 var z0 := 0.0                # height of the top of the wall; the sole sits around here
 var cloven := false          # two claws (goat, cow) instead of one
+var bulbs := false           # heel bulbs drawn in each claw's sole (the animal's "bulbs")
 var claws: Array = []        # each {outer, inner (drawing commands), c (middle), r (half size)}
 var frog_cmds: Array = []    # the frog's outline (none on a cloven hoof)
 
@@ -386,7 +388,10 @@ func show_leg() -> void:
 ## The animal changed: its leg colour, feathers, size and hoof shape (demo setHorse)
 func set_horse() -> void:
 	var h: Dictionary = Game.animal()
-	if h.get("cloven", false) != cloven: reshape(h.get("cloven", false))
+	var want_bulbs: bool = h.get("bulbs", false)
+	if h.get("cloven", false) != cloven or want_bulbs != bulbs:
+		bulbs = want_bulbs
+		reshape(h.get("cloven", false))
 	leg_mat.albedo_color = h.leg
 	show_leg()
 	scale = Vector3.ONE * h.scale
@@ -481,6 +486,7 @@ func _build_heightmap() -> void:
 			if not inside[k]: continue
 			var px := vpx(i); var py := vpy(j)
 			if cloven:
+				if not bulbs: continue
 				# the heel bulb: an oval at the claw's heel end, nudged toward the claw's outer side
 				var cl: Dictionary = claws[claw_of[k]]
 				var side := signf(cl.c.x - 150.0)

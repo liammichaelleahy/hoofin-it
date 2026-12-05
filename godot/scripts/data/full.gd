@@ -19,6 +19,7 @@ const SHOP_GOAL := 1500        # placeholder (see above)
 #   pay     $ per hoof, before recipes/damage  bonus         $ extra once all four feet are done
 #   shod    wears shoes (shoe off/on steps)    cloven        two-part hoof (goat, cow ...)
 #   unlock  total hooves finished before it starts arriving (0 = from the start)
+#   bulbs   (optional) soft heel bulbs drawn in each claw's sole (the goat; Liam, Dec 5: not the cow)
 # Pay is the ladder draft's; the full-horse bonus keeps the demo's ratio (about 1 2/3 x pay).
 const ANIMALS := [
 	{"id": "quarter", "name": "Buttercup", "breed": "Quarter Horse", "act": 1, "scale": 1.0, "leg": Color("b5703f"), "feather": false,
@@ -36,7 +37,7 @@ const ANIMALS := [
 		"mud": ["grit", "grit", "packed"]},      # dry grit (sand, Liam's pick), two layers deep, over packed mud (barn/mud.gd)
 	# the goat has no shoes, so no shoe steps; its two-part (cloven) hoof comes with milestone 2
 	{"id": "goat", "name": "Placeholder", "breed": "Goat", "act": 1, "scale": 0.7, "leg": Color("d9cfbf"), "feather": false,
-		"pay": 16.0, "bonus": 27.0, "shod": false, "cloven": true, "unlock": 22},
+		"pay": 16.0, "bonus": 27.0, "shod": false, "cloven": true, "unlock": 22, "bulbs": true},
 	# the cow: big, no shoes; a white leg like Liam's photos of dairy cows (Dec 5; it was near-black 2f2a27)
 	{"id": "cow", "name": "Placeholder", "breed": "Cow", "act": 1, "scale": 1.12, "leg": Color("ebe7df"), "feather": false,
 		"pay": 25.0, "bonus": 42.0, "shod": false, "cloven": true, "unlock": 42},
