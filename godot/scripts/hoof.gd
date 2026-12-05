@@ -36,8 +36,13 @@ const SOLE_STEP := 0.0035    # how much the sole sinks for each layer shaved off
 const TURN := PI
 
 # Outlines as drawing commands: M = move, L = line, C = curve (two handles, then the end point)
-const OUTER := [["M",150,28],["C",232,28,272,96,270,168],["C",268,222,246,262,214,274],["C",206,252,194,236,172,232],["L",128,232],["C",106,236,94,252,86,274],["C",54,262,32,222,30,168],["C",28,96,68,28,150,28]]
-const INNER := [["M",150,46],["C",220,46,252,104,251,166],["C",250,210,234,240,212,252],["C",202,236,190,224,170,219],["L",130,219],["C",110,224,98,236,88,252],["C",66,240,50,210,49,166],["C",48,104,80,46,150,46]]
+# Open heels (Liam, Dec 4, from his photos): the wall doesn't close round behind the frog. It
+# tapers away as it turns in at each heel (where a real wall becomes the bars), and the frog
+# widens and runs right back between the heels. OUTER and INNER have the same commands, so the
+# wall's points pair up; along the back they're the same line, so there is no wall there. The
+# old closed heels (the wall wrapped round behind the frog) were dropped; git's history has them.
+const OUTER := [["M",150,28],["C",232,28,272,96,270,168],["C",268,222,246,262,214,274],["C",200,276,186,273,172,273],["L",128,273],["C",114,273,100,276,86,274],["C",54,262,32,222,30,168],["C",28,96,68,28,150,28]]
+const INNER := [["M",150,46],["C",220,46,252,104,251,166],["C",250,210,234,240,212,252],["C",212,264,192,273,172,273],["L",128,273],["C",108,273,88,264,88,252],["C",66,240,50,210,49,166],["C",48,104,80,46,150,46]]
 # A cloven hoof's right claw (the left one is its mirror image). Its sole outline is this, shrunk
 # toward its middle. Liam chose B, pointed (Dec 1); A is kept (K flips them in the barn):
 #   A beans    even, rounded claws with a straight gap between them
@@ -49,7 +54,7 @@ const CLAWS := [
 const CLAW_LOOKS := ["A · beans", "B · pointed"]
 static var claw_look := 1        # B, pointed
 const CLAW_SOLE := Vector2(0.78, 0.88)     # how much the sole outline shrinks across and lengthwise
-const FROG := [["M",150,112],["C",162,142,184,188,190,214],["C",176,222,164,218,158,208],["L",150,194],["L",142,208],["C",136,218,124,222,110,214],["C",116,188,138,142,150,112]]
+const FROG := [["M",150,112],["C",164,146,186,200,190,238],["C",192,258,190,268,186,272],["C",176,272,164,266,158,250],["L",150,234],["L",142,250],["C",136,266,124,272,114,272],["C",110,268,108,258,110,238],["C",114,200,136,146,150,112]]
 
 # Colors (same as the demo). The mud's own colours are in barn/mud.gd.
 const COL := {
@@ -224,6 +229,10 @@ func _claw_wall(claw: Dictionary, top: SurfaceTool, side: SurfaceTool) -> void:
 		var i2 := (i + 1) % n
 		var a: Dictionary = o[i]; var b: Dictionary = o[i2]
 		var c: Dictionary = inn[i]; var d: Dictionary = inn[i2]
+		# no wall where the outer and inner edges are the same line (open heels: behind the frog)
+		if a.p.distance_to(c.p) < 0.004 and b.p.distance_to(d.p) < 0.004:
+			run_o += a.p.distance_to(b.p); run_i += c.p.distance_to(d.p)
+			continue
 		# top ring: uv from position, like three.js does for flat faces
 		_quad(top, [a.p, b.p, d.p, c.p], [z0, z0, z0, z0], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK],
 			[a.p * 3, b.p * 3, d.p * 3, c.p * 3])

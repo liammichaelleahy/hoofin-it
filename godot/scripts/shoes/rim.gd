@@ -81,6 +81,8 @@ func build(hoof: Node3D) -> void:
 		var c := loop_center(l)
 		for n in range(starts[l], starts[l] + counts[l]):
 			bulb[n] = 1 if absf(atan2(mid[n].y - c.y, mid[n].x - c.x) + PI / 2) <= w else 0
+			# the open heels (hoof.gd OUTER): where the wall has tapered away there's nothing to trim
+			if outer[n].distance_to(inner[n]) < 0.006: bulb[n] = 1
 	# 6 corners per point: 0 inner-top, 1 outer-top (top strip); 2 outer-top, 3 outer-bottom
 	# (outer side); 4 inner-top, 5 inner-bottom (inner side)
 	_pos.resize(M * 6); _col.resize(M * 6); _uv.resize(M * 6)

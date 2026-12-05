@@ -70,6 +70,7 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 ## To do
 
 - **Real animal looks (milestone 5), started Dec 4 with the horse leg.** The hoof is now turned heels-up like Liam's photos (`hoof.gd` `TURN`; the leg rises from the heels). The Blender horse leg (`blender/horse_leg/`: hairline, heel bulbs, pastern, fetlock and cannon in one tube, ergot, Clydesdale feathers) is in the game on every non-cloven animal, tinted per animal; **L** in the barn flips it with the old code-built leg. Waiting for Liam's verdict. The Clydesdale's feathers may read as loose strands. Goats and cows keep the code-built leg until their own.
+- **Open heels** (Liam, Dec 4, approved): the hoof wall no longer wraps round behind the frog. It tapers away at each heel, and the frog runs right back between the heels like Liam's photos (`hoof.gd` OUTER, INNER, FROG; the trimming rim skips where the wall has tapered to nothing). The old closed heels are deleted.
 
 - **Motor sounds (Liam):** Liam pulled power-tool sounds from online and sent them in another chat; they weren't on the Windows desktop (Dec 4), so check the MacBook. Once they're in `sounds/`, one can replace the hoof grinder's buzz (the electric trimmer's hum pitched down, in `godot/scripts/barn/spinner.gd`) and maybe the trimmer's too.
 
