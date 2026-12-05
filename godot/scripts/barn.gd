@@ -722,6 +722,9 @@ func _hoof_sheet() -> void:
 				await _wait(0.5)
 				_shot("hoof_%s_%s" % [id, "AB"[n]])
 			set_claw_look(chosen)
+			hoof.clear_mud()            # the bare soles, to see the heel bulbs
+			await _wait(0.3)
+			_shot("hoof_%s_clean" % id)
 			ui.visible = true
 	print("HOOF SHEET DONE")
 	get_tree().quit()

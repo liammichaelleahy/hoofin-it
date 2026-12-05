@@ -52,8 +52,8 @@ PASTERN_BOT, PASTERN_TOP = (10.4, 7.5), (8.5, 6.5)
 FETLOCK_W, FETLOCK_D, FETLOCK_BACK = 9.5, 8.6, 1.6
 CANNON_LEN, CANNON_W, CANNON_D = 26.0, 7.5, 6.5
 DEW_UP, DEW_X = 4.4, 1.8               # dewclaws: how far up the pastern from where it starts; across from the middle
-DEW_R = (1.1, 1.3, 1.0)                # 2.2 wide, 2.6 long, stands about 0.9 proud
-DEW_RING_R = 0.28
+DEW_R = (0.55, 0.95, 0.45)             # 1.5 wide, 1.9 long, half-buried: about 0.35 proud (Liam, Dec 5: the big black ones looked bad)
+DEW_RING_R = 0.2
 CLEFT_HEEL_Z, CLEFT_TOE_Z = 1.0, -0.2  # the cleft skin's face: up into the gap at the heels, back at the toes
 
 
@@ -236,8 +236,8 @@ def inner_x(claw, y):
 
 def build():
     coat = material("coat", "#ffffff", 0.95)
-    skin = material("bulb_skin", "#8a7b74", 0.75)
-    horn = material("dewclaw_horn", "#3d3a3a", 0.55)
+    horn = material("dewclaw_horn", "#9a948d", 0.55)      # grey, like Liam's drawing (Dec 5); paler read as eyes
+    dark = material("cleft_skin", "#3d3a3a", 0.75)
     claws = claw_outlines()
     both = claws[0] + claws[1]
     hl = hull(both)
@@ -310,18 +310,13 @@ def build():
         zf = CLEFT_HEEL_Z + (CLEFT_TOE_Z - CLEFT_HEEL_Z) * min(1.0, i / (n * 0.5))
         secs.append([(-g, y, -0.6), (g, y, -0.6), (g, y, zf - 0.15), (g * 0.4, y, zf), (-g * 0.4, y, zf), (-g, y, zf - 0.15)])
     loft(bm, secs, cap_start=True, cap_end=True)
-    parts.append(finish(bm, "cleft", horn, smooth_deg=50))
-
-    # heel bulbs: a soft pad at the heel of each claw
-    bm = bmesh.new()
-    for s in (1, -1):
-        ellipsoid(bm, (s * BULB_X, heel_y + BULB_IN, BULB_Z), BULB_R)
-    parts.append(finish(bm, "heel_bulbs", skin))
+    parts.append(finish(bm, "cleft", dark, smooth_deg=50))
+    # (the heel bulbs are part of each claw's sole now, drawn by the game like the horse's frog:
+    # hoof.gd heel. Liam, Dec 5: the pads stuck on here looked unnatural)
 
     # dewclaws: two hard domes on the back of the pastern (the side facing the camera), each sunk a
     # little into the hair, with a soft roll of hair round its base
     bm = bmesh.new()
-    bm2 = bmesh.new()
     a, b = pastern_at(DEW_UP)
     for s in (1, -1):
         x = s * DEW_X
@@ -330,15 +325,8 @@ def build():
         nrm = (-w1 * (1 / b ** 2) * surf + Vector((x / a ** 2, 0, 0))).normalized()   # the tube's outward normal there
         side = d1.cross(nrm).normalized()
         along = nrm.cross(side).normalized()
-        ellipsoid(bm, base - nrm * 0.1, DEW_R, axes=(side, along, nrm))
-        path = [base + 1.15 * math.cos(q) * side + 1.35 * math.sin(q) * along for q in (2 * math.pi * k / 16 for k in range(16))]
-        rings = []
-        for j, p in enumerate(path):
-            rad = (p - base).normalized()
-            rings.append([tuple(p + DEW_RING_R * (math.cos(q) * rad + math.sin(q) * nrm)) for q in (2 * math.pi * k / 6 for k in range(6))])
-        loft(bm2, rings + rings[:1])
+        ellipsoid(bm, base - nrm * 0.2, DEW_R, axes=(side, along, nrm))
     parts.append(finish(bm, "dewclaws", horn))
-    parts.append(finish(bm2, "dewclaw_hair", coat))
     return parts, claws
 
 
@@ -361,8 +349,8 @@ def gap(a, b):
     return min(min(tb.find_nearest(x)[3] for x in va), min(ta.find_nearest(x)[3] for x in vb)) / CM
 
 
-ATTACH = [("hairline", "leg"), ("cleft", "leg"), ("cleft", "hairline"), ("heel_bulbs", "leg"), ("heel_bulbs", "hairline"),
-          ("dewclaws", "leg"), ("dewclaw_hair", "leg"), ("dewclaw_hair", "dewclaws")]
+ATTACH = [("hairline", "leg"), ("cleft", "leg"), ("cleft", "hairline"),
+          ("dewclaws", "leg")]
 
 
 def report(parts, claws):
@@ -388,7 +376,7 @@ def report(parts, claws):
         g = gap(by[a], by[b])
         ok &= g < 0.005
         print(f"  {a:12s} -> {b:12s} gap {g:6.3f}  {'OK' if g < 0.005 else 'FIX'}")
-    trees = [tree(by[n])[0] for n in ("hairline", "leg", "heel_bulbs", "cleft")]
+    trees = [tree(by[n])[0] for n in ("hairline", "leg", "cleft")]
 
     def covered(t, x):
         d, hits, q = Vector((0.31, 0.17, 0.93)).normalized(), 0, x.copy()

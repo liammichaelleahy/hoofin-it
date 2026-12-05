@@ -66,12 +66,19 @@ const COL := {
 	"pink": Color("dc9888"), "raw": Color("9b2a22"),
 	"frog": Color("85705e"), "frogPared": Color("bba487"), "wall": Color("6e5034"),
 	"smudge": Color("aea79c"), "bar": Color("d2b987"), "groove": Color("41332a"), "cleft": Color("3a2e26"),
+	"bulb": Color("e8c6bc"), "bulbEdge": Color("a29893"),
 }
+# A cloven claw's heel bulb (Liam, Dec 5, from his goat drawings): part of the sole like the horse's
+# frog, a soft pinkish patch at the heel end of each claw that stands a little proud, with a grey edge.
+# Centre and half size as fractions of the claw's sole (its c and r), toward the heel (+y in drawing space)
+const BULB_AT := Vector2(0.05, 0.5)
+const BULB_SIZE := Vector2(0.78, 0.46)
 const BARS := [[Vector2(206, 266), Vector2(189, 200)], [Vector2(94, 266), Vector2(111, 200)]]   # heel to tip, drawing space
 var wall_d := PackedFloat32Array()  # grid steps to the wall (the white line is the first one or two)
 var groove := PackedFloat32Array()  # 0..1: how far into the dark groove beside the frog
 var bar := PackedFloat32Array()     # 0..1: on a bar
 var cleft := PackedFloat32Array()   # 0..1: in the frog's cleft
+var heel := PackedFloat32Array()    # 0..1: on a cloven claw's heel bulb (1 in its middle)
 
 var z0 := 0.0                # height of the top of the wall; the sole sits around here
 var cloven := false          # two claws (goat, cow) instead of one
@@ -463,13 +470,23 @@ func _build_heightmap() -> void:
 
 	# the marks from Liam's photos: white line, grooves, bars, cleft
 	var to_wall := _steps_from(func(k): return inside[k] == 0)
-	wall_d.resize(n); groove.resize(n); bar.resize(n); cleft.resize(n)
+	wall_d.resize(n); groove.resize(n); bar.resize(n); cleft.resize(n); heel.resize(n)
 	for j in N:
 		for i in N:
 			var k := j * N + i
-			wall_d[k] = to_wall[k]; groove[k] = 0.0; bar[k] = 0.0; cleft[k] = 0.0
-			if not inside[k] or _frog_pts.is_empty(): continue
+			wall_d[k] = to_wall[k]; groove[k] = 0.0; bar[k] = 0.0; cleft[k] = 0.0; heel[k] = 0.0
+			if not inside[k]: continue
 			var px := vpx(i); var py := vpy(j)
+			if cloven:
+				# the heel bulb: an oval at the claw's heel end, nudged toward the claw's outer side
+				var cl: Dictionary = claws[claw_of[k]]
+				var side := signf(cl.c.x - 150.0)
+				var bc := Vector2(cl.c.x + side * BULB_AT.x * cl.r.x, cl.c.y + BULB_AT.y * cl.r.y)
+				var q := Vector2((px - bc.x) / (cl.r.x * BULB_SIZE.x), (py - bc.y) / (cl.r.y * BULB_SIZE.y))
+				heel[k] = clampf(1.0 - q.length_squared(), 0.0, 1.0)
+				base[k] += 0.02 * sqrt(heel[k])          # it stands a little proud, rounded
+				continue
+			if _frog_pts.is_empty(): continue
 			if frog[k]:
 				if py > 175.0: cleft[k] = maxf(0.0, 1.0 - absf(px - 150.0) / 4.0) * minf(1.0, (py - 175.0) / 20.0)
 				continue
@@ -482,7 +499,7 @@ func _build_heightmap() -> void:
 				bar[k] = maxf(bar[k], clampf(1.0 - q.distance_to(Vector2(px, py)) / wdt, 0.0, 1.0))
 			if bar[k] > 0.0: base[k] += 0.014 * bar[k]   # the bars stand a little proud
 	# soften the grid's stair steps along the frog: blur the depth and the marks a little
-	for field in [base, groove, bar, cleft]:
+	for field in [base, groove, bar, cleft, heel]:
 		for pass_n in 2: _blur_inside(field)
 
 ## One 3 x 3 blur of a per-point field, over the sole only (points off the sole stay as they are)
@@ -624,6 +641,9 @@ func clean_color(k: int) -> Color:
 	var sm := clampf((noise(vpx(i) * 1.6, vpy(j) * 1.6, seed3) - 0.15) * 1.8, 0.0, 0.55)
 	var c: Color = COL.sole.lerp(COL.smudge, sm)
 	c = c.lerp(COL.bar, bar[k] * 0.8)
+	if heel[k] > 0.0:          # a cloven claw's heel bulb: pink in the middle, a grey band round its edge
+		var h := heel[k]
+		c = c.lerp(COL.bulbEdge, clampf(h * 4.0, 0.0, 1.0) * 0.7).lerp(COL.bulb, clampf((h - 0.3) * 3.0, 0.0, 1.0))
 	if wall_d.size() == N * N and wall_d[k] <= 2.0:        # the white line just inside the wall
 		c = c.lerp(COL.edge, 1.0 if wall_d[k] <= 1.0 else 0.5)
 	return c.lerp(COL.groove, groove[k] * 0.85)
