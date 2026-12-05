@@ -14,7 +14,7 @@
     "fetlock": "the rounded joint: 10.5 across, 9.0 deep, 9.0 tall, a little wider than the pastern on both sides, with the bend between pastern and cannon about 35 degrees. Coat",
     "ergot": "a small tuft of longer hair at the back of the fetlock: about 2.5 long, pointing down the leg. Coat",
     "cannon": "the bottom of the cannon: 30.0 long from the fetlock, 8.5 across and 7.0 deep, nearly straight, open at the top (it runs off the top of the screen). Coat",
-    "feathers": "Clydesdale only (shown when the animal has feather: true): long hair from the back of the fetlock and the pastern falling over the heel bulbs and the hairline, about 10 long, made of about 16 tapered, slightly curved locks (photo held_up_white_feathered.webp). Feather hair"
+    "feathers": "Clydesdale only (shown when the animal has feather: true). Redone on Dec 5 from Liam's photos: see feathers_dec5"
   },
   "materials": {
     "coat": "short hair, not metallic, roughness 0.95, white so the game can tint it per animal; with UVs for the game's hair texture (Tex.hair) running along the leg",
@@ -31,8 +31,8 @@
     "Feathers: only the Clydesdale (as now), or a little on the draft horse too?",
     "Socks: real horses often have a white lower leg. Leave out for now (one coat colour), or add a white sock version?"
   ],
-  "feathers_next": {
-    "status": "OK'd by Liam as written (Dec 5): curtains past the toe, cream-white. Being built beside the old ones",
+  "feathers_dec5": {
+    "status": "Approved by Liam in the game (Dec 5), after two changes he asked for: both sides mirror each other, and the on-screen right curtain (the hoof's -X side) hangs closer in (0.45 as far out), as it looked extra bulky. A lighter version (thinner curtains, no pastern hair) was tried and found too light. The old 10 stiff locks are gone",
     "why": "The old feathers are 10 stiff, thin locks fanning out above the hoof: they read as sticks or a cage, not hair",
     "what_the_photos_show": "Held up, the long hair falls with gravity, not along the leg: it hangs from the back and sides of the pastern and fetlock in two thick curtains, one down each side of the hoof, past the toe. A short fringe sits over the heels. The sole itself stays clear",
     "parts": {

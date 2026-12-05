@@ -317,14 +317,6 @@ var leg_code: Node3D           # the code-built leg (and its feathers), for the 
 var leg_blender: Node3D        # the Blender horse leg, or null if the model isn't there
 var legs_own := {}             # animal id -> its own Blender leg (OWN_LEGS), if the model is there
 var feathers_blender: Node3D
-## The Clydesdale's new feathers (Liam, Dec 5, from his photos: curtains of hair hanging down each
-## side of the hoof past the toe, and a fringe over the heels), beside the old ones until he picks.
-## Liam found those a bit much and lopsided, so there's a light version too: mirrored, thinner
-## curtains, no hair over the pastern. F in the barn, on a feathered animal, cycles old, full, light
-var feathers_new_blender: Node3D
-var feathers_lite_blender: Node3D
-const FEATHER_LOOKS := ["old", "full", "light"]
-static var feather_look := 1       # full, with its right curtain brought in (Liam, Dec 5)
 
 ## Coronet, pastern and fetlock going up and away from you from the heels (-y in the hoof's own
 ## space, the top of the screen once TURN is applied), in the horse's hair colour, and the long
@@ -358,15 +350,14 @@ func _build_leg() -> void:
 func _build_leg_blender() -> void:
 	leg_blender = _load_leg(LEG_GLB, "LegBlender")
 	if leg_blender:
+		# the Clydesdale's feathers (approved by Liam on Dec 5): curtains of hair hanging down each side
+		# of the hoof past the toe, a skirt below the toe, hair over the pastern and a fringe over the
+		# heels, in the game's hair texture along each lock, seen from both sides (the locks are flat)
 		feathers_blender = leg_blender.find_child("feathers", true, false) as Node3D
-		feathers_new_blender = leg_blender.find_child("feathers_new", true, false) as Node3D
-		feathers_lite_blender = leg_blender.find_child("feathers_lite", true, false) as Node3D
-		# the game's hair texture along each lock, seen from both sides (the locks are flat)
-		var fm := Shapes.mat(Color("e8e2d6"), 0.95, 0.0, Tex.hair(), Vector2(1, 2))
-		fm.cull_mode = BaseMaterial3D.CULL_DISABLED
-		for f in [feathers_new_blender, feathers_lite_blender]:
-			if f == null: continue
-			for c in f.find_children("*", "MeshInstance3D", true, false) + [f]:
+		if feathers_blender:
+			var fm := Shapes.mat(Color("e8e2d6"), 0.95, 0.0, Tex.hair(), Vector2(1, 2))
+			fm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			for c in feathers_blender.find_children("*", "MeshInstance3D", true, false) + [feathers_blender]:
 				if c is MeshInstance3D: c.material_override = fm
 	for id in OWN_LEGS:
 		var n := _load_leg(OWN_LEGS[id], "Leg_" + id)
@@ -400,9 +391,7 @@ func show_leg() -> void:
 	if leg_blender: leg_blender.visible = use_b
 	for n in legs_own.values(): n.visible = n == own
 	feathers.visible = h.feather
-	if feathers_blender: feathers_blender.visible = h.feather and feather_look == 0
-	if feathers_new_blender: feathers_new_blender.visible = h.feather and feather_look == 1
-	if feathers_lite_blender: feathers_lite_blender.visible = h.feather and feather_look == 2
+	if feathers_blender: feathers_blender.visible = h.feather
 
 ## The animal changed: its leg colour, feathers, size and hoof shape (demo setHorse)
 func set_horse() -> void:
