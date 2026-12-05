@@ -56,13 +56,22 @@ static var claw_look := 1        # B, pointed
 const CLAW_SOLE := Vector2(0.78, 0.88)     # how much the sole outline shrinks across and lengthwise
 const FROG := [["M",150,112],["C",164,146,186,200,190,238],["C",192,258,190,268,186,272],["C",176,272,164,266,158,250],["L",150,234],["L",142,250],["C",136,266,124,272,114,272],["C",110,268,108,258,110,238],["C",114,200,136,146,150,112]]
 
-# Colors (same as the demo). The mud's own colours are in barn/mud.gd.
+# Colors. The sole and frog follow Liam's photos (Dec 4; the demo's flat tan sole and brown frog
+# were dropped): a creamy sole with grey smudges, a thin white line inside the wall, raised bars
+# running forward from each heel beside the frog, dark grooves either side of the frog, and a
+# grey-brown frog with a dark cleft down its back half. The mud's own colours are in barn/mud.gd.
 const COL := {
 	"straw": Color("c9a55a"), "pebble": Color("7d766c"), "trim": Color("8f7454"),
-	"sole": Color("dcbd8f"), "edge": Color("eedfb8"), "pared": Color("eee0c2"),
+	"sole": Color("e3cfa0"), "edge": Color("f1e6c9"), "pared": Color("f0e3c3"),
 	"pink": Color("dc9888"), "raw": Color("9b2a22"),
-	"frog": Color("9a7350"), "frogPared": Color("b88f6a"), "wall": Color("6e5034"),
+	"frog": Color("85705e"), "frogPared": Color("bba487"), "wall": Color("6e5034"),
+	"smudge": Color("aea79c"), "bar": Color("d2b987"), "groove": Color("41332a"), "cleft": Color("3a2e26"),
 }
+const BARS := [[Vector2(206, 266), Vector2(189, 200)], [Vector2(94, 266), Vector2(111, 200)]]   # heel to tip, drawing space
+var wall_d := PackedFloat32Array()  # grid steps to the wall (the white line is the first one or two)
+var groove := PackedFloat32Array()  # 0..1: how far into the dark groove beside the frog
+var bar := PackedFloat32Array()     # 0..1: on a bar
+var cleft := PackedFloat32Array()   # 0..1: in the frog's cleft
 
 var z0 := 0.0                # height of the top of the wall; the sole sits around here
 var cloven := false          # two claws (goat, cow) instead of one
@@ -440,6 +449,46 @@ func _build_heightmap() -> void:
 				b -= 0.034 * maxf(0.0, 1.0 - g / 5.0) + 0.012 * maxf(0.0, 1.0 - g / 18.0)
 			base[k] = b
 
+	# the marks from Liam's photos: white line, grooves, bars, cleft
+	var to_wall := _steps_from(func(k): return inside[k] == 0)
+	wall_d.resize(n); groove.resize(n); bar.resize(n); cleft.resize(n)
+	for j in N:
+		for i in N:
+			var k := j * N + i
+			wall_d[k] = to_wall[k]; groove[k] = 0.0; bar[k] = 0.0; cleft[k] = 0.0
+			if not inside[k] or _frog_pts.is_empty(): continue
+			var px := vpx(i); var py := vpy(j)
+			if frog[k]:
+				if py > 175.0: cleft[k] = maxf(0.0, 1.0 - absf(px - 150.0) / 4.0) * minf(1.0, (py - 175.0) / 20.0)
+				continue
+			groove[k] = clampf(1.0 - (to_frog[k] - 1.0) / 2.5, 0.0, 1.0)
+			if to_frog[k] < 2.0: continue
+			for seg in BARS:
+				var q := Geometry2D.get_closest_point_to_segment(Vector2(px, py), seg[0], seg[1])
+				var along: float = clampf((seg[0].y - q.y) / (seg[0].y - seg[1].y), 0.0, 1.0)
+				var wdt := 6.0 * (1.0 - 0.6 * along)          # wide at the heel, narrowing to its tip
+				bar[k] = maxf(bar[k], clampf(1.0 - q.distance_to(Vector2(px, py)) / wdt, 0.0, 1.0))
+			if bar[k] > 0.0: base[k] += 0.014 * bar[k]   # the bars stand a little proud
+	# soften the grid's stair steps along the frog: blur the depth and the marks a little
+	for field in [base, groove, bar, cleft]:
+		for pass_n in 2: _blur_inside(field)
+
+## One 3 x 3 blur of a per-point field, over the sole only (points off the sole stay as they are)
+func _blur_inside(f: PackedFloat32Array) -> void:
+	var src := f.duplicate()
+	for j in range(1, N - 1):
+		for i in range(1, N - 1):
+			var k := j * N + i
+			if not inside[k]: continue
+			var s := 0.0; var w := 0.0
+			for dj in range(-1, 2):
+				for di in range(-1, 2):
+					var q := k + dj * N + di
+					if inside[q]:
+						var wt := 2.0 if (di == 0 and dj == 0) else 1.0
+						s += src[q] * wt; w += wt
+			f[k] = s / w
+
 	for y in N - 1:
 		for x in N - 1:
 			var a := y * N + x; var bq := a + 1; var c := a + N; var d := c + 1
@@ -543,15 +592,29 @@ func vertex_look(k: int) -> void:
 			elif straw[k] == 2: c = COL.pebble
 			if rb > 0:
 				# the rag has thinned this layer: blend toward what's underneath
-				var under: Color = Mud.color(mat_at(L - 1)) if L >= 2 else (COL.frog if frog[k] else (COL.edge if edge[k] else COL.sole))
+				var under: Color = Mud.color(mat_at(L - 1)) if L >= 2 else clean_color(k)
 				c = c.lerp(under, rb * 0.85)
 		elif S == 0: c = COL.raw
 		elif S == 1: c = COL.pink
-		elif S < st: c = COL.frogPared if frog[k] else COL.pared
-		else: c = COL.frog if frog[k] else (COL.edge if edge[k] else COL.sole)
+		elif S < st:
+			c = COL.frogPared if frog[k] else COL.pared.lerp(COL.bar, bar[k] * 0.5)
+		else: c = clean_color(k)
 	var jt := jit[k] * (maxf(0.62, 1.0 + base[k] * 5.5) if inside[k] else 1.0)
 	var v := _pos[k]; v.z = z; _pos[k] = v
 	_col[k] = Color(c.r * jt, c.g * jt, c.b * jt)
+
+## The colour of the clean, untouched sole or frog at point k
+func clean_color(k: int) -> Color:
+	var i := k % N; var j := k / N
+	if frog[k]:
+		return COL.frog.lerp(COL.cleft, cleft[k] * 0.85)
+	# a creamy sole, smudged grey here and there (the smudges move with each hoof's seed)
+	var sm := clampf((noise(vpx(i) * 1.6, vpy(j) * 1.6, seed3) - 0.15) * 1.8, 0.0, 0.55)
+	var c: Color = COL.sole.lerp(COL.smudge, sm)
+	c = c.lerp(COL.bar, bar[k] * 0.8)
+	if wall_d.size() == N * N and wall_d[k] <= 2.0:        # the white line just inside the wall
+		c = c.lerp(COL.edge, 1.0 if wall_d[k] <= 1.0 else 0.5)
+	return c.lerp(COL.groove, groove[k] * 0.85)
 
 func refresh_all() -> void:
 	for k in N * N: vertex_look(k)
