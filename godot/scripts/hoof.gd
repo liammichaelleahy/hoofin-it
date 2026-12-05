@@ -306,8 +306,8 @@ func _quad(st: SurfaceTool, ps: Array, zs: Array, ns: Array, uvs: Array) -> void
 
 ## The Blender horse leg (blender/horse_leg/, approved by Liam on Dec 4): hairline, heel bulbs,
 ## pastern, fetlock, cannon and the Clydesdale's feathers, built in this hoof's own space in cm.
-## The goat (blender/goat_leg/, approved by Liam on Dec 5) and the cow (blender/cow_leg/, waiting for
-## Liam's verdict; L in the barn flips it with the code-built leg) have their own Blender legs: a
+## The goat (blender/goat_leg/) and the cow (blender/cow_leg/), both approved by Liam on Dec 5, have
+## their own Blender legs: a
 ## hairline round both claws, the cleft between them and dewclaws (their heel bulbs are in the sole:
 ## heel). An animal without one gets the code-built leg.
 const LEG_GLB := "res://models/horse_leg.glb"
@@ -316,7 +316,6 @@ const LEG_SCALE := 6.25        # the model is in metres at real size; 1 hoof uni
 var leg_code: Node3D           # the code-built leg (and its feathers), for the cow
 var leg_blender: Node3D        # the Blender horse leg, or null if the model isn't there
 var legs_own := {}             # animal id -> its own Blender leg (OWN_LEGS), if the model is there
-var cow_blender := true        # L flips the cow between its Blender leg and the code-built one
 var feathers_blender: Node3D
 
 ## Coronet, pastern and fetlock going up and away from you from the heels (-y in the hoof's own
@@ -378,7 +377,7 @@ func show_leg() -> void:
 	var h: Dictionary = Game.animal()
 	var use_b := leg_blender != null and not cloven
 	var id: String = h.get("id", "")
-	var own: Node3D = legs_own.get(id) if cloven and (id != "cow" or cow_blender) else null
+	var own: Node3D = legs_own.get(id) if cloven else null
 	leg_code.visible = not use_b and own == null
 	if leg_blender: leg_blender.visible = use_b
 	for n in legs_own.values(): n.visible = n == own
