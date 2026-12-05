@@ -21,11 +21,29 @@
     "bulb_skin": "the heel bulbs: dark grey-brown #5a4a40, roughness 0.8, slightly lighter on top",
     "feather_hair": "long white hair #e8e2d6 (the critic's, a little less glaring than the first #f3efe6), roughness 0.95"
   },
-  "budget": {"triangles": 3000, "materials": 3},
+  "budget": {
+    "triangles": 6000,
+    "materials": 3
+  },
   "left_out": "the horse above the cannon (out of frame), the farrier's hands, chestnuts (on the inside of the leg higher up), markings like socks or blazes (the game tints the whole coat one colour for now), and any hair texture modelled into the mesh",
   "choices_for_liam": [
     "Heel bulbs: dark skin (like the grey and the dark horse in the photos) or the coat colour like the rest of the leg?",
     "Feathers: only the Clydesdale (as now), or a little on the draft horse too?",
     "Socks: real horses often have a white lower leg. Leave out for now (one coat colour), or add a white sock version?"
-  ]
+  ],
+  "feathers_next": {
+    "status": "OK'd by Liam as written (Dec 5): curtains past the toe, cream-white. Being built beside the old ones",
+    "why": "The old feathers are 10 stiff, thin locks fanning out above the hoof: they read as sticks or a cage, not hair",
+    "what_the_photos_show": "Held up, the long hair falls with gravity, not along the leg: it hangs from the back and sides of the pastern and fetlock in two thick curtains, one down each side of the hoof, past the toe. A short fringe sits over the heels. The sole itself stays clear",
+    "parts": {
+      "curtains": "two curtains of hair, one each side, each about 14 flat, tapered locks layered two deep: roots round the sides and back of the pastern and fetlock, falling down the screen (toward the toe) past the hoof's sides, 18 to 24 long, each lock 2.5 wide at the root, narrowing to a 0.5 tip, with a gentle wave and slightly different lengths so the edge is ragged. They sit behind the hoof wall and out past its sides, never over the sole",
+      "fringe": "a short fringe over the heels: about 12 locks, 3 to 4 long, from the hairline at the heels drooping over the heel bulbs, so the top edge of the hoof on screen is soft hair",
+      "material": "the same feather hair #e8e2d6, roughness 0.95, shown from both sides (the locks are flat)"
+    },
+    "budget": "the whole leg's budget goes up from 3000 to 6000 triangles for the Clydesdale's extra hair",
+    "choices_for_liam": [
+      "Curtain length: past the toe like the knife and nippers photos (as written), or ending about level with the toe?",
+      "Colour: cream-white #e8e2d6 for every feathered horse (as written), or follow the Clydesdale's own leg colour?"
+    ]
+  }
 }

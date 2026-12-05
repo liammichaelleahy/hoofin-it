@@ -316,7 +316,99 @@ def build():
                           for k in range(6)])
         loft(bm, rings, cap_start=True, cap_end=True)
     parts.append(finish(bm, "feathers", feather))
+
+    # the new feathers (feathers_next in parts.json, OK'd by Liam on Dec 5, from his photos ref/clyde_*):
+    # held up, the long hair falls with gravity (down the screen, toward the toe), in a curtain down
+    # each side of the hoof past the toe, and a short fringe droops over the heels. Flat tapered locks
+    # facing the camera, never over the sole. Built beside the old feathers until Liam picks
+    parts.append(finish(curtains_and_fringe(outline, s0, d1, w1), "feathers_new", feather, smooth_deg=80))
     return parts, outline
+
+
+def ribbon(bm, path, w0, w1_, face=Vector((0, 0, 1))):
+    """A flat tapered lock along path (cm points), w0 wide at the root narrowing to w1_, lying across
+    face (so it faces the camera); three points across with a slight crease so it catches the light"""
+    rings = []
+    n = len(path)
+    for j, p in enumerate(path):
+        a = (path[min(j + 1, n - 1)] - path[max(j - 1, 0)]).normalized()
+        side = a.cross(face).normalized()
+        half = (w0 + (w1_ - w0) * j / (n - 1)) / 2
+        rings.append([tuple(p - side * half), tuple(p + face * 0.12 * half), tuple(p + side * half)])
+    vr = [[bm.verts.new(Vector(q) * CM) for q in r] for r in rings]
+    uvl = bm.loops.layers.uv.verify()
+    for i in range(n - 1):
+        for k in range(2):
+            f = bm.faces.new([vr[i][k], vr[i][k + 1], vr[i + 1][k + 1], vr[i + 1][k]])
+            for loop, (kk, ii) in zip(f.loops, ((k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1))):
+                loop[uvl].uv = (kk / 2, ii / (n - 1))
+
+
+def bez(p0, p1, p2, p3, n):
+    return [(1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t * t * p2 + t ** 3 * p3
+            for t in (j / (n - 1) for j in range(n))]
+
+
+CURTAIN_LOCKS = 30            # each side, in two overlapping layers
+SKIRT_LOCKS = 10              # behind the hoof, showing below the toe between the curtains
+PASTERN_LOCKS = 8             # lying over the back of the pastern (the side facing the camera)
+FRINGE_LOCKS = 14             # flopping over the heels' edge
+
+
+def curtains_and_fringe(outline, s0, d1, w1):
+    """Round 3 follows the fresh critic: wider overlapping locks so the curtains read as a mass, a
+    skirt below the toe, hair over the back of the pastern, a fringe that shows over the heel edge,
+    and ends that hang straight with a ragged hem instead of flaring like a broom"""
+    bm = bmesh.new()
+    half_w = max(p.x for p in outline)                  # the wall's half width, about 6.1
+    toe_y = max(p.y for p in outline)
+    heel_y = min(p.y for p in outline)
+    rnd = np.random.default_rng(7)
+
+    def wavy(path, side, lo=0.3, hi=0.6):
+        wave = rnd.uniform(lo, hi); ph = rnd.uniform(0, 6.3); n = len(path) - 1
+        return [q + Vector((side * wave * math.sin(ph + 2.2 * math.pi * j / n) * min(1, j / 3), 0, 0)) for j, q in enumerate(path)]
+
+    for side in (1, -1):
+        for i in range(CURTAIN_LOCKS):
+            u = (i // 2) / (CURTAIN_LOCKS // 2 - 1)      # spread evenly up the leg; the front layer sits half a lock over
+            u = min(1.0, max(0.0, u + (0.5 / (CURTAIN_LOCKS // 2) if i % 2 else 0.0) + rnd.uniform(-0.02, 0.02)))
+            t_up = 0.5 + 8.5 * u
+            root = s0 + d1 * t_up + Vector((side * rnd.uniform(3.6, 4.4), 0, 0)) - w1 * rnd.uniform(-1.0, 1.5)
+            zl = (-1.5 if i % 2 == 0 else 0.5) + rnd.uniform(-0.3, 0.3)
+            x_out = half_w + 0.3 + 3.0 * u ** 0.7       # higher roots hang further out
+            end_y = toe_y + rnd.uniform(1.0, 7.0) - 1.0 * u
+            p1 = Vector((side * (half_w + 0.1), root.y + 3.0, zl - 0.6))
+            p2 = Vector((side * x_out, (root.y + end_y) * 0.5, zl))
+            p3 = Vector((side * (x_out - 0.5), end_y, zl - 0.3))
+            ribbon(bm, wavy(bez(root, p1, p2, p3, 10), side), rnd.uniform(3.5, 4.5), 1.0)
+    # the skirt: behind the hoof, from behind the heels and pastern down past the toe
+    for i in range(SKIRT_LOCKS):
+        x = -5.0 + 10.0 * i / (SKIRT_LOCKS - 1) + rnd.uniform(-0.3, 0.3)
+        root = s0 + d1 * rnd.uniform(1.0, 4.0) + Vector((x * 0.8, 0, 0))
+        end = Vector((x, toe_y + rnd.uniform(3.0, 7.0), -3.5 + rnd.uniform(-0.3, 0.3)))
+        p1 = Vector((x * 0.9, heel_y, -3.6)); p2 = Vector((x, (heel_y + end.y) * 0.5, -3.6))
+        ribbon(bm, wavy(bez(root, p1, p2, end, 10), 1, 0.2, 0.4), 4.0, 1.0)
+    # over the back of the pastern: lying 0.35 off the leg on the side facing the camera, down to the heels
+    for i in range(PASTERN_LOCKS):
+        x = -3.0 + 6.0 * i / (PASTERN_LOCKS - 1) + rnd.uniform(-0.2, 0.2)
+        t0 = rnd.uniform(7.0, 10.0)
+        path = []
+        for j in range(10):
+            tau = t0 * (1 - j / 9)
+            b = 3.5 - 0.3 * min(1.0, tau / 7.5); a = 4.6 - 0.6 * min(1.0, tau / 7.5)
+            bb = b * math.sqrt(max(0.0, 1 - (x * a / 4.6 / a) ** 2))
+            path.append(s0 + d1 * tau - w1 * (bb + 0.35) + Vector((x * a / 4.6, 0, 0)))
+        ribbon(bm, path, 3.5, 2.0, face=-w1)
+    # the fringe: from where the pastern hair ends, flopping up over the heels' edge toward the camera
+    # and just onto the top of the heels (Z 4.4), stopping short of the sole
+    for i in range(FRINGE_LOCKS):
+        x = -5.5 + 11.0 * i / (FRINGE_LOCKS - 1) + rnd.uniform(-0.2, 0.2)
+        root = Vector((x * 0.6, heel_y - 0.6, 0.4))
+        tip = Vector((x, heel_y + rnd.uniform(0.2, 0.6), 4.7 + rnd.uniform(0.0, 0.1)))
+        path = bez(root, Vector((x * 0.75, heel_y - 1.6, 2.6)), Vector((x, heel_y - 0.9, 4.9)), tip, 7)
+        ribbon(bm, path, 2.0, 0.8, face=Vector((0, -0.6, 0.8)).normalized())
+    return bm
 
 
 # ---------- checks ----------
@@ -338,7 +430,8 @@ def gap(a, b):
     return min(min(tb.find_nearest(x)[3] for x in va), min(ta.find_nearest(x)[3] for x in vb)) / CM
 
 
-ATTACH = [("hairline", "leg"), ("heel_bulbs", "leg"), ("heel_bulbs", "hairline"), ("ergot", "leg"), ("feathers", "leg")]
+ATTACH = [("hairline", "leg"), ("heel_bulbs", "leg"), ("heel_bulbs", "hairline"), ("ergot", "leg"), ("feathers", "leg"),
+          ("feathers_new", "leg")]
 
 
 def report(parts, outline):
@@ -432,6 +525,7 @@ def render(lo, hi, outline, coat_hex="#8b5a33"):
     label.parent = cam
 
     near = (Vector((-9, -16, -12)) * CM, Vector((9, 9, 6)) * CM)
+    whole_front = (Vector((-13, -16, -12)) * CM, Vector((13, 14, 6)) * CM)
     whole = (lo * CM - Vector((1, 1, 1)) * CM, hi * CM + Vector((1, 1, 1)) * CM)
 
     def corners(bx):
@@ -441,7 +535,7 @@ def render(lo, hi, outline, coat_hex="#8b5a33"):
     game_dir = Vector((0.12, 0.22, 1)).normalized()
     S = 512
     views = [   # name, direction, up, what it fits, label, feathers shown (the Clydesdale)
-        ("game", game_dir, -Y, near, "the game's view (heels up)", False),
+        ("game", game_dir, -Y, whole_front, "the game's view, new Clydesdale feathers", True),
         ("sole", Z, -Y, near, "from the sole (+Z), heels up", False),
         ("side", X, Z, whole, "SIDE, from +X: sole to the right", False),
         ("back", -Y, Z, near, "from the heels (-Y), Clydesdale feathers", True),
@@ -449,7 +543,8 @@ def render(lo, hi, outline, coat_hex="#8b5a33"):
         ("threeq_back", Vector((0.9, -0.9, -0.4)).normalized(), Z, whole, "from behind, Clydesdale feathers", True),
     ]
     tiles = {}
-    feathers = bpy.data.objects["feathers"]
+    feathers = bpy.data.objects["feathers_new"]
+    bpy.data.objects["feathers"].hide_render = True        # the old feathers (git's preview history has them)
     for name, d, up, bx, text, show_f in views:
         feathers.hide_render = not show_f
         scene.render.resolution_x = scene.render.resolution_y = S
