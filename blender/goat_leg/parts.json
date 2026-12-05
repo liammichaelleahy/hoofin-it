@@ -1,0 +1,30 @@
+{
+  "model": "Goat lower leg, replacing the code-built leg (a ring, a tube and a ball) on the goat. The cow gets its own after this one",
+  "status": "OK'd as a parts list by Liam (Dec 5); built with 3 rounds and a fresh critic; in the game on the goat (L flips it with the code-built leg), waiting for Liam's verdict. As built: hairline 0.7 wide (critic), heel bulbs 4.6 wide and set just past the heels so they show on screen, the cleft fills the whole gap between the claws in dewclaw horn (a 4th material would break the budget)",
+  "note": "From Liam's drawings (ref/): a goat's hoof held up, sole toward the viewer. The game already draws the two claws, their soles and the mud (hoof.gd CLAWS, pointed look B); this model is everything above them: the hairline round both claws, the heel bulbs, the cleft between the claws, the two dewclaws, the pastern, fetlock and the bottom of the cannon. The game tints the coat (the goat's leg colour) and shrinks the whole hoof by the goat's 0.7.",
+  "units": "cm, in the hoof's own space before the game's 0.7 shrink (1 game unit = 16 cm, as for the horse)",
+  "anchor": "The game's two claws together are 11.8 cm across and 12.0 cm toe to heel in this space (232 by 238 of hoof.gd's 300-pixel drawing). Everything else is sized against that, from the drawings' proportions. That makes the goat's leg about as chunky against its hoof as the drawings show, not a real goat's size: the game's hoofs are all bigger than life.",
+  "origin": "as the horse leg: the middle of the hoof outline, on the plane where the wall meets the hairline (hoof.gd's z = 0)",
+  "axes": "as the horse leg: X across, +Y toward the toes, +Z out of the sole toward the camera. The heels are at -Y and the leg leaves from there going -Y and -Z",
+  "pose": "held up like the horse leg, so both read the same in the barn: the pastern leaves the heels about 40 degrees back from the sole's plane, the fetlock bends 35 degrees, the cannon runs off the top of the screen. No bones",
+  "parts": {
+    "hairline": "a soft roll of short hair following the outside of both claws (read from hoof.gd CLAWS, so it meets the wall with no gap): 1.0 wide, 0.8 deep. Between the claws it dips down into the cleft instead of crossing it. Coat",
+    "cleft": "the skin filling the gap between the claws at the back (the 'interdigital space'): a narrow wedge, 1.5 wide at the heels closing to nothing about halfway to the toes, set 1.0 below the hairline so it reads as a dark slot. Bulb skin, darker",
+    "heel_bulbs": "one soft rounded pad at the heel of each claw, each about 4.0 wide, 2.8 along the leg and 2.2 deep, touching in the middle where the cleft starts. Bulb skin",
+    "dewclaws": "two small hard nubs on the back of the leg, side by side 3.6 apart (centre to centre), 5.0 up the leg from the heel bulbs: each an oval dome 2.2 wide, 2.6 long, standing 0.9 proud of the hair, with a soft ring of hair round its base. Dewclaw horn",
+    "pastern": "from the bulbs to the fetlock: 11.0 long, 10.4 across and 7.5 deep where it leaves the hoof, narrowing to 8.5 by 6.5 at the top, oval in section. Slimmer than the hoof, like the drawings. Coat",
+    "fetlock": "the joint, part of one smooth tube with the pastern and cannon: 9.5 across, 8.0 deep, bulging a little toward the back. Coat",
+    "cannon": "the bottom of the cannon: 26.0 long from the fetlock, 7.5 across and 6.5 deep, straight, open at the top (it runs off the screen). Coat"
+  },
+  "materials": {
+    "coat": "short hair, roughness 0.95, white so the game tints it (the goat's leg colour, #d9cfbf), with UVs along the leg for the game's hair texture",
+    "bulb_skin": "the heel bulbs and the cleft: soft pinkish grey #8a7b74, roughness 0.75, the cleft darker (#4a3f3a)",
+    "dewclaw_horn": "dark grey horn #3d3a3a, roughness 0.55, a little shinier than the coat"
+  },
+  "budget": {"triangles": 3000, "materials": 3},
+  "left_out": "the goat above the cannon (out of frame), the hands holding it, the knee, markings, and any hair modelled into the mesh. No beard of long hair like the Clydesdale's feathers",
+  "choices_for_liam": [
+    "Heel bulbs: soft pinkish-grey skin (as written), or dark grey like the claws' walls?",
+    "Dewclaws: dark grey horn (as written), or the same pale grey as the claws?"
+  ]
+}
