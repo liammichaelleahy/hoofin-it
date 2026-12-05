@@ -304,9 +304,8 @@ func _quad(st: SurfaceTool, ps: Array, zs: Array, ns: Array, uvs: Array) -> void
 
 ## The Blender horse leg (blender/horse_leg/, approved by Liam on Dec 4): hairline, heel bulbs,
 ## pastern, fetlock, cannon and the Clydesdale's feathers, built in this hoof's own space in cm.
-## The goat has its own Blender leg (blender/goat_leg/, waiting for Liam's verdict): a hairline round
-## both claws, the cleft between them, heel bulbs and dewclaws. L in the barn flips it with the
-## code-built leg. The cow keeps the code-built leg until it gets its own: its hairline follows
+## The goat has its own Blender leg (blender/goat_leg/, approved by Liam on Dec 5): a hairline round
+## both claws, the cleft between them and dewclaws (its heel bulbs are in the sole: heel). The cow keeps the code-built leg until it gets its own: its hairline follows
 ## the horse's outline, not two claws.
 const LEG_GLB := "res://models/horse_leg.glb"
 const GOAT_LEG_GLB := "res://models/goat_leg.glb"
@@ -314,7 +313,6 @@ const LEG_SCALE := 6.25        # the model is in metres at real size; 1 hoof uni
 var leg_code: Node3D           # the code-built leg (and its feathers), for the cow
 var leg_blender: Node3D        # the Blender horse leg, or null if the model isn't there
 var leg_goat: Node3D           # the Blender goat leg, or null if the model isn't there
-var goat_blender := true       # L flips the goat between its Blender leg and the code-built one
 var feathers_blender: Node3D
 
 ## Coronet, pastern and fetlock going up and away from you from the heels (-y in the hoof's own
@@ -368,12 +366,12 @@ func _coat_to(n: Node) -> void:
 				if m and m.resource_name == "coat": c.set_surface_override_material(i, leg_mat)
 		_coat_to(c)
 
-## Which leg shows: the Blender horse leg on a one-claw hoof, the goat's own on the goat (unless
-## L flipped it off), else the code-built one
+## Which leg shows: the Blender horse leg on a one-claw hoof, the goat's own on the goat, else the
+## code-built one
 func show_leg() -> void:
 	var h: Dictionary = Game.animal()
 	var use_b := leg_blender != null and not cloven
-	var use_g: bool = leg_goat != null and h.get("id", "") == "goat" and goat_blender
+	var use_g: bool = leg_goat != null and h.get("id", "") == "goat"
 	leg_code.visible = not (use_b or use_g)
 	if leg_blender: leg_blender.visible = use_b
 	if leg_goat: leg_goat.visible = use_g
