@@ -37,8 +37,8 @@ const ANIMALS := [
 	# the goat has no shoes, so no shoe steps; its two-part (cloven) hoof comes with milestone 2
 	{"id": "goat", "name": "Placeholder", "breed": "Goat", "act": 1, "scale": 0.7, "leg": Color("d9cfbf"), "feather": false,
 		"pay": 16.0, "bonus": 27.0, "shod": false, "cloven": true, "unlock": 22},
-	# the cow: big, no shoes; its cloven hoof comes with milestone 2
-	{"id": "cow", "name": "Placeholder", "breed": "Cow", "act": 1, "scale": 1.12, "leg": Color("2f2a27"), "feather": false,
+	# the cow: big, no shoes; a white leg like Liam's photos of dairy cows (Dec 5; it was near-black 2f2a27)
+	{"id": "cow", "name": "Placeholder", "breed": "Cow", "act": 1, "scale": 1.12, "leg": Color("ebe7df"), "feather": false,
 		"pay": 25.0, "bonus": 42.0, "shod": false, "cloven": true, "unlock": 42},
 ]
 const FINDS := Demo.FINDS

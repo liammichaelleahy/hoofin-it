@@ -1,0 +1,29 @@
+{
+  "model": "Cow lower leg, replacing the code-built leg (a ring, a tube and a ball) on the cow. Built like the goat leg (blender/goat_leg/, approved Dec 5), with a cow's proportions",
+  "status": "OK'd as a parts list by Liam (Dec 5), with a white leg; built in 2 rounds and a fresh critic; in the game on the cow (L flips it with the code-built leg), waiting for Liam's verdict. As built, from the critic: the leg narrower (pastern 8.0 across at the hoof, 7.0 at the top; fetlock 8.2; cannon 7.0), the dewclaws pointed (1.8 wide, 3.2 long, 1.2 proud) and set 58 degrees round the leg from the middle of its back, near the leg's outline, so they don't read as eyes; the hairline's tufts waver 0.4",
+  "note": "From Liam's photos (ref/): a cow's hoof held up, sole toward the camera. The game already draws the two claws, their soles, the heel bulbs in the soles and the mud (hoof.gd CLAWS, pointed look B, the same claws as the goat's); this model is everything above them. The game tints the coat (the cow's leg colour) and grows the whole hoof by the cow's 1.12.",
+  "units": "cm, in the hoof's own space before the game's 1.12 (1 game unit = 16 cm, as for the horse and goat)",
+  "anchor": "The game's two claws together are 11.8 cm across and 12.0 cm toe to heel in this space. Everything else is sized against that from the photos' proportions.",
+  "origin": "as the goat leg: the middle of the hoof outline, on the plane where the wall meets the hairline (hoof.gd's z = 0)",
+  "axes": "as the goat leg: X across, +Y toward the toes, +Z out of the sole toward the camera. The heels are at -Y and the leg leaves from there going -Y and -Z",
+  "pose": "held up like the horse and goat legs: the pastern 40 degrees back from the sole's plane, the fetlock bent 35 degrees, the cannon running off the top of the screen. No bones",
+  "differences_from_the_goat": "In the photos the cow's leg is clearly narrower than its hoof (about two thirds as wide), where the goat's was nearly as wide; the dewclaws sit further up and further apart, out at the sides of the back of the leg, and are bigger and darker; the hair is shaggier at the hairline",
+  "parts": {
+    "hairline": "as the goat: a soft roll of short hair round both claws, 0.8 wide, 0.6 deep, running down into the gap between them. A little shaggier: its edge wavers by 0.2 (in the photos the hair hangs unevenly over the heels). Coat",
+    "cleft": "as the goat: dark skin filling the gap between the claws, its face up in the gap at the heels and dropping back toward the toes. Cleft skin",
+    "dewclaws": "two hard nubs on the back of the leg, 6.4 apart centre to centre (out toward the sides), 7.0 up the leg from the heels: each a blunt cone 2.2 wide and 2.8 long, standing 1.2 proud, its tip pointing down the leg toward the heels. Dewclaw horn",
+    "pastern": "from the heels to the fetlock: 9.0 long (shorter and thicker-set than the goat's), 9.0 across and 7.0 deep where it leaves the hoof, narrowing to 7.8 by 6.4 at the top. Coat",
+    "fetlock": "part of one smooth tube with the pastern and cannon: 9.2 across, 8.4 deep, bulging a little toward the back. Coat",
+    "cannon": "the bottom of the cannon: 26.0 long from the fetlock, 7.6 across and 6.6 deep, straight, open at the top. Coat"
+  },
+  "materials": {
+    "coat": "short hair, roughness 0.95, white so the game tints it, with UVs along the leg for the game's hair texture",
+    "cleft_skin": "#3d3a3a, roughness 0.75 (as the goat)",
+    "dewclaw_horn": "dark grey-brown horn #4a4038, roughness 0.55 (the photos' dewclaws are dark)"
+  },
+  "budget": {"triangles": 3000, "materials": 3},
+  "left_out": "the cow above the cannon, the hands and the trimming crate, the leg's mud, and any hair modelled into the mesh",
+  "choices_for_liam": [
+    "Coat colour: the game's cow leg is near-black now (#2f2a27). Every cow in the photos has a white leg (black-and-white dairy cows). Keep it dark, or make it white?"
+  ]
+}
