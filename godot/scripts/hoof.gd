@@ -324,7 +324,7 @@ var feathers_blender: Node3D
 var feathers_new_blender: Node3D
 var feathers_lite_blender: Node3D
 const FEATHER_LOOKS := ["old", "full", "light"]
-static var feather_look := 2       # light
+static var feather_look := 1       # full, with its right curtain brought in (Liam, Dec 5)
 
 ## Coronet, pastern and fetlock going up and away from you from the heels (-y in the hoof's own
 ## space, the top of the screen once TURN is applied), in the horse's hair colour, and the long

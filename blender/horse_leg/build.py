@@ -352,6 +352,7 @@ def bez(p0, p1, p2, p3, n):
 
 CURTAIN_LOCKS = 30            # each side, in two overlapping layers
 CURTAIN_LOCKS_LITE = 14       # the lighter version's
+RIGHT_IN = 0.45               # the full version's on-screen right curtain hangs this share as far out
 SKIRT_LOCKS = 10              # behind the hoof, showing below the toe between the curtains
 PASTERN_LOCKS = 8             # lying over the back of the pastern (the side facing the camera)
 FRINGE_LOCKS = 14             # flopping over the heels' edge
@@ -387,11 +388,15 @@ def curtains_and_fringe(outline, s0, d1, w1, lite=False):
         end_y = toe_y + rnd.uniform(1.0, 7.0) - 1.0 * u
         wdt = rnd.uniform(2.2, 2.8) if lite else rnd.uniform(3.5, 4.5)
         wave, ph = rnd.uniform(0.3, 0.6), rnd.uniform(0, 6.3)
-        for side in (1, -1):                             # the same lock on both sides, mirrored
+        for side in (1, -1):                             # the same lock on both sides, mirrored...
+            # ...except that on screen the full version's right-hand curtain (the hoof's -X side; the
+            # game turns the hoof half a turn and a little sideways) looked extra bulky, so it hangs
+            # closer in (Liam, Dec 5)
+            xo = x_out if (lite or side > 0) else half_w + 0.3 + (x_out - half_w - 0.3) * RIGHT_IN
             root = s0 + d1 * t_up + Vector((side * rx, 0, 0)) - w1 * rb
             p1 = Vector((side * (half_w + 0.1), root.y + 3.0, zl - 0.6))
-            p2 = Vector((side * x_out, (root.y + end_y) * 0.5, zl))
-            p3 = Vector((side * (x_out - 0.5), end_y, zl - 0.3))
+            p2 = Vector((side * xo, (root.y + end_y) * 0.5, zl))
+            p3 = Vector((side * (xo - 0.5), end_y, zl - 0.3))
             ribbon(bm, wavy(bez(root, p1, p2, p3, 10), side, wave, ph), wdt, 1.0)
     # the skirt: behind the hoof, from behind the heels and pastern down past the toe
     for i in range(SKIRT_LOCKS):
@@ -546,7 +551,7 @@ def render(lo, hi, outline, coat_hex="#8b5a33"):
     game_dir = Vector((0.12, 0.22, 1)).normalized()
     S = 512
     views = [   # name, direction, up, what it fits, label, feathers shown (the Clydesdale)
-        ("game", game_dir, -Y, whole_front, "the game's view, light Clydesdale feathers", True),
+        ("game", game_dir, -Y, whole_front, "the game's view, full Clydesdale feathers", True),
         ("sole", Z, -Y, near, "from the sole (+Z), heels up", False),
         ("side", X, Z, whole, "SIDE, from +X: sole to the right", False),
         ("back", -Y, Z, near, "from the heels (-Y), Clydesdale feathers", True),
@@ -554,8 +559,8 @@ def render(lo, hi, outline, coat_hex="#8b5a33"):
         ("threeq_back", Vector((0.9, -0.9, -0.4)).normalized(), Z, whole, "from behind, Clydesdale feathers", True),
     ]
     tiles = {}
-    feathers = bpy.data.objects["feathers_lite"]
-    for old in ("feathers", "feathers_new"):                # the other versions (git's preview history has them)
+    feathers = bpy.data.objects["feathers_new"]
+    for old in ("feathers", "feathers_lite"):                # the other versions (git's preview history has them)
         bpy.data.objects[old].hide_render = True
     for name, d, up, bx, text, show_f in views:
         feathers.hide_render = not show_f
