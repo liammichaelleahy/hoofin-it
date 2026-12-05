@@ -21,21 +21,14 @@ const HAMMERS := [
 	{"file": "res://models/driving_hammer.glb", "hand": Vector3(0, 28.0, 5.5), "scale": 1.3},
 	{"file": "res://models/power_nailer.glb", "hand": Vector3(0, 20.9, -7.9), "scale": 0.9},
 ]
-## How the Blender hammers lie in the hand, seen from the camera: the head runs up and to the right
-## from the striking face (under the mouse), the handle down and to the right, and the gold plate
-## faces you, so the head reads side-on. HAMMER_TILT leans the head back toward you, so the face
-## still points a little into the shoe.
-const HAMMER_ANGLE := 40.0       # degrees the head leans right of straight up
-const HAMMER_TILT := 0.45        # how far the head leans back toward you (0 = flat across the screen)
+## Every Blender tool is held in the pose they all share (kit.gd posed(), Liam, Dec 4): for the
+## hammers, the head runs up and to the right from the striking face (under the mouse), the handle
+## down and to the right, and the gold plate faces you, so the head reads side-on.
 static var blender := true
 
-## A Blender tool's turn in the hand: its handle (glTF -Z) points along TOOL_DIR and its top
-## (glTF +Y) turns toward you, the way the picks' flat tools lie (barn/picks.gd)
+## A Blender trimming tool's turn in the hand: its top (glTF +Y) faces you
 static func _held(s: float) -> Basis:
-	var dir := Kit.TOOL_DIR.normalized()
-	var across := Vector3(1, 0, 0)
-	var x := -(across - dir * across.dot(dir)).normalized()
-	return Basis(x, (-dir).cross(x), -dir).scaled(Vector3.ONE * s)
+	return Kit.posed("y", s)
 
 
 # ---------- hoof nippers ----------
@@ -242,18 +235,13 @@ static func hammer() -> Node3D:
 ## -Z); the nailer fires along -Y (Godot +Z) with its grip hanging down -Z (Godot -Y).
 static func _hammer_blender() -> Node3D:
 	var root := Node3D.new()
-	var a := deg_to_rad(HAMMER_ANGLE)
-	var head := Vector3(sin(a), cos(a), HAMMER_TILT).normalized()          # from the face back along the head
-	var handle := Vector3(cos(a), -sin(a), 0.0)                            # down and right
-	handle = (handle - head * handle.dot(head)).normalized()
-	var plate := handle.cross(head)                                        # toward you: the side-on view
+	# the hammers' own pose is the shared "flat" one (kit.gd), the same as HAMMER_ANGLE / HAMMER_TILT
+	var plate := Kit.TOOL_FACE                                            # toward you: the side-on view
 	var pivots := []; var bodies := []
 	for i in HAMMERS.size():
 		var spec: Dictionary = HAMMERS[i]
-		var b: Basis
-		if i < 2: b = Basis(plate, head, -handle)       # hammers: head up the model's Y, handle down its -Z
-		else: b = Basis(plate, -handle, -head)          # nailer: grip down its -Y, body back along its -Z
-		b = b.scaled(Vector3.ONE * spec.scale)
+		# hammers: head up the model's Y, handle down its -Z; nailer: grip down its -Y
+		var b := Kit.posed("x" if i < 2 else "grip", spec.scale)
 		var h: Vector3 = spec.hand
 		var hand := b * (Vector3(h.x, h.z, -h.y) * 0.01)   # Blender cm -> Godot metres, then into the hand
 		var pivot := Node3D.new()

@@ -69,3 +69,9 @@ Every correction Liam gives goes here, so later models don't repeat it.
 - **Tools in hand show their working end side-on**, so its shape reads from the camera. The starter
   pick's hook opens down and to the left (Dec 1). A real pick's hook would dig straight into the hoof,
   but that hides it.
+- **Every tool is held in the same pose** (Dec 4): Liam found them each angled their own way. All of
+  them lie flat across the screen like the hammers, the handle 40 degrees below level pointing down
+  and right, the side facing you, tipped back a little so the working end leans into the hoof
+  (`godot/scripts/shoes/kit.gd`: `posed()`, `TOOL_ANGLE`, `TOOL_ROLL`). A new model only needs its
+  working point at the origin, its handle along Blender +Y, and to say which side shows (`face`).
+  "Toward you", handles coming down-right toward the camera like the old picks, was tried and dropped.

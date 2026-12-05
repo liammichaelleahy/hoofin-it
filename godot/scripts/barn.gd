@@ -631,14 +631,15 @@ func _trim_looks() -> void:
 	for look in [true, false]:
 		Tools.blender = look
 		phases.trim.rebuild_tools()
-		for t in [0, 2]:
+		for t in [0, 1, 2]:
+			if t == 1 and not look: continue          # the rasp has no code-built version
 			Game.tools.trim = t
 			await _wait(0.1)
 			_wipe_hover(_screen(160, 150))
 			await _wait(0.4)
 			phases.trim.tool().visible = true
 			await _wait(0.3)
-			_shot("trim_%s_%s" % ["nippers" if t == 0 else "electric", "blender" if look else "code"])
+			_shot("trim_%s_%s" % [["nippers", "rasp", "electric"][t], "blender" if look else "code"])
 	get_tree().quit()
 
 ## Run with:  Godot --path godot -- --full --hammer-looks

@@ -8,8 +8,29 @@ extends RefCounted
 ## steelMat, and the RIM.plane raycast used by handleShoeOff / handleTrimMove / handleNail.
 
 const NAIL_AT := [0.13, 0.23, 0.33, 0.67, 0.77, 0.87]   # where the nails sit along the shoe (0 = one heel, 1 = the other)
-const TOOL_DIR := Vector3(0.5, -0.55, 0.67)             # hand tools' handles point down, right and toward you
+## One pose for every tool in hand (Liam, Dec 4, after the tools were each angled their own way;
+## he picked "flat" over "toward you", which had the handles coming down-right toward the camera):
+## the handle lies across the screen, TOOL_ANGLE below level, pointing down and right, and the
+## tool's side faces you, tipped back by TOOL_ROLL so its working end leans a little into the hoof.
+const TOOL_ANGLE := 40.0
+const TOOL_ROLL := 0.45
+const TOOL_DIR := Vector3(0.766044, -0.642788, 0.0)      # the handle's direction: cos and -sin of TOOL_ANGLE
+const TOOL_FACE := Vector3(-0.263778, -0.314358, 0.911922) # the side that faces you: (0,0,1) + TOOL_ROLL * (TOOL_DIR x (0,0,1)), normalized
 const TOOL_Z_CLIP := 0.2   # hand tools are drawn squeezed toward the camera so they never sink into the hoof
+
+## A Blender tool's turn in the hand. All of them have their working point at the origin and their
+## handle along -Z. face says which of the model's axes is the side to show:
+## "x" (hooks, knives, hammers), "y" (flat working ends: loop knife, nippers, rasp, trimmer),
+## "-y" (the grinder, held turned over), "grip" (the nailer: its grip hangs along -Y instead).
+static func posed(face: String, s: float) -> Basis:
+	var h := TOOL_DIR; var u := TOOL_FACE
+	var x: Vector3; var y: Vector3; var z: Vector3
+	match face:
+		"x": x = u; z = -h; y = z.cross(x)
+		"y": y = u; z = -h; x = y.cross(z)
+		"-y": y = -u; z = -h; x = y.cross(z)
+		"grip": x = u; y = -h; z = x.cross(y)
+	return Basis(x, y, z).scaled(Vector3.ONE * s)
 
 static var _cache := {}
 
