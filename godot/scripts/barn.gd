@@ -269,6 +269,9 @@ func _process(dt: float) -> void:
 	if Game.tools.pick != pick_tier:
 		pick_tier = Game.tools.pick
 		Picks.show_tier(pick, pick_tier)
+	# the grinder's motor runs while you hold the button down on the hoof
+	Picks.set_running(pick, pick_tier, down and phase == "pick" and pick.visible and not done
+		and not Game.paused and Game.scene == "barn")
 	_update_debris(dt)
 
 
@@ -561,6 +564,17 @@ func _pick_looks() -> void:
 		pick.visible = true          # it hides when the mouse rests; keep it in the shot
 		await _wait(0.05)
 		_shot("pick_%d" % t)
+	# the grinder's motor: resting, held for half a second, then let go for a second and a half
+	var sp = pick.get_child(3).get_meta("spinner")
+	print("GRINDER resting: speed %.1f, buzzing %s" % [sp.speed, sp.hum_on])
+	var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.position = _screen(160, 150)
+	_unhandled_input(press)
+	await _wait(0.5)
+	print("GRINDER held 0.5 s: speed %.1f, buzzing %s" % [sp.speed, sp.hum_on])
+	var rel := InputEventMouseButton.new(); rel.button_index = MOUSE_BUTTON_LEFT; rel.pressed = false; rel.position = _screen(160, 150)
+	_unhandled_input(rel)
+	await _wait(1.5)
+	print("GRINDER let go 1.5 s: speed %.1f, buzzing %s" % [sp.speed, sp.hum_on])
 	get_tree().quit()
 
 ## Run with:  Godot --path godot -- --full --rasp-looks

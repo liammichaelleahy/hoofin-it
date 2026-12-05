@@ -58,7 +58,8 @@ const TOOLS := {
 		{"name": "Hoof pick", "r": 5.2},
 		{"name": "Loop knife", "r": 6.8, "price": 50, "effect": "Scrapes a wider path"},
 		{"name": "Hoof knife", "r": 9.5, "price": 150, "effect": "Pares a broad swath"},
-		# the plow's power for now (clears every layer); what the grinder does is still Liam's call
+		# the old plow's power, kept (Liam, Dec 4): clears every layer, never cuts the sole; its motor
+		# spins up, buzzes and shakes while you hold the button (barn/spinner.gd)
 		{"name": "Hoof grinder", "r": 20, "price": 300, "effect": "Clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Nippers"},

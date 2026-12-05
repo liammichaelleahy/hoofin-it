@@ -42,6 +42,12 @@ static func show_tier(pick: Node3D, tier: int) -> void:
 	for i in pick.get_child_count():
 		pick.get_child(i).visible = i == tier
 
+## Run (or stop) the motor of the pick you own, if it has one (the grinder)
+static func set_running(pick: Node3D, tier: int, on: bool) -> void:
+	if tier < 0 or tier >= pick.get_child_count(): return
+	var g := pick.get_child(tier)
+	if g.has_meta("spinner"): g.get_meta("spinner").on = on
+
 static func make(tier: int) -> Node3D:
 	var g := Node3D.new()
 	_blender(g, PICKS[tier])
@@ -53,7 +59,10 @@ static func _blender(g: Node3D, spec: Dictionary) -> void:
 	if spec.has("spin"):
 		var part := m.find_child(spec.spin, true, false) as Node3D
 		if part:
-			part.add_child(Spinner.new())
+			var sp := Spinner.new()
+			sp.shake_node = m
+			part.add_child(sp)
+			g.set_meta("spinner", sp)
 			# parts that turn with it (the washer and bolt on the disc), keeping where they are
 			for name in spec.get("spin_with", []):
 				var rider := m.find_child(name, true, false) as Node3D

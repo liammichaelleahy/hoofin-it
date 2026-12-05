@@ -54,7 +54,7 @@ The hoof sole is a 3D surface packed with mud in layers. The player drags the ho
 | Pick | Hoof pick | Starter tool | – | – |
 | Pick | Loop knife (a steel loop on a wooden handle) | Scrapes a wider path | $80 | $50 |
 | Pick | Hoof knife (the farrier's curved blade, hooked tip) | Much wider path | $300 | $150 |
-| Pick | Hoof grinder: a gritty spinning disc on a wooden grip (the machine) | *to decide: the plow cleared every layer in one sweep* | $900 | $300 |
+| Pick | Hoof grinder: a gritty spinning disc on a wooden grip (the machine) | Clears every layer in one wide sweep and never cuts the sole (the old plow's power); hold the button and its motor spins up, buzzes and shakes in your hand (Liam, Dec 4) | $900 | $300 |
 | Trimming | Nippers | Click to snip | – | – |
 | Trimming | Hoof rasp (replaces wide nippers) | Hold and file back and forth along the wall, a few strokes per stretch; a bit filed close to the line counts as done, so a sliver you can't see doesn't hold you up (Liam, Dec 4) | $90 | $60 |
 | Trimming | Electric trimmer | Hold and glide around the wall | $250 | $180 |
