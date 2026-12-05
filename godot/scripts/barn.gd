@@ -494,7 +494,7 @@ func _update_debris(dt: float) -> void:
 # ---------- self-test, for checking the build from the command line ----------
 
 ## Testing flags:  --horse=2 starts on Duchess, --pick=3 gives you the hoof grinder, --trim=1 the
-## hoof rasp (R while trimming flips its two tries)
+## hoof rasp
 func _test_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--horse="): Game.horse = int(a.trim_prefix("--horse="))
@@ -515,9 +515,6 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		Tools.blender = not Tools.blender
 		phases.trim.rebuild_tools()
 		Game.toast.emit("Trimming tools: " + ("Blender" if Tools.blender else "code-built"))
-	elif e.keycode == KEY_R and phase == "trim":
-		phases.trim.flip_rasp_mode()
-		Game.toast.emit("Hoof rasp: " + ("file in strokes" if phases.trim.rasp_mode == "strokes" else "swipe across"))
 	elif e.keycode == KEY_K and hoof.cloven:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
 	else:
@@ -560,8 +557,9 @@ func _pick_looks() -> void:
 	get_tree().quit()
 
 ## Run with:  Godot --path godot -- --full --rasp-looks
-## The hoof rasp's two tries (trim.gd): scrubbing strokes along the wall, then swipes across the
-## hoof, with shots (user://rasp_*.png) and how much of the wall each did. Then quits.
+## The hoof rasp (trim.gd): scrubbing strokes along the wall, with shots (user://rasp_*.png).
+## Then, without and with the leeway, the same walls filed stretch by stretch until the
+## hoof is done, printing how many strokes it took. Then quits.
 func _rasp_looks() -> void:
 	await _wait(0.6)
 	Game.tools.trim = 1
@@ -573,8 +571,7 @@ func _rasp_looks() -> void:
 	var at := func(n: int) -> Vector2:
 		var m: Vector2 = rim.mid[n]
 		return cam.unproject_position(hoof.global_transform * Vector3(m.x, m.y, hoof.z0 + 0.02))
-	# strokes: back and forth over the same stretch at the toe, three times
-	tr.rasp_mode = "strokes"
+	# strokes: back and forth over the same stretch at the toe
 	var n0: int = rim.starts[0] + rim.counts[0] / 4
 	var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.position = at.call(n0)
 	_unhandled_input(press)
@@ -591,30 +588,28 @@ func _rasp_looks() -> void:
 	_unhandled_input(rel)
 	await _wait(0.4)
 	_shot("rasp_strokes_6")
-	# swipe: a fresh wall, then lines across the hoof
-	tr.reset(); tr.begin()
-	tr.rasp_mode = "swipe"
-	await _wait(0.3)
-	var lines := [[Vector2(40, 120), Vector2(260, 180)], [Vector2(150, 30), Vector2(150, 280)],
-		[Vector2(50, 230), Vector2(250, 60)], [Vector2(40, 60), Vector2(270, 250)]]
-	for i in lines.size():
-		var a: Vector2 = _screen(lines[i][0].x, lines[i][0].y)
-		var b: Vector2 = _screen(lines[i][1].x, lines[i][1].y)
-		var pr := InputEventMouseButton.new(); pr.button_index = MOUSE_BUTTON_LEFT; pr.pressed = true; pr.position = a
-		_unhandled_input(pr)
-		for k in 13:
-			var mv := InputEventMouseMotion.new(); mv.position = a.lerp(b, k / 12.0)
-			last_ms -= 20
-			_unhandled_input(mv)
-			await get_tree().process_frame
-		if i == 0: _shot("rasp_swipe_drag")
-		var re := InputEventMouseButton.new(); re.button_index = MOUSE_BUTTON_LEFT; re.pressed = false; re.position = b
-		_unhandled_input(re)
-		await _wait(0.2)
-		print("RASP swipe: after swipe %d the wall is %d%% trimmed" % [i + 1, roundi(rim.even() * 100)])
-		if i == 0: _shot("rasp_swipe_1")
-	await _wait(0.3)
-	_shot("rasp_swipe_4")
+	# leeway: the same 10 walls (fixed seeds) for each, filed in stretches of 19 round the hoof,
+	# each stretch stroked until it's down, until the hoof is finished
+	for lw in [false, true]:
+		tr.leeway = lw
+		var total := 0
+		for w in 10:
+			seed(500 + w)
+			phases.trim.reset(); _start_phase("trim")
+			var strokes := 0
+			while tr.active and strokes < 400:
+				var todo := -1
+				for n in rim.M:
+					if rim.needs_cut(n): todo = n; break
+				if todo < 0: break
+				var pts := []
+				for k in 19: pts.append(rim.nb(todo, k))
+				tr.stroke = pts
+				tr._end_stroke()
+				strokes += 1
+			total += strokes
+		print("RASP %s: %.1f strokes a hoof on average" % ["with leeway" if lw else "no leeway", total / 10.0])
+	tr.leeway = true
 	get_tree().quit()
 
 ## Run with:  Godot --path godot -- --full --trim-looks

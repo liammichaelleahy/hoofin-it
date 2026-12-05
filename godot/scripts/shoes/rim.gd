@@ -197,13 +197,13 @@ func bite(n: int, w: int) -> float:
 	return removed
 
 ## The hoof rasp: file each point in pts part of the way down toward the line (frac of what's
-## left above it; once it's within TOL it's down). Returns how much horn came off.
-func file(pts: Array, frac: float) -> float:
+## left above it; once it's within near, TOL or more, it's down). Returns how much horn came off.
+func file(pts: Array, frac: float, near := TOL) -> float:
 	var removed := 0.0
 	for q in pts:
 		if not needs_cut(q): continue
 		var nh: float = TGT + (h[q] - TGT) * (1.0 - frac)
-		if nh <= TGT + TOL: nh = TGT + randf_range(0, 0.0015)
+		if nh <= TGT + near: nh = TGT + randf_range(0, 0.0015)
 		removed += h[q] - nh
 		h[q] = nh; cut[q] = 1
 		vert(q)
