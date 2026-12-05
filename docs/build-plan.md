@@ -123,6 +123,7 @@ Decide early whether they're built in code (like now) or in Blender. **See [blen
 1. **Plug in the full-game numbers** from the ladder draft (pay per animal, tool prices, unlock thresholds).
 2. **Stable hands:** three hires ($300, $1,500, $4,000) that earn about $60, $250 and $700 a day. They show up on the evening card. Not designed beyond that.
 3. **Balancing page:** a page (or a headless Godot run) that reads the same data and simulates a run: hooves per day as tools improve, money over time, when each animal and tool lands, and total length. Show it to Liam as a chart so the numbers can be tuned before long play-tests.
+   Act 1 built (Dec 5, waiting for Liam's look): `godot/scripts/sim_act1.gd`, run with `--headless --path godot -- --sim-act1` (about a second). It reads the real data and `Game.pick_next_animal()`, plays act 1 with guessed seconds per hoof (at the top of the script, to tune), and writes `tools/act1-sim.json` plus `tools/act1-sim-data.js` for the chart page `tools/act1-sim.html` (opens straight from the folder). Steady, slow (30% slower) and no-finds players, plus 300 runs with other luck. It only reports; no game numbers were changed.
 4. **Recipes carry across acts** (decided). There are only four now; more could come from the design doc's themed mix-ins if act 2/3 need money sinks.
 
 *Ask Liam:* what savings are for and what the top-left readout shows, now that the reward pays for the shop (open); how stable hands look and work.

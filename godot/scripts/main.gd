@@ -37,6 +37,7 @@ var offered_home := false       # the glowing Head home has been offered for thi
 
 
 func _ready() -> void:
+	if "--sim-act1" in OS.get_cmdline_user_args(): set_process(false); add_child(load("res://scripts/sim_act1.gd").new()); return   # the act 1 balancing sim, no game
 	# testing: -- --full runs on the full game's rules (until the title's Start button does this)
 	if "--full" in OS.get_cmdline_user_args(): Game.set_mode("full")
 	_bake_sounds()

@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Act 1 Sim</title>
+<!--
+  The act 1 balancing sim's results. Open this file straight from the folder (double-click).
+  The numbers come from act1-sim-data.js, which the sim writes:
+    C:\Godot\Godot_console.exe --headless --path godot -- --sim-act1
+  (run from the project folder), then reload this page.
+-->
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f4f3ef;
+  --surface-1: #fcfcfb;
+  --border: #e2e0da;
+  --grid: #ecebe6;
+  --axis: #b9b7b0;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #77756f;
+  --accent-soft: #f6efe3;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --target: #77756f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-0: #121211;
+    --surface-1: #1a1a19;
+    --border: #2f2e2c;
+    --grid: #262624;
+    --axis: #55544f;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #96958d;
+    --accent-soft: #2a241b;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --target: #96958d;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #121211;
+  --surface-1: #1a1a19;
+  --border: #2f2e2c;
+  --grid: #262624;
+  --axis: #55544f;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #96958d;
+  --accent-soft: #2a241b;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --target: #96958d;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 1040px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); margin: 0 0 20px; }
+.muted { color: var(--text-muted); font-size: 13px; }
+code { font: 12.5px/1.4 ui-monospace, Consolas, monospace; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin: 0 0 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .who { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13px; }
+.tile .big { font-size: 28px; font-weight: 650; margin: 4px 0 0; letter-spacing: -0.01em; }
+.tile .small { color: var(--text-secondary); font-size: 13px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.dash { width: 14px; height: 0; border-top: 2px dashed var(--target); flex: none; }
+.says { margin: 6px 0 0; padding-left: 20px; }
+.says li { margin: 0 0 6px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 10px 0 6px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--text-secondary); padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text-primary); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: transparent; color: var(--text-primary); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed="false"] { opacity: 0.45; }
+.chip[aria-pressed="false"] .swatch { background: transparent !important; outline: 1.5px solid var(--axis); }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--text-secondary); font-size: 13px; }
+.keys svg { vertical-align: -2px; margin-right: 4px; }
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 160px; max-width: 260px; z-index: 2; }
+.tip .row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tip .head { font-weight: 600; margin-bottom: 4px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 13px; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.group td { color: var(--text-muted); font-size: 12px; text-transform: none; padding-top: 14px; border-bottom: 0; font-weight: 600; }
+.bar { display: inline-block; height: 8px; border-radius: 2px; background: var(--text-secondary); vertical-align: middle; margin-right: 6px; }
+.th-run { display: inline-flex; align-items: center; gap: 6px; }
+dl.assume { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0 0; font-size: 14px; }
+dl.assume dt { color: var(--text-secondary); }
+dl.assume dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { dl.assume { grid-template-columns: 1fr; } dl.assume dd { margin-bottom: 6px; } }
+.missing { padding: 30px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Act 1 sim</h1>
+  <p class="sub" id="sub">A pretend player plays act 1 of the full game, hoof by hoof, buying each tool as soon as they can afford it.</p>
+
+  <div id="app"></div>
+</main>
+
+<script src="act1-sim-data.js"></script>
+<script>
+(function () {
+  const app = document.getElementById("app");
+  const S = window.SIM;
+  if (!S) {
+    app.innerHTML = '<div class="card missing">No results yet. Run the sim from the project folder:<br><code>C:\\Godot\\Godot_console.exe --headless --path godot -- --sim-act1</code><br>then reload this page.</div>';
+    return;
+  }
+
+  // ---------- helpers ----------
+  const RUNS = S.runs;
+  const COLOR = { steady: "var(--series-1)", slow: "var(--series-2)", nofinds: "var(--series-3)" };
+  const SHORT = { steady: "Steady player", slow: "Slow player", nofinds: "Steady, no finds" };
+  const money = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sw = key => `<span class="swatch" style="background:${COLOR[key]}"></span>`;
+  const hrs = h => h.toFixed(2).replace(/0$/, "") + " h";
+  const dayLabel = m => m && m.day ? `Day ${m.day}` : "—";
+  const when = m => m && m.day ? `Day ${m.day} · hoof ${m.hoof}` : "never";
+  const fullDays = r => r.days.filter(d => !d.partial);
+  const T = S.target;
+
+  // what the pretend player found out, in words (recomputed from the data every run)
+  const st = RUNS.find(r => r.key === "steady"), sl = RUNS.find(r => r.key === "slow"), nf = RUNS.find(r => r.key === "nofinds");
+  const findShare = Math.round(100 * st.by_source.finds / st.earned);
+  const sp = S.spread;
+  const shed = S.data.tools.reduce((a, t) => a + t.price, 0);
+  // hoof pay per minute of work with the starter tools (no bonuses or finds)
+  const perMin = S.data.animals.map(a => ({ breed: a.breed, rate: a.pay / a.starter_secs * 60 })).sort((a, b) => b.rate - a.rate);
+
+  document.getElementById("sub").innerHTML =
+    `A pretend player plays act 1 of the full game, hoof by hoof, buying each tool the moment they can afford it. ` +
+    `Act 1 ends when the ${S.act1_end_hooves}th hoof is done (act 2's first animal arrives). ` +
+    `<span class="muted">Made ${esc(S.made.replace("T", " "))}. Charted runs use seed ${st.seed}, a typical one.</span>`;
+
+  // ---------- tiles ----------
+  let html = '<div class="tiles">';
+  for (const r of RUNS) {
+    const e = r.act_end;
+    html += `<div class="tile"><div class="who">${sw(r.key)}${esc(SHORT[r.key])}</div>
+      <div class="big">Day ${e.day}</div>
+      <div class="small">act 1 ends · ${hrs(e.hours)} of real play</div></div>`;
+  }
+  html += `<div class="tile"><div class="who"><span class="dash"></span>Design doc target</div>
+    <div class="big">Day 7</div><div class="small">act 1 ends · ${T.hours} h of real play</div></div>`;
+  html += "</div>";
+
+  // ---------- what it says ----------
+  html += `<div class="card"><h2>What it says</h2><ul class="says">
+    <li><b>Act 1 is short.</b> The steady player finishes it on day ${st.act_end.day} after ${hrs(st.act_end.hours)}; the slow player on day ${sl.act_end.day} after ${hrs(sl.act_end.hours)}. The target is 7 days and ${T.hours} hours. Over ${sp.steady.runs} runs with different luck, the steady player always finished somewhere between day ${(sp.steady.days.min + 1).toFixed(1)} and day ${(sp.steady.days.max + 1).toFixed(1)} ("day 5.2" is a fifth of the way into day 5).</li>
+    <li><b>Finds are most of the money.</b> They brought in ${findShare}% of the steady player's ${money(st.earned)} (the target for all of act 1 is ${money(T.earned)}). They still use the demo's values: an antique ring is $300 and a gold nugget $450, against $12 for a horse's hoof.</li>
+    <li><b>The tool shed empties on day ${st.all_tools.day}.</b> All ${S.data.tools.length} tools (${money(shed)}) are bought by hoof ${st.all_tools.hoof}, so after that there's nothing to buy. Even with no finds at all, everything is bought by day ${nf.all_tools.day}. The design says something new to buy about once a day.</li>
+    <li><b>Hooves per shift climb fast.</b> The steady player does ${fullDays(st)[0].hooves} on day 1 and ${Math.max(...fullDays(st).map(d => d.hooves))} on their best day (target: ${esc(T.hooves_per_shift)}). With every tool, a goat or cow hoof (no shoes) takes about ${Math.round(Math.min(...S.data.animals.map(a => a.maxed_secs)))} seconds.</li>
+    <li><b>Every hoof is the same work.</b> In the game today a bigger animal's hoof is just scaled up, so a Clydesdale ($${S.data.animals.find(a => a.breed === "Clydesdale").pay}) takes as long as a pony ($${S.data.animals.find(a => a.breed === "Pony").pay}). The animals without shoes skip the shoe steps, so with the starter tools the best pay per minute is the ${perMin[0].breed} ($${perMin[0].rate.toFixed(0)} a minute), then the ${perMin[1].breed} ($${perMin[1].rate.toFixed(0)}); the Quarter Horse makes $${perMin.find(a => a.breed === "Quarter Horse").rate.toFixed(0)}.</li>
+  </ul>
+  <p class="muted" style="margin:8px 0 0">The seconds per hoof are guesses (listed at the bottom). Timing a few hooves yourself with the starter tools and with the best tools would make every number here more trustworthy.</p></div>`;
+
+  // ---------- chart ----------
+  html += `<div class="card"><h2>Money on hand</h2>
+    <div class="muted">Goes up with every hoof and drops when a tool or recipe is bought. Hover for details.</div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Across the bottom">
+        <button data-x="min" aria-pressed="true">Real minutes</button><button data-x="hoof" aria-pressed="false">Hooves done</button>
+      </div>
+      <div class="chips" id="chips">${RUNS.map(r => `<button class="chip" data-run="${r.key}" aria-pressed="true">${sw(r.key)}${esc(SHORT[r.key])}</button>`).join("")}</div>
+    </div>
+    <div class="keys">
+      <span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--text-secondary)"/></svg>a new animal arrives</span>
+      <span><svg width="12" height="12"><path d="M6 0.5 L11.5 6 L6 11.5 L0.5 6Z" fill="var(--text-secondary)"/></svg>tool bought</span>
+      <span><svg width="12" height="12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="var(--text-secondary)"/></svg>recipe bought</span>
+      <span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--text-secondary)" stroke-width="2"/></svg>act 1 ends</span>
+    </div>
+    <div class="plot" id="plot"><svg id="svg" role="img" aria-label="Money on hand over act 1 for each player"></svg><div class="tip" id="tip" hidden></div></div>
+  </div>`;
+
+  // ---------- money by source ----------
+  const SRC = [["pay", "Hoof pay"], ["neat", "Neat-trim bonus"], ["bonus", "Full-animal bonus"], ["finds", "Finds"]];
+  html += `<div class="card"><h2>Where the money came from</h2><div class="scroll"><table><thead><tr><th></th>`;
+  for (const r of RUNS) html += `<th class="num"><span class="th-run">${sw(r.key)}${esc(SHORT[r.key])}</span></th>`;
+  html += `<th class="num">Target</th></tr></thead><tbody>`;
+  for (const [k, name] of SRC) {
+    html += `<tr><td>${name}</td>`;
+    for (const r of RUNS) {
+      const pct = r.earned ? Math.round(100 * r.by_source[k] / r.earned) : 0;
+      html += `<td class="num">${money(r.by_source[k])} <span class="muted">${pct}%</span></td>`;
+    }
+    html += `<td></td></tr>`;
+  }
+  html += `<tr><td><b>Earned in act 1</b></td>${RUNS.map(r => `<td class="num"><b>${money(r.earned)}</b></td>`).join("")}<td class="num">about ${money(T.earned)}</td></tr>`;
+  html += `<tr><td>Spent on tools</td>${RUNS.map(r => `<td class="num">${money(r.spent.tools)}</td>`).join("")}<td class="num">about ${money(T.shed)}</td></tr>`;
+  html += `<tr><td>Spent on recipes</td>${RUNS.map(r => `<td class="num">${money(r.spent.recipes)}</td>`).join("")}<td class="num">$210</td></tr>`;
+  html += `<tr><td>Left over at the end</td>${RUNS.map(r => `<td class="num">${money(r.end_coins)}</td>`).join("")}<td></td></tr>`;
+  html += `</tbody></table></div></div>`;
+
+  // ---------- against the target ----------
+  const perShift = r => { const f = fullDays(r); return `${f[0].hooves} → ${Math.max(...f.map(d => d.hooves))}`; };
+  html += `<div class="card"><h2>Against the design doc's act 1 targets</h2><div class="scroll"><table><thead><tr><th></th><th class="num">Target</th>`;
+  for (const r of RUNS) html += `<th class="num"><span class="th-run">${sw(r.key)}${esc(SHORT[r.key])}</span></th>`;
+  html += `</tr></thead><tbody>
+    <tr><td>Act 1 ends</td><td class="num">day 7</td>${RUNS.map(r => `<td class="num">day ${r.act_end.day}</td>`).join("")}</tr>
+    <tr><td>Real time</td><td class="num">about ${T.hours} h</td>${RUNS.map(r => `<td class="num">${hrs(r.act_end.hours)}</td>`).join("")}</tr>
+    <tr><td>Hooves in act 1</td><td class="num">about ${T.hooves}</td>${RUNS.map(r => `<td class="num">${r.act_end.hoof}</td>`).join("")}</tr>
+    <tr><td>Seconds per hoof, first → last</td><td class="num">${esc(T.secs_per_hoof)}</td>${RUNS.map(r => `<td class="num">${Math.round(r.first_hoof_secs)} → ${Math.round(r.last_hoof_secs)}</td>`).join("")}</tr>
+    <tr><td>Hooves per shift, day 1 → best day</td><td class="num">${esc(T.hooves_per_shift)}</td>${RUNS.map(r => `<td class="num">${perShift(r)}</td>`).join("")}</tr>
+    <tr><td>Every tool owned</td><td class="num">end of act</td>${RUNS.map(r => `<td class="num">${when(r.all_tools)}</td>`).join("")}</tr>
+    <tr><td>Earned</td><td class="num">about ${money(T.earned)}</td>${RUNS.map(r => `<td class="num">${money(r.earned)}</td>`).join("")}</tr>
+    <tr><td>Act 1 ends, over ${sp.steady.runs} seeds<br><span class="muted">typical day count (10%–90%)</span></td><td class="num">day 7</td>${RUNS.map(r => { const s = sp[r.key].days; return `<td class="num">day ${(s.median + 1).toFixed(1)}<br><span class="muted">${(s.p10 + 1).toFixed(1)}–${(s.p90 + 1).toFixed(1)}</span></td>`; }).join("")}</tr>
+  </tbody></table></div>
+  <p class="muted" style="margin:8px 0 0">"Day 5.2" means a fifth of the way into day 5's shift.</p></div>`;
+
+  // ---------- timeline ----------
+  const rowsOf = kind => {
+    const seen = [];
+    for (const r of RUNS) for (const e of r.events) if (e.kind === kind && !seen.includes(e.what)) seen.push(e.what);
+    return seen;
+  };
+  const cell = (r, kind, what) => {
+    const e = r.events.find(e => e.kind === kind && e.what === what);
+    return e ? `Day ${e.day} · hoof ${e.hoof}` : `<span class="muted">not bought</span>`;
+  };
+  html += `<div class="card"><h2>When things happen</h2><div class="muted">Day, and which hoof of the run it was (every hoof counts, four per animal).</div><div class="scroll"><table><thead><tr><th></th>`;
+  for (const r of RUNS) html += `<th><span class="th-run">${sw(r.key)}${esc(SHORT[r.key])}</span></th>`;
+  html += `</tr></thead><tbody>`;
+  const animals = S.data.animals.filter(a => a.unlock > 0).sort((a, b) => a.unlock - b.unlock);
+  html += `<tr class="group"><td colspan="${RUNS.length + 1}">New animals arrive (the first hoof after the unlock)</td></tr>`;
+  for (const a of animals) {
+    html += `<tr><td>${esc(a.breed)} <span class="muted">unlocks at ${a.unlock} · $${a.pay} a hoof</span></td>${RUNS.map(r => `<td>${cell(r, "animal", a.breed)}</td>`).join("")}</tr>`;
+  }
+  html += `<tr class="group"><td colspan="${RUNS.length + 1}">Tools bought (cheapest next tier first)</td></tr>`;
+  const tools = [...S.data.tools].sort((a, b) => a.price - b.price);
+  for (const t of tools) html += `<tr><td>${esc(t.name)} <span class="muted">${esc(t.line)} · $${t.price}</span></td>${RUNS.map(r => `<td>${cell(r, "tool", t.name)}</td>`).join("")}</tr>`;
+  html += `<tr class="group"><td colspan="${RUNS.length + 1}">Recipes bought (in the evening)</td></tr>`;
+  for (const name of rowsOf("recipe")) {
+    const u = S.data.recipes.find(u => u.name === name);
+    html += `<tr><td>${esc(name)} <span class="muted">$${u ? u.price : "?"}</span></td>${RUNS.map(r => `<td>${cell(r, "recipe", name)}</td>`).join("")}</tr>`;
+  }
+  html += `<tr class="group"><td colspan="${RUNS.length + 1}">Milestones</td></tr>`;
+  html += `<tr><td>Every act 1 tool owned</td>${RUNS.map(r => `<td>${when(r.all_tools)}</td>`).join("")}</tr>`;
+  html += `<tr><td><b>Act 1 ends</b></td>${RUNS.map(r => `<td><b>${when(r.act_end)}</b> <span class="muted">${hrs(r.act_end.hours)}</span></td>`).join("")}</tr>`;
+  html += `</tbody></table></div></div>`;
+
+  // ---------- day by day ----------
+  const maxDays = Math.max(...RUNS.map(r => r.days.length));
+  html += `<div class="card"><h2>Day by day</h2><div class="scroll"><table><thead><tr><th>Day</th>`;
+  for (const r of RUNS) html += `<th class="num"><span class="th-run">${sw(r.key)}Hooves</span></th><th class="num">Earned</th>`;
+  html += `</tr></thead><tbody>`;
+  for (let i = 0; i < maxDays; i++) {
+    html += `<tr><td>${i + 1}</td>`;
+    for (const r of RUNS) {
+      const d = r.days[i];
+      if (!d) { html += `<td></td><td></td>`; continue; }
+      html += `<td class="num">${d.hooves}${d.partial ? ' <span class="muted">(act ends)</span>' : ""}</td><td class="num">${money(d.earned)}</td>`;
+    }
+    html += `</tr>`;
+  }
+  html += `</tbody></table></div></div>`;
+
+  // ---------- assumptions ----------
+  const A = S.assumptions;
+  const list = a => a.join(", ");
+  html += `<div class="card"><h2>The guesses behind it</h2>
+    <div class="muted">These live at the top of <code>godot/scripts/sim_act1.gd</code>. Everything else (pay, bonuses, unlocks, tool prices, recipe prices, finds, who comes in next, the 9-minute shift) is read from the game itself.</div>
+    <dl class="assume">
+      <dt>Picking (seconds)</dt><dd>${list(A.SECS_PICK)} with the hoof pick, loop knife, hoof knife, hoof grinder; then the rag ${list(A.SECS_RAG)}</dd>
+      <dt>Trimming (seconds)</dt><dd>${list(A.SECS_TRIM)} with the nippers, hoof rasp, electric trimmer</dd>
+      <dt>Shoes (animals with shoes)</dt><dd>${A.SECS_SHOE_OFF} s to peel the old one, ${A.SECS_SHOE_SET} s to set the new one, ${A.NAILS} nails at ${A.SECS_PER_TAP} s a tap (3, 2 or 1 taps a nail by hammer)</dd>
+      <dt>Finds</dt><dd>${A.SECS_PER_FIND} s to tug one out; ${Math.round(A.FIND_PULLED * 100)}% of finds get pulled (the rest are lost)</dd>
+      <dt>Between hooves</dt><dd>${A.SECS_BETWEEN_HOOVES} s (the pay, then the next hoof swings up)</dd>
+      <dt>Bigger animals</dt><dd>${A.SIZE_WORK_EXPONENT === 0 ? "the same work as small ones (as the game is today)" : "more work: size to the power " + A.SIZE_WORK_EXPONENT}; two-claw hooves ×${A.CLOVEN_WORK}</dd>
+      <dt>Slips</dt><dd>chance of hurting the hoof ${list(A.HURT_CHANCE.map(x => Math.round(x * 100) + "%"))}, chance of a neat trim otherwise ${list(A.NEAT_CHANCE.map(x => Math.round(x * 100) + "%"))} (with no hoof care, hardener, balm)</dd>
+      <dt>Shopping</dt><dd>the next tool as soon as there's money, cheapest first, ${A.SECS_SHOPPING} s each in the shed (clock stopped); recipes in the evening</dd>
+      <dt>Evening</dt><dd>${A.SECS_EVENING} s for the cards, kitchen and pint</dd>
+      <dt>Slow player</dt><dd>every hoof's work takes ${Math.round((A.SLOW_FACTOR - 1) * 100)}% longer</dd>
+      <dt>Act 1 ends</dt><dd>at ${A.ACT1_END_HOOVES} hooves, when act 2's first animal (the reindeer) arrives (ladder draft)</dd>
+    </dl>
+    <p class="muted" style="margin:12px 0 0">Run it again after changing a number: <code>C:\\Godot\\Godot_console.exe --headless --path godot -- --sim-act1</code> from the project folder, then reload this page.</p></div>`;
+
+  app.innerHTML = html;
+
+  // ---------- the chart itself ----------
+  const svg = document.getElementById("svg");
+  const plot = document.getElementById("plot");
+  const tip = document.getElementById("tip");
+  const shown = Object.fromEntries(RUNS.map(r => [r.key, true]));
+  let xMode = "min";
+  const NS = "http://www.w3.org/2000/svg";
+  let layout = null;
+
+  // where an event sits on the line: tool/recipe points are in the series; animals arrive just before a hoof
+  function evX(e) { return xMode === "min" ? e.min : (e.kind === "animal" ? e.hoof - 1 : e.hoof); }
+
+  function niceStep(max, n) {
+    const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p;
+    return 10 * p;
+  }
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    (parent || svg).appendChild(e);
+    return e;
+  }
+
+  function draw() {
+    const W = plot.clientWidth, narrow = W < 560;
+    const H = narrow ? 300 : 380;
+    const m = { l: 56, r: narrow ? 14 : 110, t: 26, b: 38 };
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("height", H);
+    svg.innerHTML = "";
+    const runs = RUNS.filter(r => shown[r.key]);
+    const xMax = xMode === "min" ? Math.max(1, ...RUNS.map(r => r.act_end.min)) * 1.02 : S.act1_end_hooves;
+    const yMaxRaw = Math.max(100, ...runs.flatMap(r => r.series.map(p => p.coins)));
+    const yStep = niceStep(yMaxRaw, 5), yMax = Math.ceil(yMaxRaw / yStep) * yStep;
+    const X = v => m.l + (v / xMax) * (W - m.l - m.r);
+    const Y = v => H - m.b - (v / yMax) * (H - m.t - m.b);
+    layout = { X, Y, m, W, H, xMax, runs };
+
+    // grid + y axis
+    for (let v = 0; v <= yMax + 1e-6; v += yStep) {
+      el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 });
+      const t = el("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end", "font-size": 12, fill: "var(--text-muted)" });
+      t.textContent = money(v);
+    }
+    // x axis: days (minutes view) or unlocks (hooves view)
+    if (xMode === "min") {
+      const ref = runs[0] || RUNS[0];
+      const starts = [];
+      for (const p of ref.series) if (!starts.some(s => s.day === p.day)) starts.push({ day: p.day, min: p.min });
+      for (const s of starts) {
+        const x = s.day === 1 ? X(0) : X(s.min - 0.01);
+        if (s.day > 1) el("line", { x1: x, x2: x, y1: m.t - 6, y2: H - m.b, stroke: "var(--grid)", "stroke-width": 1 });
+        const t = el("text", { x: x + 4, y: m.t - 10, "font-size": 12, fill: "var(--text-muted)" });
+        t.textContent = "Day " + s.day;
+      }
+      const step = niceStep(xMax, narrow ? 4 : 8);
+      for (let v = 0; v <= xMax; v += step) {
+        const t = el("text", { x: X(v), y: H - m.b + 18, "text-anchor": "middle", "font-size": 12, fill: "var(--text-muted)" });
+        t.textContent = v + (v === 0 ? "" : " min");
+      }
+    } else {
+      for (const a of animals) {
+        const x = X(a.unlock);
+        el("line", { x1: x, x2: x, y1: m.t - 6, y2: H - m.b, stroke: "var(--grid)", "stroke-width": 1 });
+        const t = el("text", { x: x + 4, y: m.t - 10, "font-size": narrow ? 10 : 12, fill: "var(--text-muted)" });
+        t.textContent = narrow ? a.breed.slice(0, 4) : a.breed.replace("Draft Cross", "Draft");
+      }
+      for (let v = 0; v <= xMax; v += 10) {
+        const t = el("text", { x: X(v), y: H - m.b + 18, "text-anchor": "middle", "font-size": 12, fill: "var(--text-muted)" });
+        t.textContent = v;
+      }
+      const t = el("text", { x: W - m.r, y: H - 4, "text-anchor": "end", "font-size": 12, fill: "var(--text-muted)" });
+      t.textContent = "hooves done";
+    }
+
+    // lines: money only changes at a hoof or a purchase, so draw steps
+    for (const r of runs) {
+      let d = "";
+      r.series.forEach((p, i) => {
+        const x = X(xMode === "min" ? p.min : p.hoof), y = Y(p.coins);
+        d += i === 0 ? `M${x},${y}` : `H${x}V${y}`;
+      });
+      el("path", { d, fill: "none", stroke: COLOR[r.key], "stroke-width": 2, "stroke-linejoin": "round" });
+    }
+    // markers (with a surface ring so overlaps stay readable)
+    layout.marks = [];
+    for (const r of runs) {
+      for (const e of r.events) {
+        if (e.kind === "unlock") continue;
+        const x = X(evX(e)), y = Y(e.coins);
+        const ring = { stroke: "var(--surface-1)", "stroke-width": 2 };
+        if (e.kind === "animal") el("circle", { cx: x, cy: y, r: 5, fill: COLOR[r.key], ...ring });
+        else if (e.kind === "tool") el("path", { d: `M${x},${y - 6.5}L${x + 6.5},${y}L${x},${y + 6.5}L${x - 6.5},${y}Z`, fill: COLOR[r.key], ...ring });
+        else if (e.kind === "recipe") el("rect", { x: x - 5, y: y - 5, width: 10, height: 10, rx: 2, fill: COLOR[r.key], ...ring });
+        else if (e.kind === "end") {
+          el("circle", { cx: x, cy: y, r: 7, fill: "var(--surface-1)", stroke: COLOR[r.key], "stroke-width": 2.5 });
+        }
+        layout.marks.push({ x, y, e, r });
+      }
+      // direct label at the end of each line
+      if (!narrow) {
+        const last = r.series[r.series.length - 1];
+        const t = el("text", { x: X(xMode === "min" ? last.min : last.hoof) + 12, y: Y(last.coins) + 4, "font-size": 12, fill: "var(--text-secondary)" });
+        t.textContent = SHORT[r.key].replace("Steady, no finds", "No finds");
+      }
+    }
+    // nudge overlapping end labels apart
+    if (!narrow) {
+      const labels = [...svg.querySelectorAll("text")].filter(t => runs.some(r => t.textContent === SHORT[r.key].replace("Steady, no finds", "No finds")));
+      labels.sort((a, b) => +a.getAttribute("y") - +b.getAttribute("y"));
+      for (let i = 1; i < labels.length; i++) {
+        const prev = +labels[i - 1].getAttribute("y"), cur = +labels[i].getAttribute("y");
+        if (cur - prev < 15) labels[i].setAttribute("y", prev + 15);
+      }
+    }
+    layout.cross = el("line", { x1: 0, x2: 0, y1: m.t, y2: H - m.b, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
+  }
+
+  function evText(e) {
+    if (e.kind === "animal") return `${esc(e.what)} arrives <span class="muted">(${esc(e.note)})</span>`;
+    if (e.kind === "tool") return `Bought the ${esc(e.what)} <span class="muted">${esc(e.note)}</span>`;
+    if (e.kind === "recipe") return `Bought ${esc(e.what)} <span class="muted">${esc(e.note)}</span>`;
+    if (e.kind === "end") return "Act 1 ends";
+    return esc(e.what);
+  }
+
+  function showTip(px, py, inner) {
+    tip.innerHTML = inner;
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let left = px + 14, top = py - h - 10;
+    if (left + w > plot.clientWidth) left = px - w - 14;
+    if (left < 0) left = 0;
+    if (top < 0) top = py + 14;
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  }
+
+  function onMove(ev) {
+    if (!layout) return;
+    const rect = svg.getBoundingClientRect();
+    const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+    const { X, m, W, H, xMax, runs } = layout;
+    if (px < m.l || px > W - m.r + 40 || py < m.t - 10 || py > H - m.b) { hide(); return; }
+    // a marker under the pointer wins
+    let best = null, bd = 12;
+    for (const k of layout.marks) {
+      const d = Math.hypot(k.x - px, k.y - py);
+      if (d < bd) { bd = d; best = k; }
+    }
+    layout.cross.setAttribute("visibility", "hidden");
+    if (best) {
+      const e = best.e;
+      showTip(px, py, `<div class="head">${evText(e)}</div>
+        <div class="row">${sw(best.r.key)}${esc(SHORT[best.r.key])}</div>
+        <div class="muted">Day ${e.day} · hoof ${e.hoof} · ${e.min.toFixed(1)} min in</div>
+        <div>${money(e.coins)} on hand after</div>`);
+      return;
+    }
+    // otherwise a crosshair: each run's money at this point
+    let xv = Math.max(0, Math.min(xMax, (px - m.l) / (W - m.l - m.r) * xMax));
+    if (xMode === "hoof") xv = Math.round(xv);
+    layout.cross.setAttribute("x1", X(xv)); layout.cross.setAttribute("x2", X(xv));
+    layout.cross.setAttribute("visibility", "visible");
+    let rows = "";
+    for (const r of runs) {
+      let p = r.series[0];
+      for (const q of r.series) { if ((xMode === "min" ? q.min : q.hoof) <= xv) p = q; else break; }
+      const past = xv > (xMode === "min" ? r.act_end.min : r.act_end.hoof);
+      rows += `<div class="row">${sw(r.key)}<span>${money(p.coins)}</span><span class="muted">${past ? "act 1 done" : `day ${p.day} · ${p.hoof} hooves`}</span></div>`;
+    }
+    const head = xMode === "min" ? `${xv.toFixed(1)} min of play` : `${Math.round(xv)} hooves done`;
+    showTip(px, py, `<div class="head">${head}</div>${rows}`);
+  }
+  function hide() { tip.hidden = true; if (layout && layout.cross) layout.cross.setAttribute("visibility", "hidden"); }
+
+  svg.addEventListener("pointermove", onMove);
+  svg.addEventListener("pointerleave", hide);
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    xMode = b.dataset.x;
+    document.querySelectorAll(".seg button").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+    hide(); draw();
+  }));
+  document.querySelectorAll("#chips .chip").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.run;
+    if (shown[k] && Object.values(shown).filter(Boolean).length === 1) return;   // keep at least one
+    shown[k] = !shown[k];
+    b.setAttribute("aria-pressed", String(shown[k]));
+    hide(); draw();
+  }));
+  new ResizeObserver(() => draw()).observe(plot);
+  draw();
+})();
+</script>
+</body>
+</html>
