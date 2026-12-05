@@ -93,7 +93,7 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 
 ## End of the day: the kitchen
 
-Play runs in shifts on a clock (7 AM to 6 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
+Play runs in shifts on a clock (9 AM to 5 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
 
 1. Open the freezer. The inside of the door holds the upgrade bins.
 2. Tap tonight's pint. It slides to center screen, label forward. Drag sideways to turn it and see the whole carton. Long shop names and flavor names stack onto extra lines rather than shrinking, and the carton carries no other text.

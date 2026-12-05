@@ -76,7 +76,7 @@ func set_mode(m: String) -> void:
 	rules = FullRules if m == "full" else DemoRules
 	changed.emit()
 
-var shift_len: float:          # real seconds per shift (7:00 AM to 6:00 PM on the clock)
+var shift_len: float:          # real seconds per shift (9:00 AM to 5:00 PM on the clock)
 	get: return rules.SHIFT_LEN
 var SHOP_GOAL: int:            # savings needed to open the shop (the ending)
 	get: return rules.SHOP_GOAL
@@ -223,9 +223,9 @@ func fmt_time(minutes: float) -> String:
 	var hh := ((h + 11) % 12) + 1
 	return "%d:%02d %s" % [hh, m, ap]
 
-## The clock on the wall: 7:00 AM at the start of the shift to 6:00 PM at the bell
+## The clock on the wall: 9:00 AM at the start of the shift to 5:00 PM at the bell (Liam, Dec 5)
 func clock_text() -> String:
-	return fmt_time(420.0 + minf(1.0, clock / shift_len) * 660.0)
+	return fmt_time(540.0 + minf(1.0, clock / shift_len) * 480.0)
 
 
 # ---------- scene switching (main.gd does the work) ----------

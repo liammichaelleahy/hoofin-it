@@ -94,20 +94,20 @@ func _build() -> void:
 	kv.add_child(coins_v)
 	add_child(stats)
 
-	# top right: the clock (demo: .card.clock), then the Menu button
+	# top left, above the money: the day and the clock (Liam, Dec 5; was top right). Then the Menu button, top right
 	clock_card = Look.card()
 	var sb: StyleBox = clock_card.get_theme_stylebox("panel")      # each card has its own box, so it can be changed
-	sb.content_margin_left = 16; sb.content_margin_right = 12
+	sb.content_margin_left = 14; sb.content_margin_right = 14
 	clock_card.add_theme_stylebox_override("panel", sb)
 	var when := VBoxContainer.new()
 	when.add_theme_constant_override("separation", 0)
 	clock_card.add_child(when)
 	day_v = Look.label("Day 1", Look.body(true), 13, Look.MUTED)
-	time_v = Look.label("7:00 AM", Look.display(false, true), 20, Look.INK)
-	shift_v = Look.label("Shift ends 6:00 PM", Look.body(false), 12, Look.MUTED)
+	time_v = Look.label("9:00 AM", Look.display(false, true), 20, Look.INK)
+	shift_v = Look.label("", Look.body(false), 12, Look.MUTED)     # only after the bell: "Last hoof", "Shift over"
 	for l in [day_v, time_v, shift_v]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		l.size_flags_horizontal = Control.SIZE_SHRINK_END
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		when.add_child(l)
 	add_child(clock_card)
 	menu_btn = Look.button("Menu")
@@ -199,7 +199,8 @@ func refresh() -> void:
 	day_v.text = "Day %d" % Game.day
 	if Game.scene == "barn":
 		time_v.text = Game.clock_text()
-		shift_v.text = "Shift over" if Game.shift_done else ("Last hoof" if Game.shift_over else "Shift ends 6:00 PM")
+		shift_v.text = "Shift over" if Game.shift_done else ("Last hoof" if Game.shift_over else "")
+		shift_v.visible = shift_v.text != ""     # no "Shift ends" line (Liam, Dec 5)
 
 ## A new scene came up: show the cards that belong there (demo: enterBarn, enterKitchen, enterShop)
 func on_scene(name: String) -> void:
@@ -423,9 +424,9 @@ func _layout() -> void:
 	var h := size.y
 	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box, next_animal]:
 		c.size = Vector2.ZERO          # shrink to fit what's inside
-	stats.position = PAD
 	menu_btn.position = Vector2(w - PAD.x - menu_btn.size.x, PAD.y)
-	clock_card.position = Vector2(menu_btn.position.x - 10 - clock_card.size.x, PAD.y)
+	clock_card.position = PAD
+	stats.position = PAD + Vector2(0, clock_card.size.y + 10.0 if clock_card.visible else 0.0)     # the money sits under the clock
 	# bottom right: the meter and the buttons sit side by side, centred on each other
 	var row_h := maxf(actions_box.size.y, meter_card.size.y if meter_card.visible else 0.0)
 	var mid_y := h - PAD.y - row_h * 0.5
