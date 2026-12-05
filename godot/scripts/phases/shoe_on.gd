@@ -37,6 +37,16 @@ func _wire() -> void:
 	hammer = Tools.hammer()
 	barn.cam.add_child(hammer)
 
+## Swap in fresh hammers (B in the barn flips Blender/code, see shoes/tools.gd)
+func rebuild_hammer() -> void:
+	if hammer == null: return
+	var was := hammer.visible; var at := hammer.position
+	hammer.queue_free()
+	hammer = Tools.hammer()
+	barn.cam.add_child(hammer)
+	shown_tier = -1
+	hammer.visible = was; hammer.position = at
+
 
 # ---------- phase contract ----------
 

@@ -103,6 +103,7 @@ func _ready() -> void:
 	if "--pick-looks" in OS.get_cmdline_user_args(): _pick_looks()
 	if "--trim-looks" in OS.get_cmdline_user_args(): _trim_looks()
 	if "--rasp-looks" in OS.get_cmdline_user_args(): _rasp_looks()
+	if "--hammer-looks" in OS.get_cmdline_user_args(): _hammer_looks()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -500,13 +501,15 @@ func _test_args() -> void:
 		if a.begins_with("--horse="): Game.horse = int(a.trim_prefix("--horse="))
 		if a.begins_with("--pick="): Game.tools.pick = int(a.trim_prefix("--pick="))
 		if a.begins_with("--trim="): Game.tools.trim = int(a.trim_prefix("--trim="))   # 1 = the hoof rasp
+		if a.begins_with("--hammer="): Game.tools.hammer = int(a.trim_prefix("--hammer="))   # 1 driving hammer, 2 power nailer
 		if a.begins_with("--hoof="):          # one animal's hoof, by id (full game), or "all" for the sheet
 			Game.set_mode("full")
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
 
 ## Testing: G flips between the dry grit versions (barn/mud.gd) on an animal that has grit;
 ## K flips between the cloven claw shapes (hoof.gd CLAWS) on a goat or cow, with fresh mud
-## B, while trimming, flips the nippers and trimmer between the Blender models and the code-built ones
+## B, while trimming, flips the nippers and trimmer between the Blender models and the code-built ones;
+## while shoeing, the hammers
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed): return
 	if e.keycode == KEY_G and "grit" in hoof.stack:
@@ -515,6 +518,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		Tools.blender = not Tools.blender
 		phases.trim.rebuild_tools()
 		Game.toast.emit("Trimming tools: " + ("Blender" if Tools.blender else "code-built"))
+	elif e.keycode == KEY_B and phase == "shoeOn":
+		Tools.blender = not Tools.blender
+		phases.shoeOn.rebuild_hammer()
+		Game.toast.emit("Hammers: " + ("Blender" if Tools.blender else "code-built"))
 	elif e.keycode == KEY_K and hoof.cloven:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
 	else:
@@ -632,6 +639,33 @@ func _trim_looks() -> void:
 			phases.trim.tool().visible = true
 			await _wait(0.3)
 			_shot("trim_%s_%s" % ["nippers" if t == 0 else "electric", "blender" if look else "code"])
+	get_tree().quit()
+
+## Run with:  Godot --path godot -- --full --hammer-looks
+## Each shoeing tier in hand over the new shoe, the Blender models and the code-built ones, resting
+## and mid-tap (user://hammer_<tier>_<look>[_tap].png), then quits
+func _hammer_looks() -> void:
+	await _wait(0.6)
+	phases.shoeOff.reset()
+	_start_phase("shoeOn")
+	await _wait(0.8)
+	get_tree().current_scene.get_node("UI").visible = false
+	var on = phases.shoeOn
+	var at: Vector2 = cam.unproject_position(on.shoe.to_global(on.spots[0].p))
+	for look in [true, false]:
+		Tools.blender = look
+		on.rebuild_hammer()
+		for t in 3:
+			Game.tools.hammer = t
+			await _wait(0.1)
+			_wipe_hover(at)
+			await _wait(0.3)
+			var name := "hammer_%d_%s" % [t, "blender" if look else "code"]
+			_shot(name)
+			on.hammer.set_meta("swing", 0.16 * 0.75)     # just as the face lands
+			await get_tree().process_frame
+			_shot(name + "_tap")
+			await _wait(0.3)
 	get_tree().quit()
 
 func _hoof_sheet() -> void:

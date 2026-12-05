@@ -14,6 +14,19 @@ const Kit := preload("res://scripts/shoes/kit.gd")
 const NIPPERS_GLB := "res://models/nippers.glb"
 const ELECTRIC_GLB := "res://models/electric_trimmer.glb"
 const RASP_GLB := "res://models/hoof_rasp.glb"
+## The shoeing line (Dec 4): B in the barn while shoeing flips them with the code-built hammers.
+## hand: where the hand holds it, in the Blender file's cm (Blender X, Y, Z); scale: its size in hand
+const HAMMERS := [
+	{"file": "res://models/rounding_hammer.glb", "hand": Vector3(0, 30.0, 5.4), "scale": 1.3},
+	{"file": "res://models/driving_hammer.glb", "hand": Vector3(0, 28.0, 5.5), "scale": 1.3},
+	{"file": "res://models/power_nailer.glb", "hand": Vector3(0, 20.9, -7.9), "scale": 0.9},
+]
+## How the Blender hammers lie in the hand, seen from the camera: the head runs up and to the right
+## from the striking face (under the mouse), the handle down and to the right, and the gold plate
+## faces you, so the head reads side-on. HAMMER_TILT leans the head back toward you, so the face
+## still points a little into the shoe.
+const HAMMER_ANGLE := 40.0       # degrees the head leans right of straight up
+const HAMMER_TILT := 0.45        # how far the head leans back toward you (0 = flat across the screen)
 static var blender := true
 
 ## A Blender tool's turn in the hand: its handle (glTF -Z) points along TOOL_DIR and its top
@@ -218,10 +231,53 @@ static func _open_ring(r: float, h: float, segs: int, arc: float) -> ArrayMesh:
 
 # ---------- the hammers (one model per Shoeing tier) ----------
 
-## Built so the striking face sits exactly at the origin (the mouse) and points into the shoe;
-## the swing pivots at the hand, at the end of the handle. (demo: hammerTool)
-## Tier 0 Farrier's hammer (wooden handle), 1 Driving hammer (bigger, black handle), 2 Power nailer.
+## Tier 0 Rounding hammer, 1 Driving hammer, 2 Power nailer. The striking face (the nailer's nose)
+## sits exactly at the origin, under the mouse; the swing pivots at the hand.
 static func hammer() -> Node3D:
+	if blender and ResourceLoader.exists(HAMMERS[0].file): return _hammer_blender()
+	return _hammer_code()
+
+## The Blender hammers. Each tier has its own pivot at its hand, so the tap swings about the hand.
+## In the Blender files the head runs up +Z from the face and the handle along +Y (Godot: +Y and
+## -Z); the nailer fires along -Y (Godot +Z) with its grip hanging down -Z (Godot -Y).
+static func _hammer_blender() -> Node3D:
+	var root := Node3D.new()
+	var a := deg_to_rad(HAMMER_ANGLE)
+	var head := Vector3(sin(a), cos(a), HAMMER_TILT).normalized()          # from the face back along the head
+	var handle := Vector3(cos(a), -sin(a), 0.0)                            # down and right
+	handle = (handle - head * handle.dot(head)).normalized()
+	var plate := handle.cross(head)                                        # toward you: the side-on view
+	var pivots := []; var bodies := []
+	for i in HAMMERS.size():
+		var spec: Dictionary = HAMMERS[i]
+		var b: Basis
+		if i < 2: b = Basis(plate, head, -handle)       # hammers: head up the model's Y, handle down its -Z
+		else: b = Basis(plate, -handle, -head)          # nailer: grip down its -Y, body back along its -Z
+		b = b.scaled(Vector3.ONE * spec.scale)
+		var h: Vector3 = spec.hand
+		var hand := b * (Vector3(h.x, h.z, -h.y) * 0.01)   # Blender cm -> Godot metres, then into the hand
+		var pivot := Node3D.new()
+		pivot.position = hand
+		root.add_child(pivot)
+		var m: Node3D = load(spec.file).instantiate()
+		m.basis = b
+		m.position = -hand
+		pivot.add_child(m)
+		pivots.append(pivot); bodies.append(pivot)
+	root.set_meta("swing_axis", plate)
+	root.set_meta("pivots", pivots)
+	root.set_meta("bodies", bodies)
+	root.set_meta("swing", 0.0)
+	set_hammer_tier(root, 0)
+	anim_hammer(root, 0.0)
+	root.visible = false
+	Kit.as_hand_tool(root)
+	return root
+
+## The code-built hammers, built so the striking face sits exactly at the origin (the mouse) and
+## points into the shoe; the swing pivots at the hand, at the end of the handle. (demo: hammerTool)
+## Tier 0 Farrier's hammer (wooden handle), 1 Driving hammer (bigger, black handle), 2 Power nailer.
+static func _hammer_code() -> Node3D:
 	var root := Node3D.new()
 	var D := Vector3(0.35, 0.3, 1).normalized()                 # head axis: from the face back toward the camera
 	var Hd := Vector3(1, -0.75, 0)
@@ -289,6 +345,10 @@ static func anim_hammer(ham: Node3D, dt: float) -> void:
 	var REST := 0.22
 	var t := 1.0 - swing / 0.16 if swing > 0 else 1.0
 	var ry := REST * (1.0 - t / 0.3) if t < 0.3 else REST * minf(1.0, (t - 0.3) / 0.7)
+	if ham.has_meta("swing_axis"):      # the Blender hammers: lifted about the hand, across the plate
+		var axis: Vector3 = ham.get_meta("swing_axis")
+		for p in ham.get_meta("pivots"): p.basis = Basis(axis, -ry)
+		return
 	var pivot: Node3D = ham.get_meta("pivot")
 	pivot.basis = Basis(Vector3.RIGHT, ham.get_meta("ex")) * Basis(Vector3.UP, ry) * Basis(Vector3.BACK, ham.get_meta("ez"))
 
