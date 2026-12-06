@@ -112,7 +112,9 @@ Three pints of 3 points is 9 points, exactly enough for every level, so everyone
 
 **The tool shed starts over only after day 2** (Liam, Dec 5): days 1 and 2 share act 1's shed, day 3 gets act 2's and day 4 act 3's, so the build-up from weak tools to great ones still happens three times.
 
-Still open: whether you go home the moment you reach the goal or when you choose; each day's goal; what happens to the evening and morning cards and stable hands (designed to earn overnight); the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
+**Day 1 is a short tutorial day** (Liam, Dec 5): just long enough to buy the first upgrade in the pick line (the loop knife) and the trimming line (the hoof rasp). **Reaching the goal unlocks heading home** (Liam, Dec 5): from then on you can go home when you like, or keep working.
+
+Still open: each later day's goal; what happens to the evening and morning cards and stable hands (designed to earn overnight); the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
 
 Play runs in shifts on a clock (9 AM to 5 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
 
