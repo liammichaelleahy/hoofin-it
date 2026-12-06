@@ -112,7 +112,7 @@ Three pints of 3 points is 9 points, exactly enough for every level, so everyone
 
 **The tool shed starts over only after day 2** (Liam, Dec 5): days 1 and 2 share act 1's shed, day 3 gets act 2's and day 4 act 3's, so the build-up from weak tools to great ones still happens three times.
 
-**Day 1 is a short tutorial day** (Liam, Dec 5): just long enough to buy the first upgrade in the pick line (the loop knife) and the trimming line (the hoof rasp). **Reaching the goal unlocks heading home** (Liam, Dec 5): from then on you can go home when you like, or keep working.
+**Day 1 is a short tutorial day** (Liam, Dec 5): just long enough to buy the first upgrade in the pick line (the loop knife) and the trimming line (the hoof rasp). **Reaching the goal unlocks heading home** (Liam, Dec 5): from then on you can go home when you like, or keep working. **The goal counts money earned that day,** not money in your pocket, so buying tools never sets you back. **The day number and the clock go** from the screen once this is built (Liam, Dec 5).
 
 Still open: each later day's goal; what happens to the evening and morning cards and stable hands (designed to earn overnight); the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
 
