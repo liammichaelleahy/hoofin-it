@@ -3,6 +3,7 @@ extends RefCounted
 ## "Play demo" on the title runs on these. The full game uses full.gd, which has the same names.
 ## Game reads whichever set is active (Game.rules), so the rest of the code just says Game.ANIMALS etc.
 
+const START_COINS := 40       # money at the start of a run
 const SHIFT_LEN := 240.0       # a shift lasts 4 real minutes (9:00 AM to 5:00 PM on the clock)
 const SHOP_GOAL := 1500        # savings needed to open the shop (the ending)
 

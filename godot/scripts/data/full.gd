@@ -9,6 +9,7 @@ extends RefCounted
 
 const Demo = preload("res://scripts/data/demo.gd")
 
+const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $40)
 const SHIFT_LEN := 540.0       # a shift lasts 9 real minutes (the pacing table)
 const SHOP_GOAL := 1500        # placeholder (see above)
 

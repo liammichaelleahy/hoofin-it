@@ -33,6 +33,7 @@ signal tool_shed_toggled(open: bool)
 
 # ---------- the run ----------
 var coins := 40
+var fresh := true              # nothing earned or spent yet this run, so the mode sets the starting money
 var today := 0                 # earned today
 var hooves := 0                # hooves done today
 var day := 1
@@ -74,6 +75,7 @@ var rules: GDScript = DemoRules
 func set_mode(m: String) -> void:
 	mode = m
 	rules = FullRules if m == "full" else DemoRules
+	if fresh: coins = rules.START_COINS
 	changed.emit()
 
 var shift_len: float:          # real seconds per shift (9:00 AM to 5:00 PM on the clock)
@@ -202,6 +204,7 @@ func say(key: String) -> void:
 	said.emit(key)
 
 func add_coins(n: int) -> void:
+	fresh = false
 	coins += n
 	if n > 0: today += n
 	changed.emit()
@@ -371,7 +374,7 @@ func show_end_card() -> void:
 
 ## A fresh run, as if the page had been reloaded (demo: toMainMenu reloads the page)
 func reset_run() -> void:
-	coins = 40; today = 0; hooves = 0; day = 1; clock = 0.0
+	coins = rules.START_COINS; fresh = true; today = 0; hooves = 0; day = 1; clock = 0.0
 	hooves_total = 0; animals_met = {}; finds_found = {}
 	shift_over = false; shift_done = false; paused = false; ending = false; shed_open = false
 	finds_today.clear(); said_today = {}; horse = 0; foot = 0; flavor = 0
@@ -409,7 +412,7 @@ func next_tool(line: String) -> Dictionary:
 func buy_tool(line: String) -> bool:
 	var nxt := next_tool(line)
 	if nxt.is_empty() or coins < nxt.price: return false
-	coins -= nxt.price
+	coins -= nxt.price; fresh = false
 	tools[line] += 1
 	Sfx.play("coin")
 	say("buy")
@@ -460,7 +463,7 @@ func load_game() -> bool:
 	if d.is_empty(): return false
 	reset_run()
 	set_mode("full")
-	day = int(d.day); coins = int(d.coins); brand = str(d.brand); flavor = int(d.get("flavor", 0))
+	day = int(d.day); coins = int(d.coins); fresh = false; brand = str(d.brand); flavor = int(d.get("flavor", 0))
 	horse = animal_index(str(d.get("animal", "")), int(d.get("horse", 0))); foot = clampi(int(d.foot), 0, 3)
 	for k in up: up[k] = bool(d.up.get(k, false))
 	for k in tools: tools[k] = clampi(int(d.tools.get(k, 0)), 0, TOOLS[k].tiers.size() - 1)

@@ -2,7 +2,8 @@ extends Control
 ## The in-game HUD: the paper cards pinned to the corners of the screen, over the 3D.
 ## Ported from the demo's .ui markup and updateHUD, setMeter, setActions, say (the Hollis
 ## card), hint, toast and floatText.
-##   top left      the day and clock (barn only), then the game name, "Saved of $1,500" and your money
+##   top left      the game name, "Saved of $1,500" and your money; in the barn the full game adds the
+##                 day's goal bar under the money, the demo the day and clock above it
 ##   top right     the Menu button
 ##   bottom left   Old Hollis and what he just said
 ##   bottom right  the progress card (barn only) and the action buttons
@@ -14,12 +15,9 @@ const Icon := preload("res://scripts/ui/icon.gd")
 const NextAnimal := preload("res://scripts/ui/next_animal.gd")
 
 const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui padding)
-# The day's goal (Liam, Dec 5): the four days aren't built yet, so these are versions to pick from,
-# on a stand-in goal. H in the barn (full game) cycles them and the old clock.
-#   A  a line under your money: "$80 of $120 earned"
-#   B  a slim bar under your money, with "$80 / $120"
-#   C  the Head home button fills up as you earn
-const GOAL_LOOKS := ["A", "B", "C", "clock"]
+# The day's goal (Liam, Dec 5): a slim bar under your money with "$80 / $120", in place of the clock
+# (full game, barn). Liam picked it over a line of text and a filling Head home button. The four days
+# aren't built yet, so the goal is a stand-in.
 const GOAL_PREVIEW := 120             # stand-in for day 1's goal (about the loop knife and the hoof rasp)
 const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6")}
 
@@ -45,13 +43,10 @@ var hint_box: PanelContainer
 var hint_label: Label
 var toasts: Control
 var floats: Control
-var goal_look := 0                    # which of GOAL_LOOKS shows
-var goal_line: Label                  # A
-var goal_row: HBoxContainer           # B: the bar and its numbers
+var goal_row: HBoxContainer           # the day's goal: the bar and its numbers
 var goal_bar: Control
 var goal_bar_v: Label
-var goal_fill: Control                # C: drawn over the Head home button
-var goal_shown := 0.0                 # where the bar or fill is drawn (eases toward the real amount)
+var goal_shown := 0.0                 # where the bar is drawn (eases toward the real amount)
 
 var meter_frac := 0.0                 # where the bar is heading
 var meter_shown := 0.0                # where the bar is drawn (eases toward meter_frac)
@@ -106,8 +101,6 @@ func _build() -> void:
 	demo_only = [name_l, rule, saved_of]      # the full game shows just the money (Liam, Dec 1)
 	coins_v = Look.label("$40", Look.display(false, true), 20, Look.INK)
 	kv.add_child(coins_v)
-	goal_line = Look.label("", Look.body(false), 12, Look.MUTED)
-	kv.add_child(goal_line)
 	goal_row = HBoxContainer.new()
 	goal_row.add_theme_constant_override("separation", 8)
 	goal_bar = Control.new()
@@ -306,12 +299,6 @@ func set_actions(list: Array) -> void:
 			glow.draw.connect(_draw_pulse.bind(glow))
 			b.add_child(glow)
 			pulse_buttons.append(glow)
-		if a.label == "Head home":        # goal look C fills this button as you earn
-			goal_fill = Control.new()
-			goal_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			goal_fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			goal_fill.draw.connect(_draw_goal_fill)
-			b.add_child(goal_fill)
 		actions_box.add_child(b)
 	actions_box.size = Vector2.ZERO
 
@@ -450,31 +437,21 @@ func _animate_toasts(dt: float) -> void:
 		c.position = Vector2((size.x - c.size.x) * 0.5, y + dy)
 		y += c.size.y + 8.0
 
-# ---------- the day's goal: versions to pick from (GOAL_LOOKS) ----------
+# ---------- the day's goal ----------
 
 func goal_frac() -> float:
 	return clampf(float(Game.today) / GOAL_PREVIEW, 0.0, 1.0)
 
-## Which version shows: the goal looks are for the full game in the barn; the demo keeps its clock
-func goal_now() -> String:
-	return GOAL_LOOKS[goal_look] if Game.mode == "full" else "clock"
-
+## In the barn the full game shows the goal bar and the demo keeps its clock
 func _update_goal(dt: float) -> void:
-	var gl := goal_now()
 	var barn := Game.scene == "barn"
-	clock_card.visible = barn and gl == "clock"
-	goal_line.visible = barn and gl == "A"
-	goal_row.visible = barn and gl == "B"
-	var reached := Game.today >= GOAL_PREVIEW
-	goal_line.text = "Goal reached!" if reached else "%s of %s earned" % [Game.money(Game.today), Game.money(GOAL_PREVIEW)]
+	clock_card.visible = barn and Game.mode != "full"
+	goal_row.visible = barn and Game.mode == "full"
 	goal_bar_v.text = "%s / %s" % [Game.money(mini(Game.today, GOAL_PREVIEW)), Game.money(GOAL_PREVIEW)]
 	goal_shown = lerpf(goal_shown, goal_frac(), minf(1.0, dt * 8.0))
 	if goal_row.visible: goal_bar.queue_redraw()
-	if is_instance_valid(goal_fill):
-		goal_fill.visible = barn and gl == "C"
-		goal_fill.queue_redraw()
 
-## B: the same trough and sage fill as the progress bars, slimmer
+## The same trough and sage fill as the progress bars, slimmer
 func _draw_goal_bar() -> void:
 	var r := Rect2(Vector2.ZERO, goal_bar.size)
 	var trough := StyleBoxFlat.new()
@@ -490,30 +467,6 @@ func _draw_goal_bar() -> void:
 		var inner := r.grow(-2)
 		inner.size.x *= goal_shown
 		fill.draw(goal_bar.get_canvas_item(), inner)
-
-## C: a see-through sage fill rising across the Head home button from the left
-func _draw_goal_fill() -> void:
-	if goal_shown <= 0.002: return
-	var r := Rect2(Vector2.ZERO, goal_fill.size).grow(-3)
-	r.size.x *= goal_shown
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(Look.SAGE, 0.45)
-	fill.set_corner_radius_all(2)
-	fill.draw(goal_fill.get_canvas_item(), r)
-
-## Testing: H in the barn (full game) cycles the goal versions and the old clock
-func _unhandled_key_input(e: InputEvent) -> void:
-	if not (e is InputEventKey and e.pressed) or e.keycode != KEY_H: return
-	if Game.scene != "barn" or Game.mode != "full": return
-	set_goal_look((goal_look + 1) % GOAL_LOOKS.size())
-	get_viewport().set_input_as_handled()
-
-func set_goal_look(i: int, quiet := false) -> void:
-	goal_look = i
-	if quiet: return
-	var names := {"A": "A, a line under the money", "B": "B, a bar under the money", "C": "C, Head home fills up", "clock": "the old clock"}
-	Game.toast.emit("Goal: " + names[GOAL_LOOKS[i]])
-
 
 ## Pin each card to its corner (demo: the .ui flex rows)
 func _layout() -> void:
