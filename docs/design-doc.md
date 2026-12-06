@@ -93,6 +93,8 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 
 ## End of the day: the kitchen
 
+**New direction (Liam, Dec 5): an act is a day.** The timed shifts below are being replaced. There's no clock: you work through an act, and **reaching that act's money goal ends it** and sends you home to the kitchen. You eat your pint, and you wake up in the next act with new creatures and a new tool shed that starts over at the bottom (an "ascension": you start over on purpose, as a reward). **Your money carries over** from act to act, so each act's goal is a higher total. **The kitchen's upgrades will come from a different mechanic,** not yet designed (to discuss). Still open: whether you go home the moment you reach the goal or when you choose; the goal for each act; what happens to the evening and morning cards, stable hands (designed to earn overnight) and the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
+
 Play runs in shifts on a clock (9 AM to 5 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
 
 1. Open the freezer. The inside of the door holds the upgrade bins.

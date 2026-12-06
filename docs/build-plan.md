@@ -4,6 +4,11 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 
 **House rules still apply (see CLAUDE.md):** one new idea at a time, Liam play-tests each piece before the next, design decisions go to Liam (the "Ask Liam" lines below), and visual choices are shown as switchable versions side by side. Commit and push each approved piece.
 
+## Change of plan (Liam, Dec 5)
+
+- **An act is a day** (see the design doc, "End of the day: the kitchen"): no clock; reaching the act's money goal ends the act and sends you to the kitchen; money carries over; the kitchen's upgrades come from a new mechanic, still to design. This replaces the timed shifts and reshapes milestones 6 and 8. The details get designed with Liam before anything is built.
+- **The field guide (milestone 7) moves to the very end,** after all three acts: a nice extra, not a priority.
+
 ## Where things stand (Dec 1, 2026)
 
 - `godot/` is a full port of the demo: intro, title, barn (shoe peel, pick, rag, finds, trim, shoe on), tool shed, clock and bell, day cards, kitchen, opening-day ending. All self-tests pass.
@@ -129,6 +134,8 @@ Decide early whether they're built in code (like now) or in Blender. **See [blen
 
 ## Milestone 7: The field guide
 
+**Moved to last (Liam, Dec 5):** built after all three acts are done.
+
 A book of every animal and breed met, plus every find pulled out, each with a short cute description. Undiscovered entries show as silhouettes. It's opened from the pause menu or the evening. Descriptions are written with Liam, and it needs the save data from milestone 0.
 
 *Ask Liam:* how it looks (a leather-bound book fits the saddle-stitch UI).
@@ -162,4 +169,4 @@ Then add sounds for every new material, tool and animal as they're built. All of
 
 ## Suggested order
 
-Milestones 0 → 1 (act 1 animals) → 2 (act 1 materials: grit, cloven) → 3 → 7 → 4 (act 1 shed with extraction) → 6 (balancing act 1). That gives a complete, tuned act 1. Then repeat 1, 2, 4 and 5 for act 2 and act 3, then 8, 9 and 10. Sounds (milestone 9) can slot in between whenever Liam wants a break from systems.
+Milestones 0 → 1 (act 1 animals) → 2 (act 1 materials: grit, cloven) → 3 → 4 (act 1 shed with extraction) → 6 (balancing act 1). That gives a complete, tuned act 1. Then repeat 1, 2, 4 and 5 for act 2 and act 3, then 8, 9 and 10, and the field guide (7) last (Liam, Dec 5). The act-as-a-day change (above) gets designed before balancing, since it changes what the numbers are tuned around. Sounds (milestone 9) can slot in between whenever Liam wants a break from systems.

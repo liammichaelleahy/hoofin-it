@@ -50,6 +50,7 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 ## Decisions made
 
 - One cash value (no separate coins). No reputation stat.
+- **An act is a day** (Liam, Dec 5; not built yet, details in the design doc): no clock; an act's money goal ends it and sends you to the kitchen; money carries over; the kitchen's upgrades will come from a new mechanic. The field guide moves to the very end, after all three acts.
 - No stamina; the pint is the nightly ritual. The freezer sells recipes only; tools are bought in the tool shed.
 - The shift ends but you finish the hoof you're on.
 - Trimming: one bite takes a stretch straight to the line; you must cut the whole wall. Starter nippers bite half the original width; Wide nippers bring it back to the original.
