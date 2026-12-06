@@ -103,6 +103,7 @@ func _ready() -> void:
 	if "--pick-looks" in OS.get_cmdline_user_args(): _pick_looks()
 	if "--trim-looks" in OS.get_cmdline_user_args(): _trim_looks()
 	if "--rasp-looks" in OS.get_cmdline_user_args(): _rasp_looks()
+	if "--goal-looks" in OS.get_cmdline_user_args(): _goal_looks()
 	if "--hammer-looks" in OS.get_cmdline_user_args(): _hammer_looks()
 
 
@@ -575,6 +576,21 @@ func _pick_looks() -> void:
 	_unhandled_input(rel)
 	await _wait(1.5)
 	print("GRINDER let go 1.5 s: speed %.1f, buzzing %s" % [sp.speed, sp.hum_on])
+	get_tree().quit()
+
+## Run with:  Godot --path godot -- --full --goal-looks
+## The day's goal versions (hud.gd GOAL_LOOKS), each shot part way there and once reached
+## (user://goal_<look>_<part|done>.png). Then quits.
+func _goal_looks() -> void:
+	var hud = get_tree().current_scene.get("hud")
+	await _wait(1.0)
+	for i in hud.GOAL_LOOKS.size():
+		hud.set_goal_look(i, true)
+		for amount in [80, 140]:
+			Game.today = amount
+			hud.goal_shown = hud.goal_frac()
+			await _wait(0.4)
+			_shot("goal_%s_%s" % [hud.GOAL_LOOKS[i], "part" if amount < hud.GOAL_PREVIEW else "done"])
 	get_tree().quit()
 
 ## Run with:  Godot --path godot -- --full --rasp-looks
