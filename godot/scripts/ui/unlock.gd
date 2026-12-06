@@ -167,9 +167,9 @@ func _card(a: Dictionary, name_size: int) -> PanelContainer:
 	col.add_theme_constant_override("separation", 0)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	m.add_child(col)
+	# just the kind of animal, no name (Liam, Dec 5: the "Placeholder" names go)
 	for l in [Look.label("New arrival", Look.body(true), 14, Look.RUST),
-			Look.label(a.name, Look.display(), name_size, Look.INK),
-			Look.label(a.breed, Look.body(false), 16, Look.MUTED)]:
+			Look.label(a.breed, Look.display(), name_size, Look.INK)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(l)
 	return card

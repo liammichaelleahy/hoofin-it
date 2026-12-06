@@ -80,6 +80,8 @@ func set_mode(m: String) -> void:
 
 var shift_len: float:          # real seconds per shift (9:00 AM to 5:00 PM on the clock)
 	get: return rules.SHIFT_LEN
+var day_goal: int:             # money to earn today before you can head home; 0 = the demo's clock
+	get: return 0 if rules.DAY_GOALS.is_empty() else rules.DAY_GOALS[clampi(day - 1, 0, rules.DAY_GOALS.size() - 1)]
 var SHOP_GOAL: int:            # savings needed to open the shop (the ending)
 	get: return rules.SHOP_GOAL
 var ANIMALS: Array:            # every animal that can come in (see the fields in data/demo.gd)
@@ -205,9 +207,21 @@ func say(key: String) -> void:
 
 func add_coins(n: int) -> void:
 	fresh = false
+	var was := goal_reached()
 	coins += n
 	if n > 0: today += n
 	changed.emit()
+	if not was and goal_reached() and scene == "barn": _goal_hit()
+
+## The full game: today's goal is earned, so you can head home (Liam, Dec 5)
+func goal_reached() -> bool:
+	return day_goal > 0 and today >= day_goal
+
+## The moment you reach it: Head home appears and glows; you can still keep working
+func _goal_hit() -> void:
+	Sfx.play("dayBell", 0.6)
+	toast.emit("Goal reached! Head home any time")
+	offer_home(true)
 
 ## "$1,500" style money text (demo: '$' + n.toLocaleString('en-US'))
 func money(n: int) -> String:
@@ -240,11 +254,12 @@ func goto(name: String) -> void:
 
 # ---------- the day ----------
 ## The barn's buttons (demo: barnActions, offerHome). urgent = the shift is over: Head home glows.
+## The full game only offers Head home once today's goal is earned.
 func barn_actions(urgent := false) -> Array:
-	return [
-		{"label": "Tool shed", "fn": open_tool_shed},
-		{"label": "Head home", "fn": go_home, "primary": urgent, "pulse": urgent},
-	]
+	var list: Array = [{"label": "Tool shed", "fn": open_tool_shed}]
+	if day_goal == 0 or goal_reached():
+		list.append({"label": "Head home", "fn": go_home, "primary": urgent or goal_reached(), "pulse": urgent})
+	return list
 
 ## Offer the way home (demo: offerHome)
 func offer_home(urgent := true) -> void:
@@ -260,10 +275,10 @@ func end_shift() -> void:
 	offer_home(true)
 	changed.emit()
 
-## The clock ticks in the barn (Main calls this every frame; demo: the clock part of loop()).
+## The clock ticks in the barn (Main calls this every frame; demo: the clock part of loop()). Demo only.
 ## hoof_done = the barn is between hooves right now.
 func tick_clock(dt: float, hoof_done: bool) -> void:
-	if scene != "barn" or shift_over: return
+	if scene != "barn" or shift_over or day_goal > 0: return     # the full game has no clock (Liam, Dec 5)
 	if not paused: clock += dt
 	if clock >= shift_len:
 		clock = shift_len

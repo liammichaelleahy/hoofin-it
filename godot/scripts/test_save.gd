@@ -32,7 +32,7 @@ func _ready() -> void:
 	# --- wipe the run, then load it back ---
 	main.to_main_menu(false)
 	await _wait(0.3)
-	_check(Game.coins == 40 and Game.hooves_total == 0, "main menu wiped the run")
+	_check(Game.coins == Game.rules.START_COINS and Game.hooves_total == 0, "main menu wiped the run")
 	Game.set_mode("demo")
 	_check(Game.load_game(), "loaded")
 	var got := _snapshot()

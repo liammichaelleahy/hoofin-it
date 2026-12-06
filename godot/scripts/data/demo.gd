@@ -4,6 +4,7 @@ extends RefCounted
 ## Game reads whichever set is active (Game.rules), so the rest of the code just says Game.ANIMALS etc.
 
 const START_COINS := 40       # money at the start of a run
+const DAY_GOALS := []         # the demo's days end on the clock, not a money goal
 const SHIFT_LEN := 240.0       # a shift lasts 4 real minutes (9:00 AM to 5:00 PM on the clock)
 const SHOP_GOAL := 1500        # savings needed to open the shop (the ending)
 

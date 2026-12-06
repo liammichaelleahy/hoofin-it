@@ -779,7 +779,14 @@ func _self_test() -> void:
 	await _wait(0.5)
 	_shot("barncore_paid")
 	print("PAID coins=", Game.coins, " hooves=", Game.hooves)
-	await _wait(1.8)
+	var hud = get_tree().current_scene.get("hud")
+	var home := func() -> String: return "shown" if hud.action_button("Head home") else "hidden"
+	if Game.day_goal > 0:          # the full game: Head home waits for the day's goal (Liam, Dec 5)
+		print("GOAL today=$%d of $%d, Head home %s, clock running %s" % [Game.today, Game.day_goal, home.call(), Game.shift_over])
+		Game.add_coins(Game.day_goal - Game.today)
+		await _wait(0.2)
+		print("GOAL reached=%s, Head home %s" % [Game.goal_reached(), home.call()])
+	await _wait(1.6)
 	_shot("barncore_next")
 	# 6. the plow on Duchess
 	Game.horse = 2; Game.tools.pick = 3

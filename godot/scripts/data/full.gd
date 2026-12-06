@@ -10,6 +10,10 @@ extends RefCounted
 const Demo = preload("res://scripts/data/demo.gd")
 
 const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $40)
+# Four days, each ended by earning its goal (Liam, Dec 5): money earned that day, not in your pocket.
+# Stand-ins to tune on the balancing page. Day 1 is a short tutorial day, about enough for the loop
+# knife and the hoof rasp. Days 3 and 4's own animals and sheds aren't built yet.
+const DAY_GOALS := [120, 600, 1500, 3000]
 const SHIFT_LEN := 540.0       # a shift lasts 9 real minutes (the pacing table)
 const SHOP_GOAL := 1500        # placeholder (see above)
 

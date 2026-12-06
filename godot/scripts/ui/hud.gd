@@ -16,9 +16,7 @@ const NextAnimal := preload("res://scripts/ui/next_animal.gd")
 
 const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui padding)
 # The day's goal (Liam, Dec 5): a slim bar under your money with "$80 / $120", in place of the clock
-# (full game, barn). Liam picked it over a line of text and a filling Head home button. The four days
-# aren't built yet, so the goal is a stand-in.
-const GOAL_PREVIEW := 120             # stand-in for day 1's goal (about the loop knife and the hoof rasp)
+# (full game, barn). Liam picked it over a line of text and a filling Head home button.
 const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6")}
 
 signal menu_pressed
@@ -440,14 +438,14 @@ func _animate_toasts(dt: float) -> void:
 # ---------- the day's goal ----------
 
 func goal_frac() -> float:
-	return clampf(float(Game.today) / GOAL_PREVIEW, 0.0, 1.0)
+	return clampf(float(Game.today) / maxi(1, Game.day_goal), 0.0, 1.0)
 
 ## In the barn the full game shows the goal bar and the demo keeps its clock
 func _update_goal(dt: float) -> void:
 	var barn := Game.scene == "barn"
 	clock_card.visible = barn and Game.mode != "full"
 	goal_row.visible = barn and Game.mode == "full"
-	goal_bar_v.text = "%s / %s" % [Game.money(mini(Game.today, GOAL_PREVIEW)), Game.money(GOAL_PREVIEW)]
+	goal_bar_v.text = "%s / %s" % [Game.money(mini(Game.today, Game.day_goal)), Game.money(Game.day_goal)]
 	goal_shown = lerpf(goal_shown, goal_frac(), minf(1.0, dt * 8.0))
 	if goal_row.visible: goal_bar.queue_redraw()
 
