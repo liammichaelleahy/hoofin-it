@@ -110,7 +110,9 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 
 Three pints of 3 points is 9 points, exactly enough for every level, so everyone ends up with everything; **the choice is the order** (Liam, Dec 5: that's fine). Going all in on pay after day 1 earns more for three days; toughness first means fewer costly slips early. **Dropped:** the caramel swirl (neat-trim bonus ×3) and marshmallow horseshoes (full-horse bonus ×1.5) upgrades, and buying recipes with money.
 
-Still open: whether you go home the moment you reach the goal or when you choose; each day's goal; whether the tool shed starts over every day or only between the old acts; what happens to the evening and morning cards and stable hands (designed to earn overnight); the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
+**The tool shed starts over only after day 2** (Liam, Dec 5): days 1 and 2 share act 1's shed, day 3 gets act 2's and day 4 act 3's, so the build-up from weak tools to great ones still happens three times.
+
+Still open: whether you go home the moment you reach the goal or when you choose; each day's goal; what happens to the evening and morning cards and stable hands (designed to earn overnight); the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
 
 Play runs in shifts on a clock (9 AM to 5 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
 
