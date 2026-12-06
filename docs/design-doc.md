@@ -114,6 +114,19 @@ Three pints of 3 points is 9 points, exactly enough for every level, so everyone
 
 **Day 1 is a short tutorial day** (Liam, Dec 5): just long enough to buy the first upgrade in the pick line (the loop knife) and the trimming line (the hoof rasp). **Reaching the goal unlocks heading home** (Liam, Dec 5): from then on you can go home when you like, or keep working. **The goal counts money earned that day,** not money in your pocket, so buying tools never sets you back. **The day number and the clock go** from the screen once this is built (Liam, Dec 5).
 
+**Animals arrive by chance through the day** (Liam, Dec 5), replacing the hoof-count unlocks and the next-animal card (which goes). Each day starts with its most basic animal at 100%. With every hoof you finish, the next animal up gets a little likelier, by a growing step (1%, then 3%, 6%, 10%...), and once it's fairly common (about 15%) the one after it starts at a tiny chance. Older animals fade on their own: by about hoof 30 the basic one is down to 1 in 10. Faster tools mean more hooves a day, so you get further along. The first time each animal comes in, the sunburst badge still announces it. **A loose guarantee** (Liam: "keep it pretty loose"): if an animal still hasn't come by about the point most players would already have met it, it's next through the door; before that it's pure chance. The exact steps, and how fast each day climbs (day 1 is short, so it mostly shows the first two), get tuned on the balancing page.
+
+| After hoof | Basic | 2nd | 3rd | 4th |
+|---|---|---|---|---|
+| 0 | 100% | 0% | 0% | 0% |
+| 1 | 99% | 1% | 0% | 0% |
+| 2 | 97% | 3% | 0% | 0% |
+| 5 | 87% | 13% | 0% | 0% |
+| 10 | 61% | 33% | 6% | 0% |
+| 15 | 38% | 45% | 17% | 0% |
+| 20 | 23% | 49% | 24% | 4% |
+| 30 | 10% | 47% | 31% | 12% |
+
 Still open: each later day's goal; what happens to the evening and morning cards and stable hands (designed to earn overnight); the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
 
 Play runs in shifts on a clock (9 AM to 5 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
