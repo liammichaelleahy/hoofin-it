@@ -22,8 +22,7 @@ signal meter(label: String, title: String, frac: float)            # the progres
 signal actions(list: Array)                      # bottom-right buttons: [{"label": "Tool shed", "fn": Callable, "primary": bool, "pulse": bool}]
 signal shift_ended                               # the farm bell rang (clock ran out)
 signal tools_changed                             # a tool was bought in the tool shed: swap the model in your hand
-signal animal_arrived(index: int, at: Vector3)   # a newly unlocked animal's first hoof is up: the sunburst moment (ui/unlock.gd)
-signal animal_unlocked(index: int)              # hooves_total just reached an animal's unlock (full game): the next-animal card fills in
+signal animal_arrived(index: int, at: Vector3)   # an animal's first hoof this run is up: the sunburst moment (ui/unlock.gd)
 
 # The front end listens to these to show its overlays (call the functions below, don't emit them)
 signal card_shown(kicker: String, title: String, body: String)   # the full-screen day card fades in
@@ -53,7 +52,7 @@ var brand := "Prairie Creamery"    # the shop's name, typed on the title screen
 var flavor := 0                # which pint tonight (kitchen agent decides how this advances)
 
 # the whole run: these don't reset each morning, only when a new run starts
-var hooves_total := 0          # every hoof finished this run (new animals unlock at set totals)
+var hooves_total := 0          # every hoof finished this run
 var animals_met := {}          # breed -> hooves finished on it; a breed is "met" once it has a key
 var finds_found := {}          # find key ("ring") -> how many pulled out this run (the field guide)
 
@@ -117,60 +116,77 @@ func animal_index(id: String, fallback := 0) -> int:
 
 
 # ---------- who comes in next ----------
-# Full game: a newly unlocked animal you haven't met comes next (its arrival moment); otherwise a
-# weighted pick among the unlocked ones. The newest is the most common and older ones get rarer
-# (Liam's rule). The numbers are a first guess, to tune on the balancing page (milestone 6).
-const NEWEST_WEIGHT := 3.0       # the most recently unlocked animal, vs 1.0 for older ones in its act
-const OLDER_ACT_WEIGHT := 0.5    # an animal from an earlier act than the newest one
+# Full game (Liam, Dec 5): each day starts with its most basic animal at 100% (day 1: the Quarter
+# Horse; later days: any animal from the days before, as a breather). With every hoof you finish today
+# the next animal up gets a little likelier, by a growing step (1%, 3%, 6%, 10%... of the weights),
+# and once it's about 15% of what comes in, the one after it starts climbing too. Older ones fade on
+# their own. A loose guarantee: if 9 players in 10 would have met an animal by now and you still
+# haven't, it comes next. The numbers are first guesses, to tune on the balancing page.
+const BASE_WEIGHT := 100.0       # the day's first step; each new animal's weight is 1, 3, 6, 10... on top
+const NEXT_STARTS_AT := 0.15     # share at which the next animal up starts to climb
+const GUARANTEE_BELOW := 0.1     # the guarantee: the chance you'd still not have met it, by now
+const FEET_PER_ANIMAL := 4       # an animal comes in for four feet, so a pick happens every 4 hooves
 
-## Indexes into ANIMALS that have unlocked (hooves_total has reached their unlock)
-func unlocked_animals() -> Array:
-	var out := []
-	for i in ANIMALS.size():
-		if hooves_total >= int(ANIMALS[i].unlock): out.append(i)
-	return out
+## Today's ladder: the steps that can come in, each a list of indexes into ANIMALS. Step 0 is the
+## basic step (day 1's first animal; on later days every animal from the days before), then each of
+## today's new animals in order.
+func day_ladder(d := -1) -> Array:
+	if d < 0: d = day
+	var days: Array = rules.DAY_ANIMALS
+	var di := clampi(d - 1, 0, days.size() - 1)
+	var ladder := []
+	var today_new: Array = days[di].duplicate()
+	if di == 0:
+		ladder.append([animal_index(today_new.pop_front())])
+	else:
+		var old := []
+		for k in di:
+			for id in days[k]: old.append(animal_index(id))
+		ladder.append(old)
+	for id in today_new: ladder.append([animal_index(id)])
+	return ladder
 
-## The next animal still to unlock (the smallest unlock above hooves_total), or -1 when all have
-func next_unlock() -> int:
-	var best := -1
-	for i in ANIMALS.size():
-		var u := int(ANIMALS[i].unlock)
-		if u > hooves_total and (best < 0 or u < int(ANIMALS[best].unlock)): best = i
-	return best
+## Each step's share of what comes in after n hooves today (they add up to 1)
+func arrival_shares(n: int, steps: int) -> Array:
+	var starts := []                 # the hoof count each step started climbing at (-1: not yet)
+	for k in steps: starts.append(0 if k <= 1 else -1)
+	var shares := []
+	for m in n + 1:
+		var w := [BASE_WEIGHT]
+		for k in range(1, steps):
+			if starts[k] < 0 and k >= 2 and not shares.is_empty() and shares[k - 1] >= NEXT_STARTS_AT:
+				starts[k] = m - 1
+			var j: int = m - starts[k] if starts[k] >= 0 else 0
+			w.append(j * (j + 1) / 2.0)
+		var total := 0.0
+		for x in w: total += x
+		shares = []
+		for x in w: shares.append(x / total)
+	return shares
 
-## The hoof count the last unlock happened at (0 at the start): where the next-animal bar starts
-func last_unlock_at() -> int:
-	var at := 0
-	for a in ANIMALS:
-		if int(a.unlock) <= hooves_total: at = maxi(at, int(a.unlock))
-	return at
+## The chance you'd still not have met ladder step k after n hooves today, rolling every few hooves
+func still_missing(k: int, n: int, steps: int) -> float:
+	var p := 1.0
+	for m in range(FEET_PER_ANIMAL, n + 1, FEET_PER_ANIMAL):
+		p *= 1.0 - arrival_shares(m, steps)[k]
+	return p
 
 ## The index of the animal that comes in after this one's four feet
 func pick_next_animal() -> int:
 	if mode != "full":
 		return (horse + 1) % ANIMALS.size()       # the demo: they take turns
-	var open := unlocked_animals()
-	for i in open:
-		if not animals_met.has(ANIMALS[i].breed): return i     # new: it arrives next
-	return weighted_pick(open)
-
-func weighted_pick(open: Array) -> int:
-	var newest: int = open[0]
-	for i in open:
-		if int(ANIMALS[i].unlock) >= int(ANIMALS[newest].unlock): newest = i
-	var weights := []
-	var total := 0.0
-	for i in open:
-		var w := 1.0
-		if i == newest: w = NEWEST_WEIGHT
-		elif int(ANIMALS[i].act) < int(ANIMALS[newest].act): w = OLDER_ACT_WEIGHT
-		weights.append(w)
-		total += w
-	var r := randf() * total
-	for k in open.size():
-		r -= weights[k]
-		if r <= 0.0: return open[k]
-	return open[-1]
+	var ladder := day_ladder()
+	# the loose guarantee: an animal most players would have met by now comes next
+	for k in range(1, ladder.size()):
+		var i: int = ladder[k][0]
+		if not animals_met.has(ANIMALS[i].breed) and still_missing(k, hooves, ladder.size()) < GUARANTEE_BELOW:
+			return i
+	var shares := arrival_shares(hooves, ladder.size())
+	var r := randf()
+	for k in ladder.size():
+		r -= shares[k]
+		if r <= 0.0: return ladder[k][randi() % ladder[k].size()]
+	return ladder[-1][0]
 
 const TOOL_LINES := ["pick", "trim", "hard", "hammer"]    # the order the tool shed lists them
 
@@ -309,7 +325,8 @@ func cover(kicker: String, title: String, body: String, hold: float, mid: Callab
 ## Barn -> kitchen ("Head home" button). The Evening card first (demo: goHome, enterKitchen).
 func go_home() -> void:
 	close_tool_shed()
-	cover("Day %d" % day, "Evening", "+%s today" % money(today), 1.1, enter_kitchen)
+	if mode == "full": cover("", "", "", 0.2, enter_kitchen)       # a plain fade (Liam, Dec 5)
+	else: cover("Day %d" % day, "Evening", "+%s today" % money(today), 1.1, enter_kitchen)
 
 func enter_kitchen() -> void:
 	scene = "kitchen"
@@ -321,7 +338,8 @@ func enter_kitchen() -> void:
 
 ## Kitchen -> next morning ("Go to bed" button). The Morning card first (demo: goToBed).
 func go_to_bed() -> void:
-	cover("Day %d" % (day + 1), "Morning", "", 0.8, _morning)
+	if mode == "full": cover("", "", "", 0.2, _morning)
+	else: cover("Day %d" % (day + 1), "Morning", "", 0.8, _morning)
 
 func _morning() -> void:
 	start_day()
@@ -338,9 +356,6 @@ func count_hoof(breed: String) -> void:
 	hooves += 1
 	hooves_total += 1
 	animals_met[breed] = animals_met.get(breed, 0) + 1
-	if mode == "full":
-		for i in ANIMALS.size():
-			if int(ANIMALS[i].unlock) == hooves_total: animal_unlocked.emit(i)
 
 ## A find is pulled out: today's list and the run's tally
 func count_find(kind: String) -> void:
@@ -451,7 +466,7 @@ func _ready() -> void:
 func autosave() -> void:
 	if mode != "full": return
 	var data := {
-		"version": SAVE_VERSION, "day": day, "coins": coins, "brand": brand, "flavor": flavor,
+		"version": SAVE_VERSION, "day": day, "coins": coins, "today": today, "hooves": hooves, "brand": brand, "flavor": flavor,
 		"animal": animal().id, "foot": foot, "up": up, "tools": tools,
 		"hooves_total": hooves_total, "animals_met": animals_met, "finds_found": finds_found,
 	}
@@ -478,7 +493,9 @@ func load_game() -> bool:
 	if d.is_empty(): return false
 	reset_run()
 	set_mode("full")
-	day = int(d.day); coins = int(d.coins); fresh = false; brand = str(d.brand); flavor = int(d.get("flavor", 0))
+	day = int(d.day); coins = int(d.coins); fresh = false
+	today = int(d.get("today", 0)); hooves = int(d.get("hooves", 0))     # mid-day saves (Dec 5)
+	brand = str(d.brand); flavor = int(d.get("flavor", 0))
 	horse = animal_index(str(d.get("animal", "")), int(d.get("horse", 0))); foot = clampi(int(d.foot), 0, 3)
 	for k in up: up[k] = bool(d.up.get(k, false))
 	for k in tools: tools[k] = clampi(int(d.tools.get(k, 0)), 0, TOOLS[k].tiers.size() - 1)
@@ -493,4 +510,4 @@ func load_game() -> bool:
 ## Continue on the title: load, then the Morning card into the barn
 func continue_game() -> void:
 	if not load_game(): return
-	cover("Day %d" % day, "Morning", "", 0.8, enter_barn)
+	cover("", "", "", 0.2, enter_barn)

@@ -21,7 +21,7 @@ const ShedScript := preload("res://scripts/ui/tool_shed.gd")
 const UnlockScript := preload("res://scripts/ui/unlock.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-next", "--test-tug"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -32,6 +32,8 @@ var shed: Control
 var unlock: Control           # the new-animal sunburst moment
 var pause: Control
 var cover: Control
+var fader: ColorRect             # the full game's plain fade between scenes (Liam, Dec 5: no day cards)
+var fade_target := 0.0
 var intro: Control = null
 var offered_home := false       # the glowing Head home has been offered for this shift
 
@@ -46,8 +48,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_rescale)
 	_rescale()
 	_build_ui()
-	Game.card_shown.connect(func(k, t, b): cover.show_card(k, t, b))
-	Game.card_hidden.connect(func(): cover.fade(false))
+	Game.card_shown.connect(_on_card)
+	Game.card_hidden.connect(func(): cover.fade(false); _fade(false))
 	Game.end_card_shown.connect(func(): cover.show_end())
 
 	var direct := _direct_scene()
@@ -67,11 +69,6 @@ func _ready() -> void:
 		tt.set_script(load("res://scripts/test_tug.gd"))
 		tt.set("main", self)
 		add_child(tt)
-	if "--test-next" in OS.get_cmdline_user_args():
-		var tx := Node.new()
-		tx.set_script(load("res://scripts/test_next.gd"))
-		tx.set("main", self)
-		add_child(tx)
 	if "--test-unshod" in OS.get_cmdline_user_args():
 		var tn := Node.new()
 		tn.set_script(load("res://scripts/test_unshod.gd"))
@@ -200,6 +197,11 @@ void fragment() {
 	cover.ending_pressed.connect(_on_ending)
 	cover.again_pressed.connect(func(): to_main_menu(true))
 	ui.add_child(cover)
+	fader = ColorRect.new()
+	fader.color = Color(0, 0, 0, 0)
+	fader.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fader.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(fader)
 
 ## The title screen, with the Lagan Studios intro in front of it first (demo: boot)
 func show_title(with_intro: bool) -> void:
@@ -295,7 +297,18 @@ func _placeholder(name: String) -> Node:
 
 # ---------- every frame ----------
 
+## A day card; one with no title is the plain fade to black and back (the full game's day changes)
+func _on_card(kicker: String, title: String, body: String) -> void:
+	if title == "": _fade(true)
+	else: cover.show_card(kicker, title, body)
+
+## The plain fade: to black (blocking clicks) and back
+func _fade(show: bool) -> void:
+	fade_target = 1.0 if show else 0.0
+	fader.mouse_filter = Control.MOUSE_FILTER_STOP if show else Control.MOUSE_FILTER_IGNORE
+
 func _process(dt: float) -> void:
+	fader.color.a = move_toward(fader.color.a, fade_target, dt / 0.5)
 	hud.visible = Game.scene != "cover"
 	fx.visible = Game.scene != "cover"
 	Game.tick_clock(minf(dt, 0.05), _hoof_done())

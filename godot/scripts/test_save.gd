@@ -27,6 +27,9 @@ func _ready() -> void:
 	await _wait(2.0)
 	_check(Game.scene == "barn" and Game.day == 4, "slept: day 4 in the barn")
 	_check(Game.has_save(), "the morning saved")
+	# partway through the day: a hoof done saves today's earnings too (the barn calls autosave)
+	Game.today = 55; Game.hooves = 3
+	Game.autosave()
 	var want := _snapshot()
 
 	# --- wipe the run, then load it back ---
@@ -53,12 +56,14 @@ func _ready() -> void:
 	main.cover.show_title()
 	await _wait(0.1)
 
-	# --- Continue: the Morning card, then the saved day in the barn ---
+	# --- Continue: a plain fade to black (Liam, Dec 5: no Morning card), then the saved day in the barn ---
 	var cont: Button = main.cover.column.find_child("Continue", true, false)
 	cont.pressed.emit()
-	await _wait(0.8)
-	await _shot("continue_morning")
+	await _wait(0.6)
+	_check(main.fader.color.a > 0.9, "Continue fades to black (%.2f)" % main.fader.color.a)
 	await _wait(1.6)
+	await _shot("continue_barn")
+	_check(main.fader.color.a == 0.0 and not main.cover.visible, "then fades back in, no card left over")
 	_check(Game.scene == "barn" and Game.day == 4 and Game.coins == 777 and Game.brand == "Test Barn", "Continue: back in the barn on day 4")
 	main.open_pause()
 	main.pause._ask_leave()
@@ -101,7 +106,7 @@ func _ready() -> void:
 
 
 func _snapshot() -> Dictionary:
-	return {"day": Game.day, "coins": Game.coins, "brand": Game.brand, "flavor": Game.flavor,
+	return {"day": Game.day, "coins": Game.coins, "today": Game.today, "hooves": Game.hooves, "brand": Game.brand, "flavor": Game.flavor,
 		"horse": Game.horse, "foot": Game.foot, "up": Game.up.duplicate(), "tools": Game.tools.duplicate(),
 		"hooves_total": Game.hooves_total, "animals_met": Game.animals_met.duplicate(),
 		"finds_found": Game.finds_found.duplicate()}

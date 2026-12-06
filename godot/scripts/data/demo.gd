@@ -5,6 +5,7 @@ extends RefCounted
 
 const START_COINS := 40       # money at the start of a run
 const DAY_GOALS := []         # the demo's days end on the clock, not a money goal
+const DAY_ANIMALS := []       # the demo's horses take turns
 const SHIFT_LEN := 240.0       # a shift lasts 4 real minutes (9:00 AM to 5:00 PM on the clock)
 const SHOP_GOAL := 1500        # savings needed to open the shop (the ending)
 
@@ -14,15 +15,14 @@ const SHOP_GOAL := 1500        # savings needed to open the shop (the ending)
 #   leg     hair colour of the leg             feather       long hair round the hoof (Clydesdale)
 #   pay     $ per hoof, before recipes/damage  bonus         $ extra once all four feet are done
 #   shod    wears shoes (shoe off/on steps)    cloven        two-part hoof (goat, cow ...)
-#   unlock  total hooves finished before it starts arriving (0 = from the start)
 # The demo's three horses take turns, with its original pay (12 + 8 x (tier - 1), and 20 x tier).
 const ANIMALS := [
 	{"id": "quarter", "name": "Buttercup", "breed": "Quarter Horse", "act": 1, "scale": 1.0, "leg": Color("b5703f"), "feather": false,
-		"pay": 12.0, "bonus": 20.0, "shod": true, "cloven": false, "unlock": 0},
+		"pay": 12.0, "bonus": 20.0, "shod": true, "cloven": false},
 	{"id": "draft", "name": "Bramble", "breed": "Draft Cross", "act": 1, "scale": 1.08, "leg": Color("4a3020"), "feather": false,
-		"pay": 16.8, "bonus": 32.0, "shod": true, "cloven": false, "unlock": 0},
+		"pay": 16.8, "bonus": 32.0, "shod": true, "cloven": false},
 	{"id": "clyde", "name": "Duchess", "breed": "Clydesdale", "act": 1, "scale": 1.18, "leg": Color("e9e3d6"), "feather": true,
-		"pay": 23.2, "bonus": 48.0, "shod": true, "cloven": false, "unlock": 0},
+		"pay": 23.2, "bonus": 48.0, "shod": true, "cloven": false},
 ]
 
 const FINDS := {

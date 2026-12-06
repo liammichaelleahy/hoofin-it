@@ -199,6 +199,7 @@ func finish_hoof() -> void:
 		Game.horse = Game.pick_next_animal()
 		Game.say("clyde" if Game.animal().id == "clyde" else "horse")    # "Clydesdale next"
 	Game.changed.emit()
+	Game.autosave()           # the full game saves after every hoof, so quitting mid-day loses nothing (Dec 5)
 	later(1.3, func():
 		if Game.shift_over: end_shift()
 		else: next_hoof())

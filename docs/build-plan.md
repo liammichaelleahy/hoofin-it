@@ -4,26 +4,41 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 
 **House rules still apply (see CLAUDE.md):** one new idea at a time, Liam play-tests each piece before the next, design decisions go to Liam (the "Ask Liam" lines below), and visual choices are shown as switchable versions side by side. Commit and push each approved piece.
 
-## Change of plan (Liam, Dec 5)
+## Where things stand (Dec 5, 2026)
 
-- **Four days, three pints** (see the design doc, "End of the day: the kitchen"): day 1 horses, day 2 farm animals, day 3 the far-flung ones, day 4 the mythical creatures; no clock; reaching the day's money goal ends it and sends you to the kitchen; money carries over. Each of the three pints gives 3 points for 3 mix-ins with 3 levels each (cookie dough: pay; honeycomb: finds; a third: a tougher hoof, taking over the Hoof care line). Buying recipes with money, caramel and marshmallow are dropped. The tool shed starts over only after day 2 (days 1 and 2 share act 1's shed; days 3 and 4 get act 2's and act 3's). Day 1 is a short tutorial day, long enough for the loop knife and the hoof rasp. Reaching the goal (money earned that day, so spending never sets you back) unlocks heading home; you go when you like. The day number and clock come off the screen (done: the full game shows a goal bar). Animals arrive by chance, each a little likelier with every hoof of the day, with a loose guarantee; the next-animal card goes (replaces milestone 1's unlock thresholds and step 7). This replaces the timed shifts and reshapes milestones 4, 6 and 8. The rest gets designed with Liam before anything is built.
-- **The field guide (milestone 7) moves to the very end,** after all three acts: a nice extra, not a priority.
+**The game's shape changed on Dec 5 (Liam): four days, three pints.** The full design is in the design doc ("End of the day: the kitchen"). In short:
 
-## Where things stand (Dec 1, 2026)
+- **Four days**, no clock: day 1 horses (a short tutorial day, about enough for the loop knife and hoof rasp), day 2 the farm animals, day 3 the far-flung ones, day 4 the mythical creatures, then the ending.
+- **Reaching the day's money goal** (money earned that day) lets you head home whenever you like. Money carries over.
+- **Animals arrive by chance**: each day starts on its most basic animal, and every hoof makes the next one up a little likelier, with a loose guarantee.
+- **Three pints** (after days 1–3), each giving 3 points for 3 mix-ins with 3 levels (cookie dough: pay; honeycomb: finds; a third, unnamed: a tougher hoof, taking over the Hoof care line). Buying recipes with money is dropped, and so are caramel and marshmallow.
+- **The tool shed starts over after day 2** (days 1–2 share act 1's shed; day 3 act 2's; day 4 act 3's).
+- **The field guide (milestone 7) moves to the very end.**
 
-- `godot/` is a full port of the demo: intro, title, barn (shoe peel, pick, rag, finds, trim, shoe on), tool shed, clock and bell, day cards, kitchen, opening-day ending. All self-tests pass.
-- It runs on the demo's compressed numbers: `Game.shift_len = 240` (4 real minutes), `SHOP_GOAL = 1500`, three horses (Buttercup, Bramble, Duchess) and one tool shed.
-- No save/load. No idle income. The ending is "save $1,500, open the shop".
+**Built (full game; the demo keeps its own rules, clock and cards):**
+- Milestones 0–3 (rule sets, title, save/load, animals as data, hoof variety, the tweezers and stones), act 1's tool shed with its Blender tools (milestone 4 for act 1), and a Blender leg for every act 1 animal (milestone 5 for act 1).
+- From the change of plan: days end at a money goal (stand-ins $120, $600, $1,500, $3,000 in `data/full.gd` `DAY_GOALS`), shown as a goal bar under the money; Head home appears once it's earned; no clock or bell; a run starts with $0. Animals arrive by chance (`DAY_ANIMALS`, `Game.arrival_shares()`, `pick_next_animal()`); the next-animal card and the hoof-count unlocks are gone. The game saves after every hoof. Day changes are a plain fade to black, not Evening and Morning cards. **Waiting for Liam's play-test.**
+
+**Next, in order (suggested):**
+1. **The kitchen's mix-in points:** replace the freezer's recipe shop with 3 points a pint for cookie dough, honeycomb and the third mix-in (3 levels each). Needs Liam: the third mix-in's name and how the choice looks (versions side by side).
+2. **The tool shed starting over after day 2**, and the Hoof care line moving into the kitchen.
+3. **Balancing act 1** (milestone 6): a page that simulates the days with the real goals, pay, prices and arrival chances, so the stand-in numbers can be tuned.
+4. **Acts 2 and 3** (days 3 and 4): their animals, materials, sheds and legs (milestones 1, 2, 4 and 5 again).
+5. Story and endings (8), sound (9), shipping (10), and the field guide (7) last.
+
+**Still to design with Liam:** stable hands (they were for overnight earnings); what the day number on the title's Continue shows; Hollis's lines for the new days.
 
 **Key code:**
-- `scripts/game.gd` (autoload `Game`): run state, the data tables (HORSES, FINDS, UPG, TOOLS, LINES), the day flow, the tool shed, the ending.
-- `scripts/barn.gd`: the phase controller (`ORDER`, `new_hoof()`, `finish_hoof()`, `pay_mult()`), with phases in `scripts/phases/` and `scripts/shoes/`.
-- `scripts/hoof.gd`: the sole heightmap (`layers`, `sole`, `frog`, the `OUTER`/`INNER`/`FROG` outlines).
-- `scripts/barn/finds.gd`: burying and popping finds.
-- `scripts/ui/*`: HUD, cover cards, tool shed, pause menu, intro.
-- `scripts/kitchen/*`, `scripts/ending/*`.
+- `scripts/game.gd` (autoload `Game`): run state, the day flow and goals, who comes in next, the tool shed, saving, the ending. The numbers live in `scripts/data/demo.gd` and `full.gd`.
+- `scripts/barn.gd`: the phase controller (`order`, `new_hoof()`, `finish_hoof()`, `pay_mult()`), with phases in `scripts/phases/` and `scripts/shoes/`.
+- `scripts/hoof.gd`: the hoof (claws, sole heightmap, frog, heel bulbs) and the Blender legs.
+- `scripts/barn/*`: mud materials, finds, stuck stones, tweezers, the grinder's motor.
+- `scripts/ui/*`: HUD (with the goal bar), cover (title, cards), tool shed, pause menu, intro, the arrival badge.
+- `scripts/kitchen/*`, `scripts/ending/*`; Blender models in `blender/`.
 
-**Self-tests:** `-- --shot`, `-- --scene=shoes/test_shoes`, `-- --scene=kitchen --test-kitchen`, `-- --scene=ending --test-ending` and `-- --test-ui`. Screenshots land in `~/Library/Application Support/Godot/app_userdata/Hoofin' It/`. Every new system should get a self-test flag the same way.
+**Self-tests:** `-- --shot` (add `--full` for the full game), `-- --test-ui`, `-- --test-save`, `-- --test-unlock`, `-- --test-unshod`, `-- --test-tug`, `-- --hoof=all`, `--headless ... -- --test-arrivals` (prints how 2,000 pretend days go), `-- --scene=kitchen --test-kitchen`, `-- --scene=ending --test-ending`. Screenshots land in `~/Library/Application Support/Godot/app_userdata/Hoofin' It/` on the MacBook. Every new system gets a self-test flag the same way.
+
+*Below: the original milestones, kept as the record of what was decided and built. Where they disagree with the above, the above wins.*
 
 ## Milestone 0: Groundwork (no visible change except the title)
 
@@ -53,7 +68,7 @@ Everything later depends on this, so it comes first.
    - field guide text
 
    ✅ Started (Dec 1): `ANIMALS` in each rule set replaces `HORSES`, with id, name, breed, act, scale, leg, feather, pay, bonus, shod, cloven and unlock (field list at the top of `data/demo.gd`). `Game.animal()` is the animal whose hoof is up. The demo keeps its exact pay; the full game uses the ladder's pay ($12 / $22 / $30) with the full-horse bonus at the demo's ratio ($20 / $37 / $50), as Liam OK'd. Name pools, layer recipes, stuck things, find tables and field guide text get added by the milestones that use them. Animals still take turns; the arrival queue (next) uses `unlock`.
-2. **Arrival queue:** pick the next animal by weight. New animals are common, and older acts' animals get rarer as you go (decided). Pay comes from the animal, not a tier multiplier. ✅ Done (Dec 1): `Game.pick_next_animal()`. The demo takes turns as before. In the full game a newly unlocked animal you haven't met comes next; otherwise it's a weighted pick among the unlocked ones (`NEWEST_WEIGHT` 3 for the newest, 1 for older ones in its act, `OLDER_ACT_WEIGHT` 0.5 for earlier acts; first guesses, to tune in milestone 6). Hollis' "Clydesdale next" only plays when the Clydesdale really is next. Self-test (no window, under a second): `--headless --path godot -- --test-arrivals`.
+2. **Arrival queue** (replaced Dec 5 by chance arrivals per day, see the top): pick the next animal by weight. New animals are common, and older acts' animals get rarer as you go (decided). Pay comes from the animal, not a tier multiplier. ✅ Done (Dec 1): `Game.pick_next_animal()`. The demo takes turns as before. In the full game a newly unlocked animal you haven't met comes next; otherwise it's a weighted pick among the unlocked ones (`NEWEST_WEIGHT` 3 for the newest, 1 for older ones in its act, `OLDER_ACT_WEIGHT` 0.5 for earlier acts; first guesses, to tune in milestone 6). Hollis' "Clydesdale next" only plays when the Clydesdale really is next. Self-test (no window, under a second): `--headless --path godot -- --test-arrivals`.
 3. **Phase list per animal:** `barn.gd ORDER` is built per hoof. Unshod animals skip `shoeOff`/`shoeOn` (goats, cows, bison, moose, water buffalo, satyrs, hippocampi). ✅ Done (Dec 1): `barn.order` is set in `new_hoof()` from the animal's `shod` (`ORDER` or `UNSHOD_ORDER`: pick, rag, trim). Self-test: `--test-unshod`.
 4. **The unlock moment:** when `hooves_total` crosses a threshold, the next new animal arrives with the spinning yellow sunburst behind it, plus a name card and a Hollis line. Build it as its own UI piece (`scripts/ui/unlock.gd`) so it can be triggered from a test flag. ✅ Done (Dec 1): `Game.animal_arrived` fires on a newly unlocked animal's first hoof (full game only; not the starting horse). Liam chose look C, a small sunburst badge with the name card at the top that pops in and fades after about 3 s without stopping the clock. A (big reveal) and B (behind the hoof) are kept; in the barn, keys 7/8/9 switch looks and U replays. Self-test: `--test-unlock`. Still to do: Hollis' line for it (write with Liam).
 5. **Start with act 1 only:** pony (a scaled horse, the easiest), then donkey, goat, draft horse, cow and Clydesdale, one at a time with Liam testing each. Horse, draft and Clydesdale exist already. Pony added (Dec 1, waiting for Liam's play-test): "Placeholder · Pony", 0.85 size, light dun leg, $10 a hoof, $17 bonus, arrives at 6 hooves.
@@ -64,7 +79,7 @@ Everything later depends on this, so it comes first.
    - The save stores the animal's id, not its place in the list, so new animals can be added anywhere without breaking saves.
 6. **Test:** `--test-unlock` jumps `hooves_total` past each threshold and screenshots each arrival.
 
-7. **Progress toward the next animal (Liam's design, Dec 1):** ✅ Done. Bottom left in the barn (full game only), a card shows a dark silhouette of the next animal to unlock with a slim bar and "2 / 6 hooves" (Liam chose B, the bar; A, "4 hooves to go" in words, is kept on key 4). When you reach it, the silhouette fills in with colour ("Unlocked! Pony") for about 3 s, then the next animal's silhouette takes its place; the card goes once every animal has come. Hollis now speaks from just above it. The silhouettes are placeholders built from simple shapes (`scripts/ui/silhouette.gd`, a few numbers per animal) until there is real art. In the same change, the full game dropped the cleaning % bar ("screen filler") and the top-left name and "Saved of $1,500": the money stands alone. The demo keeps all three. In the barn: 4/5 switch versions, 6 replays the fill-in. Self-test: `--test-next`.
+7. **Progress toward the next animal (Liam's design, Dec 1):** ✅ Done, then **removed Dec 5** (Liam: animals arrive by chance instead). Bottom left in the barn (full game only), a card shows a dark silhouette of the next animal to unlock with a slim bar and "2 / 6 hooves" (Liam chose B, the bar; A, "4 hooves to go" in words, is kept on key 4). When you reach it, the silhouette fills in with colour ("Unlocked! Pony") for about 3 s, then the next animal's silhouette takes its place; the card goes once every animal has come. Hollis now speaks from just above it. The silhouettes are placeholders built from simple shapes (`scripts/ui/silhouette.gd`, a few numbers per animal) until there is real art. In the same change, the full game dropped the cleaning % bar ("screen filler") and the top-left name and "Saved of $1,500": the money stands alone. The demo keeps all three. In the barn: 4/5 switch versions, 6 replays the fill-in. Self-test: `--test-next`.
    - **Later:** a Gallery button under the card, once there is a gallery.
 
 *Decided:* the sunburst look (C, badge); the next-animal card (B, bar).

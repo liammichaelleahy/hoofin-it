@@ -12,7 +12,6 @@ extends Control
 
 const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
-const NextAnimal := preload("res://scripts/ui/next_animal.gd")
 
 const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui padding)
 # The day's goal (Liam, Dec 5): a slim bar under your money with "$80 / $120", in place of the clock
@@ -29,7 +28,6 @@ var time_v: Label
 var shift_v: Label
 var menu_btn: Button
 var hollis: PanelContainer
-var next_animal: Control           # bottom left, full game: the next animal to unlock
 var demo_only: Array = []          # top-left bits the full game leaves out (the name, "Saved of $1,500")
 var hollis_line: Label
 var meter_card: PanelContainer
@@ -155,10 +153,6 @@ func _build() -> void:
 	hollis.rotation_degrees = -0.8
 	hollis.modulate.a = 0.0
 	add_child(hollis)
-
-	# bottom left, under Hollis: the next animal to unlock (full game)
-	next_animal = NextAnimal.new()
-	add_child(next_animal)
 
 	# bottom right: the progress card (demo: .card.meter)
 	meter_card = Look.card()
@@ -470,7 +464,7 @@ func _draw_goal_bar() -> void:
 func _layout() -> void:
 	var w := size.x
 	var h := size.y
-	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box, next_animal]:
+	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box]:
 		c.size = Vector2.ZERO          # shrink to fit what's inside
 	menu_btn.position = Vector2(w - PAD.x - menu_btn.size.x, PAD.y)
 	clock_card.position = PAD
@@ -484,8 +478,5 @@ func _layout() -> void:
 	# Hollis: bottom left, dropping 8 px as he goes quiet
 	hollis.pivot_offset = hollis.size * 0.5
 	var floor_y := h - PAD.y
-	if next_animal.visible:
-		next_animal.position = Vector2(PAD.x, h - PAD.y - next_animal.size.y)
-		floor_y = next_animal.position.y - 10.0       # Hollis speaks from just above the card
 	hollis.position = Vector2(PAD.x, floor_y - hollis.size.y + 8.0 * (1.0 - hollis_show))
 	hint_box.position = Vector2((w - hint_box.size.x) * 0.5, h - 86.0 - hint_box.size.y)

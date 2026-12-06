@@ -14,6 +14,9 @@ const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $4
 # Stand-ins to tune on the balancing page. Day 1 is a short tutorial day, about enough for the loop
 # knife and the hoof rasp. Days 3 and 4's own animals and sheds aren't built yet.
 const DAY_GOALS := [120, 600, 1500, 3000]
+# Each day's new animals, by id, from the most basic up (Liam, Dec 5): day 1 horses only, day 2 the
+# farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
+const DAY_ANIMALS := [["quarter", "pony", "draft", "clyde"], ["donkey", "goat", "cow"], [], []]
 const SHIFT_LEN := 540.0       # a shift lasts 9 real minutes (the pacing table)
 const SHOP_GOAL := 1500        # placeholder (see above)
 
@@ -23,29 +26,28 @@ const SHOP_GOAL := 1500        # placeholder (see above)
 #   leg     hair colour of the leg             feather       long hair round the hoof (Clydesdale)
 #   pay     $ per hoof, before recipes/damage  bonus         $ extra once all four feet are done
 #   shod    wears shoes (shoe off/on steps)    cloven        two-part hoof (goat, cow ...)
-#   unlock  total hooves finished before it starts arriving (0 = from the start)
 #   bulbs   (optional) soft heel bulbs drawn in each claw's sole (the goat; Liam, Dec 5: not the cow)
 # Pay is the ladder draft's; the full-horse bonus keeps the demo's ratio (about 1 2/3 x pay).
 const ANIMALS := [
 	{"id": "quarter", "name": "Buttercup", "breed": "Quarter Horse", "act": 1, "scale": 1.0, "leg": Color("b5703f"), "feather": false,
-		"pay": 12.0, "bonus": 20.0, "shod": true, "cloven": false, "unlock": 0},
+		"pay": 12.0, "bonus": 20.0, "shod": true, "cloven": false},
 	{"id": "draft", "name": "Bramble", "breed": "Draft Cross", "act": 1, "scale": 1.08, "leg": Color("4a3020"), "feather": false,
-		"pay": 22.0, "bonus": 37.0, "shod": true, "cloven": false, "unlock": 32},
+		"pay": 22.0, "bonus": 37.0, "shod": true, "cloven": false},
 	{"id": "clyde", "name": "Duchess", "breed": "Clydesdale", "act": 1, "scale": 1.18, "leg": Color("e9e3d6"), "feather": true,
-		"pay": 30.0, "bonus": 50.0, "shod": true, "cloven": false, "unlock": 54},
-	# new animals go on the end (the order only matters as a tie-break; the save stores the id)
+		"pay": 30.0, "bonus": 50.0, "shod": true, "cloven": false},
+	# new animals go on the end (the save stores the id; the order they arrive in is DAY_ANIMALS)
 	{"id": "pony", "name": "Placeholder", "breed": "Pony", "act": 1, "scale": 0.85, "leg": Color("c9a26b"), "feather": false,
-		"pay": 10.0, "bonus": 17.0, "shod": true, "cloven": false, "unlock": 6},
+		"pay": 10.0, "bonus": 17.0, "shod": true, "cloven": false},
 	# the donkey's dry grit and small upright hoof come with milestone 2 (hoof variety)
 	{"id": "donkey", "name": "Placeholder", "breed": "Donkey", "act": 1, "scale": 0.82, "leg": Color("8a7f74"), "feather": false,
-		"pay": 14.0, "bonus": 23.0, "shod": true, "cloven": false, "unlock": 14,
+		"pay": 14.0, "bonus": 23.0, "shod": true, "cloven": false,
 		"mud": ["grit", "grit", "packed"]},      # dry grit (sand, Liam's pick), two layers deep, over packed mud (barn/mud.gd)
 	# the goat has no shoes, so no shoe steps; its two-part (cloven) hoof comes with milestone 2
 	{"id": "goat", "name": "Placeholder", "breed": "Goat", "act": 1, "scale": 0.7, "leg": Color("d9cfbf"), "feather": false,
-		"pay": 16.0, "bonus": 27.0, "shod": false, "cloven": true, "unlock": 22, "bulbs": true},
+		"pay": 16.0, "bonus": 27.0, "shod": false, "cloven": true, "bulbs": true},
 	# the cow: big, no shoes; a white leg like Liam's photos of dairy cows (Dec 5; it was near-black 2f2a27)
 	{"id": "cow", "name": "Placeholder", "breed": "Cow", "act": 1, "scale": 1.12, "leg": Color("ebe7df"), "feather": false,
-		"pay": 25.0, "bonus": 42.0, "shod": false, "cloven": true, "unlock": 42},
+		"pay": 25.0, "bonus": 42.0, "shod": false, "cloven": true},
 ]
 const FINDS := Demo.FINDS
 const LINES := Demo.LINES
