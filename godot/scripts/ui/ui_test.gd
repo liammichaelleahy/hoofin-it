@@ -70,21 +70,19 @@ func _run() -> void:
 	var at: Vector3 = cam.global_position + cam.global_transform.basis.z * -1.9 if cam else Vector3.ZERO
 	Game.float_text.emit("+$12 · neat trim", at, "gold")
 	Game.float_text.emit("Easy!", at + Vector3(0.3, -0.2, 0), "bad")
-	Game.meter.emit("Buttercup · Quarter Horse · front left", "Clean", 0.42)
 	await _wait(0.45)
 	await _shot("barn")
+	# the full game has no clock: Head home waits for the day's goal (Liam, Dec 5)
 	var t0 := Game.clock
 	await _wait(0.5)
-	_check(Game.clock > t0, "clock ticks in the barn (%.2f -> %.2f)" % [t0, Game.clock])
+	_check(Game.clock == t0 and Game.day_goal > 0, "no clock in the full game; today's goal is $%d" % Game.day_goal)
+	_check(hud.action_button("Head home") == null, "no Head home before the goal")
 
 	# the tool shed: the clock stops; buy the wide pick
 	Game.coins = 400
 	Game.changed.emit()
 	_press(hud.action_button("Tool shed"), "Tool shed")
-	await _wait(0.2)
-	var t1 := Game.clock
-	await _wait(0.4)
-	_check(Game.clock == t1, "clock stopped in the tool shed")
+	await _wait(0.6)
 	await _shot("shed")
 	_press(main.shed.buy_button("pick"), "buy pick")
 	await _wait(0.2)
@@ -115,33 +113,24 @@ func _run() -> void:
 	main.pause.close()
 	_check(not Game.paused, "unpaused")
 
-	# the bell: mid-hoof, so "Last hoof"
-	Game.clock = Game.shift_len - 0.3
-	await _wait(0.8)
-	for i in 42:                   # a slow frame rate (a hidden window) can take longer
-		if Game.shift_over: break
-		await _wait(0.1)
-	_check(Game.shift_over, "the bell rang (clock %.1f of %.0f, paused %s, scene %s, shed %s)" % [Game.clock, Game.shift_len, Game.paused, Game.scene, Game.shed_open])
-	await _shot("bell")
-	# ... then the barn finishes the hoof: Head home glows
-	Game.end_shift()
+	# earning the day's goal: Head home appears, glowing
+	Game.add_coins(Game.day_goal - Game.today)
 	await _wait(0.5)
-	await _shot("shift_over")
+	_check(Game.goal_reached() and hud.action_button("Head home") != null, "goal earned: Head home appears")
+	await _shot("goal_reached")
 
-	# head home: the Evening card, then the kitchen
+	# head home: a plain fade, then the kitchen
 	_press(hud.action_button("Head home"), "Head home")
 	await _wait(0.75)
-	await _shot("evening")
+	_check(main.fader.color.a > 0.9, "a fade to black, no Evening card")
 	await _wait(1.6)
 	_check(Game.scene == "kitchen", "in the kitchen")
 	await _shot("kitchen")
 
 	# to bed: the Morning card, then day 2 in the barn
 	Game.go_to_bed()
-	await _wait(0.65)
-	await _shot("morning")
-	await _wait(1.4)
-	_check(Game.day == 2 and Game.scene == "barn" and Game.clock < 2.0, "day 2 in the barn")
+	await _wait(2.0)
+	_check(Game.day == 2 and Game.scene == "barn" and Game.today == 0 and Game.day_goal == Game.rules.DAY_GOALS[1], "day 2 in the barn, a new goal ($%d)" % Game.day_goal)
 	await _shot("day2")
 
 	# enough saved: home offers the shop, which starts the ending
@@ -167,7 +156,7 @@ func _run() -> void:
 	var again: Button = main.cover.column.get_child(3)
 	_press(again, "Play again")
 	await _wait(0.3)
-	_check(is_instance_valid(main.intro) and Game.scene == "cover" and Game.coins == 40 and Game.day == 1, "fresh run with the intro")
+	_check(is_instance_valid(main.intro) and Game.scene == "cover" and Game.coins == Game.rules.START_COINS and Game.day == 1, "fresh run with the intro")
 	_check(Game.hooves_total == 0 and Game.animals_met.is_empty() and Game.finds_found.is_empty(), "fresh run: run counters cleared")
 	main.intro.skip()
 	await _wait(0.7)
