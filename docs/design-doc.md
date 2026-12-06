@@ -93,7 +93,24 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 
 ## End of the day: the kitchen
 
-**New direction (Liam, Dec 5): an act is a day.** The timed shifts below are being replaced. There's no clock: you work through an act, and **reaching that act's money goal ends it** and sends you home to the kitchen. You eat your pint, and you wake up in the next act with new creatures and a new tool shed that starts over at the bottom (an "ascension": you start over on purpose, as a reward). **Your money carries over** from act to act, so each act's goal is a higher total. **The kitchen's upgrades will come from a different mechanic,** not yet designed (to discuss). Still open: whether you go home the moment you reach the goal or when you choose; the goal for each act; what happens to the evening and morning cards, stable hands (designed to earn overnight) and the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
+**New direction (Liam, Dec 5): four days, three pints.** The timed shifts below are being replaced. The game is **four days**, each with its own animals, and there's no clock:
+
+- **Day 1:** horses only (pony, horse, draft horse, Clydesdale).
+- **Day 2:** the farm animals come in (donkey, goat, cow).
+- **Day 3:** the far-flung ones (reindeer, water buffalo, bison, moose, ox).
+- **Day 4:** the mythical creatures. It leads into the ending.
+
+**Reaching the day's money goal ends it** and sends you home to the kitchen. **Your money carries over,** so each day's goal is a higher total. You eat a pint after days 1, 2 and 3 (three pints in all), then wake up to the next day's creatures.
+
+**The pint is where you upgrade:** each pint gives you **3 points** to spend on **3 mix-ins with 3 levels each**, and each level is a perk for the rest of the run:
+
+- **Cookie dough:** more pay.
+- **Honeycomb:** rarer, better finds.
+- **A third mix-in (name open):** a tougher hoof, so slips hurt the sole less. It takes over from the tool shed's Hoof care line (hardener, balm).
+
+Three pints of 3 points is 9 points, exactly enough for every level, so everyone ends up with everything; **the choice is the order** (Liam, Dec 5: that's fine). Going all in on pay after day 1 earns more for three days; toughness first means fewer costly slips early. **Dropped:** the caramel swirl (neat-trim bonus ×3) and marshmallow horseshoes (full-horse bonus ×1.5) upgrades, and buying recipes with money.
+
+Still open: whether you go home the moment you reach the goal or when you choose; each day's goal; whether the tool shed starts over every day or only between the old acts; what happens to the evening and morning cards and stable hands (designed to earn overnight); the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
 
 Play runs in shifts on a clock (9 AM to 5 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
 

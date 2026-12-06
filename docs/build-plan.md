@@ -6,7 +6,7 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 
 ## Change of plan (Liam, Dec 5)
 
-- **An act is a day** (see the design doc, "End of the day: the kitchen"): no clock; reaching the act's money goal ends the act and sends you to the kitchen; money carries over; the kitchen's upgrades come from a new mechanic, still to design. This replaces the timed shifts and reshapes milestones 6 and 8. The details get designed with Liam before anything is built.
+- **Four days, three pints** (see the design doc, "End of the day: the kitchen"): day 1 horses, day 2 farm animals, day 3 the far-flung ones, day 4 the mythical creatures; no clock; reaching the day's money goal ends it and sends you to the kitchen; money carries over. Each of the three pints gives 3 points for 3 mix-ins with 3 levels each (cookie dough: pay; honeycomb: finds; a third: a tougher hoof, taking over the Hoof care line). Buying recipes with money, caramel and marshmallow are dropped. This replaces the timed shifts and reshapes milestones 4, 6 and 8. The rest gets designed with Liam before anything is built.
 - **The field guide (milestone 7) moves to the very end,** after all three acts: a nice extra, not a priority.
 
 ## Where things stand (Dec 1, 2026)
