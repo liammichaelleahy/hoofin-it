@@ -186,18 +186,25 @@ func finish_hoof() -> void:
 	Sfx.play("coin")
 	Game.float_text.emit("+$%d" % pay + (" · neat trim" if neat else ""), hoof.global_position + Vector3(0, 0.1, 0.3), "gold" if neat else "")
 	Game.meter.emit(meter_label(), "Trim", 1.0)
-	if Game.foot == 3:
-		var bonus := roundi(h.bonus * (1.5 if Game.up.marsh else 1.0))
-		Game.add_coins(bonus)
-		later(0.4, func(): Game.float_text.emit("Full horse +$%d" % bonus, hoof.global_position + Vector3(0, 0.25, 0.3), "gold"))
-	# Move on to the next foot (and after the fourth, the next animal) right away, so if the
-	# bell rings or you head home now, tomorrow starts on the next foot, not this one again.
-	# The hoof on screen keeps its look until it swings away (next_hoof calls set_horse).
-	Game.foot += 1
-	if Game.foot > 3:
-		Game.foot = 0
+	# Move on to the next hoof's animal right away, so if the bell rings or you head home now,
+	# tomorrow starts on the next one, not this one again. The hoof on screen keeps its look until
+	# it swings away (next_hoof calls set_horse).
+	if Game.mode == "full":
+		# every hoof is its own animal and a random foot (Liam, Dec 9), so no full-horse bonus
 		Game.horse = Game.pick_next_animal()
-		Game.say("clyde" if Game.animal().id == "clyde" else "horse")    # "Clydesdale next"
+		Game.foot = randi() % Game.FEET.size()
+		if Game.animal().id == "clyde" and h.id != "clyde": Game.say("clyde")    # "Clydesdale next"
+	else:
+		# the demo: four feet per animal, with the full-horse bonus after the fourth
+		if Game.foot == 3:
+			var bonus := roundi(h.bonus * (1.5 if Game.up.marsh else 1.0))
+			Game.add_coins(bonus)
+			later(0.4, func(): Game.float_text.emit("Full horse +$%d" % bonus, hoof.global_position + Vector3(0, 0.25, 0.3), "gold"))
+		Game.foot += 1
+		if Game.foot > 3:
+			Game.foot = 0
+			Game.horse = Game.pick_next_animal()
+			Game.say("clyde" if Game.animal().id == "clyde" else "horse")    # "Clydesdale next"
 	Game.changed.emit()
 	Game.autosave()           # the full game saves after every hoof, so quitting mid-day loses nothing (Dec 5)
 	later(1.3, func():

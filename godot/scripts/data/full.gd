@@ -27,30 +27,30 @@ const SHOP_GOAL := 1500        # placeholder (see above)
 #   id      short name the code uses          name, breed   shown as "Buttercup · Quarter Horse"
 #   act     1, 2 or 3                          scale         size of the hoof and leg (1 = a horse)
 #   leg     hair colour of the leg             feather       long hair round the hoof (Clydesdale)
-#   pay     $ per hoof, before recipes/damage  bonus         $ extra once all four feet are done
+#   pay     $ per hoof, before recipes/damage  (no full-horse bonus: each hoof is its own animal, Dec 9)
 #   shod    wears shoes (shoe off/on steps)    cloven        two-part hoof (goat, cow ...)
 #   bulbs   (optional) soft heel bulbs drawn in each claw's sole (the goat; Liam, Dec 5: not the cow)
-# Pay is the ladder draft's; the full-horse bonus keeps the demo's ratio (about 1 2/3 x pay).
+# Pay is the ladder draft's.
 const ANIMALS := [
 	{"id": "quarter", "name": "Buttercup", "breed": "Quarter Horse", "act": 1, "scale": 1.0, "leg": Color("b5703f"), "feather": false,
-		"pay": 12.0, "bonus": 20.0, "shod": true, "cloven": false},
+		"pay": 12.0, "shod": true, "cloven": false},
 	# (the Draft Cross is gone from the full game, Liam, Dec 9: too like the Quarter Horse; the
 	# Clydesdale is the big horse. The demo keeps it.)
 	{"id": "clyde", "name": "Duchess", "breed": "Clydesdale", "act": 1, "scale": 1.18, "leg": Color("e9e3d6"), "feather": true,
-		"pay": 30.0, "bonus": 50.0, "shod": true, "cloven": false},
+		"pay": 30.0, "shod": true, "cloven": false},
 	# new animals go on the end (the save stores the id; the order they arrive in is DAY_ANIMALS)
 	{"id": "pony", "name": "Placeholder", "breed": "Pony", "act": 1, "scale": 0.85, "leg": Color("c9a26b"), "feather": false,
-		"pay": 10.0, "bonus": 17.0, "shod": true, "cloven": false},
+		"pay": 10.0, "shod": true, "cloven": false},
 	# the donkey's dry grit and small upright hoof come with milestone 2 (hoof variety)
 	{"id": "donkey", "name": "Placeholder", "breed": "Donkey", "act": 1, "scale": 0.82, "leg": Color("8a7f74"), "feather": false,
-		"pay": 14.0, "bonus": 23.0, "shod": true, "cloven": false,
+		"pay": 14.0, "shod": true, "cloven": false,
 		"mud": ["grit", "grit", "packed"]},      # dry grit (sand, Liam's pick), two layers deep, over packed mud (barn/mud.gd)
 	# the goat has no shoes, so no shoe steps; its two-part (cloven) hoof comes with milestone 2
 	{"id": "goat", "name": "Placeholder", "breed": "Goat", "act": 1, "scale": 0.7, "leg": Color("d9cfbf"), "feather": false,
-		"pay": 16.0, "bonus": 27.0, "shod": false, "cloven": true, "bulbs": true},
+		"pay": 16.0, "shod": false, "cloven": true, "bulbs": true},
 	# the cow: big, no shoes; a white leg like Liam's photos of dairy cows (Dec 5; it was near-black 2f2a27)
 	{"id": "cow", "name": "Placeholder", "breed": "Cow", "act": 1, "scale": 1.12, "leg": Color("ebe7df"), "feather": false,
-		"pay": 25.0, "bonus": 42.0, "shod": false, "cloven": true},
+		"pay": 25.0, "shod": false, "cloven": true},
 ]
 # What's buried in the mud, with the full game's own prices, so a find is a nice extra, never the
 # day (Liam, Dec 9: a $300 ring on day 1's first hoof ended the day). Stand-ins: the prices are still

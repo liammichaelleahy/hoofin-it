@@ -78,9 +78,18 @@ func _run() -> void:
 	_check(Game.clock == t0 and Game.day_goal > 0, "no clock in the full game; today's goal is $%d" % Game.day_goal)
 	_check(hud.action_button("Head home") == null, "no Head home before the goal")
 
-	# the tool shed: the clock stops; buy the wide pick
+	# the dot on the Tool shed button: only when you can afford something there (Liam, Dec 9)
+	var dot: Control = hud.action_button("Tool shed").find_child("ShedDot", true, false)
+	Game.coins = 0
+	Game.changed.emit()
+	_check(dot != null and not dot.visible, "no dot on Tool shed with $0")
 	Game.coins = 400
 	Game.changed.emit()
+	await _wait(0.2)
+	_check(dot != null and dot.visible, "a dot on Tool shed when a tool is affordable")
+	await _shot("shed_dot")
+
+	# the tool shed: the clock stops; buy the wide pick
 	_press(hud.action_button("Tool shed"), "Tool shed")
 	await _wait(0.6)
 	await _shot("shed")

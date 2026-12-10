@@ -116,20 +116,20 @@ Three pints of 3 points is 9 points, exactly enough for every level, so everyone
 
 **Day 1 is a short tutorial day** (Liam, Dec 5): just long enough to buy the first upgrade in the pick line (the loop knife) and the trimming line (the hoof rasp). **Reaching the goal unlocks heading home** (Liam, Dec 5): from then on you can go home when you like, or keep working. **The goal counts money earned that day,** not money in your pocket, so buying tools never sets you back. **The day number and the clock go** from the screen once this is built (Liam, Dec 5).
 
-**Animals arrive by chance through the day** (Liam, Dec 5), replacing the hoof-count unlocks and the next-animal card (which goes). Each day starts with its most basic animal at 100%. With every hoof you finish, the next animal up gets a little likelier, by a growing step (4%, then 11%, 21%, 31%... since Dec 9), and once it's fairly common (about 15%) the one after it starts at a tiny chance. Older animals fade on their own: by about hoof 15 the basic one is down to 1 in 10. Faster tools mean more hooves a day, so you get further along. The first time each animal comes in, the sunburst badge still announces it. **A guarantee:** if an animal still hasn't come by its set hoof, it's next through the door; before that it's pure chance (first a loose one, Liam: "keep it pretty loose"; set deadlines since Dec 9, below). The exact steps, and how fast each day climbs (day 1 is short, so it mostly shows the first two), get tuned on the balancing page.
+**Animals arrive by chance through the day** (Liam, Dec 5), replacing the hoof-count unlocks and the next-animal card (which goes). Each day starts with its most basic animal at 100%. With every hoof you finish, the next animal up gets a little likelier, by a growing step (1%, then 2%, 4%, 7%...), and once it's fairly common (about 15%) the one after it starts at a tiny chance. Older animals fade on their own: by about hoof 30 the basic one is down to 1 in 10. Faster tools mean more hooves a day, so you get further along. The first time each animal comes in, the sunburst badge still announces it. **A guarantee:** if an animal still hasn't come by its set hoof, it's next through the door; before that it's pure chance (first a loose one, Liam: "keep it pretty loose"; set deadlines since Dec 9, below). The exact steps, and how fast each day climbs (day 1 is short, so it mostly shows the first two), get tuned on the balancing page.
 
-**Faster climb, bigger day 1** (Liam, Dec 9: he finished day 1 without meeting a new horse; $120 was only about 7 hooves): day 1's goal is $300 (about 18 hooves), and every step is 4 times bigger (`CLIMB` in `game.gd`), so a new animal comes about every 8 hooves: on a typical day the 2nd at hoof 8, the 3rd at 16, the 4th at 24 (2,000 pretend days, `--test-arrivals`). **The guarantee is now set deadlines** (Liam, Dec 9: closer than the loose one he'd pictured): each of the day's new animals comes in by a set hoof at the latest (`GUARANTEE_BY` in `data/full.gd`): day 1 the pony by 12 and the Clydesdale by 24; day 2 the donkey by 12, the goat by 20, the cow by 24. Within an 18-hoof day 1 the pony always comes and the Clydesdale on about 6 days in 10.
+**Faster climb, bigger day 1** (Liam, Dec 9: he finished day 1 without meeting a new horse; $120 was only about 7 hooves): day 1's goal is $300 (about 18 hooves), and every step is 4 times bigger (`CLIMB` in `game.gd`), so a new animal comes about every 8 hooves: on a typical day the 2nd at hoof 8, the 3rd at 16, the 4th at 24 (2,000 pretend days, `--test-arrivals`). **Every hoof is its own animal** (Liam, Dec 9: four hooves in a row from the same animal stank): after each hoof the next animal is rolled (pure chance, so the same kind can come twice running) and the foot is random. The full-horse bonus is dropped, not folded into pay (Liam's pick), so day 1's $300 now takes about 19 hooves. With a roll every hoof the climb is slowed to keep the same rhythm (`CLIMB` 0.85): on a typical day the 2nd animal comes around hoof 8, the 3rd around 15; the pony always comes on day 1 and the Clydesdale on about 8 days in 10. The table below is at the new speed. The demo keeps four feet per animal and the bonus. **The guarantee is now set deadlines** (Liam, Dec 9: closer than the loose one he'd pictured): each of the day's new animals comes in by a set hoof at the latest (`GUARANTEE_BY` in `data/full.gd`): day 1 the pony by 12 and the Clydesdale by 24; day 2 the donkey by 12, the goat by 20, the cow by 24.
 
 | After hoof | Basic | 2nd | 3rd | 4th |
 |---|---|---|---|---|
 | 0 | 100% | 0% | 0% | 0% |
-| 1 | 96% | 4% | 0% | 0% |
-| 2 | 89% | 11% | 0% | 0% |
-| 5 | 58% | 35% | 7% | 0% |
-| 10 | 22% | 48% | 25% | 5% |
-| 15 | 10% | 46% | 30% | 14% |
-| 20 | 5% | 44% | 32% | 19% |
-| 30 | 2% | 41% | 33% | 24% |
+| 1 | 99% | 1% | 0% | 0% |
+| 2 | 98% | 2% | 0% | 0% |
+| 5 | 89% | 11% | 0% | 0% |
+| 10 | 64% | 30% | 6% | 0% |
+| 15 | 42% | 42% | 16% | 0% |
+| 20 | 26% | 47% | 23% | 3% |
+| 30 | 12% | 46% | 30% | 12% |
 
 Still open: each later day's goal; what happens to the evening and morning cards and stable hands (designed to earn overnight); the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
 

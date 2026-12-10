@@ -53,6 +53,7 @@ var hollis_until := 0
 var hint_alpha := 0.0
 var hint_target := 0.0
 var pulse_buttons: Array[Control] = []   # the glows behind urgent buttons
+var shed_dot: Control                 # the dot on the Tool shed button: something you can afford
 var floaters := []                    # {node, t, at}
 var toast_list := []                  # {node, t}
 
@@ -206,6 +207,7 @@ func _build() -> void:
 
 func refresh() -> void:
 	coins_v.text = Game.money(Game.coins)
+	_update_shed_dot()
 	for c in demo_only: c.visible = Game.mode == "demo"
 	day_v.text = "Day %d" % Game.day
 	if Game.scene == "barn":
@@ -291,8 +293,25 @@ func set_actions(list: Array) -> void:
 			glow.draw.connect(_draw_pulse.bind(glow))
 			b.add_child(glow)
 			pulse_buttons.append(glow)
+		if a.label == "Tool shed":
+			# the dot on its top-right corner: something in the shed you can afford (Liam, Dec 9)
+			shed_dot = Control.new()
+			shed_dot.name = "ShedDot"
+			shed_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shed_dot.anchor_left = 1.0; shed_dot.anchor_right = 1.0     # pinned to the button's top-right corner
+			shed_dot.offset_left = -10; shed_dot.offset_right = 6
+			shed_dot.offset_top = -6; shed_dot.offset_bottom = 10
+			shed_dot.draw.connect(func():
+				shed_dot.draw_circle(Vector2(8, 8), 8.0, Look.PAPER)     # a paper rim so it reads on the button's edge
+				shed_dot.draw_circle(Vector2(8, 8), 6.0, Look.RUST))
+			b.add_child(shed_dot)
 		actions_box.add_child(b)
+	_update_shed_dot()
 	actions_box.size = Vector2.ZERO
+
+## Show the Tool shed dot only when you can afford something there
+func _update_shed_dot() -> void:
+	if is_instance_valid(shed_dot): shed_dot.visible = Game.can_buy_tool()
 
 ## The glow ring that breathes round an urgent button (demo: .btn.pulse)
 func _draw_pulse(b: Control) -> void:

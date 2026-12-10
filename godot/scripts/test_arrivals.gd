@@ -13,8 +13,8 @@ func _ready() -> void:
 	var A: Array = Game.ANIMALS
 
 	# the chances by hoof, as in the design doc's table (4 steps: day 1's horses)
-	var want := {1: [96.2, 3.8, 0.0, 0.0], 2: [89.3, 10.7, 0.0, 0.0], 5: [58.1, 34.9, 7.0, 0.0],
-		10: [21.9, 48.2, 24.6, 5.3], 20: [5.2, 43.8, 31.9, 19.0], 30: [2.2, 40.6, 33.0, 24.1]}
+	var want := {1: [99.2, 0.8, 0.0, 0.0], 2: [97.5, 2.5, 0.0, 0.0], 5: [88.7, 11.3, 0.0, 0.0],
+		10: [64.4, 30.1, 5.5, 0.0], 20: [26.3, 46.9, 23.5, 3.4], 30: [11.7, 46.4, 29.9, 12.0]}
 	for n in want:
 		var got: Array = Game.arrival_shares(n, 4).map(func(x): return snappedf(x * 100.0, 0.1))
 		var ok := true
@@ -61,19 +61,28 @@ func _ready() -> void:
 	print("ARRIVALS TEST DONE, %d failed" % fails)
 	get_tree().quit()
 
-## Play `runs` days of `hooves` hooves, picking an animal every 4, and print when each of the day's
-## new animals first came: the median hoof, the latest, and how many days it never came at all.
+## Play `runs` days of `hooves` hooves, picking an animal after every hoof (each hoof its own animal,
+## Dec 9), and print when each of the day's new animals first came: the median hoof, the latest, how
+## many days it never came, and how often it came before the day's goal was earned (adding up each
+## hoof's pay with the starter tools, plus the $4 neat-trim extra).
 func _simulate(d: int, hooves: int, already: String, runs := 2000) -> void:
 	var A: Array = Game.ANIMALS
 	Game.day = d
 	var ladder := Game.day_ladder()
 	var first := {}           # id -> list of the hoof it first came at, one per day it came
+	var in_day := {}          # id -> how many days it came before the goal was earned
 	var counts := {}
+	var lengths := []         # hooves it took to earn the goal, one per day
 	for r in runs:
 		Game.animals_met = {}
 		for s in ladder[0]: Game.animals_met[A[s].breed] = 4      # the basic step is old news
 		if already != "": Game.animals_met[already] = 4
-		for n in range(4, hooves + 1, 4):
+		var cur: int = ladder[0][randi() % ladder[0].size()]
+		var earned := 0.0
+		var length := -1
+		for n in range(1, hooves + 1):
+			earned += A[cur].pay + 4.0
+			if length < 0 and earned >= Game.day_goal: length = n
 			Game.hooves = n
 			var i := Game.pick_next_animal()
 			var id: String = A[i].id
@@ -81,7 +90,11 @@ func _simulate(d: int, hooves: int, already: String, runs := 2000) -> void:
 			if not Game.animals_met.has(A[i].breed):
 				Game.animals_met[A[i].breed] = 4
 				first[id] = first.get(id, []) + [n]
-	print("DAY %d, %d pretend days of %d hooves: animals in, %s" % [d, runs, hooves, str(counts)])
+				if length < 0: in_day[id] = in_day.get(id, 0) + 1
+			cur = i
+		lengths.append(length if length > 0 else hooves)
+	lengths.sort()
+	print("DAY %d (goal $%d, usually %d hooves), %d pretend days of %d hooves: animals in, %s" % [d, Game.day_goal, lengths[lengths.size() / 2], runs, hooves, str(counts)])
 	for k in range(1, ladder.size()):
 		var id: String = A[ladder[k][0]].id
 		var at: Array = first.get(id, [])
@@ -90,8 +103,7 @@ func _simulate(d: int, hooves: int, already: String, runs := 2000) -> void:
 		if at.is_empty():
 			print("  %s: never came" % id)
 			continue
-		var by18 := at.filter(func(h): return h < 18).size()      # an 18-hoof day (day 1's $300) picks after hooves 4..16
-		print("  %s: first came at hoof %d on a typical day (median), %d at the latest; never in %d of %d days; within an 18-hoof day %d%%" % [id, at[at.size() / 2], at[-1], never, runs, roundi(100.0 * by18 / runs)])
+		print("  %s: first came at hoof %d on a typical day (median), %d at the latest; never in %d of %d days; before the goal on %d%% of days" % [id, at[at.size() / 2], at[-1], never, runs, roundi(100.0 * in_day.get(id, 0) / runs)])
 	# the guarantee: each new animal always comes by its set hoof (GUARANTEE_BY)
 	for k in range(1, ladder.size()):
 		var id: String = A[ladder[k][0]].id

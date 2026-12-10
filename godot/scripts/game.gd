@@ -124,11 +124,11 @@ func animal_index(id: String, fallback := 0) -> int:
 # set hoof at the latest (GUARANTEE_BY in data/full.gd). The numbers are first guesses, to tune on
 # the balancing page.
 const BASE_WEIGHT := 100.0       # the day's first step; each new animal's weight is CLIMB x 1, 3, 6, 10... on top
-# How fast new animals climb (Liam, Dec 9: a new one about every 8 hooves; was 1, about every 12).
-# At 4 a typical day meets its 2nd animal at hoof 8, the 3rd at 16, the 4th at 24.
-const CLIMB := 4.0
+# How fast new animals climb (Liam, Dec 9: a new one about every 8 hooves). Each hoof is its own
+# animal now, a roll every hoof; at 0.85 a typical day meets its 2nd animal at hoof 8, the 3rd at
+# about 16 (4 when an animal stayed for four feet and rolls came every 4 hooves).
+const CLIMB := 0.85
 const NEXT_STARTS_AT := 0.15     # share at which the next animal up starts to climb
-const FEET_PER_ANIMAL := 4       # an animal comes in for four feet, so a pick happens every 4 hooves
 
 ## Today's ladder: the steps that can come in, each a list of indexes into ANIMALS. Step 0 is the
 ## basic step (day 1's first animal; on later days every animal from the days before), then each of
@@ -174,7 +174,8 @@ func guarantee_by(k: int, d := -1) -> int:
 	var byday: Array = all[clampi(d - 1, 0, all.size() - 1)]
 	return byday[k - 1] if k >= 1 and k <= byday.size() else 1 << 30
 
-## The index of the animal that comes in after this one's four feet
+## The index of the animal that comes in next: after every hoof in the full game (Liam, Dec 9: each
+## hoof its own animal), after all four feet in the demo
 func pick_next_animal() -> int:
 	if mode != "full":
 		return (horse + 1) % ANIMALS.size()       # the demo: they take turns
@@ -440,6 +441,13 @@ func close_tool_shed() -> void:
 func next_tool(line: String) -> Dictionary:
 	var tiers: Array = TOOLS[line].tiers
 	return tiers[tools[line] + 1] if tools[line] + 1 < tiers.size() else {}
+
+## True when there's a tool in the shed you could buy right now (the dot on the Tool shed button)
+func can_buy_tool() -> bool:
+	for line in TOOL_LINES:
+		var nxt := next_tool(line)
+		if not nxt.is_empty() and coins >= nxt.price: return true
+	return false
 
 ## Buy the next tier in a line (demo: the tool shed's buy button). Returns true if bought.
 func buy_tool(line: String) -> bool:
