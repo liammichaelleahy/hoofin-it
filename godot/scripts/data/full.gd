@@ -2,7 +2,7 @@ extends RefCounted
 ## The full game's rule set (Start on the title). Same names as demo.gd; numbers from
 ## docs/ladder-draft.md and the design doc's pacing table. Only the parts today's game can use
 ## are filled in; the rest arrives milestone by milestone (see docs/build-plan.md):
-## - FINDS and LINES borrow the demo's for now.
+## - LINES borrows the demo's for now.
 ## - ANIMALS has the act 1 animals built so far; the rest of the ladder joins one at a time.
 ## - The extraction line (tweezers, forceps, grabber) joins TOOLS with milestone 3.
 ## - SHOP_GOAL is a placeholder: in the full game the reward from the gods pays for the shop.
@@ -13,10 +13,13 @@ const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $4
 # Four days, each ended by earning its goal (Liam, Dec 5): money earned that day, not in your pocket.
 # Stand-ins to tune on the balancing page. Day 1 is a short tutorial day, about enough for the loop
 # knife and the hoof rasp. Days 3 and 4's own animals and sheds aren't built yet.
-const DAY_GOALS := [120, 600, 1500, 3000]
+const DAY_GOALS := [300, 600, 1500, 3000]   # day 1 was $120 (Liam, Dec 9: about 7 hooves, too short to meet a new horse)
 # Each day's new animals, by id, from the most basic up (Liam, Dec 5): day 1 horses only, day 2 the
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
-const DAY_ANIMALS := [["quarter", "pony", "draft", "clyde"], ["donkey", "goat", "cow"], [], []]
+const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], [], []]
+# The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
+# order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
+const GUARANTEE_BY := [[12, 24], [12, 20, 24], [], []]
 const SHIFT_LEN := 540.0       # a shift lasts 9 real minutes (the pacing table)
 const SHOP_GOAL := 1500        # placeholder (see above)
 
@@ -31,8 +34,8 @@ const SHOP_GOAL := 1500        # placeholder (see above)
 const ANIMALS := [
 	{"id": "quarter", "name": "Buttercup", "breed": "Quarter Horse", "act": 1, "scale": 1.0, "leg": Color("b5703f"), "feather": false,
 		"pay": 12.0, "bonus": 20.0, "shod": true, "cloven": false},
-	{"id": "draft", "name": "Bramble", "breed": "Draft Cross", "act": 1, "scale": 1.08, "leg": Color("4a3020"), "feather": false,
-		"pay": 22.0, "bonus": 37.0, "shod": true, "cloven": false},
+	# (the Draft Cross is gone from the full game, Liam, Dec 9: too like the Quarter Horse; the
+	# Clydesdale is the big horse. The demo keeps it.)
 	{"id": "clyde", "name": "Duchess", "breed": "Clydesdale", "act": 1, "scale": 1.18, "leg": Color("e9e3d6"), "feather": true,
 		"pay": 30.0, "bonus": 50.0, "shod": true, "cloven": false},
 	# new animals go on the end (the save stores the id; the order they arrive in is DAY_ANIMALS)
@@ -49,7 +52,28 @@ const ANIMALS := [
 	{"id": "cow", "name": "Placeholder", "breed": "Cow", "act": 1, "scale": 1.12, "leg": Color("ebe7df"), "feather": false,
 		"pay": 25.0, "bonus": 42.0, "shod": false, "cloven": true},
 ]
-const FINDS := Demo.FINDS
+# What's buried in the mud, with the full game's own prices, so a find is a nice extra, never the
+# day (Liam, Dec 9: a $300 ring on day 1's first hoof ended the day). Stand-ins: the prices are still
+# to be talked through. Only the nail, cap and coin come up for now (FIND_MIX below). The demo keeps
+# its own (bigger) prices.
+const FINDS := {
+	"nail": {"n": "Horseshoe nail", "v": 1, "tier": "Junk"},
+	"cap": {"n": "Bottle cap", "v": 2, "tier": "Junk"},
+	"coin": {"n": "Old coin", "v": 6, "tier": "Find"},
+	"arrow": {"n": "Arrowhead", "v": 12, "tier": "Find"},
+	"earring": {"n": "Lost earring", "v": 25, "tier": "Find"},
+	"ring": {"n": "Antique ring", "v": 60, "tier": "Rare find"},
+	"nugget": {"n": "Gold nugget", "v": 100, "tier": "Rare find"},
+}
+# How often a hoof has something caught in it, and what (Liam, Dec 9): finds should be uncommon to
+# start, so a hoof holds at most one thing, 2 times in 5 (Liam, Dec 9: was 1 in 3) (barn/finds.gd bury). Ordinary animals only
+# hold ordinary things you'd really find in a hoof: a nail, a bottle cap, now and then a coin, the same
+# on every animal and every day. The arrowhead, earring, ring and nugget are too exotic for now; ice
+# cream upgrades are to make finds more common or better later (to be designed; Honeycomb meanwhile
+# raises the chance to 1 in 2).
+const FIND_CHANCE := 0.4
+const FIND_CHANCE_HONEY := 0.5
+const FIND_MIX := {"nail": 0.55, "cap": 0.30, "coin": 0.15}
 const LINES := Demo.LINES
 
 # recipes sold in the freezer (ladder: dough and caramel in act 1, honeycomb and marshmallow in act 2)

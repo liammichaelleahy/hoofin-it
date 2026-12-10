@@ -120,11 +120,14 @@ func animal_index(id: String, fallback := 0) -> int:
 # Horse; later days: any animal from the days before, as a breather). With every hoof you finish today
 # the next animal up gets a little likelier, by a growing step (1%, 3%, 6%, 10%... of the weights),
 # and once it's about 15% of what comes in, the one after it starts climbing too. Older ones fade on
-# their own. A loose guarantee: if 9 players in 10 would have met an animal by now and you still
-# haven't, it comes next. The numbers are first guesses, to tune on the balancing page.
-const BASE_WEIGHT := 100.0       # the day's first step; each new animal's weight is 1, 3, 6, 10... on top
+# their own. A guarantee (Liam, Dec 9; it was a loose one): each of today's new animals comes in by a
+# set hoof at the latest (GUARANTEE_BY in data/full.gd). The numbers are first guesses, to tune on
+# the balancing page.
+const BASE_WEIGHT := 100.0       # the day's first step; each new animal's weight is CLIMB x 1, 3, 6, 10... on top
+# How fast new animals climb (Liam, Dec 9: a new one about every 8 hooves; was 1, about every 12).
+# At 4 a typical day meets its 2nd animal at hoof 8, the 3rd at 16, the 4th at 24.
+const CLIMB := 4.0
 const NEXT_STARTS_AT := 0.15     # share at which the next animal up starts to climb
-const GUARANTEE_BELOW := 0.1     # the guarantee: the chance you'd still not have met it, by now
 const FEET_PER_ANIMAL := 4       # an animal comes in for four feet, so a pick happens every 4 hooves
 
 ## Today's ladder: the steps that can come in, each a list of indexes into ANIMALS. Step 0 is the
@@ -157,29 +160,29 @@ func arrival_shares(n: int, steps: int) -> Array:
 			if starts[k] < 0 and k >= 2 and not shares.is_empty() and shares[k - 1] >= NEXT_STARTS_AT:
 				starts[k] = m - 1
 			var j: int = m - starts[k] if starts[k] >= 0 else 0
-			w.append(j * (j + 1) / 2.0)
+			w.append(CLIMB * j * (j + 1) / 2.0)
 		var total := 0.0
 		for x in w: total += x
 		shares = []
 		for x in w: shares.append(x / total)
 	return shares
 
-## The chance you'd still not have met ladder step k after n hooves today, rolling every few hooves
-func still_missing(k: int, n: int, steps: int) -> float:
-	var p := 1.0
-	for m in range(FEET_PER_ANIMAL, n + 1, FEET_PER_ANIMAL):
-		p *= 1.0 - arrival_shares(m, steps)[k]
-	return p
+## The latest hoof today's ladder step k can come in by (GUARANTEE_BY; none: never forced)
+func guarantee_by(k: int, d := -1) -> int:
+	if d < 0: d = day
+	var all: Array = rules.GUARANTEE_BY
+	var byday: Array = all[clampi(d - 1, 0, all.size() - 1)]
+	return byday[k - 1] if k >= 1 and k <= byday.size() else 1 << 30
 
 ## The index of the animal that comes in after this one's four feet
 func pick_next_animal() -> int:
 	if mode != "full":
 		return (horse + 1) % ANIMALS.size()       # the demo: they take turns
 	var ladder := day_ladder()
-	# the loose guarantee: an animal most players would have met by now comes next
+	# the guarantee: a new animal not met by its set hoof comes next
 	for k in range(1, ladder.size()):
 		var i: int = ladder[k][0]
-		if not animals_met.has(ANIMALS[i].breed) and still_missing(k, hooves, ladder.size()) < GUARANTEE_BELOW:
+		if not animals_met.has(ANIMALS[i].breed) and hooves >= guarantee_by(k):
 			return i
 	var shares := arrival_shares(hooves, ladder.size())
 	var r := randf()

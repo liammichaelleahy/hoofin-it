@@ -20,7 +20,7 @@ func _ready() -> void:
 	Game.horse = 1; Game.foot = 2
 	Game.tools.pick = 2; Game.tools.hammer = 1; Game.up.dough = true
 	Game.hooves_total = 9
-	Game.animals_met = {"Quarter Horse": 8, "Draft Cross": 1}
+	Game.animals_met = {"Quarter Horse": 8, "Pony": 1}
 	Game.finds_found = {"ring": 1, "nail": 3}
 	Game.scene = "kitchen"; Game.shift_over = true; Game.shift_done = true
 	Game.go_to_bed()

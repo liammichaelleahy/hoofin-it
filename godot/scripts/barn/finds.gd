@@ -18,23 +18,36 @@ var popping := []     # {node, t, from, glint_mat}
 var time := 0.0
 
 
-## Which find: 10% rare (18% with Honeycomb), then 42% a real find, otherwise junk (demo rollFind)
+## Which find. The full game: a nail, a bottle cap or a coin (FIND_MIX in data/full.gd).
+## The demo: 10% rare (18% with Honeycomb), then 42% a real find, otherwise junk (demo rollFind)
 static func roll() -> String:
+	if Game.mode == "full":
+		var left := randf()
+		var mix: Dictionary = Game.rules.FIND_MIX
+		for kind in mix:
+			left -= mix[kind]
+			if left <= 0.0: return kind
+		return mix.keys()[0]
 	var r := randf()
 	var rare := 0.18 if Game.up.honey else 0.1
 	if r < rare: return "ring" if randf() < 0.55 else "nugget"
 	if r < rare + 0.42: return ["coin", "coin", "arrow", "earring"].pick_random()
 	return "nail" if randf() < 0.55 else "cap"
 
-## A fresh hoof: clear the old finds and bury new ones. Two tries, each a 50% chance
-## (70% with Honeycomb), in deep mud away from the wall and the frog.
+## A fresh hoof: clear the old finds and bury new ones, in deep mud away from the wall and the frog.
+## The full game: at most one, 1 time in 3 (1 in 2 with Honeycomb; FIND_CHANCE in data/full.gd).
+## The demo: two tries, each a 50% chance (70% with Honeycomb).
 func bury(force := false) -> void:
 	var hoof: Node3D = barn.hoof
 	for f in buried:
 		if not f.popped and is_instance_valid(f.mesh): f.mesh.queue_free()
 	buried.clear()
 	var luck := 0.7 if Game.up.honey else 0.5
-	for n in 2:
+	var most := 2
+	if Game.mode == "full":
+		luck = Game.rules.FIND_CHANCE_HONEY if Game.up.honey else Game.rules.FIND_CHANCE
+		most = 1
+	for n in most:
 		if randf() > luck and not force: continue
 		for tries in 200:
 			var k: int = randi() % (hoof.N * hoof.N)
@@ -109,7 +122,7 @@ func pop(f: Dictionary) -> void:
 	Game.count_find(f.kind)
 	Game.toast.emit(fi.n)
 	Game.float_text.emit("+$%d" % fi.v, m.global_position, "gold")
-	Game.say("rare" if fi.v >= 300 else "find")
+	Game.say("rare" if fi.tier == "Rare find" else "find")
 	Sfx.play("ding")
 
 func _update_popping(dt: float) -> void:

@@ -85,6 +85,8 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 - **Museum / collection log:** a shelf of finds. Completing a set grants a permanent multiplier, so rare finds matter beyond cash.
 - **Find-rate upgrades:** a sifter or metal detector raises drop chances.
 
+**Finds start uncommon and ordinary (Liam, Dec 9; approved):** a $300 ring on day 1's first hoof ended the day. Now a hoof holds at most one thing, 2 times in 5 (Liam: was 1 in 3; `FIND_CHANCE` in `data/full.gd`). Ordinary animals (the horses, donkey, goat and cow) only hold things you'd really find caught in a hoof: a horseshoe nail (55%), a bottle cap (30%) or an old coin (15%), the same on every animal and every day. The arrowhead, earring, ring and nugget are too exotic for now. Ice cream upgrades are to make finds more common or better later (to be designed; Honeycomb meanwhile raises the chance to 1 in 2). Prices are still to be talked through (stand-ins: nail $1, cap $2, coin $6). A first try that tiered finds by day and by animal, with the exotic ones on pricier animals, was turned down. The demo keeps its old prices and odds.
+
 **Notes on finds and luck (not built yet):**
 
 - Space out the rarity: rare finds should be genuinely rare at the start and get more common gradually as you buy luck upgrades, so each upgrade feels like a real step.
@@ -95,7 +97,7 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 
 **New direction (Liam, Dec 5): four days, three pints.** The timed shifts below are being replaced. The game is **four days**, each with its own animals, and there's no clock:
 
-- **Day 1:** horses only (pony, horse, draft horse, Clydesdale).
+- **Day 1:** horses only: the Quarter Horse, then the pony, then the Clydesdale. The Draft Cross is dropped (Liam, Dec 9): it was only a slightly bigger Quarter Horse with nothing of its own, and the Clydesdale is the big horse.
 - **Day 2:** the farm animals come in (donkey, goat, cow).
 - **Day 3:** the far-flung ones (reindeer, water buffalo, bison, moose, ox).
 - **Day 4:** the mythical creatures. It leads into the ending.
@@ -114,18 +116,20 @@ Three pints of 3 points is 9 points, exactly enough for every level, so everyone
 
 **Day 1 is a short tutorial day** (Liam, Dec 5): just long enough to buy the first upgrade in the pick line (the loop knife) and the trimming line (the hoof rasp). **Reaching the goal unlocks heading home** (Liam, Dec 5): from then on you can go home when you like, or keep working. **The goal counts money earned that day,** not money in your pocket, so buying tools never sets you back. **The day number and the clock go** from the screen once this is built (Liam, Dec 5).
 
-**Animals arrive by chance through the day** (Liam, Dec 5), replacing the hoof-count unlocks and the next-animal card (which goes). Each day starts with its most basic animal at 100%. With every hoof you finish, the next animal up gets a little likelier, by a growing step (1%, then 3%, 6%, 10%...), and once it's fairly common (about 15%) the one after it starts at a tiny chance. Older animals fade on their own: by about hoof 30 the basic one is down to 1 in 10. Faster tools mean more hooves a day, so you get further along. The first time each animal comes in, the sunburst badge still announces it. **A loose guarantee** (Liam: "keep it pretty loose"): if an animal still hasn't come by about the point most players would already have met it, it's next through the door; before that it's pure chance. The exact steps, and how fast each day climbs (day 1 is short, so it mostly shows the first two), get tuned on the balancing page.
+**Animals arrive by chance through the day** (Liam, Dec 5), replacing the hoof-count unlocks and the next-animal card (which goes). Each day starts with its most basic animal at 100%. With every hoof you finish, the next animal up gets a little likelier, by a growing step (4%, then 11%, 21%, 31%... since Dec 9), and once it's fairly common (about 15%) the one after it starts at a tiny chance. Older animals fade on their own: by about hoof 15 the basic one is down to 1 in 10. Faster tools mean more hooves a day, so you get further along. The first time each animal comes in, the sunburst badge still announces it. **A guarantee:** if an animal still hasn't come by its set hoof, it's next through the door; before that it's pure chance (first a loose one, Liam: "keep it pretty loose"; set deadlines since Dec 9, below). The exact steps, and how fast each day climbs (day 1 is short, so it mostly shows the first two), get tuned on the balancing page.
+
+**Faster climb, bigger day 1** (Liam, Dec 9: he finished day 1 without meeting a new horse; $120 was only about 7 hooves): day 1's goal is $300 (about 18 hooves), and every step is 4 times bigger (`CLIMB` in `game.gd`), so a new animal comes about every 8 hooves: on a typical day the 2nd at hoof 8, the 3rd at 16, the 4th at 24 (2,000 pretend days, `--test-arrivals`). **The guarantee is now set deadlines** (Liam, Dec 9: closer than the loose one he'd pictured): each of the day's new animals comes in by a set hoof at the latest (`GUARANTEE_BY` in `data/full.gd`): day 1 the pony by 12 and the Clydesdale by 24; day 2 the donkey by 12, the goat by 20, the cow by 24. Within an 18-hoof day 1 the pony always comes and the Clydesdale on about 6 days in 10.
 
 | After hoof | Basic | 2nd | 3rd | 4th |
 |---|---|---|---|---|
 | 0 | 100% | 0% | 0% | 0% |
-| 1 | 99% | 1% | 0% | 0% |
-| 2 | 97% | 3% | 0% | 0% |
-| 5 | 87% | 13% | 0% | 0% |
-| 10 | 61% | 33% | 6% | 0% |
-| 15 | 38% | 45% | 17% | 0% |
-| 20 | 23% | 49% | 24% | 4% |
-| 30 | 10% | 47% | 31% | 12% |
+| 1 | 96% | 4% | 0% | 0% |
+| 2 | 89% | 11% | 0% | 0% |
+| 5 | 58% | 35% | 7% | 0% |
+| 10 | 22% | 48% | 25% | 5% |
+| 15 | 10% | 46% | 30% | 14% |
+| 20 | 5% | 44% | 32% | 19% |
+| 30 | 2% | 41% | 33% | 24% |
 
 Still open: each later day's goal; what happens to the evening and morning cards and stable hands (designed to earn overnight); the pacing table below (built on about 25 days); saving as you go instead of each morning. Until it's built, the game still runs on the timed shifts described here.
 

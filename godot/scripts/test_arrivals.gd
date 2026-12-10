@@ -13,19 +13,19 @@ func _ready() -> void:
 	var A: Array = Game.ANIMALS
 
 	# the chances by hoof, as in the design doc's table (4 steps: day 1's horses)
-	var want := {1: [99.0, 1.0, 0.0, 0.0], 2: [97.1, 2.9, 0.0, 0.0], 5: [87.0, 13.0, 0.0, 0.0],
-		10: [60.6, 33.3, 6.1, 0.0], 20: [23.3, 48.8, 24.4, 3.5], 30: [10.2, 47.2, 30.5, 12.2]}
+	var want := {1: [96.2, 3.8, 0.0, 0.0], 2: [89.3, 10.7, 0.0, 0.0], 5: [58.1, 34.9, 7.0, 0.0],
+		10: [21.9, 48.2, 24.6, 5.3], 20: [5.2, 43.8, 31.9, 19.0], 30: [2.2, 40.6, 33.0, 24.1]}
 	for n in want:
 		var got: Array = Game.arrival_shares(n, 4).map(func(x): return snappedf(x * 100.0, 0.1))
 		var ok := true
 		for k in 4: ok = ok and absf(got[k] - want[n][k]) < 0.15
 		_check(ok, "after hoof %d: %s (the table says %s)" % [n, str(got), str(want[n])])
 
-	# day 1: the Quarter Horse first, then pony, draft horse and Clydesdale climbing in
+	# day 1: the Quarter Horse first, then the pony and the Clydesdale climbing in (no Draft Cross, Dec 9)
 	Game.day = 1
 	var ladder := Game.day_ladder()
-	_check(ladder.map(func(s): return s.map(func(i): return A[i].id)) == [["quarter"], ["pony"], ["draft"], ["clyde"]],
-		"day 1's ladder is the Quarter Horse, pony, draft, Clydesdale (%s)" % str(ladder))
+	_check(ladder.map(func(s): return s.map(func(i): return A[i].id)) == [["quarter"], ["pony"], ["clyde"]],
+		"day 1's ladder is the Quarter Horse, pony, Clydesdale (%s)" % str(ladder))
 	Game.animals_met = {"Quarter Horse": 4}
 	Game.hooves = 0
 	var seen := {}
@@ -37,14 +37,17 @@ func _ready() -> void:
 	# day 2: the horses are the basic step; donkey, goat and cow climb in
 	Game.day = 2
 	ladder = Game.day_ladder()
-	_check(ladder.size() == 4 and ladder[0].size() == 4 and A[ladder[1][0]].id == "donkey",
-		"day 2: the four horses first, then donkey, goat, cow (%s)" % str(ladder))
+	_check(ladder.size() == 4 and ladder[0].size() == 3 and A[ladder[1][0]].id == "donkey",
+		"day 2: the three horses first, then donkey, goat, cow (%s)" % str(ladder))
 	_simulate(2, 40, "")
 
 	# days 3 and 4 have no creatures of their own yet: everything from days 1 and 2
 	Game.day = 3
 	ladder = Game.day_ladder()
-	_check(ladder.size() == 1 and ladder[0].size() == 7, "day 3 (nothing new built yet): all seven act 1 animals")
+	_check(ladder.size() == 1 and ladder[0].size() == 6, "day 3 (nothing new built yet): all six act 1 animals")
+
+	# what's in their hooves (Liam, Dec 9): finds by day and by animal
+	_test_finds()
 
 	# the demo: they take turns
 	Game.set_mode("demo")
@@ -52,7 +55,7 @@ func _ready() -> void:
 	var order := []
 	for n in 4:
 		Game.horse = Game.pick_next_animal()
-		order.append(A[Game.horse].id)
+		order.append(Game.ANIMALS[Game.horse].id)     # the demo's own list (it still has the Draft Cross)
 	_check(order == ["draft", "clyde", "quarter", "draft"], "demo takes turns (%s)" % str(order))
 
 	print("ARRIVALS TEST DONE, %d failed" % fails)
@@ -87,10 +90,30 @@ func _simulate(d: int, hooves: int, already: String, runs := 2000) -> void:
 		if at.is_empty():
 			print("  %s: never came" % id)
 			continue
-		print("  %s: first came at hoof %d on a typical day (median), %d at the latest; never in %d of %d days" % [id, at[at.size() / 2], at[-1], never, runs])
-	# the loose guarantee: the first new animal of the day always comes within the day
-	var id1: String = A[ladder[1][0]].id
-	_check(first.get(id1, []).size() == runs, "day %d: the %s always comes by hoof %d (the guarantee)" % [d, id1, hooves])
+		var by18 := at.filter(func(h): return h < 18).size()      # an 18-hoof day (day 1's $300) picks after hooves 4..16
+		print("  %s: first came at hoof %d on a typical day (median), %d at the latest; never in %d of %d days; within an 18-hoof day %d%%" % [id, at[at.size() / 2], at[-1], never, runs, roundi(100.0 * by18 / runs)])
+	# the guarantee: each new animal always comes by its set hoof (GUARANTEE_BY)
+	for k in range(1, ladder.size()):
+		var id: String = A[ladder[k][0]].id
+		var by := Game.guarantee_by(k, d)
+		var at: Array = first.get(id, [])
+		var on_time := at.filter(func(h): return h <= by).size()
+		_check(on_time == runs, "day %d: the %s always comes by hoof %d (%d of %d days)" % [d, id, by, on_time, runs])
+
+## What's in the hooves (Liam, Dec 9): 2 hooves in 5, only a nail, a bottle cap or a coin, coin rarest.
+## Rolls 3,000 finds and prints the mix.
+func _test_finds() -> void:
+	const Finds := preload("res://scripts/barn/finds.gd")
+	_check(is_equal_approx(Game.rules.FIND_CHANCE, 0.4), "a hoof holds something 2 times in 5 (%.2f)" % Game.rules.FIND_CHANCE)
+	var counts := {}
+	for n in 3000:
+		var kind := Finds.roll()
+		counts[kind] = counts.get(kind, 0) + 1
+	var parts := []
+	for kind in counts: parts.append("%s %d%%" % [kind, roundi(counts[kind] / 30.0)])
+	print("FINDS, 3,000 rolled: ", ", ".join(parts))
+	_check(counts.keys().all(func(k): return k in ["nail", "cap", "coin"]), "only a nail, a bottle cap or a coin (%s)" % str(counts.keys()))
+	_check(counts.get("nail", 0) > counts.get("cap", 0) and counts.get("cap", 0) > counts.get("coin", 0), "the nail most common, the coin rarest")
 
 func _check(ok: bool, what: String) -> void:
 	if not ok: fails += 1

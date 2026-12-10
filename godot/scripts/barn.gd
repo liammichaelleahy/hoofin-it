@@ -498,7 +498,8 @@ func _update_debris(dt: float) -> void:
 
 # ---------- self-test, for checking the build from the command line ----------
 
-## Testing flags:  --horse=2 starts on Duchess, --pick=3 gives you the hoof grinder, --trim=1 the
+## Testing flags:  --horse=N starts on that animal (its place in ANIMALS: 2 is Duchess in the demo,
+## 1 in the full game), --pick=3 gives you the hoof grinder, --trim=1 the
 ## hoof rasp
 func _test_args() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -790,7 +791,7 @@ func _self_test() -> void:
 	await _wait(1.6)
 	_shot("barncore_next")
 	# 6. the plow on Duchess
-	Game.horse = 2; Game.tools.pick = 3
+	Game.horse = Game.animal_index("clyde"); Game.tools.pick = 3
 	hoof.set_horse()
 	new_hoof()
 	await _wait(0.3)
