@@ -54,6 +54,17 @@ var hint_alpha := 0.0
 var hint_target := 0.0
 var pulse_buttons: Array[Control] = []   # the glows behind urgent buttons
 var shed_dot: Control                 # the dot on the Tool shed button: something you can afford
+# the level card, bottom left (full game, Liam, Dec 9): the animal whose hoof is up, its level, a bar
+var level_card: PanelContainer
+var level_name: Label
+var level_v: Label
+var level_bar: Control
+var lv_breed := ""                    # the animal the card is showing
+var lv_shown_level := 0               # the level on the card (it ticks up mid level-up)
+var lv_target := 0.0                  # where the bar is heading
+var lv_shown := 0.0                   # where the bar is drawn
+var lv_up_t := -1.0                   # seconds into a level-up (-1: none)
+var lv_up_level := 0                  # the level being reached
 var floaters := []                    # {node, t, at}
 var toast_list := []                  # {node, t}
 
@@ -154,6 +165,32 @@ func _build() -> void:
 	hollis.rotation_degrees = -0.8
 	hollis.modulate.a = 0.0
 	add_child(hollis)
+
+	# bottom left, under Hollis: the animal's level card (full game; Liam, Dec 9)
+	level_card = Look.card()
+	var lsb: StyleBox = level_card.get_theme_stylebox("panel")
+	lsb.content_margin_left = 14; lsb.content_margin_right = 14
+	level_card.add_theme_stylebox_override("panel", lsb)
+	level_card.custom_minimum_size.x = 220
+	var lcol := VBoxContainer.new()
+	lcol.add_theme_constant_override("separation", 5)
+	level_card.add_child(lcol)
+	var ltop := HBoxContainer.new()
+	lcol.add_child(ltop)
+	level_name = Look.label("", Look.body(true), 14, Look.INK)
+	level_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ltop.add_child(level_name)
+	level_v = Look.label("", Look.display(false, true), 16, Look.INK)
+	ltop.add_child(level_v)
+	level_bar = Control.new()
+	level_bar.custom_minimum_size = Vector2(0, 10)
+	level_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	level_bar.draw.connect(_draw_level_bar)
+	lcol.add_child(level_bar)
+	level_card.visible = false
+	add_child(level_card)
+	Game.hoof_up.connect(_on_hoof_up)
+	Game.leveled.connect(_on_leveled)
 
 	# bottom right: the progress card (demo: .card.meter)
 	meter_card = Look.card()
@@ -397,6 +434,7 @@ func _process(dt: float) -> void:
 	if Game.scene == "barn": refresh()
 
 	_update_goal(dt)
+	_update_level(dt)
 	meter_card.visible = Game.scene == "barn" and meter_set and Game.mode == "demo"     # the full game has no cleaning bar (Liam, Dec 1)
 	_animate_floats(dt)
 	_animate_toasts(dt)
@@ -448,6 +486,75 @@ func _animate_toasts(dt: float) -> void:
 		c.position = Vector2((size.x - c.size.x) * 0.5, y + dy)
 		y += c.size.y + 8.0
 
+# ---------- the animal's level (full game; Liam, Dec 9) ----------
+# The card shows "Lv 1" for an animal with no levels yet, so the first level-up reads Lv 2.
+
+## A new hoof is up: the card switches to that animal, no easing
+func _on_hoof_up(breed: String) -> void:
+	lv_breed = breed
+	lv_up_t = -1.0
+	var info := Game.level_info(breed)
+	lv_shown_level = info.level
+	lv_target = info.frac
+	lv_shown = info.frac
+	level_v.scale = Vector2.ONE
+	level_v.add_theme_color_override("font_color", Look.INK)
+
+## The animal on the card just levelled up: the bar fills, flashes gold, a chime, the number ticks up
+func _on_leveled(breed: String, lv: int) -> void:
+	if breed != lv_breed: return
+	lv_up_t = 0.0
+	lv_up_level = lv
+	lv_target = 1.0
+
+func _update_level(dt: float) -> void:
+	level_card.visible = Game.scene == "barn" and Game.mode == "full" and lv_breed != ""
+	if not level_card.visible: return
+	if lv_up_t >= 0.0:
+		var before := lv_up_t
+		lv_up_t += dt
+		if before < 0.3 and lv_up_t >= 0.3:          # the bar is full: chime, and the number ticks up
+			Sfx.play("ding", 0.55, 1.3)
+			Sfx.play("ding", 0.5, 1.75, false, 0.13)
+			lv_shown_level = lv_up_level
+			level_v.add_theme_color_override("font_color", Look.GOLD)
+		if lv_up_t >= 0.3:                            # the number pops, then settles
+			var k := minf(1.0, (lv_up_t - 0.3) / 0.45)
+			level_v.pivot_offset = level_v.size * 0.5
+			level_v.scale = Vector2.ONE * (1.0 + 0.45 * sin(k * PI))
+		if lv_up_t >= 1.0:                            # the bar empties and starts on the next level
+			lv_shown = 0.0
+			lv_target = Game.level_info(lv_breed).frac
+			level_v.add_theme_color_override("font_color", Look.INK)
+			level_v.scale = Vector2.ONE
+			lv_up_t = -1.0
+	else:
+		lv_target = Game.level_info(lv_breed).frac
+	lv_shown = lerpf(lv_shown, lv_target, minf(1.0, dt * (14.0 if lv_up_t >= 0.0 else 8.0)))
+	level_name.text = lv_breed
+	level_v.text = "Lv %d" % (lv_shown_level + 1)
+	level_bar.queue_redraw()
+
+## The same trough as the other bars; the fill flashes gold while levelling up
+func _draw_level_bar() -> void:
+	var r := Rect2(Vector2.ZERO, level_bar.size)
+	var trough := StyleBoxFlat.new()
+	trough.bg_color = Look.PAPER_2
+	trough.border_color = Look.INK
+	trough.set_border_width_all(2)
+	trough.set_corner_radius_all(5)
+	trough.draw(level_bar.get_canvas_item(), r)
+	if lv_shown > 0.002:
+		var fill := StyleBoxFlat.new()
+		var flash := 0.0
+		if lv_up_t >= 0.2: flash = clampf(1.0 - (lv_up_t - 0.2) / 0.8, 0.0, 1.0)
+		fill.bg_color = Look.SAGE.lerp(Look.GOLD.lightened(0.25), flash)
+		fill.set_corner_radius_all(3)
+		var inner := r.grow(-2)
+		inner.size.x *= minf(lv_shown, 1.0)
+		fill.draw(level_bar.get_canvas_item(), inner)
+
+
 # ---------- the day's goal ----------
 
 func goal_frac() -> float:
@@ -483,7 +590,7 @@ func _draw_goal_bar() -> void:
 func _layout() -> void:
 	var w := size.x
 	var h := size.y
-	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box]:
+	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box, level_card]:
 		c.size = Vector2.ZERO          # shrink to fit what's inside
 	menu_btn.position = Vector2(w - PAD.x - menu_btn.size.x, PAD.y)
 	clock_card.position = PAD
@@ -494,8 +601,10 @@ func _layout() -> void:
 	actions_box.position = Vector2(w - PAD.x - actions_box.size.x, mid_y - actions_box.size.y * 0.5)
 	var right_x := actions_box.position.x - (10.0 if actions_box.get_child_count() > 0 else 0.0)
 	meter_card.position = Vector2(right_x - meter_card.size.x, mid_y - meter_card.size.y * 0.5)
+	# the level card in the bottom-left corner; Hollis sits just above it (Liam, Dec 9)
+	level_card.position = Vector2(PAD.x, h - PAD.y - level_card.size.y)
 	# Hollis: bottom left, dropping 8 px as he goes quiet
 	hollis.pivot_offset = hollis.size * 0.5
-	var floor_y := h - PAD.y
+	var floor_y := h - PAD.y - (level_card.size.y + 10.0 if level_card.visible else 0.0)
 	hollis.position = Vector2(PAD.x, floor_y - hollis.size.y + 8.0 * (1.0 - hollis_show))
 	hint_box.position = Vector2((w - hint_box.size.x) * 0.5, h - 86.0 - hint_box.size.y)

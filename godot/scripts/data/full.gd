@@ -20,7 +20,11 @@ const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], [
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
 const GUARANTEE_BY := [[12, 24], [12, 20, 24], [], []]
-const SHIFT_LEN := 540.0       # a shift lasts 9 real minutes (the pacing table)
+# Animal levels (Liam, Dec 9): each kind of animal levels up as you finish its hooves, the first
+# level after 3, the next after 4 more, then 5 more..., and each level adds 10% of its pay (Game.level).
+const LEVEL_FIRST := 3
+const LEVEL_PAY := 0.10
+const SHIFT_LEN := 540.0      # a shift lasts 9 real minutes (the pacing table)
 const SHOP_GOAL := 1500        # placeholder (see above)
 
 # Every animal that can come into the barn. Fields:

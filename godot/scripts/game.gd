@@ -23,6 +23,8 @@ signal actions(list: Array)                      # bottom-right buttons: [{"labe
 signal shift_ended                               # the farm bell rang (clock ran out)
 signal tools_changed                             # a tool was bought in the tool shed: swap the model in your hand
 signal animal_arrived(index: int, at: Vector3)   # an animal's first hoof this run is up: the sunburst moment (ui/unlock.gd)
+signal hoof_up(breed: String)                    # a new hoof is up in the barn (the level card follows it)
+signal leveled(breed: String, level: int)        # an animal just reached a new level (the level card flashes)
 
 # The front end listens to these to show its overlays (call the functions below, don't emit them)
 signal card_shown(kicker: String, title: String, body: String)   # the full-screen day card fades in
@@ -359,7 +361,30 @@ func meet(breed: String) -> bool:
 func count_hoof(breed: String) -> void:
 	hooves += 1
 	hooves_total += 1
+	var before := level(breed)
 	animals_met[breed] = animals_met.get(breed, 0) + 1
+	if level(breed) > before: leveled.emit(breed, level(breed))
+
+## An animal's level (Liam, Dec 9; full game only, the demo has none): from the hooves finished on
+## that kind of animal this run, LEVEL_FIRST for the first level, one more for each level after
+## (3, then 4 more, then 5 more...). frac = how far to the next level, 0..1.
+func level_info(breed: String) -> Dictionary:
+	if mode != "full": return {"level": 0, "frac": 0.0}
+	var n: int = animals_met.get(breed, 0)
+	var need: int = rules.LEVEL_FIRST
+	var lv := 0
+	while n >= need:
+		n -= need
+		lv += 1
+		need += 1
+	return {"level": lv, "frac": float(n) / need}
+
+func level(breed: String) -> int:
+	return level_info(breed).level
+
+## What an animal's level does to its pay: +LEVEL_PAY (10%) a level
+func level_pay(breed: String) -> float:
+	return 1.0 + (rules.LEVEL_PAY * level(breed) if mode == "full" else 0.0)
 
 ## A find is pulled out: today's list and the run's tally
 func count_find(kind: String) -> void:

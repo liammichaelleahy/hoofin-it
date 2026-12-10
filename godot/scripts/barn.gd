@@ -124,6 +124,7 @@ func new_hoof() -> void:
 	var first_ever := Game.animals_met.is_empty()
 	if Game.meet(Game.animal().breed) and not first_ever and Game.mode == "full":
 		Game.animal_arrived.emit(Game.horse, hoof.get_parent().to_global(Vector3.ZERO))    # where the hoof rests
+	Game.hoof_up.emit(Game.animal().breed)
 	hoof.setup_mud()
 	finds.bury()
 	if stuck: stuck.place()
@@ -180,7 +181,7 @@ func finish_hoof() -> void:
 	Game.hint.emit("")
 	var h: Dictionary = Game.animal()
 	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
-	var pay := roundi(h.pay * pay_mult() * (1.15 if Game.up.dough else 1.0)) + ((12 if Game.up.caramel else 4) if neat else 0)
+	var pay := roundi(h.pay * pay_mult() * Game.level_pay(h.breed) * (1.15 if Game.up.dough else 1.0)) + ((12 if Game.up.caramel else 4) if neat else 0)
 	Game.add_coins(pay)
 	Game.count_hoof(h.breed)
 	Sfx.play("coin")

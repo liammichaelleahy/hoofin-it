@@ -78,6 +78,31 @@ func _run() -> void:
 	_check(Game.clock == t0 and Game.day_goal > 0, "no clock in the full game; today's goal is $%d" % Game.day_goal)
 	_check(hud.action_button("Head home") == null, "no Head home before the goal")
 
+	# the level card, bottom left (Liam, Dec 9): three hooves on an animal take it to Lv 2, +10% pay
+	var breed: String = Game.animal().breed
+	_check(hud.level_card.visible and hud.level_name.text == breed and hud.level_v.text == "Lv 1",
+		"level card: %s %s" % [hud.level_name.text, hud.level_v.text])
+	var met_before: int = Game.animals_met.get(breed, 0)
+	Game.animals_met[breed] = 0
+	var ups := []
+	var on_up := func(b, lv): ups.append([b, lv])
+	Game.leveled.connect(on_up)
+	Game.count_hoof(breed); Game.count_hoof(breed)
+	await _wait(0.4)
+	await _shot("level_bar")
+	Game.count_hoof(breed)
+	await _wait(0.45)
+	await _shot("level_up")
+	await _wait(0.8)
+	_check(ups == [[breed, 1]] and hud.level_v.text == "Lv 2", "3 hooves: levelled up (%s, card %s)" % [str(ups), hud.level_v.text])
+	_check(is_equal_approx(Game.level_pay(breed), 1.1), "level 2 pays 10%% more (x%.2f)" % Game.level_pay(breed))
+	Game.count_hoof(breed); Game.count_hoof(breed); Game.count_hoof(breed)
+	_check(Game.level(breed) == 1, "4 more needed for the next: still Lv 2 after 6 hooves")
+	Game.count_hoof(breed)
+	_check(Game.level(breed) == 2, "7 hooves: Lv 3")
+	Game.leveled.disconnect(on_up)
+	Game.animals_met[breed] = met_before
+
 	# the dot on the Tool shed button: only when you can afford something there (Liam, Dec 9)
 	var dot: Control = hud.action_button("Tool shed").find_child("ShedDot", true, false)
 	Game.coins = 0
