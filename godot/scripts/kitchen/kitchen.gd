@@ -49,6 +49,12 @@ var lab_tex: ImageTexture        # the label around the pint
 var lid_tex: ImageTexture        # the top of the lid
 var fz_light: OmniLight3D        # the light inside the freezer
 var cam_light: OmniLight3D       # a soft light near your face when you hold the pint
+var ceil_light: OmniLight3D      # the ceiling light
+# The warm look (Liam, Dec 13: warm up the light, a standing lamp in the corner as a source of yellow
+# light). L flips it with the plain brightened look to compare; static so it holds all evening.
+static var warm := true
+var lamp: Node3D
+var lamp_light: OmniLight3D
 var home_pos: Vector3
 var home_quat: Quaternion
 var trash_lid: Node3D
@@ -104,6 +110,7 @@ func _ready() -> void:
 	if "--test-kitchen" in OS.get_cmdline_user_args(): _self_test()
 	if "--test-mix" in OS.get_cmdline_user_args(): _test_mix()
 	if "--pint-looks" in OS.get_cmdline_user_args(): _pint_looks()
+	if "--kitchen-light" in OS.get_cmdline_user_args(): _light_looks()
 
 func _exit_tree() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
@@ -324,9 +331,11 @@ func _build_lights() -> void:
 	# warm ceiling light, cool moonlight through the window. Brightened to match the barn (Liam, Dec 13):
 	# a stronger, warmer ceiling light and a lighter room (kitchen.tscn: ambient, fog, saturation 1.08).
 	# The window keeps its night sky: it's your evening at home.
-	var ceil := OmniLight3D.new()
-	ceil.light_color = Color("fff0d4"); ceil.light_energy = 2.3; ceil.omni_range = 10.0; ceil.omni_attenuation = 1.2
-	_add(ceil, Vector3(0.6, 2.7, 1.8))
+	ceil_light = OmniLight3D.new()
+	ceil_light.omni_range = 10.0; ceil_light.omni_attenuation = 1.2
+	_add(ceil_light, Vector3(0.6, 2.7, 1.8))
+	_build_lamp()
+	apply_light()
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color("9fb6e0"); moon.light_energy = 0.25
 	add_child(moon)
@@ -338,6 +347,43 @@ func _build_lights() -> void:
 	cam_light = OmniLight3D.new()
 	cam_light.light_color = Color("fff0dd"); cam_light.light_energy = 0.0; cam_light.omni_range = 3.0; cam_light.omni_attenuation = 1.5
 	_add(cam_light, Vector3(0.3, 0.4, 0.2), cam)
+
+## A standing lamp in the corner between the pantry and the freezer: a round base, a thin brass pole
+## and a cream drum shade that glows, with a warm yellow light inside it
+func _build_lamp() -> void:
+	lamp = Geo.group(self)
+	lamp.position = Vector3(-0.86, 0, -0.5)
+	var brass := Geo.phong(Color("b08a4a"), 80)
+	brass.metallic = 0.5
+	_add(Geo.mesh(Geo.cyl(0.13, 0.15, 0.03, 20), Geo.phong(Color("3a2c22"), 40)), Vector3(0, 0.015, 0), lamp)
+	_add(Geo.mesh(Geo.cyl(0.012, 0.012, 1.45, 8), brass), Vector3(0, 0.75, 0), lamp)
+	var shade_mat := Geo.lam(Color("f3dfae"))
+	shade_mat.emission_enabled = true
+	shade_mat.emission = Color("ffcf6a")
+	shade_mat.emission_energy_multiplier = 0.9
+	shade_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_add(Geo.mesh(Geo.cyl(0.12, 0.17, 0.24, 24, true), shade_mat), Vector3(0, 1.5, 0), lamp)
+	_add(Geo.mesh(Geo.sphere(0.035, 10, 8), Geo.basic(Color("fff2c4"))), Vector3(0, 1.45, 0), lamp)      # the bulb
+	lamp_light = OmniLight3D.new()
+	lamp_light.light_color = Color("ffc65c"); lamp_light.light_energy = 1.6
+	lamp_light.omni_range = 3.2; lamp_light.omni_attenuation = 1.3
+	lamp_light.shadow_enabled = true      # so the freezer's side wall keeps the lamp out of its frosty inside
+	_add(lamp_light, Vector3(0, 1.45, 0.05), lamp)
+
+## The kitchen's light: warm with the lamp (Dec 13), or the plain brightened look (L flips them)
+func apply_light() -> void:
+	var env: Environment = $WorldEnvironment.environment
+	lamp.visible = warm
+	if warm:
+		ceil_light.light_color = Color("ffdca0"); ceil_light.light_energy = 2.1
+		env.ambient_light_color = Color(0.52, 0.43, 0.32)
+		env.background_color = Color(0.24, 0.18, 0.12)
+		env.fog_light_color = env.background_color
+	else:
+		ceil_light.light_color = Color("fff0d4"); ceil_light.light_energy = 2.3
+		env.ambient_light_color = Color(0.46, 0.43, 0.41)
+		env.background_color = Color(0.2, 0.17, 0.14)
+		env.fog_light_color = env.background_color
 
 ## Cold mist that rolls out of the open freezer (demo: K.mist, spawnMist)
 func _build_mist() -> void:
@@ -657,6 +703,12 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible: return
+	# L flips the warm lamp-lit look with the plain brightened one (Dec 13, to compare)
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_L:
+		warm = not warm
+		apply_light()
+		Game.toast.emit("Kitchen light: " + ("warm, with the lamp" if warm else "plain"))
+		return
 	# keys 1, 2, 3 flip between the looks for spending the pint's points (full game)
 	if picker and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_1, KEY_2, KEY_3]:
 		picker.set_look(e.keycode - KEY_1)
@@ -903,4 +955,19 @@ func _pint_looks() -> void:
 		await _wait(0.3)
 		await _shot("pint_%d" % lv)
 		print("PINT ", lv, " ", Tex.flavor_name())
+	get_tree().quit()
+
+
+## Self-test: -- --scene=kitchen --kitchen-light
+## The kitchen closed and open in each light, to user://kitchen_light_<warm|plain>_<closed|open>.png
+func _light_looks() -> void:
+	await _wait(0.6)
+	for w in [true, false]:
+		warm = w; apply_light()
+		await _wait(0.2)
+		await _shot("light_%s_closed" % ("warm" if w else "plain"))
+	warm = true; apply_light()
+	_press_button("Open the freezer")
+	await _wait(1.6)
+	await _shot("light_warm_open")
 	get_tree().quit()
