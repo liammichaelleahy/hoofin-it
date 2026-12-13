@@ -50,9 +50,6 @@ var lid_tex: ImageTexture        # the top of the lid
 var fz_light: OmniLight3D        # the light inside the freezer
 var cam_light: OmniLight3D       # a soft light near your face when you hold the pint
 var ceil_light: OmniLight3D      # the ceiling light
-# The warm look (Liam, Dec 13: warm up the light, a standing lamp in the corner as a source of yellow
-# light). L flips it with the plain brightened look to compare; static so it holds all evening.
-static var warm := true
 var lamp: Node3D
 var lamp_light: OmniLight3D
 var home_pos: Vector3
@@ -110,7 +107,6 @@ func _ready() -> void:
 	if "--test-kitchen" in OS.get_cmdline_user_args(): _self_test()
 	if "--test-mix" in OS.get_cmdline_user_args(): _test_mix()
 	if "--pint-looks" in OS.get_cmdline_user_args(): _pint_looks()
-	if "--kitchen-light" in OS.get_cmdline_user_args(): _light_looks()
 
 func _exit_tree() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
@@ -169,7 +165,7 @@ func _build_room() -> void:
 	_box(1.1, 0.06, 0.08, Vector3(1.8, 0.95, -0.79), trim)
 	_box(0.06, 0.86, 0.06, Vector3(1.27, 1.38, -0.8), trim)
 	_box(0.06, 0.86, 0.06, Vector3(2.33, 1.38, -0.8), trim)
-	_box(0.8, 2.3, 0.6, Vector3(-1.45, 1.15, -0.52), cab_mats)         # tall pantry cupboard
+	_box(0.8, 2.3, 0.6, Vector3(-1.2, 1.15, -0.52), cab_mats)          # tall pantry cupboard (moved right from -1.45 to make room for the lamp)
 	_add(Geo.mesh(Geo.cyl(0.1, 0.1, 0.22, 12), Geo.phong(Color("d8c9a8"), 50)), Vector3(2.2, 1.04, -0.5))   # jar
 	var lid_knob := _add(Geo.mesh(Geo.cyl(0.07, 0.1, 0.03, 12), Geo.phong(Color("c9b89a"), 50)), Vector3(2.2, 1.165, -0.5))   # a lid for the jar (small touch)
 	lid_knob.name = "JarLid"
@@ -348,11 +344,11 @@ func _build_lights() -> void:
 	cam_light.light_color = Color("fff0dd"); cam_light.light_energy = 0.0; cam_light.omni_range = 3.0; cam_light.omni_attenuation = 1.5
 	_add(cam_light, Vector3(0.3, 0.4, 0.2), cam)
 
-## A standing lamp in the corner between the pantry and the freezer: a round base, a thin brass pole
+## A standing lamp in the corner left of the pantry (Liam: between it and the freezer felt cramped): a round base, a thin brass pole
 ## and a cream drum shade that glows, with a warm yellow light inside it
 func _build_lamp() -> void:
 	lamp = Geo.group(self)
-	lamp.position = Vector3(-0.86, 0, -0.5)
+	lamp.position = Vector3(-1.95, 0, -0.6)
 	var brass := Geo.phong(Color("b08a4a"), 80)
 	brass.metallic = 0.5
 	_add(Geo.mesh(Geo.cyl(0.13, 0.15, 0.03, 20), Geo.phong(Color("3a2c22"), 40)), Vector3(0, 0.015, 0), lamp)
@@ -370,20 +366,13 @@ func _build_lamp() -> void:
 	lamp_light.shadow_enabled = true      # so the freezer's side wall keeps the lamp out of its frosty inside
 	_add(lamp_light, Vector3(0, 1.45, 0.05), lamp)
 
-## The kitchen's light: warm with the lamp (Dec 13), or the plain brightened look (L flips them)
+## The kitchen's light: warm, with the lamp (Liam, Dec 13: "I like the warmer light")
 func apply_light() -> void:
 	var env: Environment = $WorldEnvironment.environment
-	lamp.visible = warm
-	if warm:
-		ceil_light.light_color = Color("ffdca0"); ceil_light.light_energy = 2.1
-		env.ambient_light_color = Color(0.52, 0.43, 0.32)
-		env.background_color = Color(0.24, 0.18, 0.12)
-		env.fog_light_color = env.background_color
-	else:
-		ceil_light.light_color = Color("fff0d4"); ceil_light.light_energy = 2.3
-		env.ambient_light_color = Color(0.46, 0.43, 0.41)
-		env.background_color = Color(0.2, 0.17, 0.14)
-		env.fog_light_color = env.background_color
+	ceil_light.light_color = Color("ffdca0"); ceil_light.light_energy = 2.1
+	env.ambient_light_color = Color(0.52, 0.43, 0.32)
+	env.background_color = Color(0.24, 0.18, 0.12)
+	env.fog_light_color = env.background_color
 
 ## Cold mist that rolls out of the open freezer (demo: K.mist, spawnMist)
 func _build_mist() -> void:
@@ -703,12 +692,6 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible: return
-	# L flips the warm lamp-lit look with the plain brightened one (Dec 13, to compare)
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_L:
-		warm = not warm
-		apply_light()
-		Game.toast.emit("Kitchen light: " + ("warm, with the lamp" if warm else "plain"))
-		return
 	# keys 1, 2, 3 flip between the looks for spending the pint's points (full game)
 	if picker and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_1, KEY_2, KEY_3]:
 		picker.set_look(e.keycode - KEY_1)
@@ -955,19 +938,4 @@ func _pint_looks() -> void:
 		await _wait(0.3)
 		await _shot("pint_%d" % lv)
 		print("PINT ", lv, " ", Tex.flavor_name())
-	get_tree().quit()
-
-
-## Self-test: -- --scene=kitchen --kitchen-light
-## The kitchen closed and open in each light, to user://kitchen_light_<warm|plain>_<closed|open>.png
-func _light_looks() -> void:
-	await _wait(0.6)
-	for w in [true, false]:
-		warm = w; apply_light()
-		await _wait(0.2)
-		await _shot("light_%s_closed" % ("warm" if w else "plain"))
-	warm = true; apply_light()
-	_press_button("Open the freezer")
-	await _wait(1.6)
-	await _shot("light_warm_open")
 	get_tree().quit()
