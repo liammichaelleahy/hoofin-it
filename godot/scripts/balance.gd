@@ -94,13 +94,32 @@ func _pay_table(goals: Array) -> void:
 	tally = {}
 	for i in RUNS: _run(goals, PLANS["one of each"])
 	print("\nPAY TABLE: each animal's hoof, as it comes in over %d runs (base pay, before levels and the swirl)" % RUNS)
-	print("   %-12s %4s %9s %6s %9s" % ["animal", "act", "secs/hoof", "pay", "pay/min"])
+	print("   'as it comes': the tools you have when it comes in. 'mid tools': its own act's second rung of every tool.")
+	print("   %-12s %4s %6s | %9s %8s | %9s %8s %8s" % ["animal", "act", "pay", "as it comes", "pay/min", "mid tools", "pay/min", "x act's first"])
+	var first_rate := {}
 	for h in Game.ANIMALS:
 		if not tally.has(h.id): continue
 		var t: Array = tally[h.id]
 		var secs: float = t[1] / t[0]
-		print("   %-12s %4d %9.1f %6d %9.1f" % [h.id, h.act, secs, h.pay, h.pay / secs * 60.0])
+		var mid := _secs_mid(h)
+		var rate: float = h.pay / mid * 60.0
+		if not first_rate.has(h.act): first_rate[h.act] = rate
+		print("   %-12s %4d %6d | %9.1f %8.1f | %9.1f %8.1f %8.2f" % [h.id, h.act, h.pay, secs, h.pay / secs * 60.0, mid, rate, rate / first_rate[h.act]])
 	tally = {}
+
+## One hoof's average seconds with its own act's second rung of every tool (stones and finds averaged in)
+func _secs_mid(h: Dictionary) -> float:
+	var keep_day: int = Game.day; var keep: Dictionary = Game.tools.duplicate()
+	Game.day = {1: 1, 2: 3, 3: 4}[int(h.act)]
+	Game.tools = {"pick": 1, "trim": 1, "hard": 0, "hammer": 1}
+	var s: float = h.scale
+	var t: float = SECS.between + SECS.rag + Game.rules.FIND_CHANCE * SECS.tug
+	t += SECS.pick[1] * s * s * _mess(h)
+	t += SECS.trim[1] * s * (CLOVEN_TRIM if h.cloven else 1.0)
+	if h.shod: t += SECS.shoe_off + SECS.shoe_on[1] * (SPLIT_SHOE if h.cloven else 1.0)
+	t += h.weed * SECS.tug if h.has("weed") else STONE_CHANCE * SECS.tug
+	Game.day = keep_day; Game.tools = keep
+	return t
 
 ## Act 3's shed at several price levels: when on day 4 it's all bought, and how long day 4 takes
 func _price_sweep(goals: Array) -> void:
