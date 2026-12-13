@@ -100,7 +100,7 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 - **Day 1:** horses only: the Quarter Horse, then the pony, then the Clydesdale. The Draft Cross is dropped (Liam, Dec 9): it was only a slightly bigger Quarter Horse with nothing of its own, and the Clydesdale is the big horse.
 - **Day 2:** the farm animals come in (donkey, goat, cow).
 - **Day 3:** the far-flung ones: **all five** (Liam, Dec 13: "5 on day 3 is fine"; day 1 has three horses and day 2 three farm animals): reindeer, water buffalo, bison, moose and ox. The bison and buffalo both bring clay, told apart by how it behaves (Liam, Dec 13): **the bison's is dry**, baked hard prairie clay that cracks off in chunks, and **the buffalo's is wet**, paddy mud that smears and takes more passes to clear. **Order** (Liam, Dec 13), easiest to hardest: reindeer (small hooves, quick ice to chip out), bison, water buffalo, ox (the two-piece shoe), then the moose as the big, messy finale. The pay is open.
-- **Day 4:** the mythical creatures. It leads into the ending.
+- **Day 4:** the mythical creatures, **all six** (Liam, Dec 13), easiest to hardest: centaur (a plain horse hoof, a familiar start), satyr or faun, pegasus, hippocampus, unicorn, then the minotaur as the finale. It leads into the ending.
 
 **Reaching the day's money goal ends it** and sends you home to the kitchen. **Your money carries over,** so each day's goal is a higher total. You eat a pint after days 1, 2 and 3 (three pints in all), then wake up to the next day's creatures.
 
