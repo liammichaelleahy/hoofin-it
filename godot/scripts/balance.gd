@@ -6,6 +6,8 @@ extends Node
 ##   Godot --headless --path godot -- --balance
 ## Or, to try act 3's tool prices at several levels (with today's goals):
 ##   Godot --headless --path godot -- --balance --price-sweep
+## Or, for each animal's time and base pay per hoof as it really comes in (with today's goals):
+##   Godot --headless --path godot -- --balance --pay-table
 ##
 ## What's real: who comes in (Game.pick_next_animal), each animal's pay, levels and mud, the finds
 ## (barn/finds.gd roll, at the special mix-in's level), the mix-in perks, each act's tool shed and
@@ -46,6 +48,7 @@ const STONE_CHANCE := 0.33
 const NEAT_CHANCE := 0.7                      # a hoof finished with no slips earns the +$4 neat bonus
 const RUNS := 300
 var act3_x := 1.0                             # the price sweep: act 3's prices times this
+var tally := {}                               # the pay table: id -> [hooves, seconds, base pay]
 const TARGET_MIN := [20.0, 40.0, 55.0, 65.0]  # days 1-4 (Liam, Dec 13)
 
 # Ways to spend each pint's 3 points. A point a line can't take (full, or MIX_CAP) goes to the next
@@ -61,6 +64,10 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Game.set_mode("full")
 	var goals: Array = Game.rules.DAY_GOALS
+	if "--pay-table" in OS.get_cmdline_user_args():
+		_pay_table(goals)
+		get_tree().quit()
+		return
 	if "--price-sweep" in OS.get_cmdline_user_args():
 		_price_sweep(goals)
 		get_tree().quit()
@@ -80,6 +87,20 @@ func _ready() -> void:
 	for plan in PLANS: _report(plan, found)
 	get_tree().quit()
 
+
+## Each animal's average hoof time and base pay (before levels and the swirl), with the tools you
+## really have when it comes in, over many runs of all four days (one of each in the pint)
+func _pay_table(goals: Array) -> void:
+	tally = {}
+	for i in RUNS: _run(goals, PLANS["one of each"])
+	print("\nPAY TABLE: each animal's hoof, as it comes in over %d runs (base pay, before levels and the swirl)" % RUNS)
+	print("   %-12s %4s %9s %6s %9s" % ["animal", "act", "secs/hoof", "pay", "pay/min"])
+	for h in Game.ANIMALS:
+		if not tally.has(h.id): continue
+		var t: Array = tally[h.id]
+		var secs: float = t[1] / t[0]
+		print("   %-12s %4d %9.1f %6d %9.1f" % [h.id, h.act, secs, h.pay, h.pay / secs * 60.0])
+	tally = {}
 
 ## Act 3's shed at several price levels: when on day 4 it's all bought, and how long day 4 takes
 func _price_sweep(goals: Array) -> void:
@@ -206,15 +227,21 @@ func _hoof() -> float:
 		var on: float = SECS.shoe_on[Game.tools.hammer]
 		if h.cloven: on *= SPLIT_SHOE
 		t += SECS.shoe_off + on
-	if randf() < STONE_CHANCE: t += SECS.tug
+	if h.has("weed"): t += h.weed * SECS.tug            # the moose's pond weed, pulled out strand by strand
+	elif randf() < STONE_CHANCE: t += SECS.tug
 	var pay := roundi(h.pay * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if randf() < NEAT_CHANCE else 0)
 	if randf() < Game.rules.FIND_CHANCE:
 		t += SECS.tug
 		pay += Game.FINDS[Finds.roll()].v
+	if tally.has(h.id): tally[h.id][0] += 1; tally[h.id][1] += t; tally[h.id][2] += h.pay
+	elif tally is Dictionary and _tallying(): tally[h.id] = [1, t, h.pay]
 	Game.add_coins(pay)
 	Game.count_hoof(h.breed)
 	Game.horse = Game.pick_next_animal()
 	return t
+
+func _tallying() -> bool:
+	return "--pay-table" in OS.get_cmdline_user_args()
 
 ## Buy whatever tool you can afford, cheapest first (a greedy player)
 func _shop() -> void:

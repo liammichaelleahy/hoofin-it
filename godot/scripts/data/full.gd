@@ -21,7 +21,7 @@ const DAY_GOALS := [500, 2500, 12500, 60000]   # Liam, Dec 13. Was $300, $600 (a
 const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison", "buffalo", "ox", "moose"], ["centaur", "satyr", "pegasus", "hippocampus", "unicorn", "minotaur"]]
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
-const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20, 24, 28, 32], [12, 20, 24, 28, 32]]
+const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20, 24, 28, 32], [12, 20, 24, 28, 32, 36]]
 # Animal levels (Liam, Dec 9): each kind of animal levels up as you finish its hooves, the first
 # level after 3, the next after 4 more, then 5 more..., and each level adds 10% of its pay (Game.level).
 const LEVEL_FIRST := 3

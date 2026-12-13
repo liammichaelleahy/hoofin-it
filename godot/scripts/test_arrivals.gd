@@ -40,6 +40,12 @@ func _ready() -> void:
 	_check(ladder.size() == 4 and ladder[0].size() == 3 and A[ladder[1][0]].id == "donkey",
 		"day 2: the three horses first, then donkey, goat, cow (%s)" % str(ladder))
 	_simulate(2, 40, "")
+	_simulate(3, 50, "")
+	_simulate(4, 50, "")
+	# every new animal of every day has its own "comes in by" hoof (Dec 13: the minotaur had none)
+	for d in range(1, 5):
+		var newcomers: int = Game.rules.DAY_ANIMALS[d - 1].size() - (1 if d == 1 else 0)
+		_check(Game.rules.GUARANTEE_BY[d - 1].size() == newcomers, "day %d: a 'comes in by' hoof for each of its %d new animals" % [d, newcomers])
 
 	# day 3 (Dec 13): everything from days 1 and 2 first, then reindeer, bison, water buffalo, ox, moose
 	Game.day = 3
