@@ -17,16 +17,11 @@ const LANTERN_AT := Vector3(1.55, 0.9, -1.4)
 var lantern_light: OmniLight3D
 var glow_mat: StandardMaterial3D
 
-## Two looks for the barn, flipped with L in the barn (Liam, Dec 12: try it brighter, bolder colour,
-## no bigger pixels). "original" is the dim lantern-lit barn; "bright" is daytime with a window.
-## Static so the choice survives going to the kitchen and back.
-static var bright := false
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
 var key_light: DirectionalLight3D
 var fill_light: DirectionalLight3D
 var rim_light: DirectionalLight3D
-var window_bits: Array[Node3D] = []
 var motes: MultiMesh
 var mote_pos := PackedVector3Array()
 var time := 0.0
@@ -103,15 +98,13 @@ func _dir_light(col: Color, energy: float, from: Vector3) -> DirectionalLight3D:
 	return l
 
 
-## A window in the back wall with daylight behind it; only shown in the bright look
+## A window in the back wall with daylight behind it
 func _window() -> void:
-	var sky := Shapes.add(self, _plane(Vector2(1.3, 0.95)), _sky_material(), Vector3(0.15, 1.55, -3.58))
-	window_bits.append(sky)
+	Shapes.add(self, _plane(Vector2(1.3, 0.95)), _sky_material(), Vector3(0.15, 1.55, -3.58))
 	var frame := Shapes.mat(Color("9a8268"), 1.0, 0.0, Tex.wood(), Vector2(0.6, 0.2))
 	for f in [[1.45, 0.08, 0.15, 2.06], [1.45, 0.08, 0.15, 1.04], [0.08, 1.1, -0.53, 1.55], [0.08, 1.1, 0.83, 1.55], [0.05, 0.95, 0.15, 1.55], [1.3, 0.05, 0.15, 1.55]]:
-		window_bits.append(Shapes.add(self, Shapes.box(Vector3(f[0], f[1], 0.08)), frame, Vector3(f[2], f[3], -3.55)))
-	var glow := Shapes.add(self, _plane(Vector2(3.2, 2.6)), _glow_material(Tex.glow(Color8(255, 244, 214)), 0.35), Vector3(0.15, 1.5, -3.4))
-	window_bits.append(glow)
+		Shapes.add(self, Shapes.box(Vector3(f[0], f[1], 0.08)), frame, Vector3(f[2], f[3], -3.55))
+	Shapes.add(self, _plane(Vector2(3.2, 2.6)), _glow_material(Tex.glow(Color8(255, 244, 214)), 0.35), Vector3(0.15, 1.5, -3.4))
 
 func _sky_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -121,39 +114,24 @@ func _sky_material() -> StandardMaterial3D:
 	return m
 
 
-## Sets the lights, fog and colour for the chosen look
+## The barn's light, fog and colour: the bright daytime look with the window (Liam, Dec 12: brighter,
+## bolder colour, no bigger pixels; made the only look Dec 13). The old dim lantern-lit look is in
+## git's history.
 func apply_look() -> void:
-	if bright:
-		env.background_color = Color("6e5236")
-		env.fog_light_color = Color("6e5236")
-		env.fog_depth_begin = 5.0
-		env.fog_depth_end = 16.0
-		sky_mat.sky_top_color = Color("fff0dc")
-		sky_mat.sky_horizon_color = Color("fff0dc").lerp(Color("5e4228"), 0.5)
-		sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-		sky_mat.ground_bottom_color = Color("5e4228")
-		env.ambient_light_energy = 0.55
-		env.adjustment_saturation = 1.08     # bolder colour (the original mutes it to 0.82)
-		env.adjustment_contrast = 1.04
-		key_light.light_color = Color("fff0d4"); key_light.light_energy = 1.05
-		fill_light.light_energy = 0.22
-		rim_light.light_color = Color("cfe6ff"); rim_light.light_energy = 0.2
-	else:
-		env.background_color = Color("1a110a")
-		env.fog_light_color = Color("1a110a")
-		env.fog_depth_begin = 3.2
-		env.fog_depth_end = 10.5
-		sky_mat.sky_top_color = Color("8f9ab8")
-		sky_mat.sky_horizon_color = Color("8f9ab8").lerp(Color("3a2614"), 0.5)
-		sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-		sky_mat.ground_bottom_color = Color("3a2614")
-		env.ambient_light_energy = 0.3
-		env.adjustment_saturation = 0.82
-		env.adjustment_contrast = 1.08
-		key_light.light_color = Color("ffd7a8"); key_light.light_energy = 0.8
-		fill_light.light_energy = 0.12
-		rim_light.light_color = Color("9fb2d8"); rim_light.light_energy = 0.1
-	for n in window_bits: n.visible = bright
+	env.background_color = Color("6e5236")
+	env.fog_light_color = Color("6e5236")
+	env.fog_depth_begin = 5.0
+	env.fog_depth_end = 16.0
+	sky_mat.sky_top_color = Color("fff0dc")
+	sky_mat.sky_horizon_color = Color("fff0dc").lerp(Color("5e4228"), 0.5)
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+	sky_mat.ground_bottom_color = Color("5e4228")
+	env.ambient_light_energy = 0.55
+	env.adjustment_saturation = 1.08     # bolder colour (the old lantern look muted it to 0.82)
+	env.adjustment_contrast = 1.04
+	key_light.light_color = Color("fff0d4"); key_light.light_energy = 1.05
+	fill_light.light_energy = 0.22
+	rim_light.light_color = Color("cfe6ff"); rim_light.light_energy = 0.2
 
 
 ## Walls and floor (demo: back wall, side wall, straw floor, beam and posts)

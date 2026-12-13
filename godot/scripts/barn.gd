@@ -104,7 +104,6 @@ func _ready() -> void:
 	if "--trim-looks" in OS.get_cmdline_user_args(): _trim_looks()
 	if "--rasp-looks" in OS.get_cmdline_user_args(): _rasp_looks()
 	if "--hammer-looks" in OS.get_cmdline_user_args(): _hammer_looks()
-	if "--light-looks" in OS.get_cmdline_user_args(): _light_looks()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -516,7 +515,6 @@ func _test_args() -> void:
 		if a.begins_with("--pick="): Game.tools.pick = int(a.trim_prefix("--pick="))
 		if a.begins_with("--trim="): Game.tools.trim = int(a.trim_prefix("--trim="))   # 1 = the hoof rasp
 		if a.begins_with("--hammer="): Game.tools.hammer = int(a.trim_prefix("--hammer="))   # 1 driving hammer, 2 power nailer
-		if a == "--bright": BarnSet.bright = true        # start in the bright barn look
 		if a.begins_with("--hoof="):          # one animal's hoof, by id (full game), or "all" for the sheet
 			Game.set_mode("full")
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
@@ -537,29 +535,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		Tools.blender = not Tools.blender
 		phases.shoeOn.rebuild_hammer()
 		Game.toast.emit("Hammers: " + ("Blender" if Tools.blender else "code-built"))
-	elif e.keycode == KEY_L:
-		set_bright(not BarnSet.bright)
 	elif e.keycode == KEY_K and hoof.cloven:
 		set_claw_look((hoof.claw_look + 1) % hoof.CLAWS.size())
 	else:
 		return
 	get_viewport().set_input_as_handled()
-
-## L flips the barn between its original lantern light and the brighter daytime look
-func set_bright(on: bool) -> void:
-	BarnSet.bright = on
-	var set_node: Node = get_node_or_null("Set")
-	if set_node: set_node.call("apply_look")
-	Game.toast.emit("Barn light: " + ("brighter" if on else "original"))
-
-## Run with:  Godot --path godot -- --light-looks
-## The barn in each look, saved to user://light_original.png and user://light_bright.png
-func _light_looks() -> void:
-	await _wait(1.0)
-	_move(_screen(280, 40))
-	set_bright(false); await _wait(0.4); _shot("light_original")
-	set_bright(true); await _wait(0.4); _shot("light_bright")
-	get_tree().quit()
 
 func set_claw_look(n: int) -> void:
 	hoof.claw_look = n
