@@ -141,12 +141,23 @@ func _build_shop() -> void:
 
 	# the counter: dipping case on the left, serving area on the right
 	var butcher := painter.paint(256, 64, KT.butcher)
-	_add(Geo.mesh(Geo.box(3.0, 0.9, 0.55), Geo.lam(Color("e7a6ae"))), Vector3(-0.3, 0.45, 0))
-	_add(Geo.mesh(Geo.box(3.06, 0.04, 0.62), Geo.lam(Color.WHITE, butcher, Vector2(3, 1))), Vector3(-0.3, 0.92, 0))
+	# the counter body and top have a hole under the case where your tub sits (Liam, Dec 13: they ran
+	# through the tub, so a dug-out tub showed wood). The case top hides the square edges.
+	var tx := SHOP_X - 0.42; var tz := 0.02; var th := 0.16
+	_holed_box(-1.8, 1.2, -0.275, 0.275, 0.0, 0.9, tx, tz, th, Geo.lam(Color("e7a6ae")))
+	_holed_box(-1.83, 1.23, -0.31, 0.31, 0.9, 0.04, tx, tz, th, Geo.lam(Color.WHITE, butcher, Vector2(3, 1)))
 	for p in 6:
 		_add(Geo.mesh(Geo.box(0.03, 0.7, 0.02), trim_m), Vector3(-1.65 + p * 0.55, 0.45, -0.285))
 	var case_m := Geo.lam(Color("f2f4f5"))
-	_add(Geo.mesh(Geo.box(1.45, 0.06, 0.55), case_m), Vector3(-0.95, 0.95, 0))
+	# the case top, with a round hole your tub sits in (Liam, Dec 13: once scooped, a solid top showed
+	# the case instead of the inside of the tub). Around a square hole at the tub, then a plate that
+	# rounds the hole off.
+	var hx := SHOP_X - 0.42; var hz := 0.02; var hh := 0.16
+	_add(Geo.mesh(Geo.box(hx - hh + 1.675, 0.06, 0.55), case_m), Vector3((-1.675 + hx - hh) / 2, 0.95, 0))
+	_add(Geo.mesh(Geo.box(-0.225 - (hx + hh), 0.06, 0.55), case_m), Vector3((hx + hh - 0.225) / 2, 0.95, 0))
+	_add(Geo.mesh(Geo.box(hh * 2, 0.06, (hz - hh) + 0.275), case_m), Vector3(hx, 0.95, (-0.275 + hz - hh) / 2))
+	_add(Geo.mesh(Geo.box(hh * 2, 0.06, 0.275 - (hz + hh)), case_m), Vector3(hx, 0.95, (hz + hh + 0.275) / 2))
+	_add(Geo.mesh(_square_ring(hh, 0.149, 32), case_m), Vector3(hx, 0.98, hz)).rotation.x = -PI / 2
 	var guard := _add(Geo.mesh(Geo.plane(1.45, 0.35), Geo.two_sided(Geo.glass(Color("dff1f7"), 0.28, 100))), Vector3(-0.95, 1.15, -0.3))
 	guard.rotation.x = -0.35
 	var flavors := [Color("5a3420"), Color("f2a9b5"), Color("a8dcc4")]     # chocolate, strawberry, mint chip
@@ -217,7 +228,7 @@ func _build_shop() -> void:
 		"top": {"collar": "v"}, "iris": Color("4a2e1a"), "brow": Color("2a1a12"), "lip": Color("a0524a"), "lipFill": Color("b0605a"), "lashes": true, "blush": 0.18, "shoe": Color("6a3a2a"), "sole": Color("3a2a20")})
 	dad = _person({"h": 1.8, "skin": Color("e0aa86"), "shirt": Color("c0473a"), "pants": Color("3d5a80"), "denim": true, "belt": true, "rolled": true, "hair": Color("8a6a48"), "hairStyle": "short",
 		"top": {"placket": true, "pocket": true}, "iris": Color("5a7a50"), "brow": Color("6a4a30"), "lip": Color("a86a5a"), "lipFill": Color("b07a6a"), "stubble": true, "shoe": Color("5a3a24"), "sole": Color("2a2018")})
-	spots = [[kid, Vector3(0.2, 0, -0.45)], [mom, Vector3(-0.35, 0, -1.05)], [dad, Vector3(0.75, 0, -1.15)]]
+	spots = [[kid, Vector3(0.2, 0, -0.78)], [mom, Vector3(-0.35, 0, -1.05)], [dad, Vector3(0.75, 0, -1.15)]]
 	for s in spots:
 		s[0].visible = false
 		people.append(s[0])
@@ -274,23 +285,58 @@ func _family_enters() -> void:
 	for i in spots.size():
 		var p: PersonScript = spots[i][0]
 		var to: Vector3 = spots[i][1]
-		var from := start_p + Vector3((i - 1) * 0.15, 0, -i * 0.35)
+		var from := start_p + Vector3(0, 0, -i * 0.5)
 		p.visible = true
 		p.position = from
 		p.walk = 3
-		tw.later(i * 0.35, func():
-			tw.tween(2.0, func(k: float):
+		# straight in past the open door first, then over to their spot (Liam, Dec 13: cutting
+		# across diagonally walked them through the door and each other)
+		var inside := Vector3(0.95, 0, FZ + 1.05)
+		tw.later(i * 0.6, func():
+			tw.tween(2.2, func(k: float):
 				var e := Geo.ease_in_out(k)
-				p.position.x = from.x + (to.x - from.x) * e
-				p.position.z = from.z + (to.z - from.z) * e,
+				var q: Vector3 = from.lerp(inside, e * 2) if e < 0.5 else inside.lerp(to, e * 2 - 1)
+				p.position.x = q.x
+				p.position.z = q.z,
 				func():
 					p.walk = 0
 					p.position.y = 0))
 	tw.later(3.1, func():
 		tw.tween(0.5, func(k: float): shop_door.rotation.y = -1.3 * (1 - k))
-		kid.arms[1].rotation.x = -1.2
+		# a hand held out low for the cone, elbow bent (Liam, Dec 13: a straight arm held up read as a salute)
+		kid.arms[1].rotation.x = -0.7
+		kid.arms[1].get_meta("elbow").rotation.x = -0.7
 		ui.bubble(kid, "Hi! Can I get a " + KT.flavor_name() + " cone, please?", 0.32)
 		state = "shopOrder")
+
+## A box from x0..x1, z0..z1, bottom at y0 and h tall, with a square hole (half-width hh) at hx, hz,
+## built as four boxes around the hole
+func _holed_box(x0: float, x1: float, z0: float, z1: float, y0: float, h: float, hx: float, hz: float, hh: float, m: Material) -> void:
+	var y := y0 + h / 2
+	_add(Geo.mesh(Geo.box(hx - hh - x0, h, z1 - z0), m), Vector3((x0 + hx - hh) / 2, y, (z0 + z1) / 2))
+	_add(Geo.mesh(Geo.box(x1 - hx - hh, h, z1 - z0), m), Vector3((hx + hh + x1) / 2, y, (z0 + z1) / 2))
+	_add(Geo.mesh(Geo.box(hh * 2, h, hz - hh - z0), m), Vector3(hx, y, (z0 + hz - hh) / 2))
+	_add(Geo.mesh(Geo.box(hh * 2, h, z1 - hz - hh), m), Vector3(hx, y, (hz + hh + z1) / 2))
+
+## A flat square (half-width `half`) with a round hole of radius r in the middle, facing +z like
+## Geo.circle (turn it to face up)
+func _square_ring(half: float, r: float, seg: int) -> ArrayMesh:
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var idx := PackedInt32Array()
+	for i in seg + 1:
+		var th := float(i) / seg * TAU
+		var d := Vector2(cos(th), sin(th))
+		var sq := d / maxf(absf(d.x), absf(d.y)) * half
+		v.append(Vector3(sq.x, sq.y, 0)); v.append(Vector3(d.x * r, d.y * r, 0))
+		n.append(Vector3.BACK); n.append(Vector3.BACK)
+	for i in seg:
+		var s0 := i * 2; var c0 := s0 + 1; var s1 := s0 + 2; var c1 := s0 + 3
+		idx.append_array([s0, c0, s1, c0, c1, s1])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = n; arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
 
 ## Pick up the tub and hold it tipped toward you (demo: grabTub)
 func grab_tub() -> void:
@@ -361,8 +407,28 @@ func _serve_cone() -> void:
 ## The kid hops and cheers, sparkles fly, the family grins (demo: kidHappy)
 func _kid_happy() -> void:
 	ui.clear_bubbles()
+	# the kid hugs the cone up by their face, elbow bent, and hops (Liam, Dec 13: no straight arm up)
 	var arm: Node3D = kid.arms[1]
-	tw.tween(0.4, func(k: float): arm.rotation.x = -1.2 - 1.2 * Geo.ease_out(k))
+	var el: Node3D = arm.get_meta("elbow")
+	var a0 := arm.rotation.x; var e0 := el.rotation.x
+	var hand := kid.hand(1)
+	var q0 := hand.global_basis.get_rotation_quaternion()
+	# the fist: knuckles stacked up and down so the fingers wrap a standing cone, pointing out at you
+	var q1 := Basis(Vector3.UP, Vector3(1, 0, 0), Vector3(0, 0, -1)).get_rotation_quaternion()
+	var z0 := arm.rotation.z
+	# how thick the cone is at each finger: it widens 0.3 per unit up from 0.015 at its middle, and sits
+	# 0.012 above the middle of the grip; finger f is (f - 1.5) * 0.017 * scale above the grip
+	var radii := []
+	for f in 4: radii.append(maxf(0.004, 0.015 + 0.3 * ((f - 1.5) * 0.017 * kid.s_ - 0.012)))
+	tw.tween(0.4, func(k: float):
+		var e := Geo.ease_out(k)
+		arm.rotation.x = a0 + (-1.1 - a0) * e
+		arm.rotation.z = z0 + (-0.25 - z0) * e
+		el.rotation.x = e0 + (-1.3 - e0) * e
+		hand.global_basis = Basis(q0.slerp(q1, e))
+		kid.grip(1, e, radii)
+		cone.global_basis = Basis()                                   # upright, scoop on top
+		cone.global_position = hand.to_global(kid.grip_point()) + Vector3(0, 0.012, 0))
 	for t in [0.0, 0.45]:
 		tw.later(t, func():
 			tw.tween(0.4, func(k: float): kid.base = sin(k * PI) * 0.18, func(): kid.base = 0.0))
@@ -551,7 +617,10 @@ func _self_test() -> void:
 	await _shot("2_door")
 	await _wait(1.5)
 	await _shot("3_inside")
-	await _wait(4.0)
+	for f in 4:
+		await _wait(0.9)
+		await _shot("3_walk%d" % f)
+	await _wait(0.4)
 	await _shot("4_order")
 	var tp := cam.unproject_position(tub.global_position)
 	_mouse(tp, true); _mouse(tp, false)
@@ -571,6 +640,14 @@ func _self_test() -> void:
 	await _shot("7_happy")
 	await _wait(2.5)
 	await _shot("8_mom")
+	# a close look at the kid's hand round the cone, then back
+	var keep := [cur_pos, cur_look]
+	var cp := cone.global_position
+	cur_pos = cp + Vector3(0.02, 0.06, 0.16); cur_look = cp
+	_place_cam()
+	await _shot("10_hand")
+	cur_pos = keep[0]; cur_look = keep[1]
+	_place_cam()
 	await _wait(4.0)
 	await _shot("9_end")
 	get_tree().quit()

@@ -14,6 +14,7 @@ const ST = preload("res://scripts/ending/shop_textures.gd")
 const PainterScript = preload("res://scripts/kitchen/painter.gd")
 
 var legs := []            # the two thigh joints
+var s_ := 1.0             # the body scale, kept for grip()
 var arms := []            # the two shoulder joints (each has meta "hand" and "elbow")
 var head: Node3D
 var head_top := 0.0       # height of the top of the head
@@ -48,6 +49,7 @@ func build(o: Dictionary, painter: PainterScript) -> void:
 	var sh_y := H * 0.745 if kid else H * 0.81
 	var head_r := H * 0.098 if kid else H * 0.066
 	var s := H / 1.2 if kid else H / 1.75
+	s_ = s
 	var knee_y := hip_y * 0.52
 	var waist_y := hip_y + (sh_y - hip_y) * 0.32
 	var chest_y := hip_y + (sh_y - hip_y) * 0.72
@@ -176,12 +178,22 @@ func build(o: Dictionary, painter: PainterScript) -> void:
 			_put(el, Geo.mesh(Geo.cyl(0.038 * s, 0.038 * s, 0.03 * s, 10), sleeve_m), Vector3(0, -fo_len + 0.015 * s, 0))
 		var hand := _put(el, Geo.group(), Vector3(0, -fo_len - 0.01 * s, 0))
 		_put(hand, Geo.mesh(Geo.box(0.07 * s, 0.08 * s, 0.03 * s), skin_m), Vector3(0, -0.04 * s, 0))
+		# each finger bends at the knuckle and again halfway, so the hand can close round a cone (grip)
+		var fingers := []
 		for f in 4:
 			var fl := (0.065 if f == 1 or f == 2 else 0.055) * s
-			var fg := _put(hand, Geo.mesh(Geo.box(0.015 * s, fl, 0.018 * s), skin_m), Vector3((f - 1.5) * 0.017 * s, -0.08 * s - fl / 2, 0.004 * s))
-			fg.rotation.x = 0.25
+			var knuckle := _put(hand, Geo.group(), Vector3((f - 1.5) * 0.017 * s, -0.08 * s, 0.004 * s))
+			_put(knuckle, Geo.mesh(Geo.box(0.015 * s, fl * 0.48, 0.018 * s), skin_m), Vector3(0, -fl * 0.24, 0))
+			var mid := _put(knuckle, Geo.group(), Vector3(0, -fl * 0.48, 0))
+			_put(mid, Geo.mesh(Geo.box(0.014 * s, fl * 0.54, 0.017 * s), skin_m), Vector3(0, -fl * 0.25, 0))
+			knuckle.rotation.x = 0.25
+			fingers.append([knuckle, mid])
 		var th := _put(hand, Geo.mesh(Geo.box(0.018 * s, 0.05 * s, 0.02 * s), skin_m), Vector3(-sd * 0.04 * s, -0.045 * s, 0.014 * s))
 		th.rotation.z = sd * 0.6
+		hand.set_meta("fingers", fingers)
+		hand.set_meta("thumb", th)
+		hand.set_meta("side", sd)
+		hand.set_meta("skin", skin_m)
 		sh.rotation.z = sd * 0.1
 		el.rotation.x = -0.18
 		sh.set_meta("hand", hand)
@@ -196,6 +208,43 @@ func build(o: Dictionary, painter: PainterScript) -> void:
 func set_mood(m: String) -> void:
 	mood = m
 	head_mat.albedo_texture = faces[m]
+
+## Close hand i round something (k from 0 = open to 1 = a fist round a cone). The thing held sits at
+## grip_point(i).
+## radii: how thick the held thing is at each finger (4 numbers); the fingers curl into rings that fit it.
+func grip(i: int, k: float, radii: Array = []) -> void:
+	var h := hand(i)
+	var fingers: Array = h.get_meta("fingers")
+	if not radii.is_empty() and not h.has_meta("rings"):
+		var rings := []
+		var skin: Material = h.get_meta("skin")
+		for f in 4:
+			var tube := 0.0085 * s_
+			var ring := MeshInstance3D.new()
+			ring.mesh = Geo.torus(radii[f] + tube * 0.7, tube, 8, 16)
+			ring.material_override = skin
+			h.add_child(ring)
+			ring.position = grip_point() + Vector3((f - 1.5) * 0.017 * s_, 0, 0)
+			ring.rotation.y = PI / 2                     # the ring's hole runs along the knuckles
+			rings.append(ring)
+		h.set_meta("rings", rings)
+	var closed := k > 0.6 and h.has_meta("rings")
+	for fg in fingers:
+		fg[0].rotation.x = 0.25 + (1.3 - 0.25) * k
+		fg[1].rotation.x = 1.4 * k
+		fg[0].visible = not closed
+	if h.has_meta("rings"):
+		for r in h.get_meta("rings"): r.visible = closed
+	var th: Node3D = h.get_meta("thumb")
+	var sd: int = h.get_meta("side")
+	# the thumb folds over the top finger, across the front of the fist
+	var r_top: float = (radii[3] if radii.size() > 3 else 0.02) + 0.0085 * s_ * 1.7
+	th.position = Vector3(-sd * 0.04 * s_, -0.045 * s_, 0.014 * s_).lerp(grip_point() + Vector3(0.032 * s_, 0.008 * s_, -r_top * 0.8), k)
+	th.rotation = Vector3(0, 0, sd * 0.6).lerp(Vector3(0, 0, 0), k)
+
+## Where something held in hand i's grip sits, in the hand's own space
+func grip_point() -> Vector3:
+	return Vector3(0, -0.074 * s_, -0.032 * s_)
 
 ## The hand at the end of arm i (0 = their right, 1 = their left)
 func hand(i: int) -> Node3D:
