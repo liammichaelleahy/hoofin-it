@@ -100,7 +100,10 @@ var UPG: Array:                # recipes sold in the freezer
 var MIX_LINES: Array:          # the pint's mix-in lines (full game only; empty in the demo)
 	get: return rules.MIX_LINES
 var TOOLS: Dictionary:         # tools sold in the tool shed: today's act's (full game: act 2 from day 3)
-	get: return rules.TOOLS_ACT2 if act() >= 2 and "TOOLS_ACT2" in rules else rules.TOOLS
+	get:
+		if act() >= 3 and "TOOLS_ACT3" in rules: return rules.TOOLS_ACT3
+		if act() >= 2 and "TOOLS_ACT2" in rules: return rules.TOOLS_ACT2
+		return rules.TOOLS
 var LINES: Dictionary:         # everything Old Hollis says
 	get: return rules.LINES
 

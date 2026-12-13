@@ -53,7 +53,11 @@ func _ready() -> void:
 	_check(Game.day == 3 and Game.TOOLS.pick.tiers[0].name == "Trail pick" and Game.tools.pick == 0 and Game.tools.hammer == 0,
 		"day 3: act 2's shed (%s) and the tools start over (%s)" % [Game.TOOLS.pick.tiers[0].name, str(Game.tools)])
 	Game.start_day()
-	_check(Game.day == 4 and Game.TOOLS.pick.tiers[0].name == "Trail pick", "day 4: act 3 isn't built, so act 2's shed stands in (%s)" % Game.TOOLS.pick.tiers[0].name)
+	_check(Game.day == 4 and Game.TOOLS.pick.tiers[0].name == "Bronze pick" and Game.tools.pick == 0,
+		"day 4: act 3's shed (%s), the tools start over again" % Game.TOOLS.pick.tiers[0].name)
+	ladder = Game.day_ladder()
+	_check(ladder.size() == 3 and Game.ANIMALS[ladder[1][0]].id == "centaur" and Game.ANIMALS[ladder[2][0]].id == "satyr",
+		"day 4: everything before, then the centaur, then the satyr (%s)" % str(ladder))
 	for k in Game.tools: Game.tools[k] = 0
 	Game.day = 3
 

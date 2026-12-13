@@ -17,11 +17,11 @@ const DAY_GOALS := [500, 2500, 6000, 12000]   # Liam, Dec 13: round numbers near
 # Each day's new animals, by id, from the most basic up (Liam, Dec 5): day 1 horses only, day 2 the
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
 # Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order; only the reindeer is
-# built so far. Day 4: centaur, satyr, pegasus, hippocampus, unicorn, minotaur (not built yet).
-const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison"], []]
+# built so far. Day 4: centaur, satyr, pegasus, hippocampus, unicorn, minotaur (centaur and satyr so far).
+const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison"], ["centaur", "satyr"]]
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
-const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20], []]   # day 3: stand-ins until all five are in
+const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20], [12]]   # days 3 and 4: stand-ins until all their animals are in
 # Animal levels (Liam, Dec 9): each kind of animal levels up as you finish its hooves, the first
 # level after 3, the next after 4 more, then 5 more..., and each level adds 10% of its pay (Game.level).
 const LEVEL_FIRST := 3
@@ -71,6 +71,15 @@ const ANIMALS := [
 	{"id": "bison", "name": "Placeholder", "breed": "Bison", "act": 2, "scale": 1.1, "leg": Color("4a3426"), "feather": false,
 		"pay": 55.0, "shod": false, "cloven": true,
 		"mud": ["clay", "clay", "packed"]},
+	# act 3, day 4's first (Liam, Dec 13): a plain horse hoof on purpose, a familiar start to the mythical
+	# day (shod, the classic mud). Pay is a stand-in: act 3's first pays about 1.5x act 2's best.
+	{"id": "centaur", "name": "Placeholder", "breed": "Centaur", "act": 3, "scale": 1.05, "leg": Color("9a5a32"), "feather": false,
+		"pay": 120.0, "shod": true, "cloven": false},
+	# day 4's second (Liam, Dec 13): small cloven hooves, never shod, full of forest moss with little
+	# mushrooms and bits of vine in it (barn/mud.gd "moss"). Ordinary mess: no tool is made for it.
+	{"id": "satyr", "name": "Placeholder", "breed": "Satyr", "act": 3, "scale": 0.68, "leg": Color("6b5440"), "feather": false,
+		"pay": 130.0, "shod": false, "cloven": true, "bulbs": true,
+		"mud": ["moss", "moss", "packed"]},
 ]
 # What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
 # two finds each (FIND_TIERS); prices set so the average find is about $2, $7, $17, $42 at special
@@ -171,4 +180,25 @@ const TOOLS_ACT2 := {
 		{"name": "Rounding hammer", "hits": 3},
 		{"name": "Sledge", "price": 400, "effect": "Drives each nail in two hits", "hits": 2},
 		{"name": "Twin nailer", "price": 850, "effect": "One hit per nail, both halves of a split shoe", "hits": 1}]},
+}
+
+# Act 3's tool shed, for day 4 (Liam, Dec 13): bronze, then silver, then gold. It starts over at the
+# bottom again. The silver pick's barnacles and the golden scraper's rainbow crust come with the
+# hippocampus and the unicorn; the trident clears every layer like the hoof grinder. Prices are
+# stand-ins (about $10,000 for everything) until the balancing test sets them.
+const TOOLS_ACT3 := {
+	"pick": {"title": "Hoof pick", "tiers": [
+		{"name": "Bronze pick", "r": 5.2},
+		{"name": "Silver pick", "r": 6.8, "price": 600, "effect": "Wider, and pops barnacles in one tap"},
+		{"name": "Golden scraper", "r": 9.5, "price": 1600, "effect": "Wider still; peels rainbow crust in one sheet"},
+		{"name": "Trident", "r": 20, "price": 3000, "effect": "Three prongs: clears every layer in one sweep", "plow": true}]},
+	"trim": {"title": "Trimming", "tiers": [
+		{"name": "Bronze shears"},
+		{"name": "Silver shears", "price": 700, "effect": "File the wall level"},
+		{"name": "Lightning trimmer", "price": 1800, "effect": "Hold and glide around the wall"}]},
+	"hard": {"title": "Hoof care", "tiers": [{"name": "No treatment"}]},
+	"hammer": {"title": "Shoeing", "tiers": [
+		{"name": "Bronze hammer", "hits": 3},
+		{"name": "Silver hammer", "price": 800, "effect": "Drives each nail in two hits", "hits": 2},
+		{"name": "Hammer of Hephaestus", "price": 1700, "effect": "One hit per nail, glowing hot", "hits": 1}]},
 }

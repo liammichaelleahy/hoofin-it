@@ -644,8 +644,9 @@ func vertex_look(k: int) -> void:
 				var web := absf(sin(cx * 1.7 + sin(cy * 1.3) * 1.6)) * absf(sin(cy * 1.9 + sin(cx * 1.1) * 1.4))
 				c = c.darkened(0.6) if web < 0.2 else c.lightened(0.12)
 				z += 0.0015
-			if straw[k] == 1: c = COL.straw
-			elif straw[k] == 2: c = COL.pebble
+			var specks: Array = m.get("specks", [COL.straw, COL.pebble])   # the satyr's moss: mushrooms and vine
+			if straw[k] == 1: c = specks[0]
+			elif straw[k] == 2: c = specks[1]
 			if rb > 0:
 				# the rag has thinned this layer: blend toward what's underneath
 				var under: Color = Mud.color(mat_at(L - 1)) if L >= 2 else clean_color(k)

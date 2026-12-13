@@ -35,6 +35,10 @@ const MATERIALS := {
 	# the bison's dry prairie clay (Liam, Dec 13): baked hard. A stroke cracks it; the next breaks it out
 	# in a chunk wider than the pick (hoof.gd scrape_at). Packed mud's thud stands in for its sound.
 	"clay": {"name": "Dry clay", "color": Color("b8835a"), "sound": "packed", "pick": "crack", "finds": true, "grain": 0.08, "pebbles": 0.04},
+	# the satyr's forest moss (Liam, Dec 13): soft green, with little mushroom caps and bits of dark vine
+	# in it ("specks": what the straw and pebble bits look like where it's the top layer; hoof.gd).
+	"moss": {"name": "Forest moss", "color": Color("5f7a3a"), "sound": "muck", "pick": "normal", "finds": true, "grain": 0.14, "pebbles": 0.0,
+		"specks": [Color("e8dcc2"), Color("2f3f1c")]},
 	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 
