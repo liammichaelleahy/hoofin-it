@@ -99,7 +99,7 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 
 - **Day 1:** horses only: the Quarter Horse, then the pony, then the Clydesdale. The Draft Cross is dropped (Liam, Dec 9): it was only a slightly bigger Quarter Horse with nothing of its own, and the Clydesdale is the big horse.
 - **Day 2:** the farm animals come in (donkey, goat, cow).
-- **Day 3:** the far-flung ones: **four animals** (Liam, Dec 13): reindeer, moose, ox, and either the bison or the water buffalo (their sticky-clay twists overlap, so only one; which is still open). The order and pay are open.
+- **Day 3:** the far-flung ones: **all five** (Liam, Dec 13: "5 on day 3 is fine"; day 1 has three horses and day 2 three farm animals): reindeer, water buffalo, bison, moose and ox. The bison and buffalo both bring clay, so their twists need telling apart. The order and pay are open.
 - **Day 4:** the mythical creatures. It leads into the ending.
 
 **Reaching the day's money goal ends it** and sends you home to the kitchen. **Your money carries over,** so each day's goal is a higher total. You eat a pint after days 1, 2 and 3 (three pints in all), then wake up to the next day's creatures.
