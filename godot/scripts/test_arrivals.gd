@@ -167,7 +167,7 @@ func _test_finds() -> void:
 		Game.mix.swirl = lv; Game.mix.crunch = lv
 		pays.append(Game.mix_pay()); soles.append(Game.sole_extra())
 	Game.mix.swirl = 0; Game.mix.crunch = 0
-	_check(pays == [1.0, 1.25, 1.75, 3.0], "swirl pays x1, x1.25, x1.75, x3 (%s)" % str(pays))
+	_check(pays == [1.0, 1.6, 2.2, 2.8], "swirl pays x1, x1.6, x2.2, x2.8 (%s)" % str(pays))
 	_check(soles == [0, 1, 2, 3], "crunch gives the sole 0, 1, 2, 3 extra layers (%s)" % str(soles))
 	_check(not ("hard" in Game.TOOL_LINES), "no Hoof care line in the tool shed (%s)" % str(Game.TOOL_LINES))
 

@@ -146,7 +146,9 @@ const FIND_TIERS := [["nail", "cap"], ["coin", "arrow"], ["earring", "locket"], 
 const FIND_ODDS := [[1.0], [0.5, 0.5], [0.2, 0.3, 0.5], [0.05, 0.15, 0.3, 0.5]]
 # The other two mix-in perks, by level 1-3 (Liam, Dec 13): swirl adds to every hoof's pay; crunch
 # gives the sole extra layers before a slip hurts it (it took over the tool shed's Hoof care line).
-const SWIRL_PAY := [0.25, 0.75, 2.0]
+# Even steps (Liam, Dec 13; it was +25/+75/+200%): the jump to level 3 let whoever reached it a day
+# early race ahead (balance.gd --mix-sweep: the gap between ways of spending the pints, 23 -> 13 minutes).
+const SWIRL_PAY := [0.6, 1.2, 1.8]
 const CRUNCH_SOLE := [1, 2, 3]
 const LINES := Demo.LINES
 
@@ -168,9 +170,9 @@ const MIX_POINTS := 3
 const MIX_CAP := [2, 3, 3]
 const MIX_LINES := [
 	{"id": "swirl", "title": "Swirl", "perk": "More pay", "levels": [
-		{"name": "Chocolate", "effect": "Pay +25%"},
-		{"name": "Caramel", "effect": "Pay +75%"},
-		{"name": "Salt lick caramel", "effect": "Pay +200%"}]},
+		{"name": "Chocolate", "effect": "Pay +60%"},
+		{"name": "Caramel", "effect": "Pay +120%"},
+		{"name": "Salt lick caramel", "effect": "Pay +180%"}]},
 	{"id": "crunch", "title": "Crunch", "perk": "Tougher hoof", "levels": [
 		{"name": "Peanut brittle", "effect": "Sole +1 layer"},
 		{"name": "Honeycomb", "effect": "Sole +2 layers"},
