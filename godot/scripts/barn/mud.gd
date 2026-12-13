@@ -53,6 +53,10 @@ const MATERIALS := {
 		"specks": [Color("3a3a36"), Color("8e8a80")]},
 	"sand": {"name": "Sea sand", "color": Color("c8b48a"), "sound": "grit_sand", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.0,
 		"specks": [Color("3f6b3a"), Color("2a4a2e")]},
+	# the unicorn's glittery rainbow crust (Liam, Dec 13): its colour is worked out per point in hoof.gd
+	# vertex_look, its crumbs sparkle in every colour (barn.gd layer_mat). The golden scraper peels it
+	# off in a sheet wider than the pick (hoof.gd scrape_at, like the bison's chunks).
+	"rainbow": {"name": "Rainbow crust", "color": Color("f0c8e8"), "sound": "crust", "pick": "normal", "finds": true},
 	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 

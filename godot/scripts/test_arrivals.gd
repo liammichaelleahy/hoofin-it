@@ -60,7 +60,7 @@ func _ready() -> void:
 	ladder = Game.day_ladder()
 	var day4 := []
 	for st in range(1, ladder.size()): day4.append(Game.ANIMALS[ladder[st][0]].id)
-	_check(ladder[0].size() == 6 + Game.rules.DAY_ANIMALS[2].size() and day4.slice(0, 4) == ["centaur", "satyr", "pegasus", "hippocampus"],
+	_check(ladder[0].size() == 6 + Game.rules.DAY_ANIMALS[2].size() and day4.slice(0, 5) == ["centaur", "satyr", "pegasus", "hippocampus", "unicorn"],
 		"day 4: everything before, then %s (%s)" % [", ".join(day4), str(ladder)])
 	for k in Game.tools: Game.tools[k] = 0
 	Game.day = 3

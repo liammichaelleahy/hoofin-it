@@ -109,6 +109,7 @@ func _ready() -> void:
 	if "--clay-test" in OS.get_cmdline_user_args(): _clay_test()
 	if "--flutter-test" in OS.get_cmdline_user_args(): _flutter_test()
 	if "--buffalo-test" in OS.get_cmdline_user_args(): _buffalo_test()
+	if "--unicorn-test" in OS.get_cmdline_user_args(): _unicorn_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -296,6 +297,14 @@ func pick_r() -> float:
 
 ## Material for a crumb of this mud material (or "pared" sole)
 func layer_mat(layer: String) -> StandardMaterial3D:
+	if layer == "rainbow":
+		# the unicorn's crust sparkles off in every colour (Liam, Dec 13)
+		var hue := randi() % 6
+		if not layer_mats.has("rainbow%d" % hue):
+			var m := Shapes.mat(Color.from_hsv(hue / 6.0, 0.5, 1.0), 0.3)
+			m.emission_enabled = true; m.emission = Color.from_hsv(hue / 6.0, 0.5, 1.0); m.emission_energy_multiplier = 0.5
+			layer_mats["rainbow%d" % hue] = m
+		return layer_mats["rainbow%d" % hue]
 	if not layer_mats.has(layer):
 		var c: Color = Mud.color(layer) if Mud.MATERIALS.has(layer) else HoofScript.COL.get(layer, Mud.color("packed"))
 		layer_mats[layer] = Shapes.mat(c, 0.85)
@@ -374,10 +383,10 @@ func _move(mouse: Vector2) -> void:
 	if out.crack > 0 and amt == 0 and not chattering:
 		Sfx.scrape("crust")              # dry clay cracking under the pick
 	if out.chunk > 6:
-		# a chunk of dry clay breaks away: a few big pieces tumble off
+		# a chunk of dry clay (or a sheet of the unicorn's crust) breaks away: a few big pieces tumble off
 		for c in mini(4, 1 + out.chunk / 12):
 			spawn_crumb(h.point + Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), 0.015),
-				Vector3(randf_range(-0.5, 0.5), randf_range(0.1, 0.6), randf_range(0.3, 0.7)), layer_mat("clay"), randf_range(2.2, 3.6))
+				Vector3(randf_range(-0.5, 0.5), randf_range(0.1, 0.6), randf_range(0.3, 0.7)), layer_mat(out.layer if out.layer == "rainbow" else "clay"), randf_range(2.2, 3.6))
 	if amt > 0:
 		var layer: String = out.layer if out.layer != "" else "packed"
 		grow_chunk(amt, layer)
@@ -957,6 +966,29 @@ func _buffalo_test() -> void:
 	_move(_screen(160, 40))
 	await _wait(0.3)
 	_shot("buffalo_scraper")
+	Game.tools.pick = 0
+	await _wait(1.0)
+	get_tree().quit()
+
+## Self-test: -- --full --hoof=unicorn --day=4 --unicorn-test
+## The unicorn's rainbow crust fresh, after strokes with the bronze pick, then one stroke with the
+## golden scraper peeling a sheet, to user://unicorn_<fresh|bronze|sheet>.png
+func _unicorn_test() -> void:
+	await _wait(0.6)
+	_start_phase("pick")
+	_move(_screen(160, 40))
+	await _wait(0.2)
+	_shot("unicorn_fresh")
+	await _drag(_screen(70, 120), _screen(230, 120), 30)
+	_move(_screen(160, 40))
+	await _wait(0.15)
+	_shot("unicorn_bronze")
+	Game.tools.pick = 2
+	await _drag(_screen(70, 180), _screen(230, 180), 30)
+	_move(_screen(160, 40))
+	await _wait(0.12)
+	_shot("unicorn_sheet")
+	print("UNICORN mud left ", hoof.mud, " of ", hoof.mud0)
 	Game.tools.pick = 0
 	await _wait(1.0)
 	get_tree().quit()

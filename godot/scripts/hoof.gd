@@ -641,6 +641,12 @@ func vertex_look(k: int) -> void:
 				var h := fposmod(sin(k * 12.9898 + L * 4.1) * 43758.5453, 1.0)
 				if h < m.pebbles: c = c.lightened(0.35)
 				else: c = Color(c * (1.0 - m.grain + 2.0 * m.grain * fposmod(h * 7.31, 1.0)), 1.0)
+			if mat_at(L) == "rainbow":
+				# the unicorn's crust (Liam, Dec 13): the colour drifts through the rainbow across the sole,
+				# with glitter: some points sparkle white
+				var hue := fposmod(vpx(i) * 0.0035 + vpy(j) * 0.0025 + (stack.size() - L) * 0.33, 1.0)
+				var glint := fposmod(sin(k * 78.233 + L * 9.1) * 43758.5453, 1.0)
+				c = Color.from_hsv(hue, 0.42, 0.97) if glint > 0.1 else Color("fffdf6")
 			if crack[k] and mat_at(L) == "barnacle":
 				c = c.darkened(0.25)      # a cracked barnacle: its shell broken open, one more stroke pops it
 			if crack[k] and mat_at(L) == "clay":
@@ -753,6 +759,7 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 	var min_s := 0
 	var ice_pass: bool = Game.tool_tier("pick").get("ice", false)   # the ice chisel: all the ice in one pass
 	var barnacle_tap: bool = Game.tool_tier("pick").get("barnacle", false)   # the silver pick: barnacles pop in one tap
+	var sheet: bool = Game.tool_tier("pick").get("sheet", false)   # the golden scraper: rainbow crust peels off in a sheet
 	var broke := []                    # dry clay points broken out this call: their chunk takes neighbours
 	# wet mud smears (Liam, Dec 13), unless it's the mud scraper ("mud") or the plow
 	var smears: bool = not plow and not Game.tool_tier("pick").get("mud", false)
@@ -778,6 +785,7 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 				out["mud"] += 1
 				out["layer"] = mat_at(L)
 				if mat_at(L) == "barnacle": crack[k] = 0
+				if mat_at(L) == "rainbow" and sheet and not plow: broke.append(k)
 				if mat_at(L) == "clay":
 					crack[k] = 0
 					if not plow: broke.append(k)
@@ -813,7 +821,7 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 			for i in range(maxi(0, i0 - CHUNK_R), mini(N - 1, i0 + CHUNK_R) + 1):
 				var k := j * N + i
 				if not inside[k] or blocked[k] or layers[k] == 0 or stroke[k] == stroke_id: continue
-				if mat_at(layers[k]) != "clay" or (i - i0) * (i - i0) + (j - j0) * (j - j0) > CHUNK_R * CHUNK_R: continue
+				if not (mat_at(layers[k]) in ["clay", "rainbow"]) or (i - i0) * (i - i0) + (j - j0) * (j - j0) > CHUNK_R * CHUNK_R: continue
 				stroke[k] = stroke_id
 				layers[k] -= 1; crack[k] = 0
 				out["mud"] += 1; out["chunk"] += 1
