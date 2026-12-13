@@ -6,7 +6,7 @@
 
 - You start in act 1 with horses. Every finished hoof counts. At set totals, word spreads and a new animal arrives with its sunburst unlock moment.
 - The first animal of a new act also opens that act's tool shed shelf, starting at the bottom tier. Your old tools stay for the old animals.
-- After about 300 hooves (around day 25), the scripted find: you pull something from the gods out of a hoof, then choose to return it for a reward (enough for your shop) or to ascend to Olympus.
+- On day 4, the last day (Liam, Dec 13; was after about 300 hooves, around day 25), the scripted find: you pull something from the gods out of a hoof, then choose to return it for a reward (enough for your shop) or to ascend to Olympus.
 - **Hooves** below means all hooves finished in the run (four per animal).
 - **Pay** is per hoof with starter tools and no recipes. Each act's first animal pays about 1.5× the last act's best, so a new act is always a raise.
 
@@ -70,7 +70,7 @@ The look is Greek myth: bronze, then silver, then gold, with the top tools forge
 | 232 hooves | Pegasus | Medium | Light shoes | $220 | Shingle grit and stray feathers; flutters its wings if you go too fast |
 | 252 hooves | Hippocampus | Large | No | $260 | Barnacles to tug off, seaweed and sand; finds are pearls |
 | 272 hooves | Minotaur | Huge | Two-piece bronze shoe | $320 | Huge cloven bull hooves with extra layers of labyrinth stone dust; gruff, so a gouge is scary; the last one |
-| About 300 hooves | The end | | | | The scripted find: return it for the reward that pays for your shop, or ascend to Olympus |
+| Day 4 | The end | | | | The scripted find: return it for the reward that pays for your shop, or ascend to Olympus |
 
 **Act 3 tool shed** (about $15,000 for everything):
 

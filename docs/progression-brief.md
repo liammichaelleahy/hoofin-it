@@ -27,7 +27,7 @@ Dec 12, 2026. A one-page summary of how the full game's progression works **now*
 ## Open questions for Liam (ask one at a time; don't decide them)
 
 **Contradictions in the docs to settle first**
-1. **What triggers the ending:** "after about 300 hooves" (old plan) or the end of day 4?
+1. ~~What triggers the ending~~ **Settled (Liam, Dec 13): the end of day 4.** (Was "after about 300 hooves".) Still open: when on day 4 the object from the gods turns up.
 2. **Length:** is the 4–5 hour target still right? If so, roughly how long is a day and how many hooves is the whole run? Everything about day goals depends on this.
 
 **Days 3 and 4**
