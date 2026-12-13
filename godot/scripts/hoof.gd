@@ -641,6 +641,8 @@ func vertex_look(k: int) -> void:
 				var h := fposmod(sin(k * 12.9898 + L * 4.1) * 43758.5453, 1.0)
 				if h < m.pebbles: c = c.lightened(0.35)
 				else: c = Color(c * (1.0 - m.grain + 2.0 * m.grain * fposmod(h * 7.31, 1.0)), 1.0)
+			if crack[k] and mat_at(L) == "barnacle":
+				c = c.darkened(0.25)      # a cracked barnacle: its shell broken open, one more stroke pops it
 			if crack[k] and mat_at(L) == "clay":
 				# cracked dry clay: dark crazing lines between lifted, paler plates
 				var cx := vpx(i) * 0.16; var cy := vpy(j) * 0.16
@@ -750,6 +752,7 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 	var r2 := r * r
 	var min_s := 0
 	var ice_pass: bool = Game.tool_tier("pick").get("ice", false)   # the ice chisel: all the ice in one pass
+	var barnacle_tap: bool = Game.tool_tier("pick").get("barnacle", false)   # the silver pick: barnacles pop in one tap
 	var broke := []                    # dry clay points broken out this call: their chunk takes neighbours
 	# wet mud smears (Liam, Dec 13), unless it's the mud scraper ("mud") or the plow
 	var smears: bool = not plow and not Game.tool_tier("pick").get("mud", false)
@@ -764,8 +767,9 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 			if layers[k] > 0:
 				stroke[k] = stroke_id
 				var L := layers[k]
-				if not plow and mat_at(L) == "clay" and crack[k] == 0:
-					# dry clay (Liam, Dec 13): the first stroke only cracks it...
+				var tough := mat_at(L) == "clay" or (mat_at(L) == "barnacle" and not barnacle_tap)
+				if not plow and tough and crack[k] == 0:
+					# dry clay and barnacles (Liam, Dec 13): the first stroke only cracks them...
 					crack[k] = 1
 					out["crack"] += 1
 					out["layer"] = "clay"
@@ -773,6 +777,7 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 					continue
 				out["mud"] += 1
 				out["layer"] = mat_at(L)
+				if mat_at(L) == "barnacle": crack[k] = 0
 				if mat_at(L) == "clay":
 					crack[k] = 0
 					if not plow: broke.append(k)

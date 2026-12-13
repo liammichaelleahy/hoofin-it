@@ -47,6 +47,12 @@ const MATERIALS := {
 	# glints, a sheen in hoof.gd vertex_look; the layer under it wetter and darker). The pick smears it onto the mud beside it, unless it's
 	# the mud scraper (hoof.gd scrape_at). Wet muck's squelch stands in for its sound.
 	"wet": {"name": "Wet paddy mud", "color": Color("4a4037"), "deep_col": Color("2a221b"), "sound": "muck", "pick": "smear", "finds": true, "grain": 0.05, "pebbles": 0.05},
+	# the hippocampus's sea mess (Liam, Dec 13): a crust of barnacles that takes two strokes (one cracks the
+	# shell; the silver pick pops them in one tap, hoof.gd scrape_at) over wet sand with green seaweed in it.
+	"barnacle": {"name": "Barnacles", "color": Color("d9d4c7"), "sound": "grit_gravel", "pick": "crack", "finds": true, "grain": 0.2, "pebbles": 0.12,
+		"specks": [Color("3a3a36"), Color("8e8a80")]},
+	"sand": {"name": "Sea sand", "color": Color("c8b48a"), "sound": "grit_sand", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.0,
+		"specks": [Color("3f6b3a"), Color("2a4a2e")]},
 	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 

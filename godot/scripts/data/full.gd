@@ -19,10 +19,10 @@ const DAY_GOALS := [500, 2500, 6000, 12000]   # Liam, Dec 13: round numbers near
 # Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order; the reindeer, bison and
 # water buffalo are built so far. Day 4: centaur, satyr, pegasus, hippocampus, unicorn, minotaur (centaur,
 # satyr and pegasus so far).
-const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison", "buffalo"], ["centaur", "satyr", "pegasus"]]
+const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison", "buffalo"], ["centaur", "satyr", "pegasus", "hippocampus"]]
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
-const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20, 24], [12, 20]]   # days 3 and 4: stand-ins until all their animals are in
+const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20, 24], [12, 20, 24]]   # days 3 and 4: stand-ins until all their animals are in
 # Animal levels (Liam, Dec 9): each kind of animal levels up as you finish its hooves, the first
 # level after 3, the next after 4 more, then 5 more..., and each level adds 10% of its pay (Game.level).
 const LEVEL_FIRST := 3
@@ -92,6 +92,11 @@ const ANIMALS := [
 	{"id": "pegasus", "name": "Placeholder", "breed": "Pegasus", "act": 3, "scale": 1.0, "leg": Color("f2efe8"), "feather": false,
 		"pay": 140.0, "shod": true, "cloven": false, "flutter": true,
 		"mud": ["shingle", "shingle", "packed"]},
+	# day 4's fourth (Liam, Dec 13): ordinary hooves (no webbing) with barnacles to pop off, over sand
+	# and seaweed. Its finds are to be pearls (not built yet). Pay is a stand-in.
+	{"id": "hippocampus", "name": "Placeholder", "breed": "Hippocampus", "act": 3, "scale": 1.0, "leg": Color("5e8f8a"), "feather": false,
+		"pay": 150.0, "shod": true, "cloven": false,
+		"mud": ["barnacle", "sand", "sand"]},
 ]
 # What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
 # two finds each (FIND_TIERS); prices set so the average find is about $2, $7, $17, $42 at special
@@ -201,8 +206,8 @@ const TOOLS_ACT2 := {
 const TOOLS_ACT3 := {
 	"pick": {"title": "Hoof pick", "tiers": [
 		{"name": "Bronze pick", "r": 5.2},
-		{"name": "Silver pick", "r": 6.8, "price": 600, "effect": "Wider, and pops barnacles in one tap"},
-		{"name": "Golden scraper", "r": 9.5, "price": 1600, "effect": "Wider still; peels rainbow crust in one sheet"},
+		{"name": "Silver pick", "r": 6.8, "price": 600, "effect": "Wider, and pops barnacles in one tap", "barnacle": true},
+		{"name": "Golden scraper", "r": 9.5, "price": 1600, "effect": "Wider still; peels rainbow crust in one sheet", "barnacle": true},
 		{"name": "Trident", "r": 20, "price": 3000, "effect": "Three prongs: clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Bronze shears"},
