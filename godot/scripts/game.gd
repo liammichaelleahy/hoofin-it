@@ -288,11 +288,16 @@ func golden_pulled() -> void:
 func return_nail() -> void:
 	start_ending()
 
-## Ascend: the Olympus ending (not designed yet; a stand-in card for now)
+## Ascend: the Olympus ending (scenes/olympus.tscn), which ends with olympus_card_shown
 func ascend() -> void:
-	olympus_card_shown.emit()
+	ending = true
+	actions.emit([])
+	hint.emit("")
+	scene = "olympus"
+	goto("olympus")
+	changed.emit()
 
-signal olympus_card_shown                                         # stand-in end card for Olympus
+signal olympus_card_shown                                         # Olympus's "The end" card
 
 ## "$1,500" style money text (demo: '$' + n.toLocaleString('en-US'))
 func money(n: int) -> String:

@@ -37,6 +37,7 @@ var layer: CanvasLayer
 var shade: ColorRect              # a warm dimming behind the words
 var voice: Label
 var choice: VBoxContainer
+var leaving := false              # Join pressed: flashing to white
 
 ## The nail is out: start the moment
 func begin(m: Node3D) -> void:
@@ -117,7 +118,7 @@ func _build_ui() -> void:
 	choice.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	choice.modulate.a = 0.0
 	choice.visible = false
-	for o in [["Join them on Olympus", "primary", Game.ascend], ["Stay, and open " + Game.brand, "", Game.return_nail]]:
+	for o in [["Join them on Olympus", "primary", _ascend], ["Stay, and open " + Game.brand, "", _stay]]:
 		var b := Look.button(o[0], o[1], true)
 		b.name = String(o[0]).split(",")[0].replace(" ", "")
 		b.custom_minimum_size = Vector2(360, 50)
@@ -125,10 +126,30 @@ func _build_ui() -> void:
 		b.pressed.connect(func():
 			Sfx.play("click")
 			for c in choice.get_children(): c.disabled = true
-			_show_hud(true)                   # back for what comes next
 			fn.call())
 		choice.add_child(b)
 	root.add_child(choice)
+
+## Stay: the money cards come back, and opening day begins
+func _stay() -> void:
+	_show_hud(true)
+	Game.return_nail()
+
+## Join them: the screen flashes white and the Olympus scene (which starts white) takes over
+func _ascend() -> void:
+	Sfx.play("dayBell", 0.6, 1.2, true)
+	var c0 := shade.color
+	var a0 := voice.modulate.a
+	var t0 := t
+	leaving = true
+	var flash := func():
+		var k := clampf((t - t0) / 0.9, 0.0, 1.0)
+		shade.color = c0.lerp(Color(1, 0.98, 0.93, 1), k)
+		voice.modulate.a = a0 * (1 - k)
+		choice.modulate.a = 1 - k
+		return k >= 1.0
+	while not flash.call(): await get_tree().process_frame
+	Game.ascend()
 
 ## A click hurries the voice to its next line (or the buttons)
 func _on_click(e: InputEvent) -> void:
@@ -152,6 +173,7 @@ func _process(dt: float) -> void:
 	glow.scale = Vector3.ONE * (0.9 + 0.15 * pulse)
 	light.light_energy = e * (1.6 + 0.6 * pulse)
 	dof.dof_blur_amount = 0.08 * e
+	if leaving: return
 	shade.color.a = 0.28 * e
 	# the screen shakes as it arrives
 	if t - dt < FLY * 0.8 and t >= FLY * 0.8:

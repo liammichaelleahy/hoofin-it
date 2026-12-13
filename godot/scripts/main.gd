@@ -265,7 +265,7 @@ func _goto(name: String) -> void:
 		to_main_menu(false)
 		return
 	for c in world.get_children(): c.queue_free()
-	if name in ["barn", "kitchen", "ending"]: Game.scene = name
+	if name in ["barn", "kitchen", "ending", "olympus"]: Game.scene = name
 	offered_home = false
 	hud.set_actions([])
 	hud.on_scene(name)
@@ -315,7 +315,7 @@ func _fade(show: bool) -> void:
 
 func _process(dt: float) -> void:
 	fader.color.a = move_toward(fader.color.a, fade_target, dt / 0.5)
-	hud.visible = Game.scene != "cover"
+	hud.visible = not (Game.scene in ["cover", "olympus"])      # Olympus has no money or cards on screen
 	fx.visible = Game.scene != "cover"
 	Game.tick_clock(minf(dt, 0.05), _hoof_done())
 	# the barn finished its last hoof after the bell: offer the way home (demo: endShift)

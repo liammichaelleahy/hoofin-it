@@ -312,12 +312,12 @@ func show_choice(kicker: String, title: String, body: String, options: Array) ->
 	fade(true)
 	if first: first.grab_focus.call_deferred()
 
-## Olympus (a stand-in until that ending is designed)
+## The Olympus ending's last card (after the constellation)
 func show_olympus() -> void:
 	_clear()
 	column.add_child(_kicker("The end"))
-	column.add_child(Look.label("You rise to Olympus.", Look.display(), 64, pal.ink))
-	column.add_child(_para("The greatest farrier of all. (This ending isn't built yet.) Thanks for playing."))
+	column.add_child(Look.label("You rose to Olympus.", Look.display(), 64, pal.ink))
+	column.add_child(_para("The Farrier shines among the stars. Thanks for playing."))
 	var again := Look.button("Play again", "primary", dark)
 	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	again.pressed.connect(func(): Sfx.play("click"); again_pressed.emit())

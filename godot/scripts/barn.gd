@@ -1240,8 +1240,10 @@ func _golden_test() -> void:
 		get_tree().quit()
 		return
 	else:
+		# Join: a white flash, then the Olympus scene takes over (and runs its own self-test,
+		# which quits at the end)
+		Game.set_meta("test_olympus", true)
 		golden.choice.get_child(0).pressed.emit()
-		await _wait(1.0)
-		_shot("golden_olympus")
-	print("GOLDEN TEST: %d failed" % fails)
-	get_tree().quit()
+		await _wait(0.5)
+		_shot("golden_flash")
+		print("GOLDEN TEST: %d failed (Olympus follows)" % fails)
