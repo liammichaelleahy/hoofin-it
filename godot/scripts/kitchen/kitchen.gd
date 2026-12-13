@@ -321,9 +321,11 @@ func _build_trash() -> void:
 	_add(Geo.mesh(Geo.sphere(0.03, 10, 6, 0, TAU, 0, PI / 2), steel), Vector3(0, 0.02, 0.16), trash_lid)
 
 func _build_lights() -> void:
-	# warm ceiling light, cool moonlight through the window
+	# warm ceiling light, cool moonlight through the window. Brightened to match the barn (Liam, Dec 13):
+	# a stronger, warmer ceiling light and a lighter room (kitchen.tscn: ambient, fog, saturation 1.08).
+	# The window keeps its night sky: it's your evening at home.
 	var ceil := OmniLight3D.new()
-	ceil.light_color = Color("ffcf94"); ceil.light_energy = 1.6; ceil.omni_range = 9.0; ceil.omni_attenuation = 1.4
+	ceil.light_color = Color("fff0d4"); ceil.light_energy = 2.3; ceil.omni_range = 10.0; ceil.omni_attenuation = 1.2
 	_add(ceil, Vector3(0.6, 2.7, 1.8))
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color("9fb6e0"); moon.light_energy = 0.25
