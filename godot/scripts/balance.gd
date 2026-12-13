@@ -1,65 +1,76 @@
 extends Node
-## The balancing test (milestone 6, Dec 13): plays pretend runs of days 1 and 2 with the game's
+## The balancing test (milestone 6, Dec 13): plays pretend runs of all four days with the game's
 ## real numbers and reports how long each day takes, and what day goals would hit the target
-## lengths (Liam, Dec 13: about 20 and 40 minutes; the whole game about 3 hours, and well over 2).
-## No window needed:
+## lengths (Liam, Dec 13: about 20, 40, 55 and 65 minutes; the whole game about 3 hours, and well
+## over 2). No window needed:
 ##   Godot --headless --path godot -- --balance
 ##
-## What's real: who comes in (Game.pick_next_animal), each animal's pay and levels, the finds
-## (barn/finds.gd roll, at the special mix-in's level), the mix-in perks, the tool prices and the
-## day goals (data/full.gd).
-## What's guessed: how many seconds each step of a hoof takes (SECS below). These are the numbers
-## to check against a real play-test: time a few hooves and change them here.
-## Not modelled: slips that hurt the sole (so the crunch mix-in shows no gain here), and how long
-## you spend in the tool shed.
+## What's real: who comes in (Game.pick_next_animal), each animal's pay, levels and mud, the finds
+## (barn/finds.gd roll, at the special mix-in's level), the mix-in perks, each act's tool shed and
+## prices, the shed starting over on days 3 and 4, and the day goals (data/full.gd).
+## What's guessed: how many seconds each step of a hoof takes (SECS), and how much slower each mess
+## is to pick (MESS). These are the numbers to check against a real play-test: time a few hooves
+## and change them here.
+## Not modelled: slips that hurt the sole (so the crunch mix-in shows no gain here), the pegasus's
+## flutter, and how long you spend in the tool shed.
 
 const Finds := preload("res://scripts/barn/finds.gd")
 
-# Seconds per step for a horse-sized hoof (guesses, Dec 13). Picking scales with the hoof's area,
-# trimming with its rim; a cloven hoof has two rims to trim.
+# Seconds per step for a horse-sized hoof with the classic three layers (guesses, Dec 13). Picking
+# scales with the hoof's area and its mess (MESS), trimming with its rim; a cloven hoof has two rims.
+# Each act's tools sit on the same rungs, so one list covers all three sheds.
 const SECS := {
 	"shoe_off": 6.0,                          # peel the old shoe
-	"pick": [24.0, 17.0, 12.0, 6.0],          # hoof pick, loop knife, hoof knife, hoof grinder
+	"pick": [24.0, 17.0, 12.0, 6.0],          # the four pick tiers (hoof pick ... hoof grinder)
 	"rag": 5.0,
-	"trim": [16.0, 11.0, 6.0],                # nippers, hoof rasp, electric trimmer
-	"shoe_on": [15.0, 10.0, 5.0],             # rounding hammer, driving hammer, power nailer
+	"trim": [16.0, 11.0, 6.0],                # the three trimming tiers
+	"shoe_on": [15.0, 10.0, 5.0],             # the three shoeing tiers
 	"between": 4.0,                           # the hoof swings away, the next one comes in
 	"tug": 4.0,                               # pulling out a find or a stone
 	"evening": 120.0,                         # the kitchen: spend the points, eat the pint
 }
+# How long one layer of each material takes to pick, against an ordinary layer (guesses, Dec 13):
+# [without the right tool, with it, the tool flag that helps].
+const MESS := {
+	"ice": [1.0, 0.34, "ice"],                # the ice chisel takes all the ice in one pass
+	"clay": [1.5, 1.5, ""],                   # a stroke to crack, a stroke to break (the chunk helps)
+	"wet": [1.35, 1.0, "mud"],                # it smears back; the mud scraper lifts it clean
+	"barnacle": [2.0, 1.0, "barnacle"],       # a stroke to crack, a stroke to pop; the silver pick: one tap
+	"rainbow": [1.0, 0.6, "sheet"],           # the golden scraper peels a sheet
+}
+const SPLIT_SHOE := 1.4                       # a shod cloven hoof (the ox) has two half-shoes to nail
 const CLOVEN_TRIM := 1.3
 const STONE_CHANCE := 0.33
 const NEAT_CHANCE := 0.7                      # a hoof finished with no slips earns the +$4 neat bonus
-const RUNS := 400
-const TARGET_MIN := [20.0, 40.0]              # day 1 and day 2 (Liam, Dec 13)
+const RUNS := 300
+const TARGET_MIN := [20.0, 40.0, 55.0, 65.0]  # days 1-4 (Liam, Dec 13)
 
-# Ways to spend the first pint's 3 points (only the first pint matters for days 1 and 2). A point a
-# line can't take yet (MIX_CAP) goes to the next line that can.
+# Ways to spend each pint's 3 points. A point a line can't take (full, or MIX_CAP) goes to the next
+# line that can.
 const PLANS := {
-	"pay first (3 swirl)": ["swirl", "swirl", "swirl"],
+	"pay first (swirl)": ["swirl", "swirl", "swirl"],
 	"one of each": ["swirl", "crunch", "special"],
-	"finds first (3 special)": ["special", "special", "special"],
+	"finds first (special)": ["special", "special", "special"],
 }
 
 
 func _ready() -> void:
 	await get_tree().process_frame
 	Game.set_mode("full")
-	print("\nBALANCE: days 1 and 2, %d pretend runs each. Hoof times are guesses (SECS in balance.gd)." % RUNS)
 	var goals: Array = Game.rules.DAY_GOALS
-	print("\n1) With today's goals ($%d, $%d):" % [goals[0], goals[1]])
-	for plan in PLANS: _report(plan, [goals[0], goals[1]])
+	print("\nBALANCE: all four days, %d pretend runs each. Hoof and mess times are guesses (SECS, MESS in balance.gd)." % RUNS)
+	print("\n1) With today's goals (%s):" % ", ".join(goals.map(func(g): return "$%d" % g)))
+	for plan in PLANS: _report(plan, goals)
 
-	# what goals would hit the targets: earnings by the target minute, day 1 then day 2
-	print("\n2) Goals that would hit about %d and %d minutes:" % [TARGET_MIN[0], TARGET_MIN[1]])
-	var g1 := _median(_many(func(): return _earned_by(1, TARGET_MIN[0] * 60.0, [], 0)))
-	print("   day 1: about $%d (what a player has earned at %d minutes, the middle run)" % [g1, TARGET_MIN[0]])
-	for plan in PLANS:
-		var g2 := _median(_many(func(): return _earned_by(2, TARGET_MIN[1] * 60.0, PLANS[plan], g1)))
-		print("   day 2, %s: about $%d" % [plan, g2])
+	# what goals would hit the targets, day by day: what's been earned by the target minute
+	print("\n2) Goals that would hit about %s minutes (one of each in the pint):" % ", ".join(TARGET_MIN.map(func(m): return str(int(m)))))
+	var found := []
+	for d in 4:
+		var g := _median(_many(func(): return _earned_by(d + 1, TARGET_MIN[d] * 60.0, PLANS["one of each"], found)))
+		found.append(g)
+		print("   day %d: about $%d" % [d + 1, g])
 	print("\n3) Checking those goals:")
-	var g2_even := _median(_many(func(): return _earned_by(2, TARGET_MIN[1] * 60.0, PLANS["one of each"], g1)))
-	for plan in PLANS: _report(plan, [g1, g2_even])
+	for plan in PLANS: _report(plan, found)
 	get_tree().quit()
 
 
@@ -77,20 +88,21 @@ func _pct(a: Array, p: float) -> float:
 	var s := a.duplicate(); s.sort()
 	return s[clampi(roundi(p * (s.size() - 1)), 0, s.size() - 1)]
 
-## Plays RUNS runs of days 1 and 2 with these goals and prints how they go
+## Plays RUNS runs of all four days with these goals and prints how they go
 func _report(plan: String, goals: Array) -> void:
-	var mins := [[], []]; var hooves := [[], []]; var met := []; var tools_at := []
+	var mins := [[], [], [], []]; var hooves := [[], [], [], []]; var shed := [[], [], [], []]; var total := []
 	for i in RUNS:
 		var r := _run(goals, PLANS[plan])
-		for d in 2:
-			mins[d].append(r.secs[d] / 60.0); hooves[d].append(r.hooves[d])
-		met.append(r.met); tools_at.append(r.all_tools_min)
-	var line := "   %-24s" % plan
-	for d in 2:
-		line += "  day %d: %d min (%d-%d), %d hooves" % [d + 1, roundi(_pct(mins[d], 0.5)), roundi(_pct(mins[d], 0.1)), roundi(_pct(mins[d], 0.9)), roundi(_pct(hooves[d], 0.5))]
-	var bought := tools_at.filter(func(x): return x >= 0.0)
-	line += "  | every act 1 tool by %s" % ("minute %d" % roundi(_pct(bought, 0.5)) if bought.size() > RUNS / 2 else "never, in most runs")
-	print(line)
+		var sum := 0.0
+		for d in 4:
+			mins[d].append(r.secs[d] / 60.0); hooves[d].append(r.hooves[d]); shed[d].append(r.shed_min[d])
+			sum += r.secs[d] / 60.0
+		total.append(sum + 3 * SECS.evening / 60.0)
+	print("   %s: the whole game %d min (%d-%d)" % [plan, roundi(_pct(total, 0.5)), roundi(_pct(total, 0.1)), roundi(_pct(total, 0.9))])
+	for d in 4:
+		var bought: Array = shed[d].filter(func(x): return x >= 0.0)
+		var shed_txt := ("the whole shed bought by minute %d" % roundi(_pct(bought, 0.5))) if bought.size() > RUNS / 2 else "the shed NOT finished in most runs"
+		print("      day %d: %d min (%d-%d), %d hooves; %s" % [d + 1, roundi(_pct(mins[d], 0.5)), roundi(_pct(mins[d], 0.1)), roundi(_pct(mins[d], 0.9)), roundi(_pct(hooves[d], 0.5)), shed_txt])
 
 
 # ---------- one pretend run ----------
@@ -101,31 +113,29 @@ func _fresh() -> void:
 	Game.day = 1; Game.today = 0; Game.hooves = 0
 	Game.horse = Game.animal_index("quarter")
 
-## Days 1 and 2 with these goals; returns seconds and hooves per day, animals met, when the last tool came
+## All four days with these goals; returns seconds and hooves per day, and the minute of each day the
+## whole shed was bought (-1: never; 0: already bought, as on day 2 when day 1 finished act 1's shed)
 func _run(goals: Array, plan: Array) -> Dictionary:
 	_fresh()
-	var out := {"secs": [], "hooves": [], "met": 0, "all_tools_min": -1.0}
-	var clock := 0.0
-	for d in 2:
-		if d == 1:
-			_next_day(plan)
-			clock += SECS.evening
+	var out := {"secs": [], "hooves": [], "shed_min": []}
+	for d in 4:
+		if d > 0: _next_day(plan)
 		var t := 0.0
+		var shed_at := 0.0 if _all_tools() else -1.0
 		while Game.today < goals[d] and t < 4 * 3600:
 			t += _hoof()
 			_shop()
-			if out.all_tools_min < 0 and _all_tools(): out.all_tools_min = (clock + t) / 60.0
-		clock += t
-		out.secs.append(t); out.hooves.append(Game.hooves)
-	out.met = Game.animals_met.size()
+			if shed_at < 0 and _all_tools(): shed_at = t / 60.0
+		out.secs.append(t); out.hooves.append(Game.hooves); out.shed_min.append(shed_at)
 	return out
 
-## How much a player has earned today by this many seconds (for working out goals)
-func _earned_by(day: int, secs: float, plan: Array, day1_goal: int) -> float:
+## How much a player has earned on this day by this many seconds, having met the goals before it
+func _earned_by(day: int, secs: float, plan: Array, goals_before: Array) -> float:
 	_fresh()
-	if day == 2:
-		while Game.today < day1_goal: _hoof(); _shop()
-		_next_day(plan)
+	for d in day - 1:
+		if d > 0: _next_day(plan)
+		while Game.today < goals_before[d]: _hoof(); _shop()
+	if day > 1: _next_day(plan)
 	var t := 0.0
 	while t < secs:
 		t += _hoof()
@@ -136,10 +146,23 @@ func _next_day(plan: Array) -> void:
 	Game.give_pint_points()
 	for line in plan:
 		if not Game.spend_mix(line):
-			for other in ["swirl", "crunch", "special"]:       # capped: the point goes elsewhere
+			for other in ["swirl", "crunch", "special"]:       # capped or full: the point goes elsewhere
 				if Game.spend_mix(other): break
 	Game.start_day()
 	Game.horse = Game.pick_next_animal()
+
+## How much longer this animal's mud is to pick than the classic three layers, with today's pick
+func _mess(h: Dictionary) -> float:
+	var tier: Dictionary = Game.tool_tier("pick")
+	if tier.get("plow", false): return 1.0          # the top pick clears every layer in one sweep
+	var cost := 0.0
+	var stack: Array = h.get("mud", ["crust", "packed", "muck"])
+	for m in stack:
+		if MESS.has(m):
+			var e: Array = MESS[m]
+			cost += e[1] if (e[2] != "" and tier.get(e[2], false)) else e[0]
+		else: cost += 1.0
+	return cost / 3.0
 
 ## One hoof: how long it takes, and its pay and finds go in. Returns seconds.
 func _hoof() -> float:
@@ -147,9 +170,12 @@ func _hoof() -> float:
 	Game.meet(h.breed)
 	var s: float = h.scale
 	var t: float = SECS.between + SECS.rag
-	t += SECS.pick[Game.tools.pick] * s * s
+	t += SECS.pick[Game.tools.pick] * s * s * _mess(h)
 	t += SECS.trim[Game.tools.trim] * s * (CLOVEN_TRIM if h.cloven else 1.0)
-	if h.shod: t += SECS.shoe_off + SECS.shoe_on[Game.tools.hammer]
+	if h.shod:
+		var on: float = SECS.shoe_on[Game.tools.hammer]
+		if h.cloven: on *= SPLIT_SHOE
+		t += SECS.shoe_off + on
 	if randf() < STONE_CHANCE: t += SECS.tug
 	var pay := roundi(h.pay * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if randf() < NEAT_CHANCE else 0)
 	if randf() < Game.rules.FIND_CHANCE:
