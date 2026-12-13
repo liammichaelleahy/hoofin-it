@@ -114,7 +114,16 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 | **Crunch** (hard chunks) | Tougher hoof | Peanut brittle | Honeycomb | Horseshoe toffee (toffee pieces shaped like horseshoes) |
 | **Special** (soft pieces) | Better finds | Cookie dough | Marshmallows | Mud pie brownies (gooey dark brownie chunks) |
 
-A finished pint might read "Salt Lick Caramel, Horseshoe Toffee & Mud Pie Brownies". **Perks matched by feel** (Liam, Dec 13): golden swirls for pay, hard crunch for a harder hoof, a surprise chunk for a surprise in the hoof. (Turned down: the old pairings, cookie dough for pay and honeycomb for finds, and matching by the level 3 theme.) Still open: what each level does in numbers.
+A finished pint might read "Salt Lick Caramel, Horseshoe Toffee & Mud Pie Brownies". **Perks matched by feel** (Liam, Dec 13): golden swirls for pay, hard crunch for a harder hoof, a surprise chunk for a surprise in the hoof. (Turned down: the old pairings, cookie dough for pay and honeycomb for finds, and matching by the level 3 theme.) **Numbers** (Liam, Dec 13; stand-ins until the balancing page): **swirl** pay +25%, +75%, +200% (each level replaces the last; big on purpose, so it feels like a real boost worth getting); **crunch** +1, +2, +3 layers of sole before a slip hurts (the old hardener gave +1, the balm +3); **special** doesn't make finds more common (they stay 2 in 5), it makes them **better**: each level raises the quality of what turns up. **Find tiers** (Liam, Dec 13): each special level brings in a better tier, and **older junk fades** (the newest tier becomes the commonest find; turned down: junk staying as common, or disappearing). Stand-in odds for what a find is:
+
+| Special level | Junk (nail $1, cap $2, coin $6) | Small finds (arrowhead $12) | Keepsakes (earring $25) | Treasure (ring $60, nugget $100) | Average find |
+|---|---|---|---|---|---|
+| None | 100% | | | | about $2 |
+| Cookie dough | 50% | 50% | | | about $7 |
+| Marshmallows | 20% | 30% | 50% | | about $17 |
+| Mud pie brownies | 10% | 20% | 30% | 40% | about $42 |
+
+Tiers 2 to 4 are thin (one or two finds each); new finds to fill them are being talked through.
 
 Three pints of 3 points is 9 points, exactly enough for every level, so everyone ends up with everything; **the choice is the order** (Liam, Dec 5: that's fine). Going all in on pay after day 1 earns more for three days; toughness first means fewer costly slips early. **Dropped:** the caramel swirl (neat-trim bonus ×3) and marshmallow horseshoes (full-horse bonus ×1.5) upgrades, and buying recipes with money.
 
