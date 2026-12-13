@@ -369,17 +369,6 @@ func sole_extra() -> int:
 	if mode == "full": return 0 if mix.crunch == 0 else rules.CRUNCH_SOLE[mix.crunch - 1]
 	return tool_tier("hard").get("extra", 0)
 
-## Whether tonight's pint shows a kind of mix-in (ice.gd). The full game borrows the demo's
-## drawings for now: swirl is the ribbon, crunch the honeycomb, special the dough and marshmallows.
-func pint_has(kind: String) -> bool:
-	if mode != "full": return up.get(kind, false)
-	match kind:
-		"caramel": return mix.swirl > 0
-		"honey": return mix.crunch > 0
-		"dough": return mix.special > 0
-		"marsh": return mix.special > 1
-	return false
-
 
 ## Barn -> kitchen ("Head home" button). The Evening card first (demo: goHome, enterKitchen).
 func go_home() -> void:

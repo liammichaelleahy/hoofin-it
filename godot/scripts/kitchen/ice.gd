@@ -27,7 +27,17 @@ const COL := {
 	"marshPink": Color("f2c2cf"), "chipDark": Color("2a140a"), "doughLight": Color("d29f5e"), "van": Color("f7e4b6"),
 	"fudge": Color("3f1e10"), "caramel": Color("c9822e"), "bean": Color("2e1a0f"), "chip": Color("2a140a"),
 	"dough": Color("b07a3e"), "honey": Color("e6a634"),
+	# the full game's mix-ins (Liam, Dec 13)
+	"choc": Color("3f1e10"), "saltCaramel": Color("b06a22"), "salt": Color("fbf6ec"),
+	"brittle": Color("d99a3c"), "peanut": Color("ecd29c"), "toffee": Color("a8622a"), "toffeeEdge": Color("6e3a14"),
+	"mallow": Color("fbf7ef"), "brownie": Color("3a2114"), "brownieCrumb": Color("5a3620"),
 }
+# the ribbon for each swirl level, and the chunks for each crunch and special level (full game)
+const SWIRL_COL := ["choc", "caramel", "saltCaramel"]
+const CRUNCH_KIND := ["brittle", "honey", "toffee"]
+const SPECIAL_KIND := ["dough", "mallow", "brownie"]
+## Soft mix-ins squish on the spoon; the rest crunch (scooper.gd)
+const SOFT := ["marsh", "dough", "mallow", "brownie"]
 
 var h := PackedFloat32Array()      # height of each grid point
 var gx := PackedFloat32Array()     # where each grid point sits (before squeezing in at the wall)
@@ -91,10 +101,15 @@ func _process(_dt: float) -> void:
 func make_ice() -> void:
 	seeds = [randf_range(0, 6), randf_range(0, 6)]
 	blobs = []
-	_add_blobs("chip", 26, 0.008, 0.012)
-	if Game.pint_has("dough"): _add_blobs("dough", 9, 0.026, 0.034)
-	if Game.pint_has("honey"): _add_blobs("honey", 7, 0.026, 0.032)
-	if Game.pint_has("marsh"): _add_blobs("marsh", 7, 0.022, 0.028)
+	if Game.mode == "full":
+		# a plain vanilla bean pint, plus the newest mix-in of each line you've added (Liam, Dec 13)
+		if Game.mix.crunch > 0: _add_blobs(CRUNCH_KIND[Game.mix.crunch - 1], 13, 0.024, 0.032)
+		if Game.mix.special > 0: _add_blobs(SPECIAL_KIND[Game.mix.special - 1], 13, 0.024, 0.032)
+	else:
+		_add_blobs("chip", 26, 0.008, 0.012)
+		if Game.up.get("dough", false): _add_blobs("dough", 9, 0.026, 0.034)
+		if Game.up.get("honey", false): _add_blobs("honey", 7, 0.026, 0.032)
+		if Game.up.get("marsh", false): _add_blobs("marsh", 7, 0.022, 0.028)
 	vol0 = 0.0
 	for k in IM * IM:
 		h[k] = ITOP + sin(gx[k] * 40 + seeds[0]) * cos(gz[k] * 36 + seeds[1]) * 0.005 - Vector2(gx[k], gz[k]).length() * 0.02
@@ -121,8 +136,14 @@ static func hash3(x: float, y: float, z: float) -> float:
 ## The colour of the ice at a 3D spot inside the pint (demo: iceColor)
 func ice_color(x: float, y: float, z: float) -> Color:
 	var c: Color = COL.van
-	if absf(sin(z * 30 - x * 12 + y * 24 + seeds[0])) < 0.075: c = COL.fudge
-	if Game.pint_has("caramel") and absf(sin(x * 26 + z * 9 - y * 30 + seeds[1])) < 0.1: c = COL.caramel
+	if Game.mode == "full":
+		# the swirl line's ribbon: chocolate, caramel, or salt lick caramel with flakes of salt
+		if Game.mix.swirl > 0 and absf(sin(x * 26 + z * 9 - y * 30 + seeds[1])) < 0.12:
+			c = COL[SWIRL_COL[Game.mix.swirl - 1]]
+			if Game.mix.swirl == 3 and hash3(roundf(x * 300), roundf(y * 300), roundf(z * 300)) < 0.12: c = COL.salt
+	else:
+		if absf(sin(z * 30 - x * 12 + y * 24 + seeds[0])) < 0.075: c = COL.fudge
+		if Game.up.get("caramel", false) and absf(sin(x * 26 + z * 9 - y * 30 + seeds[1])) < 0.1: c = COL.caramel
 	for bl in blobs:
 		var dx: float = x - bl.x; var dy: float = y - bl.y; var dz: float = z - bl.z; var r: float = bl.r
 		if absf(dx) > r * 1.3 or absf(dz) > r * 1.3 or absf(dy) > r * 1.3: continue
@@ -141,6 +162,30 @@ func ice_color(x: float, y: float, z: float) -> Color:
 			var ring := Vector2(lx, lz).length(); var ang := atan2(lz, lx)
 			if absf(ring - r * 0.7) < r * 0.32 and absf(dy) < r * 0.35 and absf(ang) > 0.65:
 				c = COL.marshPink if bl.pink else COL.marsh
+				break
+		elif bl.kind == "brittle":
+			# a thin flat shard of brittle with pale peanuts in it
+			if maxf(absf(lx) * 0.8, absf(lz)) < r * 0.85 and absf(dy) < r * 0.35:
+				var nut := hash3(roundf(lx * 160), roundf(dy * 160), roundf(lz * 160)) < 0.3
+				c = COL.peanut if nut else COL.brittle
+				break
+		elif bl.kind == "toffee":
+			# a little toffee horseshoe lying flat, darker at its edges
+			var tr := Vector2(lx, lz).length(); var ta := atan2(lz, lx)
+			var off := absf(tr - r * 0.7)
+			if off < r * 0.3 and absf(dy) < r * 0.35 and absf(ta) > 0.7:
+				c = COL.toffeeEdge if (off > r * 0.2 or absf(dy) > r * 0.25) else COL.toffee
+				break
+		elif bl.kind == "mallow":
+			# a mini marshmallow: a soft little cylinder, white or pink
+			if Vector2(lx, lz).length() < r * 0.6 and absf(dy) < r * 0.55:
+				c = COL.marshPink if bl.pink else COL.mallow
+				break
+		elif bl.kind == "brownie":
+			# a fudgy brownie cube with darker and lighter crumbs
+			if maxf(maxf(absf(lx), absf(lz)), absf(dy)) < r * 0.7:
+				var cr2 := hash3(roundf(x * 260), roundf(y * 260), roundf(z * 260))
+				c = COL.chipDark if cr2 < 0.15 else (COL.brownieCrumb if cr2 < 0.35 else COL.brownie)
 				break
 		elif bl.kind == "dough":
 			var lump: float = r * (0.85 + 0.2 * sin(lx * 400 + bl.rot * 3) * cos(lz * 380))

@@ -103,6 +103,7 @@ func _ready() -> void:
 	visible = true
 	if "--test-kitchen" in OS.get_cmdline_user_args(): _self_test()
 	if "--test-mix" in OS.get_cmdline_user_args(): _test_mix()
+	if "--pint-looks" in OS.get_cmdline_user_args(): _pint_looks()
 
 func _exit_tree() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
@@ -869,4 +870,33 @@ func _test_mix() -> void:
 		await _wait(0.6)
 		await _shot("mix_%d_1" % look)
 		print("LOOK ", look, " POINTS ", Game.mix_points, " MIX ", Game.mix, " FLAVOR ", Tex.flavor_name())
+	get_tree().quit()
+
+
+## Self-test: -- --full --scene=kitchen --pint-looks
+## Opens the pint and shows it with every line at level 1, then 2, then 3, digging a few spoonfuls
+## to show the mix-ins inside, to user://kitchen_pint_<level>.png
+func _pint_looks() -> void:
+	await _wait(0.5)
+	Game.mix = {"swirl": 1, "crunch": 1, "special": 1}
+	_press_button("Open the freezer")
+	await _wait(1.6)
+	grab_pint()
+	await _wait(1.2)
+	pop_lid()
+	await _wait(1.3)
+	for lv in [1, 2, 3]:
+		Game.mix = {"swirl": lv, "crunch": lv, "special": lv}
+		ice.make_ice()
+		_refresh_pint()
+		for n in 4:
+			var a := TAU * n / 4.0
+			var lp := Vector3(cos(a) * 0.06, ice.height_at(cos(a) * 0.06, sin(a) * 0.06), sin(a) * 0.06)
+			ice.start_scoop(lp)
+			ice.scoop_to(lp.x, lp.z); ice.scoop_to(lp.x * 0.3, lp.z * 0.3)
+			ice.active = false
+		ice.flush()
+		await _wait(0.3)
+		await _shot("pint_%d" % lv)
+		print("PINT ", lv, " ", Tex.flavor_name())
 	get_tree().quit()

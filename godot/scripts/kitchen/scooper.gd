@@ -7,6 +7,10 @@ extends Node
 ## spoonful is done it emits `scooped`, and the scene decides what happens to it (eat it, or put it
 ## on a cone).
 
+## The colour a spoonful takes when it digs through a mix-in
+const BALL := {"dough": Color("e8c28c"), "marsh": Color("f8efe8"), "mallow": Color("f8efe8"), "honey": Color("f0c868"),
+	"brittle": Color("eec27a"), "toffee": Color("d89a5a"), "brownie": Color("9a6a48")}
+
 signal scooped       # a spoonful came out (ball is showing, sized to what was dug)
 
 const Geo = preload("res://scripts/kitchen/geo.gd")
@@ -84,8 +88,8 @@ func _dig(x: float, z: float) -> void:
 	ball.position = spoon.position + Vector3(0, 0, br * 0.4)
 	# mix-ins you dig through: a crunch (or a squish for marshmallow) and the ball takes their colour
 	for kind in res.found:
-		Sfx.play("k_squish" if kind == "marsh" else "k_crunch")
-		ball_mat.albedo_color = Color("e8c28c") if kind == "dough" else (Color("f8efe8") if kind == "marsh" else Color("f0c868"))
+		Sfx.play("k_squish" if kind in ice.SOFT else "k_crunch")
+		ball_mat.albedo_color = BALL.get(kind, Color("f0c868"))
 	if ice.scoop_vol >= ice.SCOOP_CAP: finish()
 
 ## The button came up, or the spoon is full (demo: endScoop's first lines)
