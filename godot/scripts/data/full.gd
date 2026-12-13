@@ -88,6 +88,25 @@ const UPG := [
 	{"id": "marsh", "name": "Marshmallow shoes", "effect": "Full-horse bonus x1.5", "price": 500},
 ]
 
+# The pint's mix-in lines (Liam, Dec 13): each pint gives MIX_POINTS to spend, one level at a time.
+# Levels 1 and 2 are ordinary mix-ins, level 3 is ranch-themed. The perks (swirl: pay; crunch: sole
+# layers; special: better find tiers) aren't wired into the barn yet: this is the look of choosing.
+const MIX_POINTS := 3
+const MIX_LINES := [
+	{"id": "swirl", "title": "Swirl", "perk": "More pay", "levels": [
+		{"name": "Chocolate", "effect": "Pay +25%"},
+		{"name": "Caramel", "effect": "Pay +75%"},
+		{"name": "Salt lick caramel", "effect": "Pay +200%"}]},
+	{"id": "crunch", "title": "Crunch", "perk": "Tougher hoof", "levels": [
+		{"name": "Peanut brittle", "effect": "Sole +1 layer"},
+		{"name": "Honeycomb", "effect": "Sole +2 layers"},
+		{"name": "Horseshoe toffee", "effect": "Sole +3 layers"}]},
+	{"id": "special", "title": "Special", "perk": "Better finds", "levels": [
+		{"name": "Cookie dough", "effect": "Small finds turn up"},
+		{"name": "Marshmallows", "effect": "Keepsakes turn up"},
+		{"name": "Mud pie brownies", "effect": "Treasure turns up"}]},
+]
+
 # the act 1 tool shed (ladder: about $1,300 for everything once extraction is in)
 const TOOLS := {
 	"pick": {"title": "Hoof pick", "tiers": [

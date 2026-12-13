@@ -92,9 +92,9 @@ func make_ice() -> void:
 	seeds = [randf_range(0, 6), randf_range(0, 6)]
 	blobs = []
 	_add_blobs("chip", 26, 0.008, 0.012)
-	if Game.up.get("dough", false): _add_blobs("dough", 9, 0.026, 0.034)
-	if Game.up.get("honey", false): _add_blobs("honey", 7, 0.026, 0.032)
-	if Game.up.get("marsh", false): _add_blobs("marsh", 7, 0.022, 0.028)
+	if Game.pint_has("dough"): _add_blobs("dough", 9, 0.026, 0.034)
+	if Game.pint_has("honey"): _add_blobs("honey", 7, 0.026, 0.032)
+	if Game.pint_has("marsh"): _add_blobs("marsh", 7, 0.022, 0.028)
 	vol0 = 0.0
 	for k in IM * IM:
 		h[k] = ITOP + sin(gx[k] * 40 + seeds[0]) * cos(gz[k] * 36 + seeds[1]) * 0.005 - Vector2(gx[k], gz[k]).length() * 0.02
@@ -122,7 +122,7 @@ static func hash3(x: float, y: float, z: float) -> float:
 func ice_color(x: float, y: float, z: float) -> Color:
 	var c: Color = COL.van
 	if absf(sin(z * 30 - x * 12 + y * 24 + seeds[0])) < 0.075: c = COL.fudge
-	if Game.up.get("caramel", false) and absf(sin(x * 26 + z * 9 - y * 30 + seeds[1])) < 0.1: c = COL.caramel
+	if Game.pint_has("caramel") and absf(sin(x * 26 + z * 9 - y * 30 + seeds[1])) < 0.1: c = COL.caramel
 	for bl in blobs:
 		var dx: float = x - bl.x; var dy: float = y - bl.y; var dz: float = z - bl.z; var r: float = bl.r
 		if absf(dx) > r * 1.3 or absf(dz) > r * 1.3 or absf(dy) > r * 1.3: continue

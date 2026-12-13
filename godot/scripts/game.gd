@@ -60,6 +60,12 @@ var finds_found := {}          # find key ("ring") -> how many pulled out this r
 
 # recipes (mix-ins) owned, bought at the freezer; some change the barn's pay and luck
 var up := {"dough": false, "caramel": false, "honey": false, "marsh": false}
+# the full game's pint mix-ins (Liam, Dec 13): level in each line (0-3), points left to spend, the
+# day whose pint has already given its points, and which look the choice uses (kitchen keys 1, 2, 3)
+var mix := {"swirl": 0, "crunch": 0, "special": 0}
+var mix_points := 0
+var pint_day := 0
+var mix_look := 0
 # tool tier owned in each line (index into TOOLS[line].tiers), bought in the tool shed
 var tools := {"pick": 0, "trim": 0, "hard": 0, "hammer": 0}
 
@@ -91,6 +97,8 @@ var FINDS: Dictionary:
 	get: return rules.FINDS
 var UPG: Array:                # recipes sold in the freezer
 	get: return rules.UPG
+var MIX_LINES: Array:          # the pint's mix-in lines (full game only; empty in the demo)
+	get: return rules.MIX_LINES
 var TOOLS: Dictionary:         # tools sold in the tool shed
 	get: return rules.TOOLS
 var LINES: Dictionary:         # everything Old Hollis says
@@ -328,6 +336,39 @@ func cover(kicker: String, title: String, body: String, hold: float, mid: Callab
 	await get_tree().create_timer(hold).timeout
 	card_hidden.emit()
 
+# ---------- the pint's mix-ins (full game) ----------
+## Tonight's pint gives its points, once per evening
+func give_pint_points() -> void:
+	if mode != "full" or pint_day == day: return
+	pint_day = day
+	mix_points += rules.MIX_POINTS
+	changed.emit()
+
+## The next level of a mix-in line ({name, effect}), or {} once it's full
+func mix_next(line: Dictionary) -> Dictionary:
+	var lv: int = mix[line.id]
+	return line.levels[lv] if lv < line.levels.size() else {}
+
+## Spend a point on a line. Returns false if there's no point or the line is full.
+func spend_mix(line_id: String) -> bool:
+	if mix_points <= 0 or mix.get(line_id, 3) >= 3: return false
+	mix[line_id] += 1
+	mix_points -= 1
+	changed.emit()
+	return true
+
+## Whether tonight's pint shows a kind of mix-in (ice.gd). The full game borrows the demo's
+## drawings for now: swirl is the ribbon, crunch the honeycomb, special the dough and marshmallows.
+func pint_has(kind: String) -> bool:
+	if mode != "full": return up.get(kind, false)
+	match kind:
+		"caramel": return mix.swirl > 0
+		"honey": return mix.crunch > 0
+		"dough": return mix.special > 0
+		"marsh": return mix.special > 1
+	return false
+
+
 ## Barn -> kitchen ("Head home" button). The Evening card first (demo: goHome, enterKitchen).
 func go_home() -> void:
 	close_tool_shed()
@@ -440,6 +481,8 @@ func reset_run() -> void:
 	brand = "Prairie Creamery"
 	for k in up: up[k] = false
 	for k in tools: tools[k] = 0
+	for k in mix: mix[k] = 0
+	mix_points = 0; pint_day = 0
 	_last_line = ""; _last_say_ms = -1000000
 	scene = "cover"
 	changed.emit()
@@ -504,6 +547,7 @@ func autosave() -> void:
 	var data := {
 		"version": SAVE_VERSION, "day": day, "coins": coins, "today": today, "hooves": hooves, "brand": brand, "flavor": flavor,
 		"animal": animal().id, "foot": foot, "up": up, "tools": tools,
+		"mix": mix, "mix_points": mix_points, "pint_day": pint_day,
 		"hooves_total": hooves_total, "animals_met": animals_met, "finds_found": finds_found,
 	}
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
@@ -535,6 +579,9 @@ func load_game() -> bool:
 	horse = animal_index(str(d.get("animal", "")), int(d.get("horse", 0))); foot = clampi(int(d.foot), 0, 3)
 	for k in up: up[k] = bool(d.up.get(k, false))
 	for k in tools: tools[k] = clampi(int(d.tools.get(k, 0)), 0, TOOLS[k].tiers.size() - 1)
+	var m: Dictionary = d.get("mix", {})
+	for k in mix: mix[k] = clampi(int(m.get(k, 0)), 0, 3)
+	mix_points = int(d.get("mix_points", 0)); pint_day = int(d.get("pint_day", 0))
 	hooves_total = int(d.hooves_total)
 	animals_met = {}
 	for k in d.animals_met: animals_met[k] = int(d.animals_met[k])

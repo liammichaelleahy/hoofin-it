@@ -23,6 +23,13 @@ static func brand_name() -> String:
 ## The flavour, from the recipes you've bought (demo: flavorName)
 static func flavor_name() -> String:
 	var mix := []
+	if Game.mode == "full":
+		for line in Game.MIX_LINES:
+			var lv: int = Game.mix[line.id]
+			if lv > 0: mix.append(String(line.levels[lv - 1].name).capitalize())
+		if mix.is_empty(): return "Vanilla Bean"
+		if mix.size() == 1: return "Vanilla " + mix[0]
+		return ", ".join(mix.slice(0, -1)) + " & " + mix[-1]
 	if Game.up.get("dough", false): mix.append("Cookie Dough")
 	if Game.up.get("caramel", false): mix.append("Caramel")
 	if Game.up.get("honey", false): mix.append("Honeycomb")
@@ -157,6 +164,24 @@ static func bin_label(c: CanvasItem, u: Dictionary) -> void:
 	else:
 		D.text(c, f, 18, "$%d" % u.price, 240, 84, Color("1f1712") if Game.coins >= u.price else Color("b3261e"), "right")
 
+
+## 256x96: a mix-in line's card on a freezer bin (look A): the line and its perk, the next mix-in
+## and what it does, and three dots for the levels you have
+static func mix_label(c: CanvasItem, line: Dictionary) -> void:
+	D.rect(c, 0, 0, 256, 96, Color("f5ecd9"))
+	D.stroke_rect(c, 3, 3, 250, 90, INK, 4)
+	var lv: int = Game.mix[line.id]
+	D.text(c, D.font(D.SANS, 800), 13, (line.title + " · " + line.perk).to_upper(), 16, 24, Color("a9472a"), "left")
+	var nxt: Dictionary = Game.mix_next(line)
+	if nxt.is_empty():
+		D.text(c, D.font(D.SERIF, 600), 24, line.levels[-1].name, 16, 56, INK, "left")
+		D.text(c, D.font(D.SANS, 700), 15, "All in", 16, 80, Color("3d7a34"), "left")
+	else:
+		D.text(c, D.font(D.SERIF, 600), 24, nxt.name, 16, 56, INK, "left")
+		D.text(c, D.font(D.SANS, 700), 15, nxt.effect, 16, 80, Color("6b5a4e"), "left")
+	for i in 3:
+		var col := Color("b8862b") if i < lv else Color(0.23, 0.18, 0.16, 0.25)
+		D.dot(c, 196 + i * 18, 22, 6, col)
 
 # ---------- soft glows (drawn pixel by pixel because they need see-through edges) ----------
 

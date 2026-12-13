@@ -43,6 +43,10 @@ const UPG := [
 	{"id": "marsh", "name": "Marshmallow shoes", "effect": "Full-horse bonus x1.5", "price": 150},
 ]
 
+# the full game's pint mix-in lines (data/full.gd); the demo buys recipes instead
+const MIX_POINTS := 0
+const MIX_LINES := []
+
 # tools sold in the tool shed
 const TOOLS := {
 	"pick": {"title": "Hoof pick", "tiers": [
