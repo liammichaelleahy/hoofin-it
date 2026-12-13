@@ -44,7 +44,7 @@ var _col := PackedColorArray()
 var _uv := PackedVector2Array()
 var _idx := PackedInt32Array()
 var _mesh := ArrayMesh.new()
-var _order := PackedInt32Array()     # cached shoeOrder()
+var _order := []                     # cached shoeOrder(), one per loop (claw)
 var _mi: MeshInstance3D
 
 
@@ -63,7 +63,7 @@ static func of(barn: Node3D) -> Node3D:
 func build(hoof: Node3D) -> void:
 	position.z = hoof.z0
 	inner.clear(); outer.clear(); mid.clear(); starts.clear(); counts.clear(); _idx.clear()
-	_order = PackedInt32Array()
+	_order = []
 	h.resize(M); cut.resize(M); jitter.resize(M); bulb.resize(M); loop_of.resize(M)
 	var claws: Array = hoof.claws
 	for ci in claws.size():
@@ -255,24 +255,31 @@ func glow_leftovers(idle: float, t: float) -> void:
 
 ## The rim points a shoe runs along, in order: round the toe and both quarters, stopping short of
 ## the heels at the back. The first is one heel and the last the other. (demo: shoeOrder)
-## Only the first loop: a cloven hoof's two-piece shoe (one per claw) comes later.
-func shoe_order() -> PackedInt32Array:
-	if _order.size() > 0: return _order
-	var c := loop_center(0)
-	var m0 := counts[0]
+## loop picks the claw: a cloven hoof's two-piece shoe (the ox) has one half-shoe per claw, each
+## running round its own claw's loop.
+func shoe_order(loop := 0) -> PackedInt32Array:
+	if _order.size() > loop and _order[loop].size() > 0: return _order[loop]
+	while _order.size() <= loop: _order.append(PackedInt32Array())
+	var c := loop_center(loop)
+	var s0 := starts[loop]
+	var m0 := counts[loop]
 	var keep := []
 	for n in m0:
-		keep.append(absf(atan2(mid[n].y - c.y, mid[n].x - c.x) + PI / 2) > 0.4)
+		var q := s0 + n
+		var k := absf(atan2(mid[q].y - c.y, mid[q].x - c.x) + PI / 2) > 0.4
+		# a claw's heel tapers away to nothing (its bulb points): a half-shoe stops before it
+		if counts.size() > 1 and bulb[q]: k = false
+		keep.append(k)
 	var best := PackedInt32Array(); var cur := PackedInt32Array()
 	for j in m0 * 2:
 		var q := j % m0
 		if keep[q]:
-			cur.append(q)
+			cur.append(s0 + q)
 			if cur.size() > best.size() and cur.size() < m0: best = cur.duplicate()
 		else:
 			cur = PackedInt32Array()
-	_order = best
-	return _order
+	_order[loop] = best
+	return best
 
 ## Unit direction pointing out of the hoof through the wall at point n
 func out_dir(n: int) -> Vector2:

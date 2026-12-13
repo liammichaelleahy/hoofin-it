@@ -16,12 +16,12 @@ const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $4
 const DAY_GOALS := [500, 2500, 6000, 12000]   # Liam, Dec 13: round numbers near the balancing test's $350 and $2,350 (days 3 and 4 still stand-ins). Was $300, $600 (and $120 before Dec 9)
 # Each day's new animals, by id, from the most basic up (Liam, Dec 5): day 1 horses only, day 2 the
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
-# Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order; only the reindeer is
+# Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order; the reindeer, bison and ox are
 # built so far. Day 4: centaur, satyr, pegasus, hippocampus, unicorn, minotaur (not built yet).
-const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison"], []]
+const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison", "ox"], []]
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
-const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20], []]   # day 3: stand-ins until all five are in
+const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20, 28], []]   # day 3: stand-ins until all five are in
 # Animal levels (Liam, Dec 9): each kind of animal levels up as you finish its hooves, the first
 # level after 3, the next after 4 more, then 5 more..., and each level adds 10% of its pay (Game.level).
 const LEVEL_FIRST := 3
@@ -71,6 +71,11 @@ const ANIMALS := [
 	{"id": "bison", "name": "Placeholder", "breed": "Bison", "act": 2, "scale": 1.1, "leg": Color("4a3426"), "feather": false,
 		"pay": 55.0, "shod": false, "cloven": true,
 		"mud": ["clay", "clay", "packed"]},
+	# day 3's fourth (Liam, Dec 13): big, cloven, and the first cloven animal that wears shoes. An ox is
+	# shod with a pair of "cues", one half-shoe per claw, each with its own three nails (shoes/shoe.gd
+	# halves; the twin nailer sets both halves at once). Ordinary mud. Pay is a stand-in.
+	{"id": "ox", "name": "Placeholder", "breed": "Ox", "act": 2, "scale": 1.2, "leg": Color("8a4a2c"), "feather": false,
+		"pay": 65.0, "shod": true, "cloven": true},
 ]
 # What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
 # two finds each (FIND_TIERS); prices set so the average find is about $2, $7, $17, $42 at special
@@ -170,5 +175,6 @@ const TOOLS_ACT2 := {
 	"hammer": {"title": "Shoeing", "tiers": [
 		{"name": "Rounding hammer", "hits": 3},
 		{"name": "Sledge", "price": 400, "effect": "Drives each nail in two hits", "hits": 2},
-		{"name": "Twin nailer", "price": 850, "effect": "One hit per nail, both halves of a split shoe", "hits": 1}]},
+		# twin: on the ox's two-piece shoe each hit drives the matching nail in both halves (shoe_on.gd)
+		{"name": "Twin nailer", "price": 850, "effect": "One hit per nail, both halves of a split shoe", "hits": 1, "twin": true}]},
 }

@@ -3,6 +3,9 @@ extends Node3D
 ## show where the nails go; tap each one with the hammer until its nail is driven home. The
 ## Farrier's hammer takes three hits a nail, the Driving hammer two, the Power nailer one. Each tap
 ## rings a little higher as the nail sinks. When the last nail is in, the hoof is done and you're paid.
+## The ox (Liam, Dec 13) gets a two-piece shoe, a half-shoe on each claw with three nails each. Most
+## hammers nail each half separately; the twin nailer ("twin" in its tier) sets both halves at once:
+## each hit drives the nail you hit and the matching nail in the other half together.
 ##
 ## Ports the demo's startShoeOn, nailMesh, handleNail, hammerTool (all three tiers, in
 ## scripts/shoes/tools.gd), animHammer, syncHammerModel and sfx.nailTap / sfx.shoeSettle.
@@ -24,8 +27,9 @@ var barn: Node3D
 var rim: Node3D
 var fx: Node3D
 var hammer: Node3D
-var shoe: Node3D = null   # the new shoe (shoe.gd), a child of the hoof
-var spots := []           # {p (Vector3, shoe space), glow, done, nail, hits}
+var shoe: Node3D = null   # the new shoe (shoe.gd), a child of the hoof (the first half of a two-piece one)
+var shoes := []           # every piece: [shoe], or the ox's two halves
+var spots := []           # {p (Vector3, its shoe's space), shoe, glow, done, nail, hits, pair (the other half's matching spot)}
 var active := false
 var shown_tier := -1      # the Shoeing tier the hammer model is showing
 
@@ -52,7 +56,8 @@ func rebuild_hammer() -> void:
 
 func reset() -> void:
 	_wire()
-	if shoe != null: shoe.queue_free()
+	for sh in shoes: sh.queue_free()
+	shoes.clear()
 	shoe = null
 	spots.clear()
 	active = false
@@ -63,25 +68,39 @@ func begin() -> void:
 	_wire()
 	Game.hint.emit("")
 	var hoof: Node3D = barn.hoof
-	if shoe != null: shoe.queue_free()
-	shoe = ShoeScript.new()
-	hoof.add_child(shoe)
-	shoe.build(rim, func(n): return rim.h[n], ShoeScript.shoe_mat(Kit.shoe_tex(false), Color("a9b3be"), 0.3, 0.45))
-	# it drops in from above and settles onto the wall
-	var z1: float = hoof.z0
-	shoe.position.z = z1 + 0.5
-	var tw := shoe.create_tween()
-	tw.tween_property(shoe, "position:z", z1, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func(): Sfx.play("settle", 0.5))
-	# glowing spots where the nails go
+	for sh in shoes: sh.queue_free()
+	shoes.clear()
 	spots.clear()
-	var pts: PackedVector3Array = shoe.pts
-	for f in Kit.NAIL_AT:
-		var p := pts[roundi(f * (pts.size() - 1))]
-		var g := Kit.glow(0.07)
-		g.position = p + Vector3(0, 0, 0.012)
-		shoe.add_child(g)
-		spots.append({"p": p, "glow": g, "done": false, "nail": null, "hits": 0})
+	var halves := []          # each piece's spots, to pair them up
+	for l in ShoeScript.pieces(rim):
+		var sh := ShoeScript.new()
+		hoof.add_child(sh)
+		sh.build(rim, func(n): return rim.h[n], ShoeScript.shoe_mat(Kit.shoe_tex(false, ShoeScript.nail_fracs(rim, l)), Color("a9b3be"), 0.3, 0.45), l)
+		shoes.append(sh)
+		# it drops in from above and settles onto the wall
+		var z1: float = hoof.z0
+		sh.position.z = z1 + 0.5
+		var tw := sh.create_tween()
+		tw.tween_property(sh, "position:z", z1, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if l == 0: tw.tween_callback(func(): Sfx.play("settle", 0.5))
+		# glowing spots where the nails go
+		var mine := []
+		var pts: PackedVector3Array = sh.pts
+		for f in sh.nail_at:
+			var p := pts[roundi(f * (pts.size() - 1))]
+			var g := Kit.glow(0.07)
+			g.position = p + Vector3(0, 0, 0.012)
+			sh.add_child(g)
+			var sp := {"p": p, "shoe": sh, "glow": g, "done": false, "nail": null, "hits": 0, "pair": null}
+			spots.append(sp)
+			mine.append(sp)
+		halves.append(mine)
+	shoe = shoes[0]
+	# a two-piece shoe: each half's nails pair up, heel to toe, for the twin nailer
+	if halves.size() == 2:
+		for i in mini(halves[0].size(), halves[1].size()):
+			halves[0][i].pair = halves[1][i]
+			halves[1][i].pair = halves[0][i]
 	active = true
 
 func on_input(e: InputEvent) -> void:
@@ -115,10 +134,10 @@ func _move(mouse: Vector2, press: bool) -> void:
 	hammer.position = hp
 	if not press or not active or Game.shift_done: return
 	hammer.set_meta("swing", 0.16)
-	var lp := shoe.to_local(p)
 	var best = null; var bd := 0.07
 	for s in spots:
 		if s.done: continue
+		var lp: Vector3 = s.shoe.to_local(p)
 		var d := Vector2(s.p.x - lp.x, s.p.y - lp.y).length()
 		if d < bd: bd = d; best = s
 	if best == null:
@@ -126,26 +145,51 @@ func _move(mouse: Vector2, press: bool) -> void:
 		return
 	Game.hint.emit("")
 	# each nail takes a few hits to drive home (fewer with a better hammer)
-	var need: int = Game.tool_tier("hammer").hits
-	if best.nail == null:
-		best.nail = _nail_mesh()
-		best.hits = 0
-		shoe.add_child(best.nail)
-	best.hits += 1
-	var left := 1.0 - float(best.hits) / need
-	best.nail.position = best.p + Vector3(0, 0, 0.004 + 0.032 * left)
-	best.glow.material_override.albedo_color.a = 0.35 + 0.65 * left
+	var tier: Dictionary = Game.tool_tier("hammer")
+	var need: int = tier.hits
+	var left := _drive(best, need)
+	# the twin nailer on a two-piece shoe: the same hit drives the other half's matching nail too,
+	# and both flash so you can see they went in together
+	if tier.get("twin", false) and best.pair != null and not best.pair.done:
+		_drive(best.pair, need)
+		_flash(best); _flash(best.pair)
 	Sfx.play("nail", 0.5, 1.0 + 0.12 * (best.hits - 1))
 	fx.jolt(0.06 + (0.04 if left <= 0 else 0.0))
-	if left <= 0:
-		best.done = true
-		best.glow.queue_free()
 	for s in spots:
 		if not s.done: return
 	# every nail is in: the hoof is finished and paid (demo: setTimeout(finishHoof, 250))
 	active = false
 	await get_tree().create_timer(0.25).timeout
 	if barn.phase == "shoeOn" and not barn.done: barn.next_phase()
+
+
+## One hit on spot s: its nail sinks a step (need hits in all). Returns how far it still stands proud (0..1).
+func _drive(s: Dictionary, need: int) -> float:
+	if s.nail == null:
+		s.nail = _nail_mesh()
+		s.hits = 0
+		s.shoe.add_child(s.nail)
+	s.hits += 1
+	var left := 1.0 - float(s.hits) / need
+	s.nail.position = s.p + Vector3(0, 0, 0.004 + 0.032 * left)
+	s.glow.material_override.albedo_color.a = 0.35 + 0.65 * left
+	if left <= 0:
+		s.done = true
+		s.glow.queue_free()
+	return left
+
+## A quick bright flash and a couple of sparks where a nail went in (the twin nailer's two at once)
+func _flash(s: Dictionary) -> void:
+	var g := Kit.glow(0.14)
+	g.position = s.p + Vector3(0, 0, 0.014)
+	s.shoe.add_child(g)
+	var tw := g.create_tween()
+	tw.tween_property(g, "scale", Vector3.ONE * 2.0, 0.4)
+	tw.parallel().tween_property(g.material_override, "albedo_color:a", 0.0, 0.4)
+	tw.tween_callback(g.queue_free)
+	var wp: Vector3 = s.shoe.to_global(s.p)
+	for i in 2:
+		fx.crumb(wp, Vector3(randf_range(-0.4, 0.4), randf_range(0.4, 0.9), randf_range(0.3, 0.6)), Kit.steel(Color("ffd27a"), 0.2), null, 0.5)
 
 
 # ---------- every frame ----------
