@@ -136,13 +136,37 @@ const FINDS := {
 	"locket": {"n": "Locket", "v": 32, "tier": "Keepsake"},
 	"ring": {"n": "Antique ring", "v": 50, "tier": "Treasure"},
 	"nugget": {"n": "Gold nugget", "v": 80, "tier": "Treasure"},
+	# the wild animals' finds, day 3 (Liam, Dec 13): three times act 1's
+	"pinecone": {"n": "Pine cone", "v": 3, "tier": "Junk"},
+	"pebble": {"n": "River pebble", "v": 9, "tier": "Junk"},
+	"tooth": {"n": "Wolf tooth", "v": 24, "tier": "Small find"},
+	"compass": {"n": "Brass compass", "v": 48, "tier": "Small find"},
+	"bell": {"n": "Sleigh bell", "v": 60, "tier": "Keepsake"},
+	"knife": {"n": "Trapper's knife", "v": 96, "tier": "Keepsake"},
+	"spur": {"n": "Silver spur", "v": 150, "tier": "Treasure"},
+	"pannugget": {"n": "Gold pan nugget", "v": 240, "tier": "Treasure"},
+	# the mythical animals' finds, day 4 (Liam, Dec 13): six times act 1's
+	"seaglass": {"n": "Sea glass", "v": 6, "tier": "Junk"},
+	"olivepit": {"n": "Olive pit", "v": 18, "tier": "Junk"},
+	"drachma": {"n": "Bronze drachma", "v": 48, "tier": "Small find"},
+	"feather": {"n": "Golden feather", "v": 96, "tier": "Small find"},
+	"pearl": {"n": "Pearl", "v": 120, "tier": "Keepsake"},
+	"laurel": {"n": "Laurel wreath", "v": 192, "tier": "Keepsake"},
+	"gemstone": {"n": "Gemstone", "v": 300, "tier": "Treasure"},
+	"fleece": {"n": "Tuft of golden fleece", "v": 480, "tier": "Treasure"},
 }
 # How often a hoof has something caught in it: at most one thing, 2 times in 5 (Liam, Dec 9), and the
 # special mix-in never changes that (Liam, Dec 13): it makes finds better, not commoner.
 const FIND_CHANCE := 0.4
 # The tiers, worst first, and the odds of each tier at special levels 0-3 (Liam, Dec 13): each level
 # brings in a better tier and the older ones fade. The two finds in a tier are equally likely.
-const FIND_TIERS := [["nail", "cap"], ["coin", "arrow"], ["earring", "locket"], ["ring", "nugget"]]
+# Finds by type of animal (Liam, Dec 13): the horses and farm animals (act 1) share one set, the wild
+# animals (act 2) and the mythical ones (act 3) each have their own, worth 3 and 6 times as much.
+# An animal's act picks the set, so a horse on day 4 still has horse finds.
+const FIND_TIERS := [
+	[["nail", "cap"], ["coin", "arrow"], ["earring", "locket"], ["ring", "nugget"]],
+	[["pinecone", "pebble"], ["tooth", "compass"], ["bell", "knife"], ["spur", "pannugget"]],
+	[["seaglass", "olivepit"], ["drachma", "feather"], ["pearl", "laurel"], ["gemstone", "fleece"]]]
 const FIND_ODDS := [[1.0], [0.5, 0.5], [0.2, 0.3, 0.5], [0.05, 0.15, 0.3, 0.5]]
 # The other two mix-in perks, by level 1-3 (Liam, Dec 13): swirl adds to every hoof's pay; crunch
 # gives the sole extra layers before a slip hurts it (it took over the tool shed's Hoof care line).

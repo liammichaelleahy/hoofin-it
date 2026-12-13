@@ -161,6 +161,23 @@ func _test_finds() -> void:
 		if lv < 2:
 			_check(counts.keys().all(func(k): return k in allowed[lv]), "special level %d: only %s" % [lv, ", ".join(allowed[lv])])
 	Game.mix.special = 0
+	# finds by type of animal (Liam, Dec 13): a wild animal's finds come from the wild set, a mythical one's
+	# from the myth set, and a horse keeps horse finds even on day 4
+	var keep_horse := Game.horse
+	Game.mix.special = 3
+	for pair in [["reindeer", 1, 3.0], ["unicorn", 2, 6.0], ["quarter", 0, 1.0]]:
+		Game.horse = Game.animal_index(pair[0])
+		var set_: Array = []
+		for tier in Game.rules.FIND_TIERS[pair[1]]: set_.append_array(tier)
+		var ok := true; var total := 0
+		for n in 3000:
+			var kind := Finds.roll()
+			ok = ok and kind in set_
+			total += Game.FINDS[kind].v
+		var avg := total / 3000.0
+		_check(ok and absf(avg - 42.0 * pair[2]) < 42.0 * pair[2] * 0.15, "the %s's finds come from its own set, worth about x%d ($%.1f)" % [pair[0], pair[2], avg])
+	Game.mix.special = 0
+	Game.horse = keep_horse
 	# the other two perks (Liam, Dec 13): swirl's pay and crunch's sole layers, by level
 	var pays := []; var soles := []
 	for lv in 4:

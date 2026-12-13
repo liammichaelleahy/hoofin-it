@@ -113,6 +113,7 @@ func _ready() -> void:
 	if "--unicorn-test" in OS.get_cmdline_user_args(): _unicorn_test()
 	if "--ox-test" in OS.get_cmdline_user_args(): _ox_test()
 	if "--moose-test" in OS.get_cmdline_user_args(): _moose_test()
+	if "--finds-gallery" in OS.get_cmdline_user_args(): _finds_gallery()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -1155,4 +1156,29 @@ func _moose_test() -> void:
 	await _drag(_screen(60, 230), _screen(240, 230), 36)
 	print("MOOSE steam plow, 1 sweep (", Game.tool_tier("pick").name, "): layers left at the sweep ", hoof.layers[_grid_k(150, 230)])
 	await _wait(0.3)
+	get_tree().quit()
+
+## Self-test: -- --full --finds-gallery
+## Every find's 3D model in rows (act 1, wild, myth), with its drawn icon above, to user://finds_gallery.png
+func _finds_gallery() -> void:
+	await _wait(0.6)
+	hoof.visible = false
+	(get_tree().current_scene.get_node("UI") as CanvasLayer).visible = false
+	var layer := CanvasLayer.new(); layer.layer = 50; add_child(layer)
+	var vp := get_viewport().get_visible_rect().size
+	for row in 3:
+		var kinds := []
+		for tier in Game.rules.FIND_TIERS[row]: kinds.append_array(tier)
+		for n in kinds.size():
+			var at := Vector2(vp.x * (0.12 + 0.76 * n / 7.0), vp.y * (0.27 + 0.27 * row))
+			var m: Node3D = FindsScript.make_mesh(kinds[n])
+			add_child(m)
+			m.global_position = cam.project_position(at, 1.4)
+			m.scale = Vector3.ONE * 0.9
+			m.look_at(cam.global_position, Vector3.UP); m.rotate_object_local(Vector3.UP, PI)
+			var ic := preload("res://scripts/ui/icon.gd").new(kinds[n], 56.0)
+			ic.position = at - Vector2(28, 140)
+			layer.add_child(ic)
+	await _wait(0.4)
+	_shot("finds_gallery")
 	get_tree().quit()

@@ -24,11 +24,12 @@ var time := 0.0
 static func roll() -> String:
 	if Game.mode == "full":
 		var odds: Array = Game.rules.FIND_ODDS[clampi(Game.mix.special, 0, 3)]
+		var tiers: Array = Game.rules.FIND_TIERS[clampi(int(Game.animal().get("act", 1)) - 1, 0, 2)]   # by type of animal
 		var left := randf()
 		for t in odds.size():
 			left -= odds[t]
-			if left <= 0.0: return Game.rules.FIND_TIERS[t].pick_random()
-		return Game.rules.FIND_TIERS[odds.size() - 1].pick_random()
+			if left <= 0.0: return tiers[t].pick_random()
+		return tiers[odds.size() - 1].pick_random()
 	var r := randf()
 	var rare := 0.18 if Game.up.honey else 0.1
 	if r < rare: return "ring" if randf() < 0.55 else "nugget"
@@ -176,6 +177,59 @@ static func make_mesh(kind: String) -> Node3D:
 		"ring":
 			Shapes.add(g, Shapes.ring(0.03, 0.007, 6, 16), gold)
 			Shapes.add(g, Shapes.gem(0.016), _shiny(Color("9fd3e6")), Vector3(0, 0.035, 0))
+		# the wild animals' finds (day 3)
+		"pinecone":
+			var pc := Shapes.add(g, Shapes.rock(0.03, Vector2(0.7, 0.9), Vector2(1.3, 1.6), Vector2(0.7, 0.9)), Shapes.mat(Color("7a5230")))
+			pc.rotation.z = 0.4
+		"pebble":
+			var pb := Shapes.add(g, Shapes.sphere(0.03, 12, 8), Shapes.mat(Color("8a8f94"), 0.6))
+			pb.scale = Vector3(1.0, 0.6, 0.8)
+		"tooth":
+			var tt := Shapes.add(g, Shapes.cyl(0.0, 0.012, 0.055, 8), Shapes.mat(Color("ece4d0"), 0.5))
+			tt.rotation.z = 0.3
+		"compass":
+			var cb := Shapes.add(g, Shapes.cyl(0.035, 0.035, 0.012, 18), _shiny(Color("b5893a")))
+			cb.rotation.x = PI / 2
+			var cf := Shapes.add(g, Shapes.cyl(0.027, 0.027, 0.004, 18), Shapes.mat(Color("f2ead8"), 0.5), Vector3(0, 0, 0.007))
+			cf.rotation.x = PI / 2
+			Shapes.add(g, Shapes.box(Vector3(0.004, 0.04, 0.002)), Shapes.mat(Color("b8402e")), Vector3(0, 0, 0.01))
+		"bell":
+			Shapes.add(g, Shapes.sphere(0.028, 14, 10), gold)
+			Shapes.add(g, Shapes.ring(0.01, 0.003, 4, 10), gold, Vector3(0, 0.032, 0))
+			Shapes.add(g, Shapes.box(Vector3(0.04, 0.003, 0.03)), Shapes.mat(Color("2b2118")), Vector3(0, -0.004, 0.012))
+		"knife":
+			Shapes.add(g, Shapes.box(Vector3(0.014, 0.06, 0.003)), steel, Vector3(0, 0.025, 0))
+			Shapes.add(g, Shapes.box(Vector3(0.016, 0.04, 0.01)), Shapes.mat(Color("6b4325")), Vector3(0, -0.025, 0))
+		"spur":
+			Shapes.add(g, Shapes.ring(0.03, 0.004, 6, 16, PI * 1.2), steel)
+			var rw := Shapes.add(g, Shapes.cyl(0.014, 0.014, 0.003, 6), steel, Vector3(0, -0.04, 0))
+			rw.rotation.x = PI / 2
+		"pannugget":
+			Shapes.add(g, Shapes.rock(0.045, Vector2(0.7, 1.3), Vector2(0.7, 1.2), Vector2(0.6, 1.0)), gold)
+		# the mythical animals' finds (day 4)
+		"seaglass":
+			var sg := Shapes.mat(Color(0.5, 0.78, 0.66, 0.8), 0.3)
+			sg.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			Shapes.add(g, Shapes.rock(0.03, Vector2(0.8, 1.2), Vector2(0.7, 1.1), Vector2(0.4, 0.6)), sg)
+		"olivepit":
+			var op := Shapes.add(g, Shapes.sphere(0.022, 10, 8), Shapes.mat(Color("6b4a32"), 0.7))
+			op.scale = Vector3(0.65, 1.0, 0.65)
+		"drachma":
+			var dr := Shapes.add(g, Shapes.cyl(0.04, 0.04, 0.007, 14), _shiny(Color("9a6a3a")))
+			dr.rotation.x = PI / 2
+		"feather":
+			var fv := Shapes.add(g, Shapes.sphere(0.03, 10, 6), gold)
+			fv.scale = Vector3(0.35, 1.6, 0.08)
+			fv.rotation.z = 0.5
+		"pearl":
+			Shapes.add(g, Shapes.sphere(0.024, 16, 12), _shiny(Color("f4efe6")))
+		"laurel":
+			Shapes.add(g, Shapes.ring(0.032, 0.006, 6, 18, PI * 1.6), Shapes.mat(Color("6f8f3a"), 0.6))
+		"gemstone":
+			Shapes.add(g, Shapes.gem(0.032), _shiny(Color("b04ad0")))
+		"fleece":
+			for p in [Vector3(0, 0, 0), Vector3(0.02, 0.012, 0), Vector3(-0.018, 0.01, 0.004), Vector3(0.004, -0.016, 0.006)]:
+				Shapes.add(g, Shapes.sphere(0.02, 10, 8), Shapes.mat(Color("e9c25a"), 0.85), p)
 		_:
 			Shapes.add(g, Shapes.rock(0.035, Vector2(0.7, 1.3), Vector2(0.7, 1.2), Vector2(0.6, 1.0)), gold)
 	return g
