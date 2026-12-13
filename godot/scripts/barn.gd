@@ -27,6 +27,7 @@ const TweezersScript := preload("res://scripts/barn/tweezers.gd")
 const StuckScript := preload("res://scripts/barn/stuck.gd")
 const BarnSounds := preload("res://scripts/barn/barn_sounds.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
+const GoldenScript := preload("res://scripts/barn/golden.gd")
 const BarnSet := preload("res://scripts/barn/barn_set.gd")
 
 @onready var cam: Camera3D = $Camera3D
@@ -41,6 +42,7 @@ var phase := "pick"
 var pick: Node3D             # all four pick models; the one you own is shown
 var pick_tier := -1
 var finds: Node
+var golden: Node            # the golden nail's moment (barn/golden.gd), the full game's last day
 var stroke_id := 0
 var down := false
 var last_uv = null           # the grid point the pick was last at during this stroke (or null)
@@ -87,6 +89,10 @@ func _ready() -> void:
 	finds.name = "Finds"
 	finds.barn = self
 	add_child(finds)
+	golden = GoldenScript.new()
+	golden.name = "Golden"
+	golden.barn = self
+	add_child(golden)
 	stuck = StuckScript.new()
 	stuck.name = "Stuck"
 	stuck.barn = self
@@ -221,6 +227,7 @@ func finish_hoof() -> void:
 	Game.changed.emit()
 	Game.autosave()           # the full game saves after every hoof, so quitting mid-day loses nothing (Dec 5)
 	later(1.3, func():
+		if Game.golden_found: return       # the golden nail's moment has taken over
 		if Game.shift_over: end_shift()
 		else: next_hoof())
 
@@ -1186,9 +1193,9 @@ func _finds_gallery() -> void:
 
 
 ## Self-test: -- --full --day=4 --golden-test   (add --golden-return to take the shop ending)
-## Day 4's goal is reached, so the hoof holds the golden nail. It's missed once (it must come back
-## on the third hoof after), then uncovered and pulled, and the choice comes up. Saves
-## user://golden_*.png and prints PASS/FAIL lines.
+## Day 4's goal is reached, so the hoof holds the golden nail. It's uncovered and pulled (or, with
+## --golden-miss, the hoof is finished with it still in, and it lifts itself out), the nail's
+## moment plays, and a button is pressed. Saves user://golden_*.png and prints FAIL lines.
 func _golden_test() -> void:
 	var fails := 0
 	await _wait(0.6)
@@ -1199,13 +1206,6 @@ func _golden_test() -> void:
 	finds.bury()
 	if finds.buried.is_empty() or finds.buried[0].kind != "goldnail":
 		fails += 1; print("FAIL the hoof has no golden nail")
-	# missed: it's lost with the hoof, then comes back on the third hoof after
-	finds.lose_all()
-	if Game.golden_wait != Game.rules.GOLDEN_COMES_BACK: fails += 1; print("FAIL golden_wait = %d" % Game.golden_wait)
-	for i in 3:
-		finds.bury()
-		var gold: bool = not finds.buried.is_empty() and finds.buried[0].kind == "goldnail"
-		if gold != (i == 2): fails += 1; print("FAIL hoof %d after the miss: golden nail %s" % [i + 1, gold])
 	if finds.buried.is_empty(): print("FAIL nothing buried"); get_tree().quit(); return
 	var f: Dictionary = finds.buried[0]
 	# dig down to two layers over it (it glows through), then all the way
@@ -1218,18 +1218,20 @@ func _golden_test() -> void:
 		hoof.mark_dirty()
 		await _wait(0.5)
 		_shot("golden_%s" % ("glow" if d == 2 else "exposed"))
-	finds.pop(f)
-	await _wait(0.35)
-	_shot("golden_pulled")
-	await _wait(2.6)
-	_shot("golden_choice")
+	if "--golden-miss" in OS.get_cmdline_user_args():
+		finds.lose_all()          # finishing the hoof with it still in: it lifts itself out
+	else:
+		finds.pop(f)
+	for at in [0.4, 1.4, 2.4, 5.0, 9.5, 12.8]:
+		await _wait(at - golden.t if golden.t >= 0 else at)
+		_shot("golden_%04.1f" % at)
 	if not Game.golden_found: fails += 1; print("FAIL not marked found")
 	if "--golden-return" in OS.get_cmdline_user_args():
 		# Return starts opening day (the shop ending); the barn is gone once it loads, so look at
 		# the "Opening day" card and stop there
 		var opened := []
 		Game.card_shown.connect(func(_k, t, _b): opened.append(t))
-		Game.return_nail()
+		golden.choice.get_child(1).pressed.emit()
 		await _wait(0.5)
 		_shot("golden_return")
 		print("CARD after Return: ", opened)
@@ -1238,7 +1240,7 @@ func _golden_test() -> void:
 		get_tree().quit()
 		return
 	else:
-		Game.ascend()
+		golden.choice.get_child(0).pressed.emit()
 		await _wait(1.0)
 		_shot("golden_olympus")
 	print("GOLDEN TEST: %d failed" % fails)

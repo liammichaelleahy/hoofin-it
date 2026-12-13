@@ -79,7 +79,7 @@ func _wedge(hoof: Node3D, k: int, ci: int, cj: int) -> void:
 	hoof.add_child(m)
 	items.append({"k": k, "kind": "stone", "mesh": m, "base": m.position, "rot": m.rotation.z,
 		"popped": false, "stuck": true, "need": STONE_NEED, "cells": cells, "ci": ci, "cj": cj})
-	if not Game.get_meta("seen_stone", false):
+	if Game.first_pull() and not Game.get_meta("seen_stone", false):
 		Game.set_meta("seen_stone", true)
 		barn.later(1.2, func(): Game.hint.emit("A stone's wedged in. Grab it and drag it out"))
 
@@ -180,13 +180,14 @@ func _weed_mesh(hoof: Node3D, path: Array, cells: Array) -> void:
 		lm.rotation.z = atan2(fwd.y, fwd.x) - PI / 2 + flip * 0.5
 	items.append({"k": cells[0], "kind": "weed", "mesh": m, "base": m.position, "rot": m.rotation.z,
 		"popped": false, "stuck": true, "need": WEED_NEED, "cells": cells, "grab": grab})
-	if not Game.get_meta("seen_weed", false):
+	if Game.first_pull() and not Game.get_meta("seen_weed", false):
 		Game.set_meta("seen_weed", true)
 		barn.later(1.2, func(): Game.hint.emit("Pond weed's tangled in the muck. Grab it and drag it out"))
 
 ## Pulled free: it flies off over your shoulder, and the mud under it can be cleaned
 func pull_out(s: Dictionary) -> void:
 	s.popped = true
+	Game.set_meta("pulled_any", true)
 	for q in s.cells: barn.hoof.blocked[q] = 0
 	var m: Node3D = s.mesh
 	m.reparent(barn, true)

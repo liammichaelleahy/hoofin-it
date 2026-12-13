@@ -49,8 +49,7 @@ func bury(force := false) -> void:
 	if Game.mode == "full":
 		luck = Game.rules.FIND_CHANCE
 		most = 1
-	# the golden nail: due on the last day once its goal is reached (and a few hooves after a miss)
-	if Game.golden_wait > 0: Game.golden_wait -= 1
+	# the golden nail: the hoof after the last day's goal is reached always holds it
 	var golden := Game.golden_due()
 	for n in most:
 		if randf() > luck and not force and not golden: continue
@@ -98,15 +97,16 @@ func _process(dt: float) -> void:
 				f.exposed = true
 				f.glint.mesh = _quad(0.2)
 				Sfx.play("ding", 0.35)
-				Game.hint.emit("" if Game.get_meta("seen_tweezers", false) else _tweezers_hint())
-				Game.set_meta("seen_tweezers", true)
+				if Game.first_pull(): Game.hint.emit(_tweezers_hint())     # only until your first pull (Liam)
 	_update_popping(dt)
 
 ## The hoof is finished (full game): whatever wasn't pulled out is lost
 func lose_all() -> void:
 	for f in buried:
 		if f.popped: continue
-		if f.kind == "goldnail": Game.golden_missed()
+		if f.kind == "goldnail":       # it can't be lost: it lifts itself out instead (Liam, Dec 13)
+			pop(f)
+			continue
 		f.popped = true
 		f.lost = true
 		if is_instance_valid(f.mesh): f.mesh.visible = false
@@ -122,16 +122,15 @@ func pop(f: Dictionary) -> void:
 	var fi: Dictionary = Game.FINDS[f.kind]
 	var m: Node3D = f.mesh
 	m.visible = true
+	if f.kind == "goldnail":       # no toast or price: the golden moment takes over (barn/golden.gd)
+		f.glint.visible = false
+		Game.golden_pulled()
+		barn.golden.begin(m)
+		return
 	m.reparent(barn, true)      # keep where it is, but stop moving with the hoof
 	popping.append({"node": m, "t": 0.0, "from": m.position, "glint_mat": f.glint_mat})
 	f.glint_mat.albedo_color.a = 1.0
 	f.glint.mesh = _quad(0.45)
-	if f.kind == "goldnail":
-		Game.toast.emit(f.kind)
-		Game.float_text.emit("The golden nail!", m.global_position, "gold")
-		Sfx.play("ding"); Sfx.play("coin")
-		Game.golden_pulled()
-		return
 	Game.add_coins(fi.v)
 	Game.count_find(f.kind)
 	Game.toast.emit(fi.n)
@@ -171,7 +170,9 @@ static func make_mesh(kind: String) -> Node3D:
 			var gm := Shapes.gold()
 			gm.emission_enabled = true
 			gm.emission = Color("ffcc55")
-			gm.emission_energy_multiplier = 0.9
+			gm.emission_energy_multiplier = 0.25     # a warm glow, but dim enough that the gold still gleams
+			gm.metallic = 0.85
+			gm.roughness = 0.22
 			Shapes.add(g, Shapes.box(Vector3(0.013, 0.1, 0.013)), gm)
 			Shapes.add(g, Shapes.box(Vector3(0.045, 0.017, 0.017)), gm, Vector3(0, 0.05, 0))
 			var tip := Shapes.add(g, Shapes.cyl(0.0092, 0.0, 0.025, 4), gm, Vector3(0, -0.062, 0))

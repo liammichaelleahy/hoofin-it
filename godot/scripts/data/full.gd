@@ -277,7 +277,3 @@ const TOOLS_ACT3 := {
 		{"name": "Silver hammer", "price": 2500, "effect": "Drives each nail in two hits", "hits": 2},
 		{"name": "Hammer of Hephaestus", "price": 5000, "effect": "One hit per nail, glowing hot", "hits": 1}]},
 }
-
-# The golden nail (Liam, Dec 13): reaching day 4's goal puts it in the next hoof. Missed (the hoof
-# finished without pulling it), it comes back on this many hooves later, until you pull it.
-const GOLDEN_COMES_BACK := 3

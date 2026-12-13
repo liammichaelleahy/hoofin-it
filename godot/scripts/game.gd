@@ -258,7 +258,7 @@ func goal_reached() -> bool:
 func _goal_hit() -> void:
 	Sfx.play("dayBell", 0.6)
 	if golden_day():
-		toast.emit("Goal reached! Something's waiting in the next hoof")
+		toast.emit("Goal reached!")
 		offer_home(false)
 		return
 	toast.emit("Goal reached! Head home any time")
@@ -266,7 +266,6 @@ func _goal_hit() -> void:
 
 
 # ---------- the golden nail (the full game's last day) ----------
-var golden_wait := 0           # hooves to go before a missed golden nail turns up again
 var golden_found := false      # pulled: the choice is on
 
 ## The last day: reaching its goal brings the golden nail instead of Head home
@@ -275,24 +274,15 @@ func golden_day() -> bool:
 
 ## Should the hoof coming up hold the golden nail? (finds.gd asks as it buries)
 func golden_due() -> bool:
-	return golden_day() and goal_reached() and golden_wait <= 0 and not golden_found and not ending
+	return golden_day() and goal_reached() and not golden_found and not ending
 
-## The hoof was finished with the nail still in it: it turns up again a few hooves on
-func golden_missed() -> void:
-	golden_wait = rules.GOLDEN_COMES_BACK
-	toast.emit("The golden nail slipped away. It'll turn up again")
-
-## Pulled out: a moment to look at it, then the choice
+## Pulled out: the barn's golden moment takes over (barn/golden.gd), and its buttons call
+## return_nail or ascend. It can't be missed: a hoof finished with it still in lifts it out.
 func golden_pulled() -> void:
 	golden_found = true
 	ending = true
 	actions.emit([])
 	hint.emit("")
-	await get_tree().create_timer(2.2).timeout
-	choice_shown.emit("The golden nail", "A gift from the gods",
-		"It hums in your hand. Give it back and the gods will reward you, enough to open %s. Or keep it, and rise to Olympus as the greatest farrier of all." % brand,
-		[{"label": "Return it to the gods", "fn": return_nail, "primary": true},
-		 {"label": "Ascend to Olympus", "fn": ascend}])
 
 ## Return it: the reward pays for the shop, and opening day begins
 func return_nail() -> void:
@@ -483,6 +473,11 @@ func level(breed: String) -> int:
 func level_pay(breed: String) -> float:
 	return 1.0 + (rules.LEVEL_PAY * level(breed) if mode == "full" else 0.0)
 
+## Has the player never pulled anything out of a hoof? The "drag it out" hints only show then
+## (Liam, Dec 13: no extra text after the first time)
+func first_pull() -> bool:
+	return finds_found.is_empty() and not get_meta("pulled_any", false)
+
 ## A find is pulled out: today's list and the run's tally
 func count_find(kind: String) -> void:
 	finds_today.append(kind)
@@ -550,7 +545,7 @@ func reset_run() -> void:
 	for k in tools: tools[k] = 0
 	for k in mix: mix[k] = 0
 	mix_points = 0; pint_day = 0
-	golden_wait = 0; golden_found = false
+	golden_found = false
 	_last_line = ""; _last_say_ms = -1000000
 	scene = "cover"
 	changed.emit()
