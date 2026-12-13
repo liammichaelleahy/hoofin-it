@@ -27,6 +27,8 @@ const N := 120               # the sole is an N x N grid of points
 const HS := 0.95             # how big the hoof is in 3D
 const LAYER_H := 0.0135      # thickness of one mud layer
 const CHUNK_R := 4           # how far round a broken point of dry clay the chunk reaches (grid points)
+const SMEAR_CHANCE := 0.4    # wet mud: the share of points at the pick's edge that smear a little sideways
+const SMEAR_MAX := 1         # ...and how many times one point can be smeared over, so it can't go on forever
 const DEPTH := 0.26          # how deep the wall is
 const BEVEL_T := 0.016       # the wall's rounded top edge: how far down it goes...
 const BEVEL_S := 0.008       # ...and how far it bulges out
@@ -102,6 +104,7 @@ var jit := PackedFloat32Array()    # tiny brightness wobble so it doesn't look f
 var straw := PackedByteArray()     # 1 = a bit of straw, 2 = a pebble
 var stroke := PackedInt32Array()   # last stroke that touched this point (one layer per stroke)
 var crack := PackedByteArray()     # dry clay (the bison's): 1 once a stroke has cracked the top layer here
+var smear := PackedByteArray()     # wet mud (the buffalo's): how many times the pick has smeared mud over this point
 var blocked := PackedByteArray()   # 1 = under a stuck stone: can't be scraped or wiped until it's out (barn/stuck.gd)
 var seed3 := [0.0, 0.0, 0.0]
 var stack: Array = Mud.DEFAULT     # this animal's mud materials, top first (from Mud.stack_for)
@@ -426,7 +429,7 @@ func _build_sole_node() -> void:
 func _build_heightmap() -> void:
 	var n := N * N
 	inside.resize(n); frog.resize(n); edge.resize(n); layers.resize(n); straw.resize(n)
-	sole.resize(n); start.resize(n); rub.resize(n); crack.resize(n)
+	sole.resize(n); start.resize(n); rub.resize(n); crack.resize(n); smear.resize(n)
 	base.resize(n); thick.resize(n); jit.resize(n); stroke.resize(n); blocked.resize(n)
 	_pos.resize(n); _nrm.resize(n); _col.resize(n); _uv.resize(n)
 	_idx.clear()
@@ -583,7 +586,7 @@ func setup_mud() -> void:
 		if randf() < 0.8: blobs.append([s[0] + randf_range(-10, 10), s[1] + randf_range(-10, 10), randf_range(26, 46)])
 	blobs.append([150, 192, 36])
 	mud0 = 0; hurt = 0; pink = 0
-	blocked.fill(0); crack.fill(0)
+	blocked.fill(0); crack.fill(0); smear.fill(0)
 	var extra: int = Game.sole_extra()
 	for j in N:
 		for i in N:
@@ -633,7 +636,7 @@ func vertex_look(k: int) -> void:
 			if m.has("grain"):
 				# speckled: each point a little lighter or darker, some a light pebble
 				var deep := stack.size() - L
-				if m.has("deep_col"): c = c.lerp(m.deep_col, deep / 2.0)   # ice: bluer, not darker, deeper down
+				if m.has("deep_col"): c = c.lerp(m.deep_col, deep / 2.0)   # ice: bluer, not darker, deeper down (wet mud: wetter)
 				else: c = c.darkened(0.14 * deep)      # a shade darker deeper down, so each layer shows
 				var h := fposmod(sin(k * 12.9898 + L * 4.1) * 43758.5453, 1.0)
 				if h < m.pebbles: c = c.lightened(0.35)
@@ -644,6 +647,13 @@ func vertex_look(k: int) -> void:
 				var web := absf(sin(cx * 1.7 + sin(cy * 1.3) * 1.6)) * absf(sin(cy * 1.9 + sin(cx * 1.1) * 1.4))
 				c = c.darkened(0.6) if web < 0.2 else c.lightened(0.12)
 				z += 0.0015
+			if mat_at(L) == "wet":
+				# wet paddy mud: soft glossy patches where the light catches the wet, and smeared-over
+				# points streaked a bit paler, so you can see where the pick dragged it
+				var sh := noise(vpx(i) * 2.2, vpy(j) * 2.2, seed3)
+				if sh > 0.35: c = c.lightened(minf((sh - 0.35) * 1.4, 0.45))
+				if smear[k]: c = c.lerp(Color("7a7266"), 0.45 + 0.25 * absf(sin(vpx(i) * 0.5)))
+				z += 0.001
 			if straw[k] == 1: c = COL.straw
 			elif straw[k] == 2: c = COL.pebble
 			if rb > 0:
@@ -740,6 +750,9 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 	var min_s := 0
 	var ice_pass: bool = Game.tool_tier("pick").get("ice", false)   # the ice chisel: all the ice in one pass
 	var broke := []                    # dry clay points broken out this call: their chunk takes neighbours
+	# wet mud smears (Liam, Dec 13), unless it's the mud scraper ("mud") or the plow
+	var smears: bool = not plow and not Game.tool_tier("pick").get("mud", false)
+	var smeared := []                  # wet mud points taken off at the pick's edge this call: they smear
 	for j in range(maxi(0, floori(cj - r)), mini(N - 1, ceili(cj + r)) + 1):
 		for i in range(maxi(0, floori(ci - r)), mini(N - 1, ceili(ci + r)) + 1):
 			var k := j * N + i
@@ -762,6 +775,8 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 				if mat_at(L) == "clay":
 					crack[k] = 0
 					if not plow: broke.append(k)
+				if smears and mat_at(L) == "wet" and d2 > r2 * 0.4 and randf() < SMEAR_CHANCE:
+					smeared.append(k)
 				if plow:
 					out["mud"] += L - 1
 					layers[k] = 0
@@ -798,12 +813,30 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 				out["mud"] += 1; out["chunk"] += 1
 				if layers[k] == 0: mud -= 1
 				vertex_look(k)
+	# wet mud (Liam, Dec 13): what comes off at the pick's edge is pushed sideways, a thin wet layer on
+	# the mud just beyond the pick (only where there's packed mud or one wet layer, never onto clean
+	# sole, and at most SMEAR_MAX times a point), so you have to go over it again
+	for k0 in smeared:
+		var i0: int = k0 % N; var j0: int = k0 / N
+		var dir := Vector2(i0 - ci, j0 - cj).normalized()
+		var tgt := Vector2(ci, cj) + dir * (r + randf_range(1.0, 3.0))
+		for n in 2:                    # the point it lands on and one next to it: a little streak
+			var ti := roundi(tgt.x) + (randi_range(-1, 1) if n else 0)
+			var tj := roundi(tgt.y) + (randi_range(-1, 1) if n else 0)
+			if ti < 0 or tj < 0 or ti >= N or tj >= N: continue
+			var k := tj * N + ti
+			if not inside[k] or blocked[k] or stroke[k] == stroke_id or smear[k] >= SMEAR_MAX: continue
+			if layers[k] == 0 or layers[k] >= stack.size() or mat_at(layers[k] + 1) != "wet": continue
+			stroke[k] = stroke_id          # it stays on for the rest of this stroke
+			layers[k] += 1; smear[k] += 1; rub[k] = 0.0
+			out["smear"] += 1
+			vertex_look(k)
 	_dirty = true
 
 ## The pick dragged from one grid point to another (demo scrapeSeg, the hoof part).
 ## Returns what came off: {mud, sole, layer, raw, pink, frog}
 func scrape_seg(i0: float, j0: float, i1: float, j1: float, r: float, stroke_id: int, plow := false) -> Dictionary:
-	var out := {"mud": 0, "sole": 0, "layer": "", "raw": 0, "pink": false, "frog": false, "crack": 0, "chunk": 0}
+	var out := {"mud": 0, "sole": 0, "layer": "", "raw": 0, "pink": false, "frog": false, "crack": 0, "chunk": 0, "smear": 0}
 	var steps := maxi(1, ceili(Vector2(i1 - i0, j1 - j0).length() / 2.0))
 	for s in steps + 1:
 		var t := float(s) / steps

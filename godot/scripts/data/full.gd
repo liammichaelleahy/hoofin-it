@@ -16,12 +16,12 @@ const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $4
 const DAY_GOALS := [500, 2500, 6000, 12000]   # Liam, Dec 13: round numbers near the balancing test's $350 and $2,350 (days 3 and 4 still stand-ins). Was $300, $600 (and $120 before Dec 9)
 # Each day's new animals, by id, from the most basic up (Liam, Dec 5): day 1 horses only, day 2 the
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
-# Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order; only the reindeer is
-# built so far. Day 4: centaur, satyr, pegasus, hippocampus, unicorn, minotaur (not built yet).
-const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison"], []]
+# Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order; the reindeer, bison and
+# water buffalo are built so far. Day 4: centaur, satyr, pegasus, hippocampus, unicorn, minotaur (not built yet).
+const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison", "buffalo"], []]
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
-const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20], []]   # day 3: stand-ins until all five are in
+const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20, 24], []]   # day 3: stand-ins until all five are in
 # Animal levels (Liam, Dec 9): each kind of animal levels up as you finish its hooves, the first
 # level after 3, the next after 4 more, then 5 more..., and each level adds 10% of its pay (Game.level).
 const LEVEL_FIRST := 3
@@ -71,6 +71,12 @@ const ANIMALS := [
 	{"id": "bison", "name": "Placeholder", "breed": "Bison", "act": 2, "scale": 1.1, "leg": Color("4a3426"), "feather": false,
 		"pay": 55.0, "shod": false, "cloven": true,
 		"mud": ["clay", "clay", "packed"]},
+	# day 3's third (Liam, Dec 13): big, cloven, never shod, a dark slate-grey leg; wet rice-paddy mud,
+	# two layers over packed mud. The bison's clay is dry and cracks off; this is the opposite: it
+	# smears onto the mud beside the pick, so it takes more passes (hoof.gd scrape_at). Pay is a stand-in.
+	{"id": "buffalo", "name": "Placeholder", "breed": "Water buffalo", "act": 2, "scale": 1.15, "leg": Color("3e4448"), "feather": false,
+		"pay": 60.0, "shod": false, "cloven": true,
+		"mud": ["wet", "wet", "packed"]},
 ]
 # What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
 # two finds each (FIND_TIERS); prices set so the average find is about $2, $7, $17, $42 at special
@@ -153,14 +159,14 @@ const TOOLS := {
 }
 
 # Act 2's tool shed, for day 3 (Liam, Dec 13). It starts over at the bottom. Most tools work like their
-# act 1 versions; some are made for day 3's messes ("ice": cracks every ice layer in one pass). The
-# mud scraper's and steam plow's mud powers come with the bison and buffalo. Prices are stand-ins
+# act 1 versions; some are made for day 3's messes ("ice": cracks every ice layer in one pass; "mud":
+# the buffalo's wet mud comes off clean instead of smearing). Prices are stand-ins
 # (about $5,000 for everything) until the balancing test sets them.
 const TOOLS_ACT2 := {
 	"pick": {"title": "Hoof pick", "tiers": [
 		{"name": "Trail pick", "r": 5.2},
 		{"name": "Ice chisel", "r": 6.8, "price": 300, "effect": "Wider, and cracks ice in one pass", "ice": true},
-		{"name": "Mud scraper", "r": 9.5, "price": 800, "effect": "Wider still; wet mud comes off clean", "ice": true},
+		{"name": "Mud scraper", "r": 9.5, "price": 800, "effect": "Wider still; wet mud comes off clean", "ice": true, "mud": true},
 		{"name": "Steam plow", "r": 20, "price": 1500, "effect": "Clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Field nippers"},
