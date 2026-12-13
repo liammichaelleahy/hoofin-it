@@ -14,6 +14,9 @@ const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $4
 # Day 1 is a short tutorial day. Each goal is five times the last (Liam, Dec 13), from the four-day
 # balancing test (balance.gd): about 27, 40, 55 and 65 minutes, about 3 hours in all.
 const DAY_GOALS := [500, 2500, 12500, 60000]   # Liam, Dec 13. Was $300, $600 (and $120 before Dec 9)
+# Animal pay, days 3 and 4 (Liam, Dec 13: a climbing ladder): each new animal of the day pays about 15%
+# more per minute of work than the one before (balance.gd --pay-table), so the big messy ones are a
+# step up. Each act's pay was then scaled together to keep day 3 about 55 minutes and day 4 about 78.
 # Each day's new animals, by id, from the most basic up (Liam, Dec 5): day 1 horses only, day 2 the
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
 # Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order (all built). Day 4:
@@ -64,61 +67,61 @@ const ANIMALS := [
 	# chip out: three ice layers over packed mud (barn/mud.gd). Pay is a stand-in: act 2's first animal
 	# pays about 1.5x act 1's best (the design doc), to be tuned with the balancing test.
 	{"id": "reindeer", "name": "Placeholder", "breed": "Reindeer", "act": 2, "scale": 0.8, "leg": Color("8d7b68"), "feather": false,
-		"pay": 45.0, "shod": false, "cloven": true,
+		"pay": 30.0, "shod": false, "cloven": true,
 		"mud": ["ice", "ice", "ice", "packed"]},
 	# day 3's second (Liam, Dec 13): big, cloven, never shod; dry prairie clay baked hard, two layers over
 	# packed mud. A stroke cracks the clay, the next breaks it out in a chunk. Pay is a stand-in.
 	{"id": "bison", "name": "Placeholder", "breed": "Bison", "act": 2, "scale": 1.1, "leg": Color("4a3426"), "feather": false,
-		"pay": 55.0, "shod": false, "cloven": true,
+		"pay": 65.0, "shod": false, "cloven": true,
 		"mud": ["clay", "clay", "packed"]},
 	# day 3's third (Liam, Dec 13): big, cloven, never shod, a dark slate-grey leg; wet rice-paddy mud,
 	# two layers over packed mud. The bison's clay is dry and cracks off; this is the opposite: it
 	# smears onto the mud beside the pick, so it takes more passes (hoof.gd scrape_at). Pay is a stand-in.
 	{"id": "buffalo", "name": "Placeholder", "breed": "Water buffalo", "act": 2, "scale": 1.15, "leg": Color("3e4448"), "feather": false,
-		"pay": 60.0, "shod": false, "cloven": true,
+		"pay": 75.0, "shod": false, "cloven": true,
 		"mud": ["wet", "wet", "packed"]},
 	# day 3's fourth (Liam, Dec 13): big, cloven, and the first cloven animal that wears shoes. An ox is
 	# shod with a pair of "cues", one half-shoe per claw, each with its own three nails (shoes/shoe.gd
 	# halves; the twin nailer sets both halves at once). Ordinary mud. Pay is a stand-in.
 	{"id": "ox", "name": "Placeholder", "breed": "Ox", "act": 2, "scale": 1.2, "leg": Color("8a4a2c"), "feather": false,
-		"pay": 65.0, "shod": true, "cloven": true},
+		"pay": 110.0, "shod": true, "cloven": true},
 	# day 3's fifth and last, its big messy finale (Liam, Dec 13): huge hooves, cloven, never shod, a
 	# dark brown-black leg. Four layers of bog muck over packed mud, with strands of pond weed tangled
 	# across it that block the pick until you grab and drag them out (barn/stuck.gd; "weed" is how many
 	# strands). Pay is a stand-in.
 	{"id": "moose", "name": "Placeholder", "breed": "Moose", "act": 2, "scale": 1.35, "leg": Color("2b211a"), "feather": false,
-		"pay": 80.0, "shod": false, "cloven": true,
+		"pay": 155.0, "shod": false, "cloven": true,
 		"mud": ["bog", "bog", "bog", "bog", "packed"], "weed": 3},
 	# act 3, day 4's first (Liam, Dec 13): a plain horse hoof on purpose, a familiar start to the mythical
 	# day (shod, the classic mud). Pay is a stand-in: act 3's first pays about 1.5x act 2's best.
 	{"id": "centaur", "name": "Placeholder", "breed": "Centaur", "act": 3, "scale": 1.05, "leg": Color("9a5a32"), "feather": false,
-		"pay": 120.0, "shod": true, "cloven": false},
+		"pay": 130.0, "shod": true, "cloven": false},
 	# day 4's second (Liam, Dec 13): small cloven hooves, never shod, full of forest moss with little
 	# mushrooms and bits of vine in it (barn/mud.gd "moss"). Ordinary mess: no tool is made for it.
 	{"id": "satyr", "name": "Placeholder", "breed": "Satyr", "act": 3, "scale": 0.68, "leg": Color("6b5440"), "feather": false,
-		"pay": 130.0, "shod": false, "cloven": true, "bulbs": true,
+		"pay": 75.0, "shod": false, "cloven": true, "bulbs": true,
 		"mud": ["moss", "moss", "packed"]},
 	# day 4's third (Liam, Dec 13): lands on rooftops, so its hooves hold slate-grey shingle grit with
 	# stray white feathers in it; work too fast and it flutters its wings ("flutter", barn.gd _flutter).
 	{"id": "pegasus", "name": "Placeholder", "breed": "Pegasus", "act": 3, "scale": 1.0, "leg": Color("f2efe8"), "feather": false,
-		"pay": 140.0, "shod": true, "cloven": false, "flutter": true,
+		"pay": 165.0, "shod": true, "cloven": false, "flutter": true,
 		"mud": ["shingle", "shingle", "packed"]},
 	# day 4's fourth (Liam, Dec 13): ordinary hooves (no webbing) with barnacles to pop off, over sand
 	# and seaweed. Its finds are to be pearls (not built yet). Pay is a stand-in.
 	{"id": "hippocampus", "name": "Placeholder", "breed": "Hippocampus", "act": 3, "scale": 1.0, "leg": Color("5e8f8a"), "feather": false,
-		"pay": 150.0, "shod": true, "cloven": false,
+		"pay": 180.0, "shod": true, "cloven": false,
 		"mud": ["barnacle", "sand", "sand"]},
 	# day 4's fifth (Liam, Dec 13): a glittery rainbow crust that sparkles as it comes off; its finds are to
 	# be gemstones (not built yet). Pay is a stand-in.
 	# a light pink coat (Liam, Dec 13; it was white)
 	{"id": "unicorn", "name": "Placeholder", "breed": "Unicorn", "act": 3, "scale": 1.0, "leg": Color("f6d3dc"), "feather": false,
-		"pay": 165.0, "shod": true, "cloven": false,
+		"pay": 205.0, "shod": true, "cloven": false,
 		"mud": ["rainbow", "rainbow", "packed"]},
 	# day 4's last, the finale (Liam, Dec 13): huge cloven bull hooves, never shod, caked in labyrinth
 	# stone dust with extra layers to dig through; gruff, so a gouge is scary: it costs more pay
 	# ("hurt_cost", 25% not 15%) and the hoof stamps harder ("hurt_shake"). Pay is a stand-in.
 	{"id": "minotaur", "name": "Placeholder", "breed": "Minotaur", "act": 3, "scale": 1.3, "leg": Color("3b2a20"), "feather": false,
-		"pay": 190.0, "shod": false, "cloven": true, "hurt_cost": 0.25, "hurt_shake": 2.0,
+		"pay": 315.0, "shod": false, "cloven": true, "hurt_cost": 0.25, "hurt_shake": 2.0,
 		"mud": ["stonedust", "stonedust", "stonedust", "stonedust", "packed"]},
 ]
 # What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
