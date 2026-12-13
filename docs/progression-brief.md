@@ -28,7 +28,7 @@ Dec 12, 2026. A one-page summary of how the full game's progression works **now*
 
 **Contradictions in the docs to settle first**
 1. ~~What triggers the ending~~ **Settled (Liam, Dec 13): the end of day 4.** (Was "after about 300 hooves".) Still open: when on day 4 the object from the gods turns up.
-2. **Length: settled (Liam, Dec 13): about 3 hours** for the whole game. Still open: how that splits across the four days, and so how many hooves each day's goal takes.
+2. **Length: settled (Liam, Dec 13): about 3 hours** for the whole game. The days grow longer, about 20, 40, 55 and 65 minutes, and it must stay well over 2 hours because of Steam's 2-hour refund window (Liam, Dec 13). Still open: the day goals that hit those times (balancing page).
 
 **Days 3 and 4**
 3. Which animals, in what order, with what deadlines and pay? Is the ox still in day 3? Which mythical creatures, out of centaur, satyr/faun, unicorn, pegasus, hippocampus and minotaur?

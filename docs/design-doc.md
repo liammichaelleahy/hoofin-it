@@ -235,7 +235,7 @@ Opening the shop is one of two endings (see **Story arc** above; the other endin
 
 ## Pacing: a 4–5 hour game
 
-**Replaced (Liam, Dec 13): the target is now about 3 hours** for the four days. How it splits across the days is still to decide. The old 25-day plan below is kept as a record.
+**Replaced (Liam, Dec 13): the target is now about 3 hours** for the four days. **The days grow longer** (Liam, Dec 13): about 20, 40, 55 and 65 minutes, so each day feels bigger than the last and day 4 is the finale. **It must stay well over 2 hours** (Liam): Steam refunds games played under 2 hours, and nobody should be able to finish it and get their money back. The day goals get tuned to these times on the balancing page. The old 25-day plan below is kept as a record.
 
 The target is a game you can beat in 4 to 5 hours. A day is about 10.5 real minutes (a 9-minute shift plus the evening), so the game runs about 25 days. Each act starts over with a new tool shed, so the build-up happens three times: every act opens with slow hooves on weak tools and ends fast.
 
