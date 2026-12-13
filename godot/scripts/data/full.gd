@@ -227,21 +227,22 @@ const TOOLS_ACT2 := {
 
 # Act 3's tool shed, for day 4 (Liam, Dec 13): bronze, then silver, then gold. It starts over at the
 # bottom again. The silver pick's barnacles and the golden scraper's rainbow crust come with the
-# hippocampus and the unicorn; the trident clears every layer like the hoof grinder. Prices are
-# stand-ins (about $10,000 for everything) until the balancing test sets them.
+# hippocampus and the unicorn; the trident clears every layer like the hoof grinder. Prices (Liam,
+# Dec 13): three times the first stand-ins, $30,600 in all, so you're still saving for the last tools
+# about halfway through day 4 (balance.gd --price-sweep).
 const TOOLS_ACT3 := {
 	"pick": {"title": "Hoof pick", "tiers": [
 		{"name": "Bronze pick", "r": 5.2},
-		{"name": "Silver pick", "r": 6.8, "price": 600, "effect": "Wider, and pops barnacles in one tap", "barnacle": true},
-		{"name": "Golden scraper", "r": 9.5, "price": 1600, "effect": "Wider still; peels rainbow crust in one sheet", "barnacle": true, "sheet": true},
-		{"name": "Trident", "r": 20, "price": 3000, "effect": "Three prongs: clears every layer in one sweep", "plow": true}]},
+		{"name": "Silver pick", "r": 6.8, "price": 1800, "effect": "Wider, and pops barnacles in one tap", "barnacle": true},
+		{"name": "Golden scraper", "r": 9.5, "price": 4800, "effect": "Wider still; peels rainbow crust in one sheet", "barnacle": true, "sheet": true},
+		{"name": "Trident", "r": 20, "price": 9000, "effect": "Three prongs: clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Bronze shears"},
-		{"name": "Silver shears", "price": 700, "effect": "File the wall level"},
-		{"name": "Lightning trimmer", "price": 1800, "effect": "Hold and glide around the wall"}]},
+		{"name": "Silver shears", "price": 2000, "effect": "File the wall level"},
+		{"name": "Lightning trimmer", "price": 5500, "effect": "Hold and glide around the wall"}]},
 	"hard": {"title": "Hoof care", "tiers": [{"name": "No treatment"}]},
 	"hammer": {"title": "Shoeing", "tiers": [
 		{"name": "Bronze hammer", "hits": 3},
-		{"name": "Silver hammer", "price": 800, "effect": "Drives each nail in two hits", "hits": 2},
-		{"name": "Hammer of Hephaestus", "price": 1700, "effect": "One hit per nail, glowing hot", "hits": 1}]},
+		{"name": "Silver hammer", "price": 2500, "effect": "Drives each nail in two hits", "hits": 2},
+		{"name": "Hammer of Hephaestus", "price": 5000, "effect": "One hit per nail, glowing hot", "hits": 1}]},
 }
