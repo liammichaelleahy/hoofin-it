@@ -21,7 +21,7 @@ const ShedScript := preload("res://scripts/ui/tool_shed.gd")
 const UnlockScript := preload("res://scripts/ui/unlock.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI

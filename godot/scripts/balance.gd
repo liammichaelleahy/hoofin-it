@@ -4,6 +4,8 @@ extends Node
 ## lengths (Liam, Dec 13: about 20, 40, 55 and 65 minutes; the whole game about 3 hours, and well
 ## over 2). No window needed:
 ##   Godot --headless --path godot -- --balance
+## Or, to try act 3's tool prices at several levels (with today's goals):
+##   Godot --headless --path godot -- --balance --price-sweep
 ##
 ## What's real: who comes in (Game.pick_next_animal), each animal's pay, levels and mud, the finds
 ## (barn/finds.gd roll, at the special mix-in's level), the mix-in perks, each act's tool shed and
@@ -43,6 +45,7 @@ const CLOVEN_TRIM := 1.3
 const STONE_CHANCE := 0.33
 const NEAT_CHANCE := 0.7                      # a hoof finished with no slips earns the +$4 neat bonus
 const RUNS := 300
+var act3_x := 1.0                             # the price sweep: act 3's prices times this
 const TARGET_MIN := [20.0, 40.0, 55.0, 65.0]  # days 1-4 (Liam, Dec 13)
 
 # Ways to spend each pint's 3 points. A point a line can't take (full, or MIX_CAP) goes to the next
@@ -58,6 +61,10 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Game.set_mode("full")
 	var goals: Array = Game.rules.DAY_GOALS
+	if "--price-sweep" in OS.get_cmdline_user_args():
+		_price_sweep(goals)
+		get_tree().quit()
+		return
 	print("\nBALANCE: all four days, %d pretend runs each. Hoof and mess times are guesses (SECS, MESS in balance.gd)." % RUNS)
 	print("\n1) With today's goals (%s):" % ", ".join(goals.map(func(g): return "$%d" % g)))
 	for plan in PLANS: _report(plan, goals)
@@ -73,6 +80,28 @@ func _ready() -> void:
 	for plan in PLANS: _report(plan, found)
 	get_tree().quit()
 
+
+## Act 3's shed at several price levels: when on day 4 it's all bought, and how long day 4 takes
+func _price_sweep(goals: Array) -> void:
+	print("\nPRICE SWEEP: act 3's shed (now $%d in all) at several price levels, with goals %s" % [_act3_total(), str(goals)])
+	for x in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]:
+		act3_x = x
+		print("\n   act 3 prices x%d (the shed $%d in all)" % [x, roundi(_act3_total() * x)])
+		for plan in ["one of each", "pay first (swirl)"]:
+			var d4 := []; var shed := []; var left := []
+			for i in RUNS:
+				var r := _run(goals, PLANS[plan])
+				d4.append(r.secs[3] / 60.0); shed.append(r.shed_min[3]); left.append(r.coins_d4)
+			var bought: Array = shed.filter(func(v): return v >= 0.0)
+			var shed_txt := ("the whole shed bought by minute %d" % roundi(_pct(bought, 0.5))) if bought.size() > RUNS / 2 else "the shed NOT finished in most runs"
+			print("      %-18s day 4: %d min; %s (pocket money at day 4's start: $%d)" % [plan, roundi(_pct(d4, 0.5)), shed_txt, roundi(_pct(left, 0.5))])
+	act3_x = 1.0
+
+func _act3_total() -> int:
+	var sum := 0
+	for line in Game.rules.TOOLS_ACT3:
+		for t in Game.rules.TOOLS_ACT3[line].tiers: sum += t.get("price", 0)
+	return sum
 
 ## Many runs of f, its results in a list
 func _many(f: Callable) -> Array:
@@ -117,9 +146,10 @@ func _fresh() -> void:
 ## whole shed was bought (-1: never; 0: already bought, as on day 2 when day 1 finished act 1's shed)
 func _run(goals: Array, plan: Array) -> Dictionary:
 	_fresh()
-	var out := {"secs": [], "hooves": [], "shed_min": []}
+	var out := {"secs": [], "hooves": [], "shed_min": [], "coins_d4": 0}
 	for d in 4:
 		if d > 0: _next_day(plan)
+		if d == 3: out.coins_d4 = Game.coins
 		var t := 0.0
 		var shed_at := 0.0 if _all_tools() else -1.0
 		while Game.today < goals[d] and t < 4 * 3600:
@@ -192,8 +222,10 @@ func _shop() -> void:
 		var best := ""; var best_price := 1 << 30
 		for line in Game.TOOL_LINES:
 			var nxt: Dictionary = Game.next_tool(line)
-			if not nxt.is_empty() and nxt.price <= Game.coins and nxt.price < best_price:
-				best = line; best_price = nxt.price
+			if nxt.is_empty(): continue
+			var price: int = roundi(nxt.price * (act3_x if Game.act() >= 3 else 1.0))
+			if price <= Game.coins and price < best_price:
+				best = line; best_price = price
 		if best == "": return
 		Game.coins -= best_price
 		Game.tools[best] += 1
