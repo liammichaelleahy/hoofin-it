@@ -180,7 +180,7 @@ Then add sounds for every new material, tool and animal as they're built. All of
 - Add a settings menu (volume, fullscreen, resolution).
 - Make an export preset and a Steam build.
 - Ship the font licences with the game (`godot/ui/fonts/OFL-*.txt`) and a credits screen (Kenney sounds are CC0; credit them anyway).
-- Run a full 4–5 hour play-test.
+- Run a full play-test (the target is about 3 hours, Liam, Dec 13).
 
 ## Suggested order
 
