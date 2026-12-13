@@ -18,16 +18,17 @@ var popping := []     # {node, t, from, glint_mat}
 var time := 0.0
 
 
-## Which find. The full game: a nail, a bottle cap or a coin (FIND_MIX in data/full.gd).
+## Which find. The full game: a tier by the special mix-in's level (FIND_ODDS in data/full.gd), then
+## either of its two finds.
 ## The demo: 10% rare (18% with Honeycomb), then 42% a real find, otherwise junk (demo rollFind)
 static func roll() -> String:
 	if Game.mode == "full":
+		var odds: Array = Game.rules.FIND_ODDS[clampi(Game.mix.special, 0, 3)]
 		var left := randf()
-		var mix: Dictionary = Game.rules.FIND_MIX
-		for kind in mix:
-			left -= mix[kind]
-			if left <= 0.0: return kind
-		return mix.keys()[0]
+		for t in odds.size():
+			left -= odds[t]
+			if left <= 0.0: return Game.rules.FIND_TIERS[t].pick_random()
+		return Game.rules.FIND_TIERS[odds.size() - 1].pick_random()
 	var r := randf()
 	var rare := 0.18 if Game.up.honey else 0.1
 	if r < rare: return "ring" if randf() < 0.55 else "nugget"
@@ -35,7 +36,7 @@ static func roll() -> String:
 	return "nail" if randf() < 0.55 else "cap"
 
 ## A fresh hoof: clear the old finds and bury new ones, in deep mud away from the wall and the frog.
-## The full game: at most one, 1 time in 3 (1 in 2 with Honeycomb; FIND_CHANCE in data/full.gd).
+## The full game: at most one, 2 times in 5 (FIND_CHANCE in data/full.gd).
 ## The demo: two tries, each a 50% chance (70% with Honeycomb).
 func bury(force := false) -> void:
 	var hoof: Node3D = barn.hoof
@@ -45,7 +46,7 @@ func bury(force := false) -> void:
 	var luck := 0.7 if Game.up.honey else 0.5
 	var most := 2
 	if Game.mode == "full":
-		luck = Game.rules.FIND_CHANCE_HONEY if Game.up.honey else Game.rules.FIND_CHANCE
+		luck = Game.rules.FIND_CHANCE
 		most = 1
 	for n in most:
 		if randf() > luck and not force: continue
@@ -122,7 +123,7 @@ func pop(f: Dictionary) -> void:
 	Game.count_find(f.kind)
 	Game.toast.emit(fi.n)
 	Game.float_text.emit("+$%d" % fi.v, m.global_position, "gold")
-	Game.say("rare" if fi.tier == "Rare find" else "find")
+	Game.say("rare" if fi.tier in ["Rare find", "Treasure"] else "find")
 	Sfx.play("ding")
 
 func _update_popping(dt: float) -> void:
@@ -165,6 +166,13 @@ static func make_mesh(kind: String) -> Node3D:
 		"earring":
 			Shapes.add(g, Shapes.ring(0.02, 0.004, 6, 12), gold)
 			Shapes.add(g, Shapes.gem(0.014), _shiny(Color("7fb3c4")), Vector3(0, -0.03, 0))
+		"locket":
+			# a small gold oval on a loop of fine chain
+			var lk := Shapes.add(g, Shapes.cyl(0.028, 0.028, 0.012, 16), gold)
+			lk.rotation.x = PI / 2
+			lk.scale.x = 0.8
+			Shapes.add(g, Shapes.ring(0.007, 0.002, 4, 8), gold, Vector3(0, 0.03, 0))
+			Shapes.add(g, Shapes.ring(0.026, 0.0015, 4, 16, PI * 1.3), gold, Vector3(0, 0.05, 0))
 		"ring":
 			Shapes.add(g, Shapes.ring(0.03, 0.007, 6, 16), gold)
 			Shapes.add(g, Shapes.gem(0.016), _shiny(Color("9fd3e6")), Vector3(0, 0.035, 0))

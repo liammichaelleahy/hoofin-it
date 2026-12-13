@@ -582,7 +582,7 @@ func setup_mud() -> void:
 	blobs.append([150, 192, 36])
 	mud0 = 0; hurt = 0; pink = 0
 	blocked.fill(0)
-	var extra: int = Game.tool_tier("hard").get("extra", 0)
+	var extra: int = Game.sole_extra()
 	for j in N:
 		for i in N:
 			var k := j * N + i

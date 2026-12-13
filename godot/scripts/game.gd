@@ -202,7 +202,9 @@ func pick_next_animal() -> int:
 		if r <= 0.0: return ladder[k][randi() % ladder[k].size()]
 	return ladder[-1][0]
 
-const TOOL_LINES := ["pick", "trim", "hard", "hammer"]    # the order the tool shed lists them
+# the order the tool shed lists them; the full game has no Hoof care line (the crunch mix-in took it over)
+var TOOL_LINES: Array:
+	get: return ["pick", "trim", "hammer"] if mode == "full" else ["pick", "trim", "hard", "hammer"]
 
 ## The tier you own in a tool line, e.g. tool_tier("pick").r
 func tool_tier(line: String) -> Dictionary:
@@ -356,6 +358,16 @@ func spend_mix(line_id: String) -> bool:
 	mix_points -= 1
 	changed.emit()
 	return true
+
+## The swirl mix-in's pay: 1.0, then 1.25, 1.75, 3.0 (full game)
+func mix_pay() -> float:
+	if mode != "full" or mix.swirl == 0: return 1.0
+	return 1.0 + rules.SWIRL_PAY[mix.swirl - 1]
+
+## Extra layers of sole before a slip hurts: the crunch mix-in in the full game, Hoof care in the demo
+func sole_extra() -> int:
+	if mode == "full": return 0 if mix.crunch == 0 else rules.CRUNCH_SOLE[mix.crunch - 1]
+	return tool_tier("hard").get("extra", 0)
 
 ## Whether tonight's pint shows a kind of mix-in (ice.gd). The full game borrows the demo's
 ## drawings for now: swirl is the ribbon, crunch the honeycomb, special the dough and marshmallows.

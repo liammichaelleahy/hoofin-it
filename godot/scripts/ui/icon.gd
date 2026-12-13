@@ -2,7 +2,7 @@ extends Control
 ## Little drawn pictures for the HUD: Old Hollis's portrait and the find icons on the toasts.
 ## Ported from the demo's inline SVGs (the .hollis portrait and the ICONS table), drawn with
 ## Godot's 2D drawing so they stay sharp at any size.
-## Set `kind` to "hollis" or a FINDS key ("nail", "cap", "coin", "arrow", "earring", "ring", "nugget").
+## Set `kind` to "hollis" or a FINDS key ("nail", "cap", "coin", "arrow", "earring", "locket", "ring", "nugget").
 
 const INK := Color("3b2f2a")
 
@@ -36,6 +36,10 @@ func _draw() -> void:
 			_ring(Vector2(16, 11), 5, INK, 2)
 			_line(Vector2(16, 16), Vector2(16, 22), INK, 2)
 			_disc(Vector2(16, 25), 3.5, Color("7fb3c4"), INK, 1.5)
+		"locket":
+			_ring(Vector2(16, 6), 3, INK, 1.5)
+			_disc(Vector2(16, 19), 9, Color("e0b13c"), INK, 2)
+			_ring(Vector2(16, 19), 5, Color("9a7424"), 1.2)
 		"ring":
 			_ring(Vector2(16, 19), 8, Color("c99a2e"), 3.5)
 			_ring(Vector2(16, 19), 8, INK, 1)

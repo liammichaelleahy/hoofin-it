@@ -112,20 +112,39 @@ func _simulate(d: int, hooves: int, already: String, runs := 2000) -> void:
 		var on_time := at.filter(func(h): return h <= by).size()
 		_check(on_time == runs, "day %d: the %s always comes by hoof %d (%d of %d days)" % [d, id, by, on_time, runs])
 
-## What's in the hooves (Liam, Dec 9): 2 hooves in 5, only a nail, a bottle cap or a coin, coin rarest.
-## Rolls 3,000 finds and prints the mix.
+## What's in the hooves (Liam, Dec 13): 2 hooves in 5 at every special mix-in level; each level
+## brings a better tier and the older ones fade. Rolls 3,000 finds per level and prints the mix and
+## the average find.
 func _test_finds() -> void:
 	const Finds := preload("res://scripts/barn/finds.gd")
 	_check(is_equal_approx(Game.rules.FIND_CHANCE, 0.4), "a hoof holds something 2 times in 5 (%.2f)" % Game.rules.FIND_CHANCE)
-	var counts := {}
-	for n in 3000:
-		var kind := Finds.roll()
-		counts[kind] = counts.get(kind, 0) + 1
-	var parts := []
-	for kind in counts: parts.append("%s %d%%" % [kind, roundi(counts[kind] / 30.0)])
-	print("FINDS, 3,000 rolled: ", ", ".join(parts))
-	_check(counts.keys().all(func(k): return k in ["nail", "cap", "coin"]), "only a nail, a bottle cap or a coin (%s)" % str(counts.keys()))
-	_check(counts.get("nail", 0) > counts.get("cap", 0) and counts.get("cap", 0) > counts.get("coin", 0), "the nail most common, the coin rarest")
+	var want := [2.0, 7.0, 17.0, 42.0]
+	var allowed := [["nail", "cap"], ["nail", "cap", "coin", "arrow"]]
+	for lv in 4:
+		Game.mix.special = lv
+		var counts := {}
+		var total := 0
+		for n in 3000:
+			var kind := Finds.roll()
+			counts[kind] = counts.get(kind, 0) + 1
+			total += Game.FINDS[kind].v
+		var parts := []
+		for kind in counts: parts.append("%s %d%%" % [kind, roundi(counts[kind] / 30.0)])
+		var avg := total / 3000.0
+		print("FINDS at special level %d, 3,000 rolled: %s; average $%.1f" % [lv, ", ".join(parts), avg])
+		_check(absf(avg - want[lv]) < want[lv] * 0.15, "special level %d: the average find is about $%d ($%.1f)" % [lv, want[lv], avg])
+		if lv < 2:
+			_check(counts.keys().all(func(k): return k in allowed[lv]), "special level %d: only %s" % [lv, ", ".join(allowed[lv])])
+	Game.mix.special = 0
+	# the other two perks (Liam, Dec 13): swirl's pay and crunch's sole layers, by level
+	var pays := []; var soles := []
+	for lv in 4:
+		Game.mix.swirl = lv; Game.mix.crunch = lv
+		pays.append(Game.mix_pay()); soles.append(Game.sole_extra())
+	Game.mix.swirl = 0; Game.mix.crunch = 0
+	_check(pays == [1.0, 1.25, 1.75, 3.0], "swirl pays x1, x1.25, x1.75, x3 (%s)" % str(pays))
+	_check(soles == [0, 1, 2, 3], "crunch gives the sole 0, 1, 2, 3 extra layers (%s)" % str(soles))
+	_check(not ("hard" in Game.TOOL_LINES), "no Hoof care line in the tool shed (%s)" % str(Game.TOOL_LINES))
 
 func _check(ok: bool, what: String) -> void:
 	if not ok: fails += 1

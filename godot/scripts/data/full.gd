@@ -56,28 +56,30 @@ const ANIMALS := [
 	{"id": "cow", "name": "Placeholder", "breed": "Cow", "act": 1, "scale": 1.12, "leg": Color("ebe7df"), "feather": false,
 		"pay": 25.0, "shod": false, "cloven": true},
 ]
-# What's buried in the mud, with the full game's own prices, so a find is a nice extra, never the
-# day (Liam, Dec 9: a $300 ring on day 1's first hoof ended the day). Stand-ins: the prices are still
-# to be talked through. Only the nail, cap and coin come up for now (FIND_MIX below). The demo keeps
-# its own (bigger) prices.
+# What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
+# two finds each (FIND_TIERS); prices set so the average find is about $2, $7, $17, $42 at special
+# levels 0-3. The "tier" is the name shown on the find card.
 const FINDS := {
 	"nail": {"n": "Horseshoe nail", "v": 1, "tier": "Junk"},
-	"cap": {"n": "Bottle cap", "v": 2, "tier": "Junk"},
-	"coin": {"n": "Old coin", "v": 6, "tier": "Find"},
-	"arrow": {"n": "Arrowhead", "v": 12, "tier": "Find"},
-	"earring": {"n": "Lost earring", "v": 25, "tier": "Find"},
-	"ring": {"n": "Antique ring", "v": 60, "tier": "Rare find"},
-	"nugget": {"n": "Gold nugget", "v": 100, "tier": "Rare find"},
+	"cap": {"n": "Bottle cap", "v": 3, "tier": "Junk"},
+	"coin": {"n": "Old coin", "v": 8, "tier": "Small find"},
+	"arrow": {"n": "Arrowhead", "v": 16, "tier": "Small find"},
+	"earring": {"n": "Lost earring", "v": 20, "tier": "Keepsake"},
+	"locket": {"n": "Locket", "v": 32, "tier": "Keepsake"},
+	"ring": {"n": "Antique ring", "v": 50, "tier": "Treasure"},
+	"nugget": {"n": "Gold nugget", "v": 80, "tier": "Treasure"},
 }
-# How often a hoof has something caught in it, and what (Liam, Dec 9): finds should be uncommon to
-# start, so a hoof holds at most one thing, 2 times in 5 (Liam, Dec 9: was 1 in 3) (barn/finds.gd bury). Ordinary animals only
-# hold ordinary things you'd really find in a hoof: a nail, a bottle cap, now and then a coin, the same
-# on every animal and every day. The arrowhead, earring, ring and nugget are too exotic for now; ice
-# cream upgrades are to make finds more common or better later (to be designed; Honeycomb meanwhile
-# raises the chance to 1 in 2).
+# How often a hoof has something caught in it: at most one thing, 2 times in 5 (Liam, Dec 9), and the
+# special mix-in never changes that (Liam, Dec 13): it makes finds better, not commoner.
 const FIND_CHANCE := 0.4
-const FIND_CHANCE_HONEY := 0.5
-const FIND_MIX := {"nail": 0.55, "cap": 0.30, "coin": 0.15}
+# The tiers, worst first, and the odds of each tier at special levels 0-3 (Liam, Dec 13): each level
+# brings in a better tier and the older ones fade. The two finds in a tier are equally likely.
+const FIND_TIERS := [["nail", "cap"], ["coin", "arrow"], ["earring", "locket"], ["ring", "nugget"]]
+const FIND_ODDS := [[1.0], [0.5, 0.5], [0.2, 0.3, 0.5], [0.05, 0.15, 0.3, 0.5]]
+# The other two mix-in perks, by level 1-3 (Liam, Dec 13): swirl adds to every hoof's pay; crunch
+# gives the sole extra layers before a slip hurts it (it took over the tool shed's Hoof care line).
+const SWIRL_PAY := [0.25, 0.75, 2.0]
+const CRUNCH_SOLE := [1, 2, 3]
 const LINES := Demo.LINES
 
 # recipes sold in the freezer (ladder: dough and caramel in act 1, honeycomb and marshmallow in act 2)
@@ -90,7 +92,7 @@ const UPG := [
 
 # The pint's mix-in lines (Liam, Dec 13): each pint gives MIX_POINTS to spend, one level at a time.
 # Levels 1 and 2 are ordinary mix-ins, level 3 is ranch-themed. The perks (swirl: pay; crunch: sole
-# layers; special: better find tiers) aren't wired into the barn yet: this is the look of choosing.
+# layers; special: better find tiers) are SWIRL_PAY, CRUNCH_SOLE and FIND_ODDS below.
 const MIX_POINTS := 3
 const MIX_LINES := [
 	{"id": "swirl", "title": "Swirl", "perk": "More pay", "levels": [
