@@ -93,6 +93,9 @@ func nearest(mouse: Vector2):
 	for f in barn.finds.buried + barn.stuck.items:
 		if f.popped or not (f.get("exposed", false) or f.get("stuck", false)): continue
 		var d: float = barn.cam.unproject_position(f.mesh.global_position).distance_to(mouse)
+		for g in f.get("grab", []):      # a long strand of pond weed: anywhere along it, but closer in (barn/stuck.gd)
+			var dg: float = barn.cam.unproject_position(f.mesh.to_global(g)).distance_to(mouse)
+			if dg < REACH * 0.6: d = minf(d, dg)
 		if d < bd: bd = d; best = f
 	return best
 

@@ -14,6 +14,7 @@ extends RefCounted
 ##   finds   true if finds hide where this is the top layer still on
 ##   grain   (optional) how speckled it is: each point a little lighter or darker, 0..1
 ##   pebbles (optional) the share of points that show a light pebble
+##   deep_dark (optional) how much darker each layer down is (0.14 if not given)
 ##
 ## Dry grit (the donkey's): Liam chose A, sand (Dec 1). B gravel and C red dust are kept;
 ## in the barn, G flips between them.
@@ -59,6 +60,11 @@ const MATERIALS := {
 	"rainbow": {"name": "Rainbow crust", "color": Color("f0c8e8"), "sound": "crust", "pick": "normal", "finds": true},
 	# the minotaur's labyrinth stone dust (Liam, Dec 13): pale grey-gold, caked four layers deep.
 	"stonedust": {"name": "Labyrinth dust", "color": Color("b3a68c"), "sound": "grit_sand", "pick": "normal", "finds": true, "grain": 0.12, "pebbles": 0.08},
+	# the moose's bog muck (Liam, Dec 13): wet, peaty, very dark green-brown, four layers deep (more than
+	# any other animal) with strands of pond weed tangled in it (barn/stuck.gd). Only a shade darker per
+	# layer ("deep_dark"), since it starts so dark; the light flecks are wet glints. Wet muck's squelch
+	# stands in for its sound. The steam plow clears it like everything else.
+	"bog": {"name": "Bog muck", "color": Color("3b3a22"), "sound": "muck", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.025, "deep_dark": 0.07},
 	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 

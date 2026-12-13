@@ -64,7 +64,7 @@ const FROG := [["M",150,112],["C",164,146,186,200,190,238],["C",192,258,190,268,
 # running forward from each heel beside the frog, dark grooves either side of the frog, and a
 # grey-brown frog with a dark cleft down its back half. The mud's own colours are in barn/mud.gd.
 const COL := {
-	"straw": Color("c9a55a"), "pebble": Color("7d766c"), "trim": Color("8f7454"),
+	"straw": Color("c9a55a"), "weed": Color("5f8a2e"), "pebble": Color("7d766c"), "trim": Color("8f7454"),
 	"sole": Color("e3cfa0"), "edge": Color("f1e6c9"), "pared": Color("f0e3c3"),
 	"pink": Color("dc9888"), "raw": Color("9b2a22"),
 	"frog": Color("85705e"), "frogPared": Color("bba487"), "wall": Color("6e5034"),
@@ -579,6 +579,7 @@ func finds_at(k: int) -> bool:
 func setup_mud() -> void:
 	stack = Mud.stack_for(Game.animal())
 	var n_layers := stack.size()
+	var layer_step := 0.3 if n_layers <= 4 else 0.9 / (n_layers - 1)
 	seed3 = [randf_range(0, 6), randf_range(0, 6), randf_range(0, 6)]
 	var spots := [[95,112],[205,115],[150,80],[118,168],[184,170],[150,206],[98,200],[204,202],[150,145],[78,158],[224,158],[130,118],[172,122]]
 	var blobs := []
@@ -601,11 +602,12 @@ func setup_mud() -> void:
 			for b in blobs:
 				f = maxf(f, 1.0 - Vector2(px - b[0], py - b[1]).length() / b[2])
 			var t := f + noise(px, py, seed3) * 0.2
-			# 1 layer from t > 0.03, then one more every 0.3 (3 layers: 0.03, 0.3, 0.6)
+			# 1 layer from t > 0.03, then one more every 0.3 (3 layers: 0.03, 0.3, 0.6). A stack deeper
+			# than 4 (the moose's bog) packs its steps closer, so its top layers still show
 			var L := 0
 			if t > 0.03: L = 1
 			for m in range(2, n_layers + 1):
-				if t > 0.3 * (m - 1): L = m
+				if t > layer_step * (m - 1): L = m
 			if frog[k] and py > 168: L = maxi(L, mini(2, n_layers))
 			layers[k] = L
 			if L > 0: mud0 += 1
@@ -637,7 +639,7 @@ func vertex_look(k: int) -> void:
 				# speckled: each point a little lighter or darker, some a light pebble
 				var deep := stack.size() - L
 				if m.has("deep_col"): c = c.lerp(m.deep_col, deep / 2.0)   # ice: bluer, not darker, deeper down (wet mud: wetter)
-				else: c = c.darkened(0.14 * deep)      # a shade darker deeper down, so each layer shows
+				else: c = c.darkened(m.get("deep_dark", 0.14) * deep)      # a shade darker deeper down, so each layer shows
 				var h := fposmod(sin(k * 12.9898 + L * 4.1) * 43758.5453, 1.0)
 				if h < m.pebbles: c = c.lightened(0.35)
 				else: c = Color(c * (1.0 - m.grain + 2.0 * m.grain * fposmod(h * 7.31, 1.0)), 1.0)
@@ -662,7 +664,7 @@ func vertex_look(k: int) -> void:
 				if sh > 0.35: c = c.lightened(minf((sh - 0.35) * 1.4, 0.45))
 				if smear[k]: c = c.lerp(Color("7a7266"), 0.45 + 0.25 * absf(sin(vpx(i) * 0.5)))
 				z += 0.001
-			var specks: Array = m.get("specks", [COL.straw, COL.pebble])   # the satyr's moss: mushrooms and vine
+			var specks: Array = m.get("specks", [COL.weed if mat_at(L) == "bog" else COL.straw, COL.pebble])   # the satyr's moss: mushrooms and vine; bog muck: bits of pond weed
 			if straw[k] == 1: c = specks[0]
 			elif straw[k] == 2: c = specks[1]
 			if rb > 0:

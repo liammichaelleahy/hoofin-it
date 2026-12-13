@@ -41,7 +41,7 @@ func _ready() -> void:
 		"day 2: the three horses first, then donkey, goat, cow (%s)" % str(ladder))
 	_simulate(2, 40, "")
 
-	# day 3 (Dec 13): everything from days 1 and 2 first, then the reindeer and the bison (the rest to come)
+	# day 3 (Dec 13): everything from days 1 and 2 first, then reindeer, bison, water buffalo, ox, moose
 	Game.day = 3
 	ladder = Game.day_ladder()
 	var day3 := []
