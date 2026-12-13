@@ -26,6 +26,7 @@ const Mud := preload("res://scripts/barn/mud.gd")
 const N := 120               # the sole is an N x N grid of points
 const HS := 0.95             # how big the hoof is in 3D
 const LAYER_H := 0.0135      # thickness of one mud layer
+const CHUNK_R := 4           # how far round a broken point of dry clay the chunk reaches (grid points)
 const DEPTH := 0.26          # how deep the wall is
 const BEVEL_T := 0.016       # the wall's rounded top edge: how far down it goes...
 const BEVEL_S := 0.008       # ...and how far it bulges out
@@ -100,6 +101,7 @@ var thick := PackedFloat32Array()  # how thick each mud layer is here
 var jit := PackedFloat32Array()    # tiny brightness wobble so it doesn't look flat
 var straw := PackedByteArray()     # 1 = a bit of straw, 2 = a pebble
 var stroke := PackedInt32Array()   # last stroke that touched this point (one layer per stroke)
+var crack := PackedByteArray()     # dry clay (the bison's): 1 once a stroke has cracked the top layer here
 var blocked := PackedByteArray()   # 1 = under a stuck stone: can't be scraped or wiped until it's out (barn/stuck.gd)
 var seed3 := [0.0, 0.0, 0.0]
 var stack: Array = Mud.DEFAULT     # this animal's mud materials, top first (from Mud.stack_for)
@@ -424,7 +426,7 @@ func _build_sole_node() -> void:
 func _build_heightmap() -> void:
 	var n := N * N
 	inside.resize(n); frog.resize(n); edge.resize(n); layers.resize(n); straw.resize(n)
-	sole.resize(n); start.resize(n); rub.resize(n)
+	sole.resize(n); start.resize(n); rub.resize(n); crack.resize(n)
 	base.resize(n); thick.resize(n); jit.resize(n); stroke.resize(n); blocked.resize(n)
 	_pos.resize(n); _nrm.resize(n); _col.resize(n); _uv.resize(n)
 	_idx.clear()
@@ -581,7 +583,7 @@ func setup_mud() -> void:
 		if randf() < 0.8: blobs.append([s[0] + randf_range(-10, 10), s[1] + randf_range(-10, 10), randf_range(26, 46)])
 	blobs.append([150, 192, 36])
 	mud0 = 0; hurt = 0; pink = 0
-	blocked.fill(0)
+	blocked.fill(0); crack.fill(0)
 	var extra: int = Game.sole_extra()
 	for j in N:
 		for i in N:
@@ -636,6 +638,12 @@ func vertex_look(k: int) -> void:
 				var h := fposmod(sin(k * 12.9898 + L * 4.1) * 43758.5453, 1.0)
 				if h < m.pebbles: c = c.lightened(0.35)
 				else: c = Color(c * (1.0 - m.grain + 2.0 * m.grain * fposmod(h * 7.31, 1.0)), 1.0)
+			if crack[k] and mat_at(L) == "clay":
+				# cracked dry clay: dark crazing lines between lifted, paler plates
+				var cx := vpx(i) * 0.16; var cy := vpy(j) * 0.16
+				var web := absf(sin(cx * 1.7 + sin(cy * 1.3) * 1.6)) * absf(sin(cy * 1.9 + sin(cx * 1.1) * 1.4))
+				c = c.darkened(0.6) if web < 0.2 else c.lightened(0.12)
+				z += 0.0015
 			if straw[k] == 1: c = COL.straw
 			elif straw[k] == 2: c = COL.pebble
 			if rb > 0:
@@ -731,6 +739,7 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 	var r2 := r * r
 	var min_s := 0
 	var ice_pass: bool = Game.tool_tier("pick").get("ice", false)   # the ice chisel: all the ice in one pass
+	var broke := []                    # dry clay points broken out this call: their chunk takes neighbours
 	for j in range(maxi(0, floori(cj - r)), mini(N - 1, ceili(cj + r)) + 1):
 		for i in range(maxi(0, floori(ci - r)), mini(N - 1, ceili(ci + r)) + 1):
 			var k := j * N + i
@@ -741,8 +750,18 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 			if layers[k] > 0:
 				stroke[k] = stroke_id
 				var L := layers[k]
+				if not plow and mat_at(L) == "clay" and crack[k] == 0:
+					# dry clay (Liam, Dec 13): the first stroke only cracks it...
+					crack[k] = 1
+					out["crack"] += 1
+					out["layer"] = "clay"
+					vertex_look(k)
+					continue
 				out["mud"] += 1
 				out["layer"] = mat_at(L)
+				if mat_at(L) == "clay":
+					crack[k] = 0
+					if not plow: broke.append(k)
 				if plow:
 					out["mud"] += L - 1
 					layers[k] = 0
@@ -765,12 +784,26 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 			else:
 				continue
 			vertex_look(k)
+	# ...and the next breaks it out in a chunk wider than the pick: the clay around each broken point,
+	# cracked or not, comes away with it (one layer)
+	for k0 in broke:
+		var i0: int = k0 % N; var j0: int = k0 / N
+		for j in range(maxi(0, j0 - CHUNK_R), mini(N - 1, j0 + CHUNK_R) + 1):
+			for i in range(maxi(0, i0 - CHUNK_R), mini(N - 1, i0 + CHUNK_R) + 1):
+				var k := j * N + i
+				if not inside[k] or blocked[k] or layers[k] == 0 or stroke[k] == stroke_id: continue
+				if mat_at(layers[k]) != "clay" or (i - i0) * (i - i0) + (j - j0) * (j - j0) > CHUNK_R * CHUNK_R: continue
+				stroke[k] = stroke_id
+				layers[k] -= 1; crack[k] = 0
+				out["mud"] += 1; out["chunk"] += 1
+				if layers[k] == 0: mud -= 1
+				vertex_look(k)
 	_dirty = true
 
 ## The pick dragged from one grid point to another (demo scrapeSeg, the hoof part).
 ## Returns what came off: {mud, sole, layer, raw, pink, frog}
 func scrape_seg(i0: float, j0: float, i1: float, j1: float, r: float, stroke_id: int, plow := false) -> Dictionary:
-	var out := {"mud": 0, "sole": 0, "layer": "", "raw": 0, "pink": false, "frog": false}
+	var out := {"mud": 0, "sole": 0, "layer": "", "raw": 0, "pink": false, "frog": false, "crack": 0, "chunk": 0}
 	var steps := maxi(1, ceili(Vector2(i1 - i0, j1 - j0).length() / 2.0))
 	for s in steps + 1:
 		var t := float(s) / steps

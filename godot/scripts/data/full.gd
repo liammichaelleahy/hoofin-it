@@ -18,10 +18,10 @@ const DAY_GOALS := [500, 2500, 6000, 12000]   # Liam, Dec 13: round numbers near
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
 # Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order; only the reindeer is
 # built so far. Day 4: centaur, satyr, pegasus, hippocampus, unicorn, minotaur (not built yet).
-const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer"], []]
+const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison"], []]
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
-const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12], []]   # day 3: stand-in until all five are in
+const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20], []]   # day 3: stand-ins until all five are in
 # Animal levels (Liam, Dec 9): each kind of animal levels up as you finish its hooves, the first
 # level after 3, the next after 4 more, then 5 more..., and each level adds 10% of its pay (Game.level).
 const LEVEL_FIRST := 3
@@ -66,6 +66,11 @@ const ANIMALS := [
 	{"id": "reindeer", "name": "Placeholder", "breed": "Reindeer", "act": 2, "scale": 0.8, "leg": Color("8d7b68"), "feather": false,
 		"pay": 45.0, "shod": false, "cloven": true,
 		"mud": ["ice", "ice", "ice", "packed"]},
+	# day 3's second (Liam, Dec 13): big, cloven, never shod; dry prairie clay baked hard, two layers over
+	# packed mud. A stroke cracks the clay, the next breaks it out in a chunk. Pay is a stand-in.
+	{"id": "bison", "name": "Placeholder", "breed": "Bison", "act": 2, "scale": 1.1, "leg": Color("4a3426"), "feather": false,
+		"pay": 55.0, "shod": false, "cloven": true,
+		"mud": ["clay", "clay", "packed"]},
 ]
 # What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
 # two finds each (FIND_TIERS); prices set so the average find is about $2, $7, $17, $42 at special

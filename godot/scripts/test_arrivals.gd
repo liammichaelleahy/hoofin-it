@@ -41,11 +41,11 @@ func _ready() -> void:
 		"day 2: the three horses first, then donkey, goat, cow (%s)" % str(ladder))
 	_simulate(2, 40, "")
 
-	# day 3 (Dec 13): everything from days 1 and 2 first, then the reindeer (the rest of day 3 to come)
+	# day 3 (Dec 13): everything from days 1 and 2 first, then the reindeer and the bison (the rest to come)
 	Game.day = 3
 	ladder = Game.day_ladder()
-	_check(ladder.size() == 2 and ladder[0].size() == 6 and Game.ANIMALS[ladder[1][0]].id == "reindeer",
-		"day 3: the six act 1 animals, then the reindeer (%s)" % str(ladder))
+	_check(ladder.size() == 3 and ladder[0].size() == 6 and Game.ANIMALS[ladder[1][0]].id == "reindeer" and Game.ANIMALS[ladder[2][0]].id == "bison",
+		"day 3: the six act 1 animals, then the reindeer, then the bison (%s)" % str(ladder))
 	# act 2's tool shed: day 3 sells its own tools, and the tools you own start over at the bottom
 	Game.day = 2
 	for k in Game.tools: Game.tools[k] = 2

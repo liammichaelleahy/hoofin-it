@@ -32,6 +32,9 @@ const MATERIALS := {
 	"grit": {"name": "Dry grit", "color": Color("b59d78"), "sound": "grit_sand", "pick": "normal", "finds": true},
 	# the reindeer's snow and ice (Liam, Dec 13): pale blue-white, three layers to chip through, which
 	# the ice chisel cracks in one pass (hoof.gd scrape_at). Gravel's crunch stands in for an ice sound.
+	# the bison's dry prairie clay (Liam, Dec 13): baked hard. A stroke cracks it; the next breaks it out
+	# in a chunk wider than the pick (hoof.gd scrape_at). Packed mud's thud stands in for its sound.
+	"clay": {"name": "Dry clay", "color": Color("b8835a"), "sound": "packed", "pick": "crack", "finds": true, "grain": 0.08, "pebbles": 0.04},
 	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 

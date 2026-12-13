@@ -105,6 +105,7 @@ func _ready() -> void:
 	if "--rasp-looks" in OS.get_cmdline_user_args(): _rasp_looks()
 	if "--hammer-looks" in OS.get_cmdline_user_args(): _hammer_looks()
 	if "--ice-test" in OS.get_cmdline_user_args(): _ice_test()
+	if "--clay-test" in OS.get_cmdline_user_args(): _clay_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -366,6 +367,13 @@ func _move(mouse: Vector2) -> void:
 	last_uv = Vector2(h.ci, h.cj)
 	pick.position += Vector3(randf_range(-0.0015, 0.0015), randf_range(-0.0015, 0.0015), 0)
 	var amt: float = out.mud + out.sole * 0.6
+	if out.crack > 0 and amt == 0 and not chattering:
+		Sfx.scrape("crust")              # dry clay cracking under the pick
+	if out.chunk > 6:
+		# a chunk of dry clay breaks away: a few big pieces tumble off
+		for c in mini(4, 1 + out.chunk / 12):
+			spawn_crumb(h.point + Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), 0.015),
+				Vector3(randf_range(-0.5, 0.5), randf_range(0.1, 0.6), randf_range(0.3, 0.7)), layer_mat("clay"), randf_range(2.2, 3.6))
 	if amt > 0:
 		var layer: String = out.layer if out.layer != "" else "packed"
 		grow_chunk(amt, layer)
@@ -869,3 +877,26 @@ func _ice_test() -> void:
 func _grid_k(px: float, py: float) -> int:
 	var i := roundi((px - 30.0) / 240.0 * (hoof.N - 1)); var j := roundi((py - 28.0) / 246.0 * (hoof.N - 1))
 	return j * hoof.N + i
+
+## Self-test: -- --full --hoof=bison --day=3 --clay-test
+## The bison's dry clay fresh, after one stroke (cracked), and after a second stroke (a chunk breaks
+## out), to user://clay_<fresh|cracked|chunk>.png
+func _clay_test() -> void:
+	await _wait(0.6)
+	_start_phase("pick")
+	_move(_screen(160, 40))
+	await _wait(0.2)
+	_shot("clay_fresh")
+	var ys := [120.0, 150.0, 180.0]
+	for y in ys: await _drag(_screen(70, y), _screen(230, y), 30)
+	print("CLAY after a stroke each: cracked points ", hoof.crack.count(1), ", mud left ", hoof.mud)
+	_move(_screen(160, 40))
+	await _wait(0.3)
+	_shot("clay_cracked")
+	await _drag(_screen(70, 150), _screen(230, 150), 30)
+	print("CLAY after a second stroke: cracked points ", hoof.crack.count(1), ", mud left ", hoof.mud)
+	_move(_screen(160, 40))
+	await _wait(0.15)
+	_shot("clay_chunk")
+	await _wait(1.0)
+	get_tree().quit()
