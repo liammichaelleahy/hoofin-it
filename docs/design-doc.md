@@ -70,7 +70,13 @@ The tweezers (the extraction tool) don't upgrade (Liam, Dec 1): one tool, all ga
   - Pick: trail pick (start) → ★ ice chisel (wider; cracks ice in one pass) → ★ mud scraper (wider; wet mud comes off clean instead of smearing) → ★ steam plow (clears every layer like the hoof grinder; melts ice, softens dry clay and bog muck).
   - Trimming: field nippers (start) → draw rasp (like the hoof rasp) → angle grinder (like the electric trimmer).
   - Shoeing: rounding hammer (start) → sledge (two hits per nail) → ★ twin nailer (one hit per nail; sets both halves of the ox's two-piece shoe at once).
-  - Prices are set with the balancing test once day 3's goal is known. Act 3's tools are open.
+  - Prices are set with the balancing test once day 3's goal is known.
+
+**Act 3's lineup** (Liam, Dec 13; same idea, bronze then silver then gold; ★ = made for a day 4 mess):
+  - Pick: bronze pick (start) → ★ silver pick (wider; pops barnacles in one tap) → ★ golden scraper (wider; peels the unicorn's rainbow crust off in one sheet) → ★ trident (three prongs, the widest path, clears every layer, even the minotaur's extra stone-dust layers).
+  - Trimming: bronze shears (start) → silver shears (like the hoof rasp) → lightning trimmer (like the electric trimmer, with a crackle).
+  - Shoeing: bronze hammer (start) → silver hammer (two hits per nail) → Hammer of Hephaestus (one hit per nail; each nail glows hot, a hint of the gods before the golden nail).
+  - The satyr's moss and the pegasus's grit and feathers are ordinary mess; the pegasus's twist is about working slowly. Prices come from the balancing test.
 
 Risk: content fatigue. The 500th hoof needs new visuals, sounds, and hoof states to stay satisfying.
 
