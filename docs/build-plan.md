@@ -20,7 +20,7 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 - From the change of plan: days end at a money goal (stand-ins $120, $600, $1,500, $3,000 in `data/full.gd` `DAY_GOALS`), shown as a goal bar under the money; Head home appears once it's earned; no clock or bell; a run starts with $0. Animals arrive by chance (`DAY_ANIMALS`, `Game.arrival_shares()`, `pick_next_animal()`); the next-animal card and the hoof-count unlocks are gone. The game saves after every hoof. Day changes are a plain fade to black, not Evening and Morning cards. **Waiting for Liam's play-test.**
 
 **Next, in order (suggested):**
-1. **The kitchen's mix-in points:** replace the freezer's recipe shop with 3 points a pint for cookie dough, honeycomb and the third mix-in (3 levels each). Needs Liam: the third mix-in's name and how the choice looks (versions side by side).
+1. **The kitchen's mix-in points:** replace the freezer's recipe shop with 3 points a pint for three mix-in lines, 3 levels each: swirl (chocolate, caramel, salt lick caramel), crunch (peanut brittle, honeycomb, horseshoe toffee) and special (cookie dough, marshmallows, mud pie brownies), named by Liam Dec 13. Needs Liam: which perk (pay, finds, tougher hoof) goes with which line, the numbers per level, and how the choice looks (versions side by side).
 2. **The tool shed starting over after day 2**, and the Hoof care line moving into the kitchen.
 3. **Balancing act 1** (milestone 6): a page that simulates the days with the real goals, pay, prices and arrival chances, so the stand-in numbers can be tuned.
 4. **Acts 2 and 3** (days 3 and 4): their animals, materials, sheds and legs (milestones 1, 2, 4 and 5 again).

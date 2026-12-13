@@ -104,11 +104,17 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 
 **Reaching the day's money goal ends it** and sends you home to the kitchen. **Your money carries over,** so each day's goal is a higher total. You eat a pint after days 1, 2 and 3 (three pints in all), then wake up to the next day's creatures.
 
-**The pint is where you upgrade:** each pint gives you **3 points** to spend on **3 mix-ins with 3 levels each**, and each level is a perk for the rest of the run:
+**The pint is where you upgrade:** each pint gives you **3 points** to spend on **3 mix-in lines with 3 levels each**, and each level is a perk for the rest of the run. The three perks are **more pay**, **rarer, better finds** and **a tougher hoof** (slips hurt the sole less; this takes over from the tool shed's Hoof care line, hardener and balm).
 
-- **Cookie dough:** more pay.
-- **Honeycomb:** rarer, better finds.
-- **A third mix-in (name open):** a tougher hoof, so slips hurt the sole less. It takes over from the tool shed's Hoof care line (hardener, balm).
+**The mix-in lines** (Liam, Dec 13): each line is a *kind* of mix-in, and each level swaps in a better one, so the pint visibly gets fancier. Levels 1 and 2 are ordinary mix-ins; only level 3 is ranch-themed.
+
+| Line | Level 1 | Level 2 | Level 3 (themed) |
+|---|---|---|---|
+| **Swirl** (a ribbon through the pint) | Chocolate | Caramel | Salt lick caramel (sea-salt caramel) |
+| **Crunch** (hard chunks) | Peanut brittle | Honeycomb | Horseshoe toffee (toffee pieces shaped like horseshoes) |
+| **Special** (soft pieces) | Cookie dough | Marshmallows | Mud pie brownies (gooey dark brownie chunks) |
+
+A finished pint might read "Salt Lick Caramel, Horseshoe Toffee & Mud Pie Brownies". Still open: which perk goes with which line, and what each level does in numbers.
 
 Three pints of 3 points is 9 points, exactly enough for every level, so everyone ends up with everything; **the choice is the order** (Liam, Dec 5: that's fine). Going all in on pay after day 1 earns more for three days; toughness first means fewer costly slips early. **Dropped:** the caramel swirl (neat-trim bonus ×3) and marshmallow horseshoes (full-horse bonus ×1.5) upgrades, and buying recipes with money.
 
