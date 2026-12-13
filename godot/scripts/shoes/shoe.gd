@@ -2,6 +2,8 @@ extends Node3D
 ## A horseshoe, shaped to follow this hoof's wall: a flat steel band round the toe and both
 ## quarters, a little narrower toward the heels, with square-cut heel ends.
 ## Used for both the rusty old shoe you peel off and the new one you nail on.
+## A cloven animal that's shod (the ox, Liam, Dec 13) wears a two-piece shoe instead: one of these
+## per claw, each running round its own claw (build's loop) with its own nails (nail_fracs).
 ##
 ## Ports the demo's buildShoe (and SHOE_WEB), plus the old shoe's bend as it's peeled
 ## (the vertex part of updatePeel).
@@ -13,6 +15,7 @@ const THICK := 0.02       # how thick it is
 
 var pts := PackedVector3Array()   # the nail line: one point per sample, on top of the shoe (shoe space)
 var outs := []                    # outward direction at each sample (Vector2)
+var nail_at: Array = Kit.NAIL_AT  # where its nails sit along it (0 = one heel, 1 = the other)
 var base := PackedVector3Array()  # the corners as built, before any bending
 var _pos := PackedVector3Array()
 var _col := PackedColorArray()
@@ -22,8 +25,10 @@ var _mesh := ArrayMesh.new()
 var mesh_node: MeshInstance3D
 
 ## Shape the shoe along the rim. height_at(n) gives the shoe's underside height at rim point n.
-func build(rim: Node3D, height_at: Callable, mat: Material) -> void:
-	var ord: PackedInt32Array = rim.shoe_order()
+## loop: which claw (0 on a horse; 0 or 1 for each half of a two-piece shoe).
+func build(rim: Node3D, height_at: Callable, mat: Material, loop := 0) -> void:
+	nail_at = nail_fracs(rim, loop)
+	var ord: PackedInt32Array = rim.shoe_order(loop)
 	var L := ord.size()
 	for i in L:
 		var n := ord[i]
@@ -61,6 +66,28 @@ func build(rim: Node3D, height_at: Callable, mat: Material) -> void:
 	mesh_node.mesh = _mesh
 	mesh_node.material_override = mat
 	add_child(mesh_node)
+
+## How many shoes a hoof wears: one, or two halves on a cloven hoof (one per claw)
+static func pieces(rim: Node3D) -> int:
+	return rim.counts.size()
+
+## Where the nails go along the shoe on this loop (0 = one heel, 1 = the other). A horseshoe has
+## six (Kit.NAIL_AT). A half-shoe has three (Kit.NAIL_HALF), all along the claw's outside wall:
+## the inside wall, by the cleft between the claws, is too thin to nail into (as on a real ox).
+static func nail_fracs(rim: Node3D, loop: int) -> Array:
+	if rim.counts.size() < 2: return Kit.NAIL_AT
+	# which end of this claw's shoe is on the outside: the one farther from the middle of the hoof
+	var ord: PackedInt32Array = rim.shoe_order(loop)
+	var cx: float = rim.center().x
+	var a := 0.0; var b := 0.0
+	var hn := ord.size() / 2
+	for i in hn:
+		a += absf(rim.mid[ord[i]].x - cx)
+		b += absf(rim.mid[ord[ord.size() - 1 - i]].x - cx)
+	if a >= b: return Kit.NAIL_HALF
+	var flip := []
+	for f in Kit.NAIL_HALF: flip.append(1.0 - f)
+	return flip
 
 ## Turn a texture into a shoe material. Vertex colors are stored at 1/1.35 so they can brighten
 ## the shoe up to 1.35x where it's lifted, as the demo did.

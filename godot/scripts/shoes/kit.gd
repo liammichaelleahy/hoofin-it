@@ -8,6 +8,7 @@ extends RefCounted
 ## steelMat, and the RIM.plane raycast used by handleShoeOff / handleTrimMove / handleNail.
 
 const NAIL_AT := [0.13, 0.23, 0.33, 0.67, 0.77, 0.87]   # where the nails sit along the shoe (0 = one heel, 1 = the other)
+const NAIL_HALF := [0.14, 0.28, 0.42]   # a half-shoe's three (the ox's), from the outside heel toward the toe (shoe.gd nail_fracs)
 ## One pose for every tool in hand (Liam, Dec 4, after the tools were each angled their own way;
 ## he picked "flat" over "toward you", which had the handles coming down-right toward the camera):
 ## the handle lies across the screen, TOOL_ANGLE below level, pointing down and right, and the
@@ -74,8 +75,9 @@ static func _finish(img: Image) -> ImageTexture:
 
 ## The horseshoe's face: rusty for the old shoe, brushed steel for the new one.
 ## A groove (the fuller) runs near the outer edge with the six nail holes in it. (demo: shoeTex)
-static func shoe_tex(rusty: bool) -> ImageTexture:
-	var key := "shoe_rust" if rusty else "shoe_steel"
+## holes: where the nail holes go along it (a half-shoe's three are elsewhere, shoe.gd nail_fracs).
+static func shoe_tex(rusty: bool, holes: Array = NAIL_AT) -> ImageTexture:
+	var key := ("shoe_rust" if rusty else "shoe_steel") + ("" if holes == NAIL_AT else str(holes))
 	if _cache.has(key): return _cache[key]
 	var W := 512; var H := 64
 	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
@@ -96,7 +98,7 @@ static func shoe_tex(rusty: bool) -> ImageTexture:
 	var edge := Color(0, 0, 0, 0.3) if rusty else Color8(40, 44, 50, 89)
 	rect(img, 0, 0, W, 3, edge)
 	rect(img, 0, H - 4, W, 4, edge)
-	for f in NAIL_AT:
+	for f in holes:
 		rect(img, f * W - 6, gy - 6, 12, 12, Color("141210"))
 	_cache[key] = _finish(img)
 	return _cache[key]

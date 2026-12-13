@@ -110,6 +110,7 @@ func _ready() -> void:
 	if "--flutter-test" in OS.get_cmdline_user_args(): _flutter_test()
 	if "--buffalo-test" in OS.get_cmdline_user_args(): _buffalo_test()
 	if "--unicorn-test" in OS.get_cmdline_user_args(): _unicorn_test()
+	if "--ox-test" in OS.get_cmdline_user_args(): _ox_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -992,3 +993,105 @@ func _unicorn_test() -> void:
 	Game.tools.pick = 0
 	await _wait(1.0)
 	get_tree().quit()
+
+## Self-test: -- --full --hoof=ox --day=3 --ox-test
+## The ox's two-piece shoe (Liam, Dec 13): the old halves on (ox_shod), peeling the first half
+## (ox_peel), one half off and the other's heels glowing (ox_half_off), the new halves on
+## (ox_new_shoe), a nail driven with the sledge, its partner left alone (ox_sledge), then a fresh
+## pair nailed with the twin nailer, each hit setting both halves (ox_twin, ox_twin_done).
+## Screenshots to user://ox_*.png; PASS/FAIL lines in the output.
+func _ox_test() -> void:
+	await _wait(0.6)
+	var off = phases.shoeOff
+	_ox_check(phase == "shoeOff" and off.pieces.size() == 2, "the ox arrives wearing a two-piece shoe (%d pieces)" % off.pieces.size())
+	_ox_check(off.pieces[0].nails.size() == 3 and off.pieces[1].nails.size() == 3, "three old nails in each half")
+	_ox_mouse(Vector2(get_viewport().get_visible_rect().size.x * 0.82, 120), false, false)
+	await _wait(1.5)          # let the arrival badge settle
+	_shot("ox_shod")
+	# peel each half from one heel to the other
+	for half in 2:
+		var sh: Node3D = off.shoe
+		var pts: PackedVector3Array = sh.pts
+		_ox_mouse(cam.unproject_position(sh.to_global(pts[0])), true, true)
+		for k in range(1, pts.size()):
+			if off.shoe != sh: break
+			_ox_mouse(cam.unproject_position(sh.to_global(pts[k])), false, false)
+			await get_tree().process_frame
+			if half == 0 and k == pts.size() / 2:
+				await _wait(0.1)
+				_shot("ox_peel")
+		_ox_mouse(Vector2.ZERO, true, false)
+		if half == 0:
+			await _wait(0.5)
+			_ox_check(off.pieces.size() == 1 and off.shoe != null and phase == "shoeOff", "one half off, the other still to peel")
+			_shot("ox_half_off")
+	await _wait(0.8)
+	_ox_check(phase == "pick" and off.pieces.is_empty(), "both halves off: on to the pick (phase %s)" % phase)
+	# skip the mud and the rag, trim both claws' walls
+	hoof.clear_mud()
+	for i in 6:
+		if phase == "trim": break
+		next_phase()
+		await _wait(0.1)
+	if phases.wipe.rag: phases.wipe.rag.visible = false
+	var rim: Node3D = phases.trim.rim
+	for n in rim.M:
+		if rim.needs_cut(n): phases.trim._bite(n)
+	await _wait(0.9)
+	var on = phases.shoeOn
+	_ox_check(phase == "shoeOn" and on.shoes.size() == 2 and on.spots.size() == 6, "new two-piece shoe: two halves, six nail spots")
+	_ox_mouse(Vector2(get_viewport().get_visible_rect().size.x * 0.82, 120), false, false)
+	await _wait(0.3)
+	_shot("ox_new_shoe")
+	# the sledge: two hits a nail, one half at a time
+	Game.tools.hammer = 1
+	var a: Dictionary = on.spots[0]
+	for h in 2:
+		_ox_tap(on, a)
+		await _wait(0.15)
+	_ox_check(a.done and not a.pair.done and a.pair.nail == null, "the sledge drives one nail; the other half's is left alone")
+	await _wait(0.2)
+	_shot("ox_sledge")
+	# a fresh shoe for the twin nailer: one hit on a nail sets it and its partner in the other half
+	Game.tools.hammer = 2
+	on.begin()
+	await _wait(0.6)
+	var coins0 := Game.coins
+	var hits := 0
+	for s in on.spots.duplicate():
+		if s.done: continue
+		_ox_tap(on, s)
+		hits += 1
+		if hits == 1:
+			_ox_check(s.done and s.pair.done, "the twin nailer: one hit sets the nail in both halves (%s)" % Game.tool_tier("hammer").name)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_shot("ox_twin")
+		await _wait(0.2)
+		if hits == 2: _shot("ox_twin_two")
+	_ox_check(hits == 3, "three hits for six nails with the twin nailer (%d)" % hits)
+	await _wait(0.6)
+	_ox_check(Game.hooves == 1 and Game.coins > coins0, "the ox hoof is done and paid ($%d)" % (Game.coins - coins0))
+	print("OX TEST DONE, %d failed" % ox_fails)
+	get_tree().quit()
+
+var ox_fails := 0
+func _ox_check(ok: bool, what: String) -> void:
+	if not ok: ox_fails += 1
+	print(("PASS " if ok else "FAIL ") + what)
+
+## Straight to the phase (not past the tweezers, which could grab a click near a bare find)
+func _ox_mouse(at: Vector2, button: bool, pressed: bool) -> void:
+	var e: InputEvent
+	if button:
+		e = InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = pressed
+	else:
+		e = InputEventMouseMotion.new()
+	e.position = at
+	phases[phase].on_input(e)
+
+func _ox_tap(on: Node3D, s: Dictionary) -> void:
+	var at := cam.unproject_position(s.shoe.to_global(s.p))
+	_ox_mouse(at, false, false)
+	_ox_mouse(at, true, true)
+	_ox_mouse(at, true, false)

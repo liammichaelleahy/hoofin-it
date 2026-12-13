@@ -2,6 +2,8 @@ extends Node3D
 ## Barn phase: ShoeOff. Each hoof arrives wearing a rusty old shoe. Grab it at either glowing heel
 ## with the nippers and peel it off heel to toe in one pull. Each nail holds the shoe until you pull
 ## a little past it, then pops out. Once the peel reaches the other heel, the shoe flies off.
+## The ox's two-piece shoe (Liam, Dec 13) comes off one half at a time: peel one claw's half-shoe
+## and it flies off, then the other half's heels glow.
 ##
 ## Ports the demo's setupOldShoe, shoeOffHint, handleShoeOff, peelShoe, popNail, releaseNail,
 ## updatePeel (glow part; the bending is in scripts/shoes/shoe.gd) and shoeComesOff.
@@ -24,8 +26,9 @@ var barn: Node3D
 var rim: Node3D
 var fx: Node3D
 var nippers: Node3D        # the demo pulls the shoe with the nippers too
-var shoe: Node3D = null    # the old shoe (shoe.gd), a child of the hoof
-var nails := []            # {g (Node3D), base (Vector3), out (bool), idx (sample it sits at)}
+var shoe: Node3D = null    # the old shoe (shoe.gd) being peeled, a child of the hoof
+var nails := []            # its nails: {g (Node3D), base (Vector3), out (bool), idx (sample it sits at)}
+var pieces := []           # every piece still on the hoof, {shoe, nails}: one, or the ox's two halves
 var glows := []            # the two glowing handholds at the free ends
 var fl := 0                # first sample still stuck down, from the left heel
 var fr := 0                # last sample still stuck down, from the right heel
@@ -48,10 +51,11 @@ func _wire() -> void:
 
 func reset() -> void:
 	_wire()
-	if shoe != null and shoe.get_parent() == barn.hoof:
-		shoe.queue_free()
+	for pc in pieces:
+		if pc.shoe.get_parent() == barn.hoof: pc.shoe.queue_free()
+	pieces.clear()
 	shoe = null
-	nails.clear(); glows.clear()
+	nails = []; glows.clear()
 	active = false
 	down = false
 	nippers.visible = false
@@ -76,26 +80,40 @@ func on_input(e: InputEvent) -> void:
 
 func _setup_old_shoe() -> void:
 	var hoof: Node3D = barn.hoof
-	# an old flat shoe sits level on the overgrown wall
+	# an old flat shoe sits level on the overgrown wall (both halves of a two-piece one at one height)
 	var top := 0.0
-	for n in rim.shoe_order(): top = maxf(top, rim.h[n])
-	shoe = ShoeScript.new()
-	shoe.position.z = hoof.z0
-	hoof.add_child(shoe)
-	shoe.build(rim, func(_n): return top - 0.004, ShoeScript.shoe_mat(Kit.shoe_tex(true), Color.WHITE, 0.82, 0.0))
-	var pts: PackedVector3Array = shoe.pts
-	# the old nails, heads standing a little proud of the shoe
+	var np: int = ShoeScript.pieces(rim)
+	for l in np:
+		for n in rim.shoe_order(l): top = maxf(top, rim.h[n])
+	pieces.clear()
+	for l in np:
+		var sh := ShoeScript.new()
+		sh.position.z = hoof.z0
+		hoof.add_child(sh)
+		sh.build(rim, func(_n): return top - 0.004, ShoeScript.shoe_mat(Kit.shoe_tex(true, ShoeScript.nail_fracs(rim, l)), Color.WHITE, 0.82, 0.0), l)
+		pieces.append({"shoe": sh, "nails": _old_nails(sh)})
+	_arm(0)
+
+## The old nails in a shoe, heads standing a little proud of it
+func _old_nails(sh: Node3D) -> Array:
+	var pts: PackedVector3Array = sh.pts
 	var nm := Kit.steel(Color("b4aca2"), 0.45)
-	nails.clear()
-	for f in Kit.NAIL_AT:
+	var out := []
+	for f in sh.nail_at:
 		var i := roundi(f * (pts.size() - 1))
 		var g := Node3D.new()
 		Kit.box(g, Vector3(0.016 * 1.35, 0.016 * 1.35, 0.01 * 1.2), nm)                  # head
 		Kit.box(g, Vector3(0.007, 0.007, 0.05), nm, Vector3(0, 0, -0.027))                # shank
 		g.position = pts[i] + Vector3(0, 0, 0.004)
-		shoe.add_child(g)
-		nails.append({"g": g, "base": g.position, "out": false, "idx": i})
-	fl = 0; fr = pts.size() - 1; side = 0; creak = 0
+		sh.add_child(g)
+		out.append({"g": g, "base": g.position, "out": false, "idx": i})
+	return out
+
+## Piece i is the one to peel next
+func _arm(i: int) -> void:
+	shoe = pieces[i].shoe
+	nails = pieces[i].nails
+	fl = 0; fr = shoe.pts.size() - 1; side = 0; creak = 0
 	# glowing handholds at both heels show where to grab
 	glows = [Kit.glow(0.15), Kit.glow(0.15)]
 	for g in glows: shoe.add_child(g)
@@ -189,6 +207,8 @@ func _comes_off() -> void:
 	nippers.visible = false
 	var s := shoe
 	shoe = null
+	for pc in pieces:
+		if pc.shoe == s: pieces.erase(pc); break
 	Sfx.play("shoeOff", 0.5)
 	fx.jolt(0.2)
 	for g in glows: g.queue_free()
@@ -206,7 +226,7 @@ func _comes_off() -> void:
 	barn.add_child(s)
 	s.global_transform = xf
 	var p0 := s.position
-	var p1 := Vector3(1.97, -0.74, -2.2)     # just inside the bucket's rim (rim top is -0.69)
+	var p1 := Vector3(1.97 + 0.08 * pieces.size(), -0.74, -2.2)     # just inside the bucket's rim (rim top is -0.69)
 	var q0 := s.quaternion
 	var q1 := Quaternion.from_euler(Vector3(-1.2, 0.5, 2.6))
 	var ctrl := p0.lerp(p1, 0.5) + Vector3(0, 0.9, 0)
@@ -228,6 +248,11 @@ func _comes_off() -> void:
 	tw.tween_callback(func():
 		Sfx.play("shoeOff", 0.3)
 		s.queue_free())
+	# the other half of a two-piece shoe is next: its heels light up
+	if not pieces.is_empty():
+		_arm(0)
+		active = true
+		return
 	# a moment later, on to the pick
 	await get_tree().create_timer(0.35).timeout
 	if barn.phase == "shoeOff": barn.next_phase()
