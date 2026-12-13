@@ -108,13 +108,13 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 
 **The mix-in lines** (Liam, Dec 13): each line is a *kind* of mix-in, and each level swaps in a better one, so the pint visibly gets fancier. Levels 1 and 2 are ordinary mix-ins; only level 3 is ranch-themed.
 
-| Line | Level 1 | Level 2 | Level 3 (themed) |
-|---|---|---|---|
-| **Swirl** (a ribbon through the pint) | Chocolate | Caramel | Salt lick caramel (sea-salt caramel) |
-| **Crunch** (hard chunks) | Peanut brittle | Honeycomb | Horseshoe toffee (toffee pieces shaped like horseshoes) |
-| **Special** (soft pieces) | Cookie dough | Marshmallows | Mud pie brownies (gooey dark brownie chunks) |
+| Line | Perk | Level 1 | Level 2 | Level 3 (themed) |
+|---|---|---|---|---|
+| **Swirl** (a ribbon through the pint) | More pay | Chocolate | Caramel | Salt lick caramel (sea-salt caramel) |
+| **Crunch** (hard chunks) | Tougher hoof | Peanut brittle | Honeycomb | Horseshoe toffee (toffee pieces shaped like horseshoes) |
+| **Special** (soft pieces) | Better finds | Cookie dough | Marshmallows | Mud pie brownies (gooey dark brownie chunks) |
 
-A finished pint might read "Salt Lick Caramel, Horseshoe Toffee & Mud Pie Brownies". Still open: which perk goes with which line, and what each level does in numbers.
+A finished pint might read "Salt Lick Caramel, Horseshoe Toffee & Mud Pie Brownies". **Perks matched by feel** (Liam, Dec 13): golden swirls for pay, hard crunch for a harder hoof, a surprise chunk for a surprise in the hoof. (Turned down: the old pairings, cookie dough for pay and honeycomb for finds, and matching by the level 3 theme.) Still open: what each level does in numbers.
 
 Three pints of 3 points is 9 points, exactly enough for every level, so everyone ends up with everything; **the choice is the order** (Liam, Dec 5: that's fine). Going all in on pay after day 1 earns more for three days; toughness first means fewer costly slips early. **Dropped:** the caramel swirl (neat-trim bonus ×3) and marshmallow horseshoes (full-horse bonus ×1.5) upgrades, and buying recipes with money.
 
