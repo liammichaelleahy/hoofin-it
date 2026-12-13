@@ -630,7 +630,9 @@ func vertex_look(k: int) -> void:
 			c = m.color
 			if m.has("grain"):
 				# speckled: each point a little lighter or darker, some a light pebble
-				c = c.darkened(0.14 * (stack.size() - L))      # a shade darker deeper down, so each layer shows
+				var deep := stack.size() - L
+				if m.has("deep_col"): c = c.lerp(m.deep_col, deep / 2.0)   # ice: bluer, not darker, deeper down
+				else: c = c.darkened(0.14 * deep)      # a shade darker deeper down, so each layer shows
 				var h := fposmod(sin(k * 12.9898 + L * 4.1) * 43758.5453, 1.0)
 				if h < m.pebbles: c = c.lightened(0.35)
 				else: c = Color(c * (1.0 - m.grain + 2.0 * m.grain * fposmod(h * 7.31, 1.0)), 1.0)
@@ -728,6 +730,7 @@ func hit(ray_from: Vector3, ray_dir: Vector3) -> Dictionary:
 func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, plow := false) -> void:
 	var r2 := r * r
 	var min_s := 0
+	var ice_pass: bool = Game.tool_tier("pick").get("ice", false)   # the ice chisel: all the ice in one pass
 	for j in range(maxi(0, floori(cj - r)), mini(N - 1, ceili(cj + r)) + 1):
 		for i in range(maxi(0, floori(ci - r)), mini(N - 1, ceili(ci + r)) + 1):
 			var k := j * N + i
@@ -746,7 +749,10 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 					mud -= 1
 				else:
 					layers[k] = L - 1
-					if L == 1: mud -= 1
+					if ice_pass:
+						while layers[k] > 0 and mat_at(layers[k]) == "ice" and mat_at(layers[k] + 1) == "ice":
+							layers[k] -= 1; out["mud"] += 1
+					if layers[k] == 0: mud -= 1
 			elif not plow and sole[k] > min_s and d2 <= minf(r2 * 0.25, 9.0):
 				# only the tip of the pick bites into clean sole
 				stroke[k] = stroke_id

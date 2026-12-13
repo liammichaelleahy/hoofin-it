@@ -30,6 +30,9 @@ const MATERIALS := {
 	"packed": {"name": "Packed mud", "color": Color("45301c"), "sound": "packed", "pick": "normal", "finds": false},
 	"muck": {"name": "Wet muck", "color": Color("24180e"), "sound": "muck", "pick": "normal", "finds": false},
 	"grit": {"name": "Dry grit", "color": Color("b59d78"), "sound": "grit_sand", "pick": "normal", "finds": true},
+	# the reindeer's snow and ice (Liam, Dec 13): pale blue-white, three layers to chip through, which
+	# the ice chisel cracks in one pass (hoof.gd scrape_at). Gravel's crunch stands in for an ice sound.
+	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 
 const DEFAULT := ["crust", "packed", "muck"]     # top to bottom

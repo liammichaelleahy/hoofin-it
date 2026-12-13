@@ -104,6 +104,7 @@ func _ready() -> void:
 	if "--trim-looks" in OS.get_cmdline_user_args(): _trim_looks()
 	if "--rasp-looks" in OS.get_cmdline_user_args(): _rasp_looks()
 	if "--hammer-looks" in OS.get_cmdline_user_args(): _hammer_looks()
+	if "--ice-test" in OS.get_cmdline_user_args(): _ice_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -515,6 +516,7 @@ func _test_args() -> void:
 		if a.begins_with("--pick="): Game.tools.pick = int(a.trim_prefix("--pick="))
 		if a.begins_with("--trim="): Game.tools.trim = int(a.trim_prefix("--trim="))   # 1 = the hoof rasp
 		if a.begins_with("--hammer="): Game.tools.hammer = int(a.trim_prefix("--hammer="))   # 1 driving hammer, 2 power nailer
+		if a.begins_with("--day="): Game.day = int(a.trim_prefix("--day="))   # e.g. 3: act 2's tool shed
 		if a.begins_with("--hoof="):          # one animal's hoof, by id (full game), or "all" for the sheet
 			Game.set_mode("full")
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
@@ -837,3 +839,33 @@ func _shot(name: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("user://%s.png" % name)
 	print("SHOT ", ProjectSettings.globalize_path("user://%s.png" % name))
+
+## Self-test: -- --full --hoof=reindeer --day=3 --ice-test
+## The reindeer's iced hoof fresh, after two strokes of the trail pick, and after one stroke of the
+## ice chisel, to user://ice_<fresh|trail|chisel>.png, with how much ice each stroke took off.
+func _ice_test() -> void:
+	await _wait(0.6)
+	_start_phase("pick")
+	_move(_screen(160, 60))
+	await _wait(0.2)
+	_shot("ice_fresh")
+	print("ICE tools=", Game.TOOLS.pick.tiers[0].name, " stack=", hoof.stack)
+	for n in 2:
+		await _drag(_screen(80, 130), _screen(220, 130), 30)
+	print("ICE trail pick, 2 strokes: layers left at the stroke ", hoof.layers[_grid_k(150, 130)])
+	Game.tools.pick = 1
+	await _drag(_screen(80, 175), _screen(220, 175), 30)
+	print("ICE ice chisel, 1 stroke: layers left at the stroke ", hoof.layers[_grid_k(150, 175)], " (", Game.tool_tier("pick").name, ")")
+	_move(_screen(160, 60))
+	await _wait(0.3)
+	_shot("ice_strokes")
+	Game.tools.pick = 0
+	Game.coins = 2000
+	Game.open_tool_shed()
+	await _wait(0.6)
+	_shot("ice_shed")
+	get_tree().quit()
+
+func _grid_k(px: float, py: float) -> int:
+	var i := roundi((px - 30.0) / 240.0 * (hoof.N - 1)); var j := roundi((py - 28.0) / 246.0 * (hoof.N - 1))
+	return j * hoof.N + i

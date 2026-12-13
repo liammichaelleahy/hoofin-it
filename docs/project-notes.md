@@ -107,3 +107,4 @@ Working notes for the Hoofin' It prototype: where things live, how changes get m
 - Themed mix-ins: sugar cubes, apple and carrot, oat feed clusters, hay bale crunch, mud pie ripple, salt lick caramel, horseshoe nail sprinkles.
 - After the ending: free play (pick any tools you've unlocked) and challenge mode (replay with restrictions).
 - Achievements: hooves cleaned, upgrades bought, opening the shop, a hoof under X seconds, a hoof that pays $0 from too much damage, beating challenges.
+- **Day 3 started (Dec 13):** `DAY_ACT` in `data/full.gd` says which act each day is; `Game.TOOLS` gives act 2's shed (`TOOLS_ACT2`) from day 3, and `start_day` sets the tools back to the bottom when the act changes. The reindeer is in `ANIMALS` with an `ice` mud stack (`barn/mud.gd`; `deep_col` makes deeper ice bluer). A pick tier with `"ice": true` clears every ice layer in one stroke (`hoof.gd` `scrape_at`). New barn test flags: `--day=N`, `--ice-test`.

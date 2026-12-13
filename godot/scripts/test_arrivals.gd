@@ -41,10 +41,21 @@ func _ready() -> void:
 		"day 2: the three horses first, then donkey, goat, cow (%s)" % str(ladder))
 	_simulate(2, 40, "")
 
-	# days 3 and 4 have no creatures of their own yet: everything from days 1 and 2
+	# day 3 (Dec 13): everything from days 1 and 2 first, then the reindeer (the rest of day 3 to come)
 	Game.day = 3
 	ladder = Game.day_ladder()
-	_check(ladder.size() == 1 and ladder[0].size() == 6, "day 3 (nothing new built yet): all six act 1 animals")
+	_check(ladder.size() == 2 and ladder[0].size() == 6 and Game.ANIMALS[ladder[1][0]].id == "reindeer",
+		"day 3: the six act 1 animals, then the reindeer (%s)" % str(ladder))
+	# act 2's tool shed: day 3 sells its own tools, and the tools you own start over at the bottom
+	Game.day = 2
+	for k in Game.tools: Game.tools[k] = 2
+	Game.start_day()
+	_check(Game.day == 3 and Game.TOOLS.pick.tiers[0].name == "Trail pick" and Game.tools.pick == 0 and Game.tools.hammer == 0,
+		"day 3: act 2's shed (%s) and the tools start over (%s)" % [Game.TOOLS.pick.tiers[0].name, str(Game.tools)])
+	Game.start_day()
+	_check(Game.day == 4 and Game.TOOLS.pick.tiers[0].name == "Trail pick", "day 4: act 3 isn't built, so act 2's shed stands in (%s)" % Game.TOOLS.pick.tiers[0].name)
+	for k in Game.tools: Game.tools[k] = 0
+	Game.day = 3
 
 	# what's in their hooves (Liam, Dec 9): finds by day and by animal
 	_test_finds()
