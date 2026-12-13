@@ -8,6 +8,8 @@ extends Node
 ##   Godot --headless --path godot -- --balance --price-sweep
 ## Or, for each animal's time and base pay per hoof as it really comes in (with today's goals):
 ##   Godot --headless --path godot -- --balance --pay-table
+## Or, to try ways of evening out the pint's mix-in lines:
+##   Godot --headless --path godot -- --balance --mix-sweep
 ##
 ## What's real: who comes in (Game.pick_next_animal), each animal's pay, levels and mud, the finds
 ## (barn/finds.gd roll, at the special mix-in's level), the mix-in perks, each act's tool shed and
@@ -15,8 +17,8 @@ extends Node
 ## What's guessed: how many seconds each step of a hoof takes (SECS), and how much slower each mess
 ## is to pick (MESS). These are the numbers to check against a real play-test: time a few hooves
 ## and change them here.
-## Not modelled: slips that hurt the sole (so the crunch mix-in shows no gain here), the pegasus's
-## flutter, and how long you spend in the tool shed.
+## Slips that hurt the sole are a guess too (HURT_CHANCE): how often a hoof gets a gouge, which the
+## crunch mix-in makes rarer. Not modelled: the pegasus's flutter, and time in the tool shed.
 
 const Finds := preload("res://scripts/barn/finds.gd")
 
@@ -42,13 +44,18 @@ const MESS := {
 	"barnacle": [2.0, 1.0, "barnacle"],       # a stroke to crack, a stroke to pop; the silver pick: one tap
 	"rainbow": [1.0, 0.6, "sheet"],           # the golden scraper peels a sheet
 }
+# Guess (Dec 13): 1 hoof in 8 gets a gouge with no crunch; each crunch level takes a third of that away.
+const HURT_CHANCE := 0.125
 const SPLIT_SHOE := 1.4                       # a shod cloven hoof (the ox) has two half-shoes to nail
 const CLOVEN_TRIM := 1.3
 const STONE_CHANCE := 0.33
 const NEAT_CHANCE := 0.7                      # a hoof finished with no slips earns the +$4 neat bonus
 const RUNS := 300
 var act3_x := 1.0                             # the price sweep: act 3's prices times this
-var tally := {}                               # the pay table: id -> [hooves, seconds, base pay]
+var tally := {}
+var swirl_try := []                           # the mix sweep: a swirl table to try instead of SWIRL_PAY
+var find_x := [1.0, 1.0, 1.0]
+var crunch_try := []                          # the mix sweep: crunch also pays this much more on a hoof with no gouge                 # the mix sweep: finds worth this much more in acts 1-3                               # the pay table: id -> [hooves, seconds, base pay]
 const TARGET_MIN := [20.0, 40.0, 55.0, 65.0]  # days 1-4 (Liam, Dec 13)
 
 # Ways to spend each pint's 3 points. A point a line can't take (full, or MIX_CAP) goes to the next
@@ -64,6 +71,10 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Game.set_mode("full")
 	var goals: Array = Game.rules.DAY_GOALS
+	if "--mix-sweep" in OS.get_cmdline_user_args():
+		_mix_sweep(goals)
+		get_tree().quit()
+		return
 	if "--pay-table" in OS.get_cmdline_user_args():
 		_pay_table(goals)
 		get_tree().quit()
@@ -87,6 +98,34 @@ func _ready() -> void:
 	for plan in PLANS: _report(plan, found)
 	get_tree().quit()
 
+
+## Ways of evening out the mix-in lines: the whole game's length with each way of spending the pints
+func _mix_sweep(goals: Array) -> void:
+	var tries := [
+		["today: swirl +25/+75/+200%", [], [1.0, 1.0, 1.0], []],
+		["swirl even steps +50/+100/+150%", [0.5, 1.0, 1.5], [1.0, 1.0, 1.0], []],
+		["swirl +50/+100/+150%, finds x1, x3, x6", [0.5, 1.0, 1.5], [1.0, 3.0, 6.0], []],
+		["swirl +60/+120/+180%", [0.6, 1.2, 1.8], [1.0, 1.0, 1.0], []],
+		["swirl +60/+120/+180%, finds x1, x3, x6", [0.6, 1.2, 1.8], [1.0, 3.0, 6.0], []],
+	]
+	print("\nMIX SWEEP: the whole game's minutes (days 2 and 3 in brackets: where the pints count) with each way of spending the pints")
+	for tr in tries:
+		swirl_try = tr[1]; find_x = tr[2]; crunch_try = tr[3]
+		var line := "   %-58s" % tr[0]
+		for plan in PLANS:
+			var tot := []; var d2 := []; var d3 := []
+			for i in RUNS:
+				var r := _run(goals, PLANS[plan])
+				var sum := 0.0
+				for d in 4: sum += r.secs[d]
+				tot.append(sum / 60.0); d2.append(r.secs[1] / 60.0); d3.append(r.secs[2] / 60.0)
+			line += " | %s %d (%d, %d, day 4 %d)" % [plan.get_slice(" ", 0), roundi(_pct(tot, 0.5)), roundi(_pct(d2, 0.5)), roundi(_pct(d3, 0.5)), roundi(_pct(tot, 0.5) - _pct(d2, 0.5) - _pct(d3, 0.5) - 27)]
+		print(line)
+	swirl_try = []; find_x = [1.0, 1.0, 1.0]; crunch_try = []
+
+func _swirl_pay() -> float:
+	if swirl_try.is_empty() or Game.mix.swirl == 0: return Game.mix_pay()
+	return 1.0 + swirl_try[Game.mix.swirl - 1]
 
 ## Each animal's average hoof time and base pay (before levels and the swirl), with the tools you
 ## really have when it comes in, over many runs of all four days (one of each in the pint)
@@ -248,10 +287,13 @@ func _hoof() -> float:
 		t += SECS.shoe_off + on
 	if h.has("weed"): t += h.weed * SECS.tug            # the moose's pond weed, pulled out strand by strand
 	elif randf() < STONE_CHANCE: t += SECS.tug
-	var pay := roundi(h.pay * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if randf() < NEAT_CHANCE else 0)
+	var hurt := 1.0
+	if randf() < HURT_CHANCE * (1.0 - Game.mix.crunch / 3.0): hurt = 1.0 - h.get("hurt_cost", 0.15)
+	elif not crunch_try.is_empty() and Game.mix.crunch > 0: hurt = 1.0 + crunch_try[Game.mix.crunch - 1]
+	var pay := roundi(h.pay * Game.level_pay(h.breed) * _swirl_pay() * hurt) + (4 if randf() < NEAT_CHANCE else 0)
 	if randf() < Game.rules.FIND_CHANCE:
 		t += SECS.tug
-		pay += Game.FINDS[Finds.roll()].v
+		pay += roundi(Game.FINDS[Finds.roll()].v * find_x[Game.act() - 1])
 	if tally.has(h.id): tally[h.id][0] += 1; tally[h.id][1] += t; tally[h.id][2] += h.pay
 	elif tally is Dictionary and _tallying(): tally[h.id] = [1, t, h.pay]
 	Game.add_coins(pay)
