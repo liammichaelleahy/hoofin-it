@@ -11,9 +11,10 @@ const Demo = preload("res://scripts/data/demo.gd")
 
 const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $40)
 # Four days, each ended by earning its goal (Liam, Dec 5): money earned that day, not in your pocket.
-# Day 1 is a short tutorial day. Each goal is five times the last (Liam, Dec 13), from the four-day
-# balancing test (balance.gd): about 27, 40, 55 and 65 minutes, about 3 hours in all.
-const DAY_GOALS := [500, 2500, 12500, 60000]   # Liam, Dec 13. Was $300, $600 (and $120 before Dec 9)
+# Day 1 is a short tutorial day. From the four-day balancing test (balance.gd), Liam, Dec 13: days of
+# about 27, 40, 55 and 69 minutes. Days 2 and 3 were raised from $2,500 and $12,500 once the even swirl
+# and the wild and myth finds made them shorter.
+const DAY_GOALS := [500, 3000, 17500, 60000]   # Liam, Dec 13. Was $300, $600 (and $120 before Dec 9)
 # Animal pay, days 3 and 4 (Liam, Dec 13: a climbing ladder): each new animal of the day pays about 15%
 # more per minute of work than the one before (balance.gd --pay-table), so the big messy ones are a
 # step up. Each act's pay was then scaled together to keep day 3 about 55 minutes and day 4 about 78.
