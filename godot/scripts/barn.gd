@@ -16,6 +16,7 @@ extends Node3D
 ## The barn's dressing is in scripts/barn/barn_set.gd, finds in scripts/barn/finds.gd.
 
 const TOO_FAST := 2.1        # mouse speed (pixels per millisecond) where the pick starts skipping
+const BIG_HOOF := 1.22       # hooves bigger than this (the moose's) pull the camera back a touch (_place_camera)
 const HoofScript := preload("res://scripts/hoof.gd")
 const Shapes := preload("res://scripts/barn/shapes.gd")
 const Picks := preload("res://scripts/barn/picks.gd")
@@ -106,6 +107,7 @@ func _ready() -> void:
 	if "--hammer-looks" in OS.get_cmdline_user_args(): _hammer_looks()
 	if "--ice-test" in OS.get_cmdline_user_args(): _ice_test()
 	if "--clay-test" in OS.get_cmdline_user_args(): _clay_test()
+	if "--moose-test" in OS.get_cmdline_user_args(): _moose_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -127,6 +129,7 @@ func new_hoof() -> void:
 	if Game.meet(Game.animal().breed) and not first_ever and Game.mode == "full":
 		Game.animal_arrived.emit(Game.horse, hoof.get_parent().to_global(Vector3.ZERO))    # where the hoof rests
 	Game.hoof_up.emit(Game.animal().breed)
+	_place_camera()                  # a moose-sized hoof pulls the camera back a touch
 	hoof.setup_mud()
 	finds.bury()
 	if stuck: stuck.place()
@@ -261,11 +264,14 @@ static func _ease_in_out(t: float) -> float: return 2 * t * t if t < 0.5 else 1.
 
 # ---------- the camera ----------
 
-## Pulled back a little on narrow windows so the whole hoof fits (same as the demo)
+## Pulled back a little on narrow windows so the whole hoof fits (same as the demo), and for a
+## hoof bigger than the Clydesdale's (the moose's, scale 1.35): back just enough that its toe clears
+## the bottom of the screen and a little leg shows, so it still looks huge next to the others
 func _place_camera() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var aspect := size.x / maxf(1.0, size.y)
-	cam_pos = Vector3(0.05, 0.08, maxf(1.95, 0.56 / (0.364 * aspect)))
+	var big := maxf(1.0, Game.animal().get("scale", 1.0) / BIG_HOOF)
+	cam_pos = Vector3(0.05, 0.08, maxf(1.95, 0.56 / (0.364 * aspect)) * big)
 	cam.look_at_from_position(cam_pos, cam_look)
 
 ## Every frame: the camera sways a touch (and shakes after a jolt), the hoof sways gently,
@@ -899,4 +905,59 @@ func _clay_test() -> void:
 	await _wait(0.15)
 	_shot("clay_chunk")
 	await _wait(1.0)
+	get_tree().quit()
+
+## Self-test: -- --full --hoof=moose --day=3 --moose-test
+## The moose's bog muck and pond weed fresh, after three strokes of the trail pick (the weed blocks
+## them), halfway through pulling a strand out with the tweezers, and once it's out and the muck under
+## it is picked, to user://moose_<fresh|strokes|pulling|weed_out>.png. Then one sweep of the steam plow.
+func _moose_test() -> void:
+	await _wait(0.6)
+	_start_phase("pick")
+	_move(_screen(160, 20))
+	await _wait(0.2)
+	_shot("moose_fresh")
+	print("MOOSE stack=", hoof.stack, " scale=", hoof.scale.x, " weed strands=", stuck.items.size(), " blocked points=", hoof.blocked.count(1))
+	for y in [110.0, 150.0, 190.0]: await _drag(_screen(60, y), _screen(240, y), 36)
+	# (a stroke that starts right on a strand grabs it with the tweezers instead, as in play)
+	var left: Array = stuck.items.filter(func(x): return not x.popped)
+	print("MOOSE after 3 strokes: mud left ", hoof.mud, " of ", hoof.mud0, "; strands grabbed by a stroke ",
+		stuck.items.size() - left.size(), "; muck under the rest still untouched: ",
+		left.all(func(x): return x.cells.all(func(q): return hoof.layers[q] == hoof.stack.size())))
+	_move(_screen(160, 20))
+	await _wait(0.3)
+	_shot("moose_strokes")
+	# grab the first strand near one end and drag it away
+	var w: Dictionary = left[0]
+	var at: Vector2 = cam.unproject_position(w.mesh.to_global(w.grab[0]))
+	var mv := InputEventMouseMotion.new(); mv.position = at
+	_unhandled_input(mv)
+	var press := InputEventMouseButton.new(); press.button_index = MOUSE_BUTTON_LEFT; press.pressed = true; press.position = at
+	_unhandled_input(press)
+	for s in 13:
+		var m2 := InputEventMouseMotion.new(); m2.position = at + Vector2(s * 6.0, -s * 6.0)
+		_unhandled_input(m2)
+		await get_tree().process_frame
+	_shot("moose_pulling")
+	for s in range(13, 30):
+		var m2 := InputEventMouseMotion.new(); m2.position = at + Vector2(s * 6.0, -s * 6.0)
+		_unhandled_input(m2)
+		await get_tree().process_frame
+	var rel := InputEventMouseButton.new(); rel.button_index = MOUSE_BUTTON_LEFT; rel.pressed = false; rel.position = at
+	_unhandled_input(rel)
+	print("MOOSE strand pulled: ", w.popped, ", strands left ", stuck.items.filter(func(x): return not x.popped).size())
+	# the muck it covered can be picked now
+	var before: int = hoof.mud
+	for q in w.cells: hoof.stroke[q] = -1
+	var q0: int = w.cells[w.cells.size() / 2]
+	var c: Vector2i = Vector2i(q0 % hoof.N, q0 / hoof.N)
+	hoof.scrape_seg(c.x - 3, c.y, c.x + 3, c.y, 6.0, 99999)
+	print("MOOSE picking where it was: layers under it now ", hoof.layers[q0], " of ", hoof.stack.size(), " (", before, " -> ", hoof.mud, " mud points)")
+	_move(_screen(160, 20))
+	await _wait(1.3)
+	_shot("moose_weed_out")
+	Game.tools.pick = 3
+	await _drag(_screen(60, 230), _screen(240, 230), 36)
+	print("MOOSE steam plow, 1 sweep (", Game.tool_tier("pick").name, "): layers left at the sweep ", hoof.layers[_grid_k(150, 230)])
+	await _wait(0.3)
 	get_tree().quit()
