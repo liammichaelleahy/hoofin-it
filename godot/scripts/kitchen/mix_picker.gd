@@ -126,7 +126,7 @@ func _cards() -> void:
 		var gap := Control.new(); gap.custom_minimum_size.y = 4
 		v.add_child(gap)
 		var b := Look.button("Add" if not nxt.is_empty() else "Full", "primary")
-		b.disabled = nxt.is_empty()
+		b.disabled = nxt.is_empty() or Game.mix[line.id] >= Game.mix_cap()
 		b.pressed.connect(func(): _add(line))
 		v.add_child(b)
 		row.add_child(c)
@@ -167,7 +167,7 @@ func _recipe() -> void:
 		var b := Look.button("+", "primary")
 		b.custom_minimum_size.x = 44
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.disabled = nxt.is_empty()
+		b.disabled = nxt.is_empty() or Game.mix[line.id] >= Game.mix_cap()
 		b.pressed.connect(func(): _add(line))
 		row.add_child(b)
 		v.add_child(row)

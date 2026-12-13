@@ -13,7 +13,7 @@ const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $4
 # Four days, each ended by earning its goal (Liam, Dec 5): money earned that day, not in your pocket.
 # Stand-ins to tune on the balancing page. Day 1 is a short tutorial day, about enough for the loop
 # knife and the hoof rasp. Days 3 and 4's own animals and sheds aren't built yet.
-const DAY_GOALS := [300, 600, 1500, 3000]   # day 1 was $120 (Liam, Dec 9: about 7 hooves, too short to meet a new horse)
+const DAY_GOALS := [500, 2500, 6000, 12000]   # Liam, Dec 13: round numbers near the balancing test's $350 and $2,350 (days 3 and 4 still stand-ins). Was $300, $600 (and $120 before Dec 9)
 # Each day's new animals, by id, from the most basic up (Liam, Dec 5): day 1 horses only, day 2 the
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
 const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], [], []]
@@ -94,6 +94,10 @@ const UPG := [
 # Levels 1 and 2 are ordinary mix-ins, level 3 is ranch-themed. The perks (swirl: pay; crunch: sole
 # layers; special: better find tiers) are SWIRL_PAY, CRUNCH_SOLE and FIND_ODDS below.
 const MIX_POINTS := 3
+# The highest level a line can reach with each pint (Dec 13, Liam: "pay being too strong could be a
+# problem, fix"): the themed level 3 mix-ins open with the second pint, so the first pint can't put
+# all three points into swirl for pay x3 on day 2 (the balancing test: day 2 went from 40 to 22 minutes).
+const MIX_CAP := [2, 3, 3]
 const MIX_LINES := [
 	{"id": "swirl", "title": "Swirl", "perk": "More pay", "levels": [
 		{"name": "Chocolate", "effect": "Pay +25%"},

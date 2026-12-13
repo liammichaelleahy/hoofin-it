@@ -45,6 +45,7 @@ const UPG := [
 
 # the full game's pint mix-in lines (data/full.gd); the demo buys recipes instead
 const MIX_POINTS := 0
+const MIX_CAP := []
 const MIX_LINES := []
 
 # tools sold in the tool shed

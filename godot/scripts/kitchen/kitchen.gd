@@ -432,6 +432,8 @@ func buy(i: int) -> void:
 			Game.float_text.emit(line.levels[Game.mix[line.id] - 1].name + "!", b.group.global_position, "gold")
 		elif Game.mix_points <= 0:
 			Game.float_text.emit("No points left", b.group.global_position, "")
+		elif Game.mix[line.id] < 3:
+			Game.float_text.emit("Next pint", b.group.global_position, "")
 		return
 	var u: Dictionary = b.upg
 	if Game.up.get(u.id, false): return

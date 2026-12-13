@@ -33,7 +33,8 @@ const NEAT_CHANCE := 0.7                      # a hoof finished with no slips ea
 const RUNS := 400
 const TARGET_MIN := [20.0, 40.0]              # day 1 and day 2 (Liam, Dec 13)
 
-# Ways to spend the first pint's 3 points (only the first pint matters for days 1 and 2)
+# Ways to spend the first pint's 3 points (only the first pint matters for days 1 and 2). A point a
+# line can't take yet (MIX_CAP) goes to the next line that can.
 const PLANS := {
 	"pay first (3 swirl)": ["swirl", "swirl", "swirl"],
 	"one of each": ["swirl", "crunch", "special"],
@@ -133,7 +134,10 @@ func _earned_by(day: int, secs: float, plan: Array, day1_goal: int) -> float:
 
 func _next_day(plan: Array) -> void:
 	Game.give_pint_points()
-	for line in plan: Game.spend_mix(line)
+	for line in plan:
+		if not Game.spend_mix(line):
+			for other in ["swirl", "crunch", "special"]:       # capped: the point goes elsewhere
+				if Game.spend_mix(other): break
 	Game.start_day()
 	Game.horse = Game.pick_next_animal()
 

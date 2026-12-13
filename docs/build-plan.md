@@ -22,7 +22,7 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 **Next, in order (suggested):**
 1. **The kitchen's mix-in points:** replace the freezer's recipe shop with 3 points a pint for three mix-in lines, 3 levels each: swirl (chocolate, caramel, salt lick caramel), crunch (peanut brittle, honeycomb, horseshoe toffee) and special (cookie dough, marshmallows, mud pie brownies), named by Liam Dec 13. Perks: swirl pay, crunch tougher hoof, special finds (Liam, Dec 13). Numbers and find tiers settled Dec 13 (design doc). The look is chosen (A, the freezer bins, Dec 13) and built, and the perks are wired in (Dec 13, waiting for Liam's play-test).
 2. **The tool shed starting over after day 2**, and the Hoof care line moving into the kitchen.
-3. **Balancing act 1** (milestone 6): ✅ the balancing test is built (`-- --balance`, Dec 13) for days 1 and 2. Still to do: Liam's answer on the swirl's strength, real hoof times from a play-test, then set the goals.
+3. **Balancing act 1** (milestone 6): ✅ the balancing test is built (`-- --balance`, Dec 13) for days 1 and 2. Level 3 now opens with the second pint, and the goals are $500 and $2,500 (Liam, Dec 13). Still to do: real hoof times from a play-test.
 4. **Acts 2 and 3** (days 3 and 4): their animals, materials, sheds and legs (milestones 1, 2, 4 and 5 again).
 5. Story and endings (8), sound (9), shipping (10), and the field guide (7) last.
 

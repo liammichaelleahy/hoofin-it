@@ -33,7 +33,7 @@ Dec 12, 2026. A one-page summary of how the full game's progression works **now*
 **Days 3 and 4**
 3. Which animals, in what order, with what deadlines and pay? Is the ox still in day 3? Which mythical creatures, out of centaur, satyr/faun, unicorn, pegasus, hippocampus and minotaur?
 4. Do earlier days' animals still turn up later (the old rule: yes, but rarer)?
-5. The day 2–4 goals (stand-ins today).
+5. The day 3–4 goals (stand-ins today; days 1 and 2 are $500 and $2,500, Liam, Dec 13).
 
 **Money and upgrades**
 6. What is money for, now that recipes aren't bought and the gods' reward pays for the shop? Only tools? Then the act 2 and 3 sheds' tools and prices, given you have one day each to buy them.

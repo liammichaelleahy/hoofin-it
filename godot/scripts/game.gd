@@ -351,9 +351,15 @@ func mix_next(line: Dictionary) -> Dictionary:
 	var lv: int = mix[line.id]
 	return line.levels[lv] if lv < line.levels.size() else {}
 
-## Spend a point on a line. Returns false if there's no point or the line is full.
+## The highest level a line can reach with tonight's pint (MIX_CAP: level 3 opens with the second pint)
+func mix_cap() -> int:
+	var caps: Array = rules.MIX_CAP
+	return caps[clampi(pint_day - 1, 0, caps.size() - 1)] if not caps.is_empty() else 3
+
+## Spend a point on a line. Returns false if there's no point, the line is full, or its next level
+## doesn't open until a later pint.
 func spend_mix(line_id: String) -> bool:
-	if mix_points <= 0 or mix.get(line_id, 3) >= 3: return false
+	if mix_points <= 0 or mix.get(line_id, 3) >= mini(3, mix_cap()): return false
 	mix[line_id] += 1
 	mix_points -= 1
 	changed.emit()

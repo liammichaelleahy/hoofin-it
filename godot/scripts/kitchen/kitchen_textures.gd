@@ -176,6 +176,10 @@ static func mix_label(c: CanvasItem, line: Dictionary) -> void:
 	if nxt.is_empty():
 		D.text(c, D.font(D.SERIF, 600), 24, line.levels[-1].name, 16, 56, INK, "left")
 		D.text(c, D.font(D.SANS, 700), 15, "All in", 16, 80, Color("3d7a34"), "left")
+	elif lv >= Game.mix_cap():
+		# the themed top level opens with the next pint
+		D.text(c, D.font(D.SERIF, 600), 24, nxt.name, 16, 56, Color(0.23, 0.18, 0.16, 0.45), "left")
+		D.text(c, D.font(D.SANS, 700), 15, "Opens with the next pint", 16, 80, Color("a9472a"), "left")
 	else:
 		D.text(c, D.font(D.SERIF, 600), 24, nxt.name, 16, 56, INK, "left")
 		D.text(c, D.font(D.SANS, 700), 15, nxt.effect, 16, 80, Color("6b5a4e"), "left")
