@@ -409,10 +409,10 @@ func _move(mouse: Vector2) -> void:
 		finish_wipe()
 
 ## The pegasus (Liam, Dec 13): work too fast and it flutters its wings. The hoof jolts and a puff of
-## white feathers drifts off. It costs nothing but time: the pick takes nothing while it chatters.
+## white feathers drifts off, with no text popup (Liam: no "Flutter!"). It costs nothing but time: the
+## pick takes nothing while it chatters.
 func _flutter(at: Vector3) -> void:
 	shake = 0.2
-	Game.float_text.emit("Flutter!", at, "")
 	if feather_mat == null:
 		feather_mat = StandardMaterial3D.new()
 		feather_mat.albedo_color = Color("fbf8f0")
