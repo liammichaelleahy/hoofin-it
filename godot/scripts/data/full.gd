@@ -11,9 +11,9 @@ const Demo = preload("res://scripts/data/demo.gd")
 
 const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $40)
 # Four days, each ended by earning its goal (Liam, Dec 5): money earned that day, not in your pocket.
-# Stand-ins to tune on the balancing page. Day 1 is a short tutorial day, about enough for the loop
-# knife and the hoof rasp. Days 3 and 4's own animals and sheds aren't built yet.
-const DAY_GOALS := [500, 2500, 6000, 12000]   # Liam, Dec 13: round numbers near the balancing test's $350 and $2,350 (days 3 and 4 still stand-ins). Was $300, $600 (and $120 before Dec 9)
+# Day 1 is a short tutorial day. Each goal is five times the last (Liam, Dec 13), from the four-day
+# balancing test (balance.gd): about 27, 40, 55 and 65 minutes, about 3 hours in all.
+const DAY_GOALS := [500, 2500, 12500, 60000]   # Liam, Dec 13. Was $300, $600 (and $120 before Dec 9)
 # Each day's new animals, by id, from the most basic up (Liam, Dec 5): day 1 horses only, day 2 the
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
 # Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order (all built). Day 4:
