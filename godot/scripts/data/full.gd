@@ -18,11 +18,11 @@ const DAY_GOALS := [500, 2500, 6000, 12000]   # Liam, Dec 13: round numbers near
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
 # Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order; the reindeer, bison and
 # water buffalo are built so far. Day 4: centaur, satyr, pegasus, hippocampus, unicorn, minotaur (centaur,
-# satyr and pegasus so far).
-const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison", "buffalo"], ["centaur", "satyr", "pegasus", "hippocampus", "unicorn"]]
+# satyr, pegasus, hippocampus, unicorn and minotaur: all of day 4).
+const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison", "buffalo"], ["centaur", "satyr", "pegasus", "hippocampus", "unicorn", "minotaur"]]
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
-const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20, 24], [12, 20, 24, 28]]   # days 3 and 4: stand-ins until all their animals are in
+const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20, 24], [12, 20, 24, 28, 32]]   # days 3 and 4: stand-ins until all their animals are in
 # Animal levels (Liam, Dec 9): each kind of animal levels up as you finish its hooves, the first
 # level after 3, the next after 4 more, then 5 more..., and each level adds 10% of its pay (Game.level).
 const LEVEL_FIRST := 3
@@ -99,9 +99,16 @@ const ANIMALS := [
 		"mud": ["barnacle", "sand", "sand"]},
 	# day 4's fifth (Liam, Dec 13): a glittery rainbow crust that sparkles as it comes off; its finds are to
 	# be gemstones (not built yet). Pay is a stand-in.
-	{"id": "unicorn", "name": "Placeholder", "breed": "Unicorn", "act": 3, "scale": 1.0, "leg": Color("f7f4ef"), "feather": false,
+	# a light pink coat (Liam, Dec 13; it was white)
+	{"id": "unicorn", "name": "Placeholder", "breed": "Unicorn", "act": 3, "scale": 1.0, "leg": Color("f6d3dc"), "feather": false,
 		"pay": 165.0, "shod": true, "cloven": false,
 		"mud": ["rainbow", "rainbow", "packed"]},
+	# day 4's last, the finale (Liam, Dec 13): huge cloven bull hooves, never shod, caked in labyrinth
+	# stone dust with extra layers to dig through; gruff, so a gouge is scary: it costs more pay
+	# ("hurt_cost", 25% not 15%) and the hoof stamps harder ("hurt_shake"). Pay is a stand-in.
+	{"id": "minotaur", "name": "Placeholder", "breed": "Minotaur", "act": 3, "scale": 1.3, "leg": Color("3b2a20"), "feather": false,
+		"pay": 190.0, "shod": false, "cloven": true, "hurt_cost": 0.25, "hurt_shake": 2.0,
+		"mud": ["stonedust", "stonedust", "stonedust", "stonedust", "packed"]},
 ]
 # What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
 # two finds each (FIND_TIERS); prices set so the average find is about $2, $7, $17, $42 at special

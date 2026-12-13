@@ -57,6 +57,8 @@ const MATERIALS := {
 	# vertex_look, its crumbs sparkle in every colour (barn.gd layer_mat). The golden scraper peels it
 	# off in a sheet wider than the pick (hoof.gd scrape_at, like the bison's chunks).
 	"rainbow": {"name": "Rainbow crust", "color": Color("f0c8e8"), "sound": "crust", "pick": "normal", "finds": true},
+	# the minotaur's labyrinth stone dust (Liam, Dec 13): pale grey-gold, caked four layers deep.
+	"stonedust": {"name": "Labyrinth dust", "color": Color("b3a68c"), "sound": "grit_sand", "pick": "normal", "finds": true, "grain": 0.12, "pebbles": 0.08},
 	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 

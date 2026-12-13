@@ -427,7 +427,7 @@ func hurt_horse(at: Vector3) -> void:
 	BarnSounds.wince()
 	Game.say("hurt")
 	Game.float_text.emit("Ouch! Pay ×%.1f" % pay_mult(), at, "bad")
-	shake = 0.35
+	shake = 0.35 * Game.animal().get("hurt_shake", 1.0)    # the minotaur stamps hard (Liam, Dec 13)
 	var rx: float = hoof.rotation.x
 	hoof_moving += 1
 	var tw := create_tween()
@@ -450,7 +450,7 @@ func _rag_if_ready() -> void:
 
 ## 15% less pay for each time the horse was hurt on this hoof, never below 40% (demo payMult)
 func pay_mult() -> float:
-	return maxf(0.4, 1.0 - 0.15 * hoof.hurt)
+	return maxf(0.4, 1.0 - Game.animal().get("hurt_cost", 0.15) * hoof.hurt)
 
 ## "Buttercup · Quarter Horse · front left", plus " · pay ×0.8" once the horse has been hurt.
 ## Phases showing the meter (trim) should use this as the label.
