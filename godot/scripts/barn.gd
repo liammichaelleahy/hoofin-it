@@ -108,6 +108,7 @@ func _ready() -> void:
 	if "--ice-test" in OS.get_cmdline_user_args(): _ice_test()
 	if "--clay-test" in OS.get_cmdline_user_args(): _clay_test()
 	if "--flutter-test" in OS.get_cmdline_user_args(): _flutter_test()
+	if "--buffalo-test" in OS.get_cmdline_user_args(): _buffalo_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -929,4 +930,33 @@ func _flutter_test() -> void:
 	await _wait(0.25)
 	_shot("pegasus_flutter")
 	print("FLUTTER chattering=", chattering)
+	get_tree().quit()
+
+## Self-test: -- --full --hoof=buffalo --day=3 --buffalo-test
+## The buffalo's wet mud fresh, after a few strokes of the trail pick (it smears beside the pick), and
+## after the same strokes with the mud scraper (no smearing), to user://buffalo_<fresh|trail|scraper>.png
+func _buffalo_test() -> void:
+	await _wait(0.6)
+	_start_phase("pick")
+	_move(_screen(160, 40))
+	await _wait(0.2)
+	_shot("buffalo_fresh")
+	var ys := [120.0, 150.0, 180.0]
+	var smeared := 0
+	for y in ys:
+		await _drag(_screen(70, y), _screen(230, y), 30)
+	smeared = hoof.smear.count(1)
+	print("BUFFALO trail pick, 3 strokes: smeared points ", smeared, ", mud left ", hoof.mud, " of ", hoof.mud0)
+	_move(_screen(160, 40))
+	await _wait(0.3)
+	_shot("buffalo_trail")
+	Game.tools.pick = 2
+	for y in ys:
+		await _drag(_screen(70, y), _screen(230, y), 30)
+	print("BUFFALO mud scraper (", Game.tool_tier("pick").name, "), 3 strokes: new smears ", hoof.smear.count(1) - smeared, ", mud left ", hoof.mud)
+	_move(_screen(160, 40))
+	await _wait(0.3)
+	_shot("buffalo_scraper")
+	Game.tools.pick = 0
+	await _wait(1.0)
 	get_tree().quit()

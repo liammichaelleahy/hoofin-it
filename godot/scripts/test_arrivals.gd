@@ -44,8 +44,10 @@ func _ready() -> void:
 	# day 3 (Dec 13): everything from days 1 and 2 first, then the reindeer and the bison (the rest to come)
 	Game.day = 3
 	ladder = Game.day_ladder()
-	_check(ladder.size() == 3 and ladder[0].size() == 6 and Game.ANIMALS[ladder[1][0]].id == "reindeer" and Game.ANIMALS[ladder[2][0]].id == "bison",
-		"day 3: the six act 1 animals, then the reindeer, then the bison (%s)" % str(ladder))
+	var day3 := []
+	for st in range(1, ladder.size()): day3.append(Game.ANIMALS[ladder[st][0]].id)
+	_check(ladder[0].size() == 6 and day3 == Game.rules.DAY_ANIMALS[2] and day3.slice(0, 3) == ["reindeer", "bison", "buffalo"],
+		"day 3: the six act 1 animals, then %s (%s)" % [", ".join(day3), str(ladder)])
 	# act 2's tool shed: day 3 sells its own tools, and the tools you own start over at the bottom
 	Game.day = 2
 	for k in Game.tools: Game.tools[k] = 2
@@ -56,8 +58,10 @@ func _ready() -> void:
 	_check(Game.day == 4 and Game.TOOLS.pick.tiers[0].name == "Bronze pick" and Game.tools.pick == 0,
 		"day 4: act 3's shed (%s), the tools start over again" % Game.TOOLS.pick.tiers[0].name)
 	ladder = Game.day_ladder()
-	_check(ladder.size() == 4 and Game.ANIMALS[ladder[1][0]].id == "centaur" and Game.ANIMALS[ladder[2][0]].id == "satyr" and Game.ANIMALS[ladder[3][0]].id == "pegasus",
-		"day 4: everything before, then the centaur, satyr and pegasus (%s)" % str(ladder))
+	var day4 := []
+	for st in range(1, ladder.size()): day4.append(Game.ANIMALS[ladder[st][0]].id)
+	_check(ladder[0].size() == 6 + Game.rules.DAY_ANIMALS[2].size() and day4.slice(0, 3) == ["centaur", "satyr", "pegasus"],
+		"day 4: everything before, then %s (%s)" % [", ".join(day4), str(ladder)])
 	for k in Game.tools: Game.tools[k] = 0
 	Game.day = 3
 

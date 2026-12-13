@@ -43,6 +43,10 @@ const MATERIALS := {
 	# tar-paper bits in it (specks). Gravel's crunch fits it.
 	"shingle": {"name": "Shingle grit", "color": Color("6d7178"), "sound": "grit_gravel", "pick": "normal", "finds": true, "grain": 0.18, "pebbles": 0.06,
 		"specks": [Color("fbf8f0"), Color("2b2d31")]},
+	# the water buffalo's wet rice-paddy mud (Liam, Dec 13): dark grey-brown and glossy (pale specks as
+	# glints, a sheen in hoof.gd vertex_look; the layer under it wetter and darker). The pick smears it onto the mud beside it, unless it's
+	# the mud scraper (hoof.gd scrape_at). Wet muck's squelch stands in for its sound.
+	"wet": {"name": "Wet paddy mud", "color": Color("4a4037"), "deep_col": Color("2a221b"), "sound": "muck", "pick": "smear", "finds": true, "grain": 0.05, "pebbles": 0.05},
 	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 
