@@ -56,8 +56,8 @@ func _ready() -> void:
 	_check(Game.day == 4 and Game.TOOLS.pick.tiers[0].name == "Bronze pick" and Game.tools.pick == 0,
 		"day 4: act 3's shed (%s), the tools start over again" % Game.TOOLS.pick.tiers[0].name)
 	ladder = Game.day_ladder()
-	_check(ladder.size() == 3 and Game.ANIMALS[ladder[1][0]].id == "centaur" and Game.ANIMALS[ladder[2][0]].id == "satyr",
-		"day 4: everything before, then the centaur, then the satyr (%s)" % str(ladder))
+	_check(ladder.size() == 4 and Game.ANIMALS[ladder[1][0]].id == "centaur" and Game.ANIMALS[ladder[2][0]].id == "satyr" and Game.ANIMALS[ladder[3][0]].id == "pegasus",
+		"day 4: everything before, then the centaur, satyr and pegasus (%s)" % str(ladder))
 	for k in Game.tools: Game.tools[k] = 0
 	Game.day = 3
 

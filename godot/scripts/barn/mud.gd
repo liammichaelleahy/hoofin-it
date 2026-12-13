@@ -39,6 +39,10 @@ const MATERIALS := {
 	# in it ("specks": what the straw and pebble bits look like where it's the top layer; hoof.gd).
 	"moss": {"name": "Forest moss", "color": Color("5f7a3a"), "sound": "muck", "pick": "normal", "finds": true, "grain": 0.14, "pebbles": 0.0,
 		"specks": [Color("e8dcc2"), Color("2f3f1c")]},
+	# the pegasus's rooftop shingle grit (Liam, Dec 13): slate grey, with stray white feathers and dark
+	# tar-paper bits in it (specks). Gravel's crunch fits it.
+	"shingle": {"name": "Shingle grit", "color": Color("6d7178"), "sound": "grit_gravel", "pick": "normal", "finds": true, "grain": 0.18, "pebbles": 0.06,
+		"specks": [Color("fbf8f0"), Color("2b2d31")]},
 	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 

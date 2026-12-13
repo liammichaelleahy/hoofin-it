@@ -64,6 +64,7 @@ var layer_mats := {}
 var tweezers: Node          # the extraction tool (barn/tweezers.gd), full game
 var stuck: Node             # stones wedged in the mud (barn/stuck.gd), full game
 var crumb_mesh := Shapes.tetra(0.012)
+var feather_mat: StandardMaterial3D     # the pegasus's feathers (_flutter)
 
 # the camera's resting spot, its gentle sway, and a shake when something jolts (demo animate loop)
 var cam_pos := Vector3.ZERO
@@ -106,6 +107,7 @@ func _ready() -> void:
 	if "--hammer-looks" in OS.get_cmdline_user_args(): _hammer_looks()
 	if "--ice-test" in OS.get_cmdline_user_args(): _ice_test()
 	if "--clay-test" in OS.get_cmdline_user_args(): _clay_test()
+	if "--flutter-test" in OS.get_cmdline_user_args(): _flutter_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -358,6 +360,7 @@ func _move(mouse: Vector2) -> void:
 			chattering = true
 			Sfx.play("crunch")
 			Game.say("fast")
+			if Game.animal().get("flutter", false): _flutter(h.point)
 		last_uv = Vector2(h.ci, h.cj)
 		return
 
@@ -394,6 +397,18 @@ func _move(mouse: Vector2) -> void:
 	if phase == "pick" and hoof.mud <= maxi(2, int(hoof.mud0 * 0.002)):
 		break_chunk(false)
 		finish_wipe()
+
+## The pegasus (Liam, Dec 13): work too fast and it flutters its wings. The hoof jolts and a puff of
+## white feathers drifts off. It costs nothing but time: the pick takes nothing while it chatters.
+func _flutter(at: Vector3) -> void:
+	shake = 0.2
+	Game.float_text.emit("Flutter!", at, "")
+	if feather_mat == null:
+		feather_mat = StandardMaterial3D.new()
+		feather_mat.albedo_color = Color("fbf8f0")
+	for n in 10:
+		spawn_crumb(at + Vector3(randf_range(-0.04, 0.04), randf_range(-0.02, 0.04), 0.02),
+			Vector3(randf_range(-0.7, 0.7), randf_range(0.4, 1.1), randf_range(0.2, 0.6)), feather_mat, randf_range(1.2, 2.0))
 
 ## Scraped the sole raw: the horse winces and jerks its hoof, and this hoof pays 15% less.
 ## The stroke ends there (demo hurtHorse)
@@ -899,4 +914,19 @@ func _clay_test() -> void:
 	await _wait(0.15)
 	_shot("clay_chunk")
 	await _wait(1.0)
+	get_tree().quit()
+
+## Self-test: -- --full --hoof=pegasus --day=4 --flutter-test
+## The pegasus's hoof fresh (user://pegasus_fresh.png), then a too-fast stroke: it flutters
+## (user://pegasus_flutter.png)
+func _flutter_test() -> void:
+	await _wait(0.6)
+	_start_phase("pick")
+	_move(_screen(160, 40))
+	await _wait(0.2)
+	_shot("pegasus_fresh")
+	await _drag(_screen(60, 150), _screen(240, 150), 2)     # far too fast
+	await _wait(0.25)
+	_shot("pegasus_flutter")
+	print("FLUTTER chattering=", chattering)
 	get_tree().quit()
