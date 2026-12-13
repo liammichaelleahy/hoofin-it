@@ -38,7 +38,7 @@ Dec 12, 2026. A one-page summary of how the full game's progression works **now*
 **Money and upgrades**
 6. What is money for, now that recipes aren't bought and the gods' reward pays for the shop? Only tools? Then the act 2 and 3 sheds' tools and prices, given you have one day each to buy them.
 7. Stable hands: keep (and redesign) or drop?
-8. The pint (lines, perks, numbers and find tiers settled Dec 13, see the design doc): how the choice looks (versions side by side).
+8. ~~The pint~~ settled Dec 13 (design doc): lines, perks, numbers, find tiers, and the freezer-bin look.
 
 **Smaller ones**
 9. Animal levels: a cap? Anything besides pay? (The extra pay shortens the days.)

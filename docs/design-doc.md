@@ -132,6 +132,8 @@ A finished pint might read "Salt Lick Caramel, Horseshoe Toffee & Mud Pie Browni
 
 Brownies make the older finds very rare (Liam).
 
+**Choosing** (Liam, Dec 13): the freezer door holds three bins, one per line; each bin's card shows the next mix-in, what it does and dots for the levels you have, and you tap a bin to spend a point. Chosen over three cards in the middle of the screen and a recipe card at the side.
+
 Three pints of 3 points is 9 points, exactly enough for every level, so everyone ends up with everything; **the choice is the order** (Liam, Dec 5: that's fine). Going all in on pay after day 1 earns more for three days; toughness first means fewer costly slips early. **Dropped:** the caramel swirl (neat-trim bonus ×3) and marshmallow horseshoes (full-horse bonus ×1.5) upgrades, and buying recipes with money.
 
 **The tool shed starts over only after day 2** (Liam, Dec 5): days 1 and 2 share act 1's shed, day 3 gets act 2's and day 4 act 3's, so the build-up from weak tools to great ones still happens three times.

@@ -1,6 +1,6 @@
 extends Control
-## Spending tonight's pint points on mix-ins (full game, Liam, Dec 13). Three looks to compare,
-## switched with keys 1, 2, 3 while the freezer is open (Game.mix_look):
+## Spending tonight's pint points on mix-ins (full game, Liam, Dec 13). Liam picked A, the freezer
+## bins. The other two looks are kept on keys 2 and 3 while the freezer is open (Game.mix_look):
 ##   A (0) bins:   the freezer door's bins are the choice (kitchen.gd); this only shows the points left
 ##   B (1) cards:  three cards side by side in the middle of the screen, each with an Add button
 ##   C (2) recipe: one recipe card at the side, a row per line; tap a row to add
@@ -42,11 +42,6 @@ func render() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
-	# which look this is, small, top right (for comparing; goes once one is picked)
-	var tag := Look.label("Look " + NAMES[Game.mix_look] + "   (1, 2, 3 to switch)", Look.body(true), 12, Color(1, 1, 1, 0.75))
-	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	tag.position = Vector2(-tag.get_minimum_size().x - 16, 12)
-	box.add_child(tag)
 	var show_choice := Game.mix_points > 0 and not closed_by_hand
 	match Game.mix_look:
 		0: _points_tag()
