@@ -30,6 +30,7 @@ signal leveled(breed: String, level: int)        # an animal just reached a new 
 signal card_shown(kicker: String, title: String, body: String)   # the full-screen day card fades in
 signal card_hidden                                                # ... and fades out again
 signal end_card_shown                                             # "The end" card with Play again
+signal choice_shown(kicker: String, title: String, body: String, options: Array)   # a card with buttons: [{"label", "fn", "primary"}]
 signal tool_shed_toggled(open: bool)
 
 # ---------- the run ----------
@@ -252,11 +253,56 @@ func add_coins(n: int) -> void:
 func goal_reached() -> bool:
 	return day_goal > 0 and today >= day_goal
 
-## The moment you reach it: Head home appears and glows; you can still keep working
+## The moment you reach it: Head home appears and glows; you can still keep working.
+## On the last day the day doesn't end: the golden nail is in the next hoof.
 func _goal_hit() -> void:
 	Sfx.play("dayBell", 0.6)
+	if golden_day():
+		toast.emit("Goal reached! Something's waiting in the next hoof")
+		offer_home(false)
+		return
 	toast.emit("Goal reached! Head home any time")
 	offer_home(true)
+
+
+# ---------- the golden nail (the full game's last day) ----------
+var golden_wait := 0           # hooves to go before a missed golden nail turns up again
+var golden_found := false      # pulled: the choice is on
+
+## The last day: reaching its goal brings the golden nail instead of Head home
+func golden_day() -> bool:
+	return mode == "full" and not rules.DAY_GOALS.is_empty() and day >= rules.DAY_GOALS.size()
+
+## Should the hoof coming up hold the golden nail? (finds.gd asks as it buries)
+func golden_due() -> bool:
+	return golden_day() and goal_reached() and golden_wait <= 0 and not golden_found and not ending
+
+## The hoof was finished with the nail still in it: it turns up again a few hooves on
+func golden_missed() -> void:
+	golden_wait = rules.GOLDEN_COMES_BACK
+	toast.emit("The golden nail slipped away. It'll turn up again")
+
+## Pulled out: a moment to look at it, then the choice
+func golden_pulled() -> void:
+	golden_found = true
+	ending = true
+	actions.emit([])
+	hint.emit("")
+	await get_tree().create_timer(2.2).timeout
+	choice_shown.emit("The golden nail", "A gift from the gods",
+		"It hums in your hand. Give it back and the gods will reward you, enough to open %s. Or keep it, and rise to Olympus as the greatest farrier of all." % brand,
+		[{"label": "Return it to the gods", "fn": return_nail, "primary": true},
+		 {"label": "Ascend to Olympus", "fn": ascend}])
+
+## Return it: the reward pays for the shop, and opening day begins
+func return_nail() -> void:
+	start_ending()
+
+## Ascend: the Olympus ending (not designed yet; a stand-in card for now)
+func ascend() -> void:
+	olympus_card_shown.emit()
+
+signal olympus_card_shown                                         # stand-in end card for Olympus
 
 ## "$1,500" style money text (demo: '$' + n.toLocaleString('en-US'))
 func money(n: int) -> String:
@@ -292,7 +338,7 @@ func goto(name: String) -> void:
 ## The full game only offers Head home once today's goal is earned.
 func barn_actions(urgent := false) -> Array:
 	var list: Array = [{"label": "Tool shed", "fn": open_tool_shed}]
-	if day_goal == 0 or goal_reached():
+	if (day_goal == 0 or goal_reached()) and not golden_day():     # the last day ends with the golden nail
 		list.append({"label": "Head home", "fn": go_home, "primary": urgent or goal_reached(), "pulse": urgent})
 	return list
 
@@ -504,6 +550,7 @@ func reset_run() -> void:
 	for k in tools: tools[k] = 0
 	for k in mix: mix[k] = 0
 	mix_points = 0; pint_day = 0
+	golden_wait = 0; golden_found = false
 	_last_line = ""; _last_say_ms = -1000000
 	scene = "cover"
 	changed.emit()

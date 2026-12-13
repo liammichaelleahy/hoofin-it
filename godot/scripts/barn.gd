@@ -114,6 +114,7 @@ func _ready() -> void:
 	if "--ox-test" in OS.get_cmdline_user_args(): _ox_test()
 	if "--moose-test" in OS.get_cmdline_user_args(): _moose_test()
 	if "--finds-gallery" in OS.get_cmdline_user_args(): _finds_gallery()
+	if "--golden-test" in OS.get_cmdline_user_args(): _golden_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -1181,4 +1182,64 @@ func _finds_gallery() -> void:
 			layer.add_child(ic)
 	await _wait(0.4)
 	_shot("finds_gallery")
+	get_tree().quit()
+
+
+## Self-test: -- --full --day=4 --golden-test   (add --golden-return to take the shop ending)
+## Day 4's goal is reached, so the hoof holds the golden nail. It's missed once (it must come back
+## on the third hoof after), then uncovered and pulled, and the choice comes up. Saves
+## user://golden_*.png and prints PASS/FAIL lines.
+func _golden_test() -> void:
+	var fails := 0
+	await _wait(0.6)
+	_start_phase("pick")
+	Game.today = Game.day_goal
+	if Game.barn_actions().any(func(a): return a.label == "Head home"):
+		fails += 1; print("FAIL Head home is offered on the last day")
+	finds.bury()
+	if finds.buried.is_empty() or finds.buried[0].kind != "goldnail":
+		fails += 1; print("FAIL the hoof has no golden nail")
+	# missed: it's lost with the hoof, then comes back on the third hoof after
+	finds.lose_all()
+	if Game.golden_wait != Game.rules.GOLDEN_COMES_BACK: fails += 1; print("FAIL golden_wait = %d" % Game.golden_wait)
+	for i in 3:
+		finds.bury()
+		var gold: bool = not finds.buried.is_empty() and finds.buried[0].kind == "goldnail"
+		if gold != (i == 2): fails += 1; print("FAIL hoof %d after the miss: golden nail %s" % [i + 1, gold])
+	if finds.buried.is_empty(): print("FAIL nothing buried"); get_tree().quit(); return
+	var f: Dictionary = finds.buried[0]
+	# dig down to two layers over it (it glows through), then all the way
+	var fx: int = f.k % hoof.N; var fy: int = f.k / hoof.N
+	for d in [2, 0]:
+		for k in hoof.N * hoof.N:
+			if absi(k % hoof.N - fx) <= 7 and absi(k / hoof.N - fy) <= 7 and hoof.layers[k] > d:
+				hoof.mud -= hoof.layers[k] - d
+				hoof.layers[k] = d; hoof.vertex_look(k)
+		hoof.mark_dirty()
+		await _wait(0.5)
+		_shot("golden_%s" % ("glow" if d == 2 else "exposed"))
+	finds.pop(f)
+	await _wait(0.35)
+	_shot("golden_pulled")
+	await _wait(2.6)
+	_shot("golden_choice")
+	if not Game.golden_found: fails += 1; print("FAIL not marked found")
+	if "--golden-return" in OS.get_cmdline_user_args():
+		# Return starts opening day (the shop ending); the barn is gone once it loads, so look at
+		# the "Opening day" card and stop there
+		var opened := []
+		Game.card_shown.connect(func(_k, t, _b): opened.append(t))
+		Game.return_nail()
+		await _wait(0.5)
+		_shot("golden_return")
+		print("CARD after Return: ", opened)
+		if not ("Opening day" in opened): fails += 1; print("FAIL Return didn't start opening day")
+		print("GOLDEN TEST: %d failed" % fails)
+		get_tree().quit()
+		return
+	else:
+		Game.ascend()
+		await _wait(1.0)
+		_shot("golden_olympus")
+	print("GOLDEN TEST: %d failed" % fails)
 	get_tree().quit()

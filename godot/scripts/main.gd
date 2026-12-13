@@ -51,6 +51,8 @@ func _ready() -> void:
 	Game.card_shown.connect(_on_card)
 	Game.card_hidden.connect(func(): cover.fade(false); _fade(false))
 	Game.end_card_shown.connect(func(): cover.show_end())
+	Game.choice_shown.connect(func(k, t, b, opts): cover.show_choice(k, t, b, opts))
+	Game.olympus_card_shown.connect(func(): cover.show_olympus())
 
 	var direct := _direct_scene()
 	if direct != "":

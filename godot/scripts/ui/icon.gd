@@ -23,6 +23,10 @@ func _draw() -> void:
 		"coin":
 			_disc(Vector2(16, 16), 11, Color("e3b448"), INK, 2)
 			_ring(Vector2(16, 16), 6, INK, 1.5)
+		"goldnail":
+			_disc(Vector2(16, 16), 13, Color(1.0, 0.85, 0.4, 0.35), Color(0, 0, 0, 0), 0)
+			_shape([Vector2(9, 6), Vector2(23, 6), Vector2(21, 11), Vector2(11, 11)], Color("e8b93a"), INK, 1.6)
+			_shape([Vector2(14, 11), Vector2(18, 11), Vector2(17, 24), Vector2(16, 28), Vector2(15, 24)], Color("e8b93a"), INK, 1.6)
 		"nail":
 			_shape([Vector2(10, 7), Vector2(22, 7), Vector2(20, 11), Vector2(12, 11)], Color("8d949c"), INK, 1.6)
 			_line(Vector2(16, 11), Vector2(16, 26), INK, 3)

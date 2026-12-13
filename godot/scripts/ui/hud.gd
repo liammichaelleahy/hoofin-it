@@ -392,9 +392,10 @@ func _on_toast(text: String) -> void:
 		col.add_child(Look.label(f.tier, Look.body(true), 13, Look.MUTED))
 		col.add_child(Look.label(f.n, Look.display(false, true), 17, Look.INK))
 		row.add_child(col)
-		var v := Look.label("+" + Game.money(f.v), Look.body(true), 14, Look.RUST)
-		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(v)
+		if f.v > 0:            # the golden nail has no price
+			var v := Look.label("+" + Game.money(f.v), Look.body(true), 14, Look.RUST)
+			v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(v)
 	card.modulate.a = 0.0
 	toasts.add_child(card)
 	toast_list.append({"node": card, "t": 0.0})

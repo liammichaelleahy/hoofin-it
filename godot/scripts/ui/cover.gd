@@ -289,6 +289,41 @@ func show_card(kicker: String, title: String, body: String) -> void:
 	if body != "": column.add_child(_para(body))
 	fade(true)
 
+## A card with a choice: kicker, title, a line, and a button for each option (the golden nail).
+## options: [{"label", "fn", "primary"}]; the first is focused.
+func show_choice(kicker: String, title: String, body: String, options: Array) -> void:
+	_clear()
+	column.add_child(_kicker(kicker))
+	column.add_child(Look.label(title, Look.display(), 64, pal.ink))
+	if body != "": column.add_child(_para(body))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	var first: Button = null
+	for o in options:
+		var b := Look.button(o.label, "primary" if o.get("primary", false) else "", dark)
+		b.name = String(o.label).replace(" ", "")
+		b.custom_minimum_size = Vector2(360, 50)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var fn: Callable = o.fn
+		b.pressed.connect(func(): Sfx.play("click"); fn.call())
+		col.add_child(b)
+		if first == null: first = b
+	column.add_child(col)
+	fade(true)
+	if first: first.grab_focus.call_deferred()
+
+## Olympus (a stand-in until that ending is designed)
+func show_olympus() -> void:
+	_clear()
+	column.add_child(_kicker("The end"))
+	column.add_child(Look.label("You rise to Olympus.", Look.display(), 64, pal.ink))
+	column.add_child(_para("The greatest farrier of all. (This ending isn't built yet.) Thanks for playing."))
+	var again := Look.button("Play again", "primary", dark)
+	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	again.pressed.connect(func(): Sfx.play("click"); again_pressed.emit())
+	column.add_child(again)
+	fade(true)
+
 ## The end: "<shop> is open. Thanks for playing." and Play again (demo: endCard)
 func show_end() -> void:
 	_clear()

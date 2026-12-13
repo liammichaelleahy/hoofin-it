@@ -129,6 +129,7 @@ const ANIMALS := [
 # two finds each (FIND_TIERS); prices set so the average find is about $2, $7, $17, $42 at special
 # levels 0-3. The "tier" is the name shown on the find card.
 const FINDS := {
+	"goldnail": {"n": "Golden horseshoe nail", "v": 0, "tier": "From the gods"},   # the ending's nail (never rolled)
 	"nail": {"n": "Horseshoe nail", "v": 1, "tier": "Junk"},
 	"cap": {"n": "Bottle cap", "v": 3, "tier": "Junk"},
 	"coin": {"n": "Old coin", "v": 8, "tier": "Small find"},
@@ -276,3 +277,7 @@ const TOOLS_ACT3 := {
 		{"name": "Silver hammer", "price": 2500, "effect": "Drives each nail in two hits", "hits": 2},
 		{"name": "Hammer of Hephaestus", "price": 5000, "effect": "One hit per nail, glowing hot", "hits": 1}]},
 }
+
+# The golden nail (Liam, Dec 13): reaching day 4's goal puts it in the next hoof. Missed (the hoof
+# finished without pulling it), it comes back on this many hooves later, until you pull it.
+const GOLDEN_COMES_BACK := 3

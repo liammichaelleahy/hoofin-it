@@ -49,12 +49,15 @@ func bury(force := false) -> void:
 	if Game.mode == "full":
 		luck = Game.rules.FIND_CHANCE
 		most = 1
+	# the golden nail: due on the last day once its goal is reached (and a few hooves after a miss)
+	if Game.golden_wait > 0: Game.golden_wait -= 1
+	var golden := Game.golden_due()
 	for n in most:
-		if randf() > luck and not force: continue
+		if randf() > luck and not force and not golden: continue
 		for tries in 200:
 			var k: int = randi() % (hoof.N * hoof.N)
 			if hoof.inside[k] and not hoof.frog[k] and hoof.finds_at(k) and not hoof.edge[k]:
-				var kind := roll()
+				var kind := "goldnail" if golden else roll()
 				var m := make_mesh(kind)
 				m.scale = Vector3.ONE * 0.85
 				var p: Vector2 = hoof.T(hoof.vpx(k % hoof.N), hoof.vpy(k / hoof.N))
@@ -62,8 +65,8 @@ func bury(force := false) -> void:
 				m.rotation.z = randf_range(0, 6)
 				m.visible = false
 				hoof.add_child(m)
-				var gm := BarnSet._glow_material(Tex.glow(Color8(255, 236, 170)), 0.0)
-				var glint := Shapes.add(m, _quad(0.12), gm, Vector3(0, 0, 0.02))
+				var gm := BarnSet._glow_material(Tex.glow(Color8(255, 214, 110) if golden else Color8(255, 236, 170)), 0.0)
+				var glint := Shapes.add(m, _quad(0.22 if golden else 0.12), gm, Vector3(0, 0, 0.02))
 				buried.append({"k": k, "kind": kind, "mesh": m, "glint": glint, "glint_mat": gm, "popped": false,
 					"exposed": false, "base": m.position, "rot": m.rotation.z})
 				break
@@ -85,8 +88,10 @@ func _process(dt: float) -> void:
 	for f in buried:
 		if f.popped: continue
 		var L: int = barn.hoof.layers[f.k]
-		f.mesh.visible = L <= 1
-		f.glint_mat.albedo_color.a = 0.55 + sin(time * 1000.0 / 180.0) * 0.35 if L <= 1 else 0.0
+		# the golden nail glows up through the dirt from two layers down, so you know it's there
+		var shows: int = 2 if f.kind == "goldnail" else 1
+		f.mesh.visible = L <= shows
+		f.glint_mat.albedo_color.a = 0.55 + sin(time * 1000.0 / 180.0) * 0.35 if L <= shows else 0.0
 		if L == 0:
 			if Game.mode == "demo": pop(f)       # the demo: it pops out by itself
 			elif not f.exposed:                  # the full game: it waits for the tweezers
@@ -101,6 +106,7 @@ func _process(dt: float) -> void:
 func lose_all() -> void:
 	for f in buried:
 		if f.popped: continue
+		if f.kind == "goldnail": Game.golden_missed()
 		f.popped = true
 		f.lost = true
 		if is_instance_valid(f.mesh): f.mesh.visible = false
@@ -120,6 +126,12 @@ func pop(f: Dictionary) -> void:
 	popping.append({"node": m, "t": 0.0, "from": m.position, "glint_mat": f.glint_mat})
 	f.glint_mat.albedo_color.a = 1.0
 	f.glint.mesh = _quad(0.45)
+	if f.kind == "goldnail":
+		Game.toast.emit(f.kind)
+		Game.float_text.emit("The golden nail!", m.global_position, "gold")
+		Sfx.play("ding"); Sfx.play("coin")
+		Game.golden_pulled()
+		return
 	Game.add_coins(fi.v)
 	Game.count_find(f.kind)
 	Game.toast.emit(fi.n)
@@ -155,6 +167,15 @@ static func make_mesh(kind: String) -> Node3D:
 		"coin":
 			var c := Shapes.add(g, Shapes.cyl(0.045, 0.045, 0.008, 16), _shiny(Color("b98c3a")))
 			c.rotation.x = PI / 2
+		"goldnail":     # a horseshoe nail like the first find, but gold and glowing, and bigger
+			var gm := Shapes.gold()
+			gm.emission_enabled = true
+			gm.emission = Color("ffcc55")
+			gm.emission_energy_multiplier = 0.9
+			Shapes.add(g, Shapes.box(Vector3(0.013, 0.1, 0.013)), gm)
+			Shapes.add(g, Shapes.box(Vector3(0.045, 0.017, 0.017)), gm, Vector3(0, 0.05, 0))
+			var tip := Shapes.add(g, Shapes.cyl(0.0092, 0.0, 0.025, 4), gm, Vector3(0, -0.062, 0))
+			tip.rotation.y = PI / 4
 		"nail":
 			Shapes.add(g, Shapes.box(Vector3(0.008, 0.07, 0.008)), steel)
 			Shapes.add(g, Shapes.box(Vector3(0.03, 0.012, 0.012)), steel, Vector3(0, 0.035, 0))
