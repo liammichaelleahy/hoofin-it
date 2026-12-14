@@ -1,0 +1,53 @@
+{
+  "model": "The farrier's legs in a leather farrier's apron, holding a front hoof between the knees: version B2 of what holds the hoof in the barn (holder.gd), beside today's code-built B",
+  "status": "Draft, waiting for Liam's OK (Dec 14). Nothing built yet",
+  "why": "Liam (Dec 14): today's knees 'aren't really legs, they are weird nubs'. Today's B points the thighs the wrong way (off the bottom corners, toward the camera) and builds them as round cones with a dome for each knee. The photos (ref/README.md) show the opposite: the farrier's hips are up by the heels, the thighs come DOWN either side of the hoof, the knees are just past the toe, and what you see is two big flat panels of stiff leather, not round tubes",
+  "what_the_photos_show": [
+    "The hoof is clamped between the insides of the lower thighs, just above the knees, sole up. The thighs touch the hoof wall on both sides and almost meet behind it, where the horse's leg goes back between them",
+    "Seen from the farrier's head (the game's camera), the thighs run from the top of the picture (the hips, under the belly) down past the hoof to the knees, a little past the toe. Below the knees the shins drop away from you",
+    "The apron is two separate leg panels of thick, stiff leather (split chaps), each wrapping the front and both sides of one thigh, wider than the leg. It hangs past the knee and ends a hand's width below it in a straight hem with rounded corners, standing off the shin a little because it's stiff. Jeans show below the hem and behind it",
+    "The leather is scuffed and creased across the knee, and worn paler on the inside edges where hooves rub",
+    "Details: a stitched edge all round, a strap and buckle round the back of each thigh, and often a knife pocket on the outside of one leg with a handle sticking out"
+  ],
+  "units": "cm",
+  "anchor": "The game's hoof: a riding horse's front hoof, 12.2 cm across and 12.5 cm toe to heel (1 game unit = 16 cm, as in horse_leg). Everything else is sized from an adult's legs at that scale. The game's view at the hoof is only about 34 cm wide and 19 cm tall, so on screen the legs fill the sides and the knees sit near the bottom edge",
+  "origin": "the middle of the hoof outline on the back of the wall, the same point as horse_leg (hoof.gd z = 0), so the game can place it exactly as it places the leg",
+  "axes": "the hoof's own space, like horse_leg: X across, +Y toward the toe (down the screen), +Z out of the sole toward the camera. The hips are at -Y (up the screen, past the heels), the knees at +Y just past the toe",
+  "pose": {
+    "thighs": "each thigh's middle line runs from the knee (X ±13.5, Y +9, Z -2) up to the hip (X ±17, Y -42, Z +16): down the screen and slightly away from you as it goes toward the knee, splaying a little wider at the hips",
+    "grip": "the inside of each apron panel touches the hoof wall at its widest point (X ±6.6, under 0.5 gap), never over the sole. The hoof is not moved or covered",
+    "shins": "from each knee, down and away: to the ankle at (X ±12, Y +30, Z -38). Mostly hidden behind the apron's hem and the knees",
+    "sizes_scale": "the legs don't grow with the animal; only the gap between the knees widens to fit a bigger hoof (as holder.gd does now). The model is built for the 12.2 cm horse hoof and the game slides each leg out sideways"
+  },
+  "parts": {
+    "thigh": "one per side, in jeans: an oval tube, 15.0 across by 13.0 deep at the knee, swelling to 18.0 by 16.0 at the top, 52 long from the kneecap to where it leaves the top of the view. Denim",
+    "knee": "the rounded joint: 14.0 across, a kneecap bump 6.0 across and 1.5 proud on the front, with the shin leaving at about 100 degrees to the thigh. Denim (mostly under the apron)",
+    "shin": "an oval tube 11.0 across by 10.0 deep, 38 long from the knee, narrowing to 8.5 at the ankle. Denim. No boots (out of view)",
+    "apron_panel": "one per leg: a leather sheet 0.6 thick that wraps the front and both sides of the thigh, about 210 degrees around, sitting 0.8 off the jeans. 30.0 wide laid flat. From the top of the view to 14.0 below the kneecap. Straight hem with 3.0 rounded corners, flaring 3.0 out from the shin at the hem. Creased across the knee with 3 soft folds, 0.6 deep. Leather",
+    "knee_pad": "a second layer of leather over the knee, 16.0 wide by 18.0 tall, 0.4 thick, rounded corners, a stitched edge 1.0 in from its border. Leather (a shade paler)",
+    "stitching": "a row of stitches 1.2 in from every apron edge: small raised dashes 0.8 long, 0.15 proud, every 1.2. Painted into the leather texture if the triangle budget runs short",
+    "thigh_strap": "a leather strap 3.0 wide round the back of each thigh, 16 above the kneecap, joining the panel's two side edges, with a square buckle 3.5 across on the outside edge. Leather and steel",
+    "knife_pocket": "on the outside of the on-screen right leg: a pouch 10.0 wide by 18.0 tall stitched onto the panel, 1.5 proud, with the game's wooden hoof-knife handle sticking out of the top (borrowed from hoof_knife.glb, not remodelled). Leather"
+  },
+  "materials": {
+    "leather": "dark brown #553521 (today's B), roughness 0.8, with the game's leather texture; paler #86603c on the knee pad and the worn inside edges. White-tinted so the game could recolour it",
+    "denim": "worn blue #4a5a78 with the game's denim texture (today's B), roughness 0.95",
+    "steel": "the buckles: the game's steel, metallic 0.35, roughness 0.32"
+  },
+  "budget": {
+    "triangles": 5000,
+    "materials": 3
+  },
+  "left_out": "the farrier's hands (the tool is the hand for now), the belt and waist (out of view), boots, and the horse's leg (that's horse_leg's job: it goes back between the thighs, behind the hoof)",
+  "checks": [
+    "the joints check: every part touches what it attaches to (gap 0)",
+    "nothing in front of the sole: no point of the legs or apron sits inside the hoof outline at Z above the wall's back (0)",
+    "renders of the game's view next to ref/ photos, plus front, side and three-quarter",
+    "a fresh critic, then at most 3 fix rounds, then show Liam"
+  ],
+  "choices_for_liam": [
+    "Leather colour: dark brown like today's (and the yellow-shirt photo), or the paler worn grey-brown of the rasp photo?",
+    "The knife pocket with a handle sticking out: keep it, or leave it plain?",
+    "Hands: leave out for now (as written), or add the farrier's hands holding the hoof later as its own step?"
+  ]
+}
