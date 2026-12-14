@@ -7,6 +7,9 @@ extends Node3D
 ##   C: a modern hoof stand: a tripod base, a post that slides up and down with a clamp knob, and a
 ##      rubber-covered cradle the hoof sits in (like the HoofJack and Tough-1 stands)
 ##   D: an old blacksmith-made tripod stand: three forged iron legs and a leather-lined cup on top
+##   E: the farrier's legs again, rebuilt in Blender from photos (blender/farrier_legs/, Dec 14) after Liam
+##      found B's knees "weird nubs": the hips are up past the heels, the thighs come down either side of
+##      the hoof in stiff leather apron panels, knees just past the toe, with a knee pad and a knife pocket
 ## Shift+L (or -- --leg-detail=2) flips the animal's leg itself to the more detailed version (hoof.gd).
 ##
 ## Everything is built in the hoof's own space (x across, +y toward the toe, which is the bottom of
@@ -20,7 +23,12 @@ const Shapes := preload("res://scripts/barn/shapes.gd")
 const Tex := preload("res://scripts/barn/tex.gd")
 const HoofScript := preload("res://scripts/hoof.gd")
 
-const LOOKS := ["A · floating", "B · farrier's knees", "C · hoof stand", "D · iron tripod"]
+const LOOKS := ["A · floating", "B · farrier's knees", "C · hoof stand", "D · iron tripod", "E · farrier's legs (Blender)"]
+const LEGS_GLB := "res://models/farrier_legs.glb"
+const KNIFE_GLB := "res://models/hoof_knife.glb"
+const GLB_SCALE := 6.25        # the models are in metres at real size; 1 hoof unit is 16 cm
+const LEGS_HW := 0.389         # the half width the legs were built to grip (the horse's hoof, wall included)
+const LETTERS := "abcde"
 const REST_ROT := Vector3(0.22, -0.12, PI)  # how barn.gd turns the hoof (hoof.gd TURN puts the heels up)
 const FLOOR_Y := -1.05                      # the barn floor's height (barn_set.gd _room)
 const SOLE_Z := 0.276                       # how far the sole sits out from the back of the wall (hoof.gd z0)
@@ -38,7 +46,7 @@ func _ready() -> void:
 	barn = get_parent().get_parent()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--legs="):
-			look = clampi("abcd".find(a.trim_prefix("--legs=").to_lower()), 0, LOOKS.size() - 1)
+			look = clampi(LETTERS.find(a.trim_prefix("--legs=").to_lower()), 0, LOOKS.size() - 1)
 		if a.begins_with("--leg-detail="): HoofScript.leg_detail = clampi(int(a.trim_prefix("--leg-detail=")), 1, 2)
 	if "--legs-test" in OS.get_cmdline_user_args(): _legs_test.call_deferred()
 	if "--legs-check" in OS.get_cmdline_user_args(): _legs_check.call_deferred()
@@ -80,6 +88,7 @@ func _rebuild() -> void:
 		1: _build_knees(s)
 		2: _build_stand(s)
 		3: _build_tripod(s)
+		4: _build_legs_blender()
 
 
 ## How wide the hoof is and how far its toe reaches, from its real outline (one claw or two),
@@ -131,6 +140,41 @@ func _build_knees(s: float) -> void:
 		_rod(parts, at - up * 0.07, at + up * 0.07, r, r, strap_m, 14)
 		var bk := Shapes.add(parts, Shapes.box(Vector3(0.16, 0.2, 0.06)), brass, at + outward * r)
 		bk.basis = Basis(outward.cross(up), up, outward).orthonormalized()
+
+
+# ---------- E: the farrier's legs, from Blender ----------
+
+## The Blender model (blender/farrier_legs/): each leg (leg_r on the hoof's +X, leg_l on -X) is its own
+## piece, slid out sideways so the panels grip a bigger hoof, and down a little for a longer one. The
+## game paints it: the textured leather and denim from B, a paler knee pad and pocket, cream stitches,
+## the game's steel on the buckles, and the game's hoof knife in the pocket
+func _build_legs_blender() -> void:
+	if not ResourceLoader.exists(LEGS_GLB): return
+	var n: Node3D = load(LEGS_GLB).instantiate()
+	n.name = "FarrierLegs"
+	n.basis = Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)).scaled(Vector3.ONE * GLB_SCALE)
+	parts.add_child(n)
+	var mats := {
+		"apron": Shapes.mat(Color.WHITE, 0.8, 0.0, _leather_tex(Color("553521")), Vector2(3, 3)),
+		"thigh_strap": Shapes.mat(Color.WHITE, 0.8, 0.0, _leather_tex(Color("3e2618")), Vector2(1, 1)),
+		"knee_pad": Shapes.mat(Color.WHITE, 0.85, 0.0, _leather_tex(Color("634029")), Vector2(2, 2)),
+		"knife_pocket": Shapes.mat(Color.WHITE, 0.85, 0.0, _leather_tex(Color("6e4a2c")), Vector2(1, 1)),
+		"stitching": Shapes.mat(Color("a8885e"), 0.9),
+		"jeans": Shapes.mat(Color("4a5a78"), 0.95, 0.0, _denim_tex(), Vector2(4, 4)),
+		"buckle": Shapes.steel(Color("9aa0a6")),
+	}
+	mats.apron.vertex_color_use_as_albedo = true       # the shading painted in Blender (shade_apron)
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var key: String = mi.name.left(mi.name.length() - 2)
+		if mats.has(key): mi.material_override = mats[key]
+	var grow := hw - LEGS_HW
+	for side in ["r", "l"]:
+		var leg := n.find_child("leg_" + side, true, false) as Node3D
+		if leg:   # in the glb's own space (metres, Y up): x across, -z toward the toe
+			leg.position += Vector3((grow if side == "r" else -grow) / GLB_SCALE, 0, -grow * 0.5 / GLB_SCALE)
+	var sock := n.find_child("knife_socket_l", true, false) as Node3D
+	if sock and ResourceLoader.exists(KNIFE_GLB):
+		sock.add_child(load(KNIFE_GLB).instantiate())
 
 
 # ---------- C: the modern hoof stand ----------
@@ -309,7 +353,7 @@ func _legs_test() -> void:
 			var v: String = looks[col]
 			HoofScript.leg_detail = int(v[1])
 			barn.hoof.set_horse()
-			set_look("abcd".find(v[0]))
+			set_look(LETTERS.find(v[0]))
 			await get_tree().create_timer(0.35).timeout
 			barn._shot("legs_%s_%s" % [v, id])
 			var img := get_viewport().get_texture().get_image()
@@ -337,7 +381,7 @@ func _tools_test() -> void:
 		await get_tree().create_timer(0.3).timeout
 		barn.pick.visible = true
 		await get_tree().process_frame
-		barn._shot("legs_tool_pick_%s" % "abcd"[n])
+		barn._shot("legs_tool_pick_%s" % LETTERS[n])
 	barn.phases.shoeOff.reset()
 	barn._start_phase("trim")
 	await get_tree().create_timer(0.3).timeout
@@ -347,7 +391,7 @@ func _tools_test() -> void:
 		await get_tree().create_timer(0.3).timeout
 		barn.phases.trim.tool().visible = true
 		await get_tree().process_frame
-		barn._shot("legs_tool_trim_%s" % "abcd"[n])
+		barn._shot("legs_tool_trim_%s" % LETTERS[n])
 
 ## Run with:  Godot --headless --path godot -- --full --legs-check   (no window needed)
 ## Every animal with every holder and both legs: builds them all, and checks no part of a holder

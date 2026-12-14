@@ -1,6 +1,6 @@
 {
   "model": "The farrier's legs in a leather farrier's apron, holding a front hoof between the knees: version B2 of what holds the hoof in the barn (holder.gd), beside today's code-built B",
-  "status": "Draft, waiting for Liam's OK (Dec 14). Nothing built yet",
+  "status": "OK'd by Liam on Dec 14 (dark brown, with the knife pocket, no hands). Built with a fresh critic and 2 fix rounds; in the barn as version E (L flips to it), beside the code-built B. Waiting for Liam's look. As built: the hips came in to X ±12.5 so the thighs close toward the crotch in a V (the critic: they stood like two pillars with the barn showing between), the knees at X ±15.6, Y +5, Z -1.5, the hip at Y -44, Z +3 (nearly level with the hoof, so the close camera doesn't blow the thighs up), the shins angled a little toward the toe, the hem 9 below the kneecap, a rounder knee (9 radius), a darker, smaller knee pad (13 x 14, #634029), shading painted into the panel's vertex colours (its edges roll into shadow, darker crease grooves), and quieter stitches (#a8885e, 0.5 long every 1.1). 5,172 triangles, a touch over the 5,000 budget",
   "why": "Liam (Dec 14): today's knees 'aren't really legs, they are weird nubs'. Today's B points the thighs the wrong way (off the bottom corners, toward the camera) and builds them as round cones with a dome for each knee. The photos (ref/README.md) show the opposite: the farrier's hips are up by the heels, the thighs come DOWN either side of the hoof, the knees are just past the toe, and what you see is two big flat panels of stiff leather, not round tubes",
   "what_the_photos_show": [
     "The hoof is clamped between the insides of the lower thighs, just above the knees, sole up. The thighs touch the hoof wall on both sides and almost meet behind it, where the horse's leg goes back between them",
@@ -49,5 +49,12 @@
     "Leather colour: dark brown like today's (and the yellow-shirt photo), or the paler worn grey-brown of the rasp photo?",
     "The knife pocket with a handle sticking out: keep it, or leave it plain?",
     "Hands: leave out for now (as written), or add the farrier's hands holding the hoof later as its own step?"
+  ],
+  "critic_dec14": [
+    "1 thighs parallel like pillars, barn showing between: hips in to X ±12.5 (took it, at 12.5 rather than 10 so the thighs don't cross)",
+    "2 knee pads read as boot toe-caps: darker pad, rounder knee, rounder corners (took it)",
+    "3 flat shading: vertex-colour falloff on the panel's edges and darker crease grooves (took it)",
+    "4 no denim in view: shins tilted toward the toe and a shorter hem (took it; from the game's camera the jeans still barely show, because everything below the knee points away from you)",
+    "5 stitching too loud: darker and smaller (took it, spaced 1.1 rather than 0.9 to stay near the triangle budget)"
   ]
 }
