@@ -44,18 +44,22 @@ PX = 0.95 / 300.0 * UNIT_CM
 WALL_Z = (0.26 + 0.016) * UNIT_CM      # the sole's face, 4.4 cm out from the back of the wall
 
 # ---------- the sizes (parts.json, cm) ----------
-# Dec 14, Liam: "the bending makes no sense" and "the legs look too big". So the farrier now stands: the
-# thighs lean about 25 degrees off upright and the shins about 12 degrees the other way, so the knee bends
-# about 37 degrees (it was about 90, a squat with the thighs lying flat). Upright for the farrier is UP: the
-# sole faces up and forward, tipped 50 degrees (more than in a real hold), so the thighs run up the screen
-# instead of swelling toward the game's close camera.
+# Dec 14, Liam: "the bending makes no sense" and "the legs look too big"; then "the bend still looks extreme"
+# and "there isn't any crotch that they're centering into". So the farrier stands nearly straight: the
+# thighs lean 12 degrees off upright and the shins 6 degrees the other way, so the knee bends only 18
+# degrees (the first try was a 90-degree squat, the second 37). Upright for the farrier is UP: the sole
+# faces up and forward, tipped 63 degrees (more than in a real hold), so the thighs run up the screen
+# instead of swelling toward the game's close camera. The thighs close in toward the crotch, where they
+# nearly touch and a jeans seat joins them.
 # And the legs are slimmer than life: SIZE scales every thickness of a real leg (life()). Shrinking their
-# length too made the thighs end on screen like boots, so they stay long. The grip (each panel's inside on the hoof wall) stays put whatever the size, so the knees move in as it shrinks.
-SIZE = float(os.environ.get("LEGS_SIZE", "0.6"))
-UP = Vector((0.0, -0.766, 0.643))     # the farrier's upright, in the hoof's space
-FRONT = Vector((0.0, 0.643, 0.766))   # the way the farrier faces
-THIGH_LEAN, SHIN_LEAN = math.radians(25), math.radians(12)
-LEG_LEN = 35.0                 # the thigh and the shin, each (a real one's 44): long enough to run off the screen
+# length too made the thighs end on screen like boots, so they stay long. The grip (each panel's inside on
+# the hoof wall) stays put whatever the size, so the knees move in as it shrinks.
+SIZE = float(os.environ.get("LEGS_SIZE", "0.45"))
+UP = Vector((0.0, -0.891, 0.454))     # the farrier's upright, in the hoof's space
+FRONT = Vector((0.0, 0.454, 0.891))   # the way the farrier faces
+THIGH_LEAN, SHIN_LEAN = math.radians(12), math.radians(6)
+THIGH_LEN = float(os.environ.get("LEGS_THIGH", "20"))   # a real one is 44: short enough that the crotch shows at the top
+SHIN_LEN = 30.0
 GRIP_X = 6.6                   # the inside of each apron panel at the hoof's widest point
 
 
@@ -86,18 +90,19 @@ FOLD_SPAN = 13.0 * SIZE        # the creases run this far up the thigh from the 
 
 PAD = (13.0 * SIZE, 14.0 * SIZE, max(0.2, 0.5 * SIZE))      # the knee pad: wide, tall, thick
 PAD_CORNER = 4.3 * SIZE
-STITCH_IN, STITCH_LEN, STITCH_EVERY, STITCH_PROUD = 1.3 * SIZE, 0.7 * SIZE, 1.5 * SIZE, 0.08
+STITCH_IN, STITCH_LEN, STITCH_EVERY, STITCH_PROUD = 1.3 * SIZE, 0.7 * SIZE, max(1.0, 1.5 * SIZE), 0.08
 STRAP_W = 3.3 * SIZE           # the strap round the back of the thigh,
-STRAP_UP = max(13.0, 21.0 * SIZE)       # this far above the kneecap (past the hoof's heels whatever the size)
+STRAP_UP = max(15.0, 21.0 * SIZE)       # this far above the kneecap (past the hoof's heels whatever the size)
 BUCKLE = 3.8 * SIZE
 POCKET = (10.0 * SIZE, 18.0 * SIZE, 1.6 * SIZE)     # the knife pocket: wide, tall, proud
 POCKET_AT = (math.radians(62), 15.0 * SIZE)    # round from the front toward the outside, and above the kneecap
 
-# the knee: its panel's inside on the hoof wall just above it; the hips a little closer together
+# the knee: its panel's inside on the hoof wall just above it (a first guess: the build slides it to fit)
 KNEE = Vector((GRIP_X + THIGH_KNEE[0] + APRON_GAP + APRON_T + 0.6, 5.0, -1.5))
-HIP = KNEE + (UP * math.cos(THIGH_LEAN) - FRONT * math.sin(THIGH_LEAN)) * LEG_LEN \
-    - Vector((3.0, 0, 0))
-ANKLE = KNEE + (-UP * math.cos(SHIN_LEAN) - FRONT * math.sin(SHIN_LEAN)) * LEG_LEN
+HIP = KNEE + (UP * math.cos(THIGH_LEAN) - FRONT * math.sin(THIGH_LEAN)) * THIGH_LEN
+# the hips close in to the crotch: the two panels' insides 0.6 cm apart there
+HIP.x = THIGH_TOP[0] + APRON_GAP + APRON_T + STANDOFF + 0.3
+ANKLE = KNEE + (-UP * math.cos(SHIN_LEAN) - FRONT * math.sin(SHIN_LEAN)) * SHIN_LEN
 
 
 # ---------- helpers ----------
@@ -129,8 +134,9 @@ def finish(bm, name, mat, smooth_deg=50, parent=None):
     me.materials.append(mat)
     ob = bpy.data.objects.new(name, me)
     bpy.context.collection.objects.link(ob)
-    if parent:
+    if parent:   # the legs' roots sit at the hips (the game swings each leg from there)
         ob.parent = parent
+        ob.matrix_parent_inverse = Matrix.Translation(-parent.location)
     return ob
 
 
@@ -170,7 +176,11 @@ def centre_line(side):
     with its own frame: t along the leg (toward the foot), f the front of the leg, l across it.
     Returns the stations and the index of the kneecap's"""
     hip, knee, ankle = (Vector((side * v.x, v.y, v.z)) for v in (HIP, KNEE, ANKLE))
-    d1 = (knee - hip).normalized()
+    # the thigh runs straight up past the hoof, then curves in to the crotch (a straight line from the
+    # knee to the hip cut into the hoof's heels): it bends round a point halfway up, out above the knee
+    mid = knee.lerp(hip, 0.5)
+    mid.x = knee.x
+    d1 = (knee - mid).normalized()
     d2 = (ankle - knee).normalized()
     bend = d1.angle(d2)
     # a round bend: the line leaves the thigh KNEE_R * tan(bend/2) before the knee
@@ -183,7 +193,7 @@ def centre_line(side):
     n1 = 10
     for j in range(n1):
         u = j / n1
-        pts.append(hip.lerp(a, u))
+        pts.append((1 - u) ** 2 * hip + 2 * u * (1 - u) * mid + u * u * a)
     nb = 8
     for j in range(nb + 1):
         u = j / nb
@@ -487,8 +497,34 @@ def build():
     for side, name in ((1, "leg_r"), (-1, "leg_l")):
         root = bpy.data.objects.new(name, None)
         bpy.context.collection.objects.link(root)
+        root.location = Vector((side * HIP.x, HIP.y, HIP.z)) * CM
+        bpy.context.view_layer.update()
         parts += build_leg(side, (leather, denim, steel), root)
+        # where the panel grips the hoof's widest point: the game swings the leg from the hip to move it
+        grip = bpy.data.objects.new("grip_" + name[-1], None)
+        bpy.context.collection.objects.link(grip)
+        grip.parent = root
+        grip.matrix_world = Matrix.Translation(Vector((side * GRIP_X, 0.0, 2.2)) * CM)
+    parts.append(build_seat(denim))
     return parts
+
+
+def build_seat(denim):
+    """the seat of the jeans, joining the tops of the two thighs at the crotch (seat_c: the game keeps it
+    still while the legs swing from the hips)"""
+    et = (HIP - KNEE); et.x = 0; et.normalize()      # up the thigh
+    ex = Vector((1, 0, 0))
+    ef = ex.cross(et).normalized()
+    if ef.z < 0:
+        ef = -ef
+    c = Vector((0, HIP.y, HIP.z)) + et * THIGH_TOP[0] * 0.3
+    ax, at, af = HIP.x + THIGH_TOP[0] * 1.15, THIGH_TOP[0] * 1.2, THIGH_TOP[1] * 1.3
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1.0)
+    for v in bm.verts:
+        x, y, zz = v.co
+        v.co = (c + ex * x * ax + et * y * at + ef * zz * af) * CM
+    return finish(bm, "seat_c", denim, 60)
 
 
 # ---------- the game's hoof outline (as horse_leg) ----------
@@ -562,6 +598,10 @@ def report(parts, outline):
             g = gap(by[a + sfx], by[b + sfx])
             ok &= g < 0.1
             print(f"  {a + sfx:14s} -> {b + sfx:14s} gap {g:6.3f}  {'OK' if g < 0.1 else 'FIX'}")
+    for b in ("jeans_r", "jeans_l"):      # the seat joins both thighs
+        g = gap(by["seat_c"], by[b])
+        ok &= g < 0.1
+        print(f"  {'seat_c':14s} -> {b:14s} gap {g:6.3f}  {'OK' if g < 0.1 else 'FIX'}")
     # nothing in front of the sole: no point of the legs inside the hoof's outline, above the wall's back
     poly = outline
     def inside(x, y):
@@ -729,7 +769,7 @@ def render(lo, hi, outline):
 def export():
     for ob in bpy.data.objects:
         ob.select_set(ob.name.startswith(("leg_", "jeans", "apron", "knee_pad", "stitching", "thigh_strap",
-                                          "buckle", "knife_pocket", "knife_socket")))
+                                          "buckle", "knife_pocket", "knife_socket", "grip_", "seat")))
     os.makedirs(os.path.dirname(OUT_GLB), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=OUT_GLB, export_format="GLB", use_selection=True, export_apply=True,
                               export_vertex_color="ACTIVE")
@@ -763,7 +803,7 @@ for attempt in range(3):
     g = grip(parts, outline)
     if abs(g - 0.1) < 0.05:
         break
-    for v in (KNEE, HIP, ANKLE):
+    for v in (KNEE, ANKLE):
         v.x += 0.1 - g
 print(f"KNEE X {KNEE.x:.2f} (size {SIZE})")
 lo, hi = report(parts, outline)

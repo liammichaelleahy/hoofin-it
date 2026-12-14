@@ -77,3 +77,10 @@ Every correction Liam gives goes here, so later models don't repeat it.
   (`godot/scripts/shoes/kit.gd`: `posed()`, `TOOL_ANGLE`, `TOOL_ROLL`). A new model only needs its
   working point at the origin, its handle along Blender +Y, and to say which side shows (`face`).
   "Toward you", handles coming down-right toward the camera like the old picks, was tried and dropped.
+- **People stand the way people stand** (Dec 14, the farrier's legs): Liam rejected a deep squat (thighs
+  flat, the knee bent about 90 degrees), and then a 37-degree crouch, as "extreme and unnatural". Keep joints
+  near straight unless the photos clearly show otherwise (the legs now bend about 18 degrees at the knee).
+  Two legs belong to one body: they close in toward a crotch, where a seat joins them, never two separate
+  columns. And judge the size from the game's own camera, not the Blender preview: the barn camera is about
+  30 cm from the hoof, so true-to-life legs filled the screen and read as "way too big". Shrinking their
+  length as well made the open tops of the thighs show like boots; make them slimmer, not shorter.

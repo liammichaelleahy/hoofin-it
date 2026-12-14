@@ -145,7 +145,8 @@ func _build_knees(s: float) -> void:
 # ---------- E: the farrier's legs, from Blender ----------
 
 ## The Blender model (blender/farrier_legs/): each leg (leg_r on the hoof's +X, leg_l on -X) is its own
-## piece, slid out sideways so the panels grip a bigger hoof, and down a little for a longer one. The
+## piece, swung out from its hip so the panels grip a bigger hoof (Liam wanted the thighs to meet at a
+## crotch, so the hips stay put and the seat of the jeans, seat_c, doesn't move). The
 ## game paints it: the textured leather and denim from B, a paler knee pad and pocket, cream stitches,
 ## the game's steel on the buckles, and the game's hoof knife in the pocket
 func _build_legs_blender() -> void:
@@ -161,6 +162,7 @@ func _build_legs_blender() -> void:
 		"knife_pocket": Shapes.mat(Color.WHITE, 0.85, 0.0, _leather_tex(Color("6e4a2c")), Vector2(1, 1)),
 		"stitching": Shapes.mat(Color("a8885e"), 0.9),
 		"jeans": Shapes.mat(Color("4a5a78"), 0.95, 0.0, _denim_tex(), Vector2(4, 4)),
+		"seat": Shapes.mat(Color("4a5a78"), 0.95, 0.0, _denim_tex(), Vector2(4, 4)),
 		"buckle": Shapes.steel(Color("9aa0a6")),
 	}
 	mats.apron.vertex_color_use_as_albedo = true       # the shading painted in Blender (shade_apron)
@@ -170,8 +172,16 @@ func _build_legs_blender() -> void:
 	var grow := hw - LEGS_HW
 	for side in ["r", "l"]:
 		var leg := n.find_child("leg_" + side, true, false) as Node3D
-		if leg:   # in the glb's own space (metres, Y up): x across, -z toward the toe
-			leg.position += Vector3((grow if side == "r" else -grow) / GLB_SCALE, 0, -grow * 0.5 / GLB_SCALE)
+		var grip := n.find_child("grip_" + side, true, false) as Node3D
+		if leg and grip and absf(grow) > 0.0001:
+			# in the glb's own space (metres): the leg's origin is the hip, grip is where the panel meets
+			# the hoof's widest point. Turn the leg about the hip so that point moves sideways by grow
+			var v := grip.position
+			var dx := (grow if side == "r" else -grow) / GLB_SCALE
+			var axis := v.cross(Vector3.RIGHT).normalized()
+			var turn := Basis(axis, asin(clampf(dx / v.length(), -0.5, 0.5)))
+			if signf((turn * v).x - v.x) != signf(dx): turn = turn.inverse()
+			leg.basis = turn * leg.basis
 	var sock := n.find_child("knife_socket_l", true, false) as Node3D
 	if sock and ResourceLoader.exists(KNIFE_GLB):
 		sock.add_child(load(KNIFE_GLB).instantiate())
