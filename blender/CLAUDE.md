@@ -83,4 +83,5 @@ Every correction Liam gives goes here, so later models don't repeat it.
   Two legs belong to one body: they close in toward a crotch, where a seat joins them, never two separate
   columns. And judge the size from the game's own camera, not the Blender preview: the barn camera is about
   30 cm from the hoof, so true-to-life legs filled the screen and read as "way too big". Shrinking their
-  length as well made the open tops of the thighs show like boots; make them slimmer, not shorter.
+  length as well showed the open tops of the thighs like boots, until the seat closed them (the thighs are
+  now 20 cm, so the crotch shows at the top of the view).
