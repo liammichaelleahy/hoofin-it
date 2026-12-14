@@ -178,6 +178,23 @@ const SWIRL_PAY := [0.6, 1.2, 1.8]
 const CRUNCH_SOLE := [1, 2, 3]
 const LINES := Demo.LINES
 
+# Hollis's talk at the start of each day (Liam's story sketch, Dec 13). The words are Claude's stand-ins
+# for Liam to rewrite. Day 1: welcome and the stakes; day 2: the farmhands bring their animals; day 3:
+# far and wide, fresh tools; day 4: something funny about the mythical creatures. ui/day_talk.gd shows them.
+const DAY_TALKS := [
+	["Welcome to Hollis' Horse Farm. Glad to have you.",
+		"Now, I know you won't be here forever. Soon as you've saved enough, you're off to open that ice cream shop of yours.",
+		"Till then, the hooves are yours. Let me show you how it's done."],
+	["Word gets around. You've done right by my horses.",
+		"So the farmhands down the road are bringing their other animals by. Donkeys, goats, even a cow or two.",
+		"A hoof's a hoof. Mostly."],
+	["Folks are coming from far and wide now. Saw a fella ride in on a moose this morning.",
+		"These are a different kind of job. You'll want a fresh set of tools."],
+	["Had a fella at the gate at sunup. Top half was a man. Bottom half wasn't.",
+		"Said he'd heard about you. Said all his friends had too.",
+		"Don't stare at the back half. He's sensitive about it."],
+]
+
 # recipes sold in the freezer (ladder: dough and caramel in act 1, honeycomb and marshmallow in act 2)
 const UPG := [
 	{"id": "dough", "name": "Cookie dough", "effect": "Pay +15% per hoof", "price": 60},

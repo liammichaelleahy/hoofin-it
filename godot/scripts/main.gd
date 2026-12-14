@@ -19,6 +19,7 @@ const IntroScript := preload("res://scripts/ui/intro.gd")
 const CoverScript := preload("res://scripts/ui/cover.gd")
 const ShedScript := preload("res://scripts/ui/tool_shed.gd")
 const UnlockScript := preload("res://scripts/ui/unlock.gd")
+const DayTalkScript := preload("res://scripts/ui/day_talk.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
 const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep"]
@@ -28,6 +29,7 @@ const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "
 
 var fx: ColorRect
 var hud: Control
+var day_talk: Control
 var shed: Control
 var unlock: Control           # the new-animal sunburst moment
 var pause: Control
@@ -190,6 +192,8 @@ void fragment() {
 	ui.add_child(hud)
 	unlock = UnlockScript.new()
 	ui.add_child(unlock)
+	day_talk = DayTalkScript.new()          # Hollis's start-of-day talk
+	ui.add_child(day_talk)
 	shed = ShedScript.new()
 	ui.add_child(shed)
 	pause = PauseScript.new()

@@ -13,6 +13,7 @@ var main_btns: VBoxContainer
 var confirm_btns: VBoxContainer
 var sound_btn: Button
 var full_btn: Button
+var talk_btn: Button              # Hollis's start-of-day talk: which version (comparing, Dec 13)
 var resume_btn: Button
 var leave_btn: Button
 var leave_line: Label             # the warning above "Go to main menu"; depends on demo or full game
@@ -51,11 +52,13 @@ func _ready() -> void:
 	sound_btn.pressed.connect(_toggle_sound)
 	full_btn = Look.button("Fullscreen off")
 	full_btn.pressed.connect(_toggle_fullscreen)
+	talk_btn = Look.button("")
+	talk_btn.pressed.connect(_toggle_talk)
 	var cash := Look.button("+$99,999 (testing)")
 	cash.pressed.connect(_free_money)
 	var to_menu := Look.button("Main menu")
 	to_menu.pressed.connect(_ask_leave)
-	for b in [resume_btn, sound_btn, full_btn, cash, to_menu]: main_btns.add_child(b)
+	for b in [resume_btn, sound_btn, full_btn, talk_btn, cash, to_menu]: main_btns.add_child(b)
 	col.add_child(main_btns)
 
 	confirm_btns = VBoxContainer.new()
@@ -82,6 +85,8 @@ func open() -> void:
 	leave_line.text = "Leave? You'll go back to this morning's save." if Game.mode == "full" else "Leave? This run isn't saved."
 	sound_btn.text = "Sound off" if Game.muted else "Sound on"
 	_show_fullscreen()
+	_show_talk()
+	talk_btn.visible = Game.mode == "full"
 	visible = true
 	resume_btn.grab_focus()
 
@@ -108,6 +113,19 @@ func _process(_dt: float) -> void:
 
 func _show_fullscreen() -> void:
 	full_btn.text = "Fullscreen on" if Game.is_fullscreen() else "Fullscreen off"
+
+## Comparing Hollis's two start-of-day talks: switch, and (in the barn) hear today's again that way
+func _toggle_talk() -> void:
+	Game.talk_style = "moment" if Game.talk_style == "card" else "card"
+	_show_talk()
+	if Game.scene == "barn":
+		close()
+		Game.day_talk(true)
+	else:
+		Sfx.play("click")
+
+func _show_talk() -> void:
+	talk_btn.text = "Hollis talks: " + ("big, in the middle" if Game.talk_style == "moment" else "in his corner card")
 
 ## Testing helper: free money, so upgrades can be tried without re-earning
 func _free_money() -> void:

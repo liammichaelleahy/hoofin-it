@@ -270,7 +270,7 @@ func _on_said(key: String) -> void:
 	hollis_line.custom_minimum_size.x = minf(w + 2, 320)
 	hollis.size = Vector2.ZERO
 	hollis_target = 1.0
-	hollis_until = Time.get_ticks_msec() + Game.SAY_SHOWN_MS
+	hollis_until = Time.get_ticks_msec() + Game.say_hold_ms
 
 
 # ---------- hint (demo: hint) ----------

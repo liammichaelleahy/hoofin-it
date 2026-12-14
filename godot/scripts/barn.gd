@@ -27,6 +27,7 @@ const TweezersScript := preload("res://scripts/barn/tweezers.gd")
 const StuckScript := preload("res://scripts/barn/stuck.gd")
 const BarnSounds := preload("res://scripts/barn/barn_sounds.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
+const DayTalk := preload("res://scripts/ui/day_talk.gd")
 const GoldenScript := preload("res://scripts/barn/golden.gd")
 const BarnSet := preload("res://scripts/barn/barn_set.gd")
 
@@ -121,6 +122,7 @@ func _ready() -> void:
 	if "--moose-test" in OS.get_cmdline_user_args(): _moose_test()
 	if "--finds-gallery" in OS.get_cmdline_user_args(): _finds_gallery()
 	if "--golden-test" in OS.get_cmdline_user_args(): _golden_test()
+	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -130,7 +132,8 @@ func enter_barn() -> void:
 	hoof.set_horse()
 	hint_shown = false
 	new_hoof()
-	if Game.day == 1: Game.say("intro")
+	if Game.mode == "full": Game.day_talk()        # Hollis's start-of-day talk (ui/day_talk.gd)
+	elif Game.day == 1: Game.say("intro")
 
 
 # ---------- phases ----------
@@ -566,6 +569,7 @@ func _test_args() -> void:
 		if a.begins_with("--trim="): Game.tools.trim = int(a.trim_prefix("--trim="))   # 1 = the hoof rasp
 		if a.begins_with("--hammer="): Game.tools.hammer = int(a.trim_prefix("--hammer="))   # 1 driving hammer, 2 power nailer
 		if a.begins_with("--day="): Game.day = int(a.trim_prefix("--day="))   # e.g. 3: act 2's tool shed
+		if a.begins_with("--talk="): Game.talk_style = a.trim_prefix("--talk=")   # card or moment (ui/day_talk.gd)
 		if a.begins_with("--hoof="):          # one animal's hoof, by id (full game), or "all" for the sheet
 			Game.set_mode("full")
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
@@ -883,6 +887,37 @@ func _drag(a: Vector2, b: Vector2, steps: int) -> void:
 func _wipe_hover(at: Vector2) -> void:
 	var mv := InputEventMouseMotion.new(); mv.position = at
 	_unhandled_input(mv)
+
+## Self-test: -- --full --day=1 --talk-test
+## Hollis's start-of-day talk both ways: his corner card (each line, user://talk_card_<n>.png), then
+## the pause menu's switch plays it again big in the middle (user://talk_moment_<n>.png), clicking
+## through it; checks the barn is stopped while he talks and going again after.
+func _talk_test() -> void:
+	var fails := 0
+	var talk = get_tree().current_scene.get("day_talk")
+	var ls: Array = Game.rules.DAY_TALKS[Game.day - 1]
+	await get_tree().create_timer(DayTalk.START_DELAY + 0.6).timeout
+	for n in ls.size():
+		_shot("talk_card_%d" % n)
+		if n < ls.size() - 1: await get_tree().create_timer(talk._hold(ls[n])).timeout
+	if Game.paused: fails += 1; print("FAIL card: the barn shouldn't stop")
+	await get_tree().create_timer(talk._hold(ls[-1]) + 0.5).timeout
+	if Game.talking: fails += 1; print("FAIL card: still talking after the last line")
+	Game.talk_style = "moment"
+	Game.day_talk(true)
+	await get_tree().create_timer(1.0).timeout
+	_shot("talk_moment_typing")
+	if not Game.paused: fails += 1; print("FAIL moment: the barn should stop")
+	for n in ls.size():
+		talk._advance()                     # finish typing the line
+		await get_tree().create_timer(0.4).timeout
+		_shot("talk_moment_%d" % n)
+		talk._advance()                     # on to the next
+		await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.6).timeout
+	if Game.paused or Game.talking: fails += 1; print("FAIL moment: should be over, paused=%s talking=%s" % [Game.paused, Game.talking])
+	print("TALK TEST: %d failed" % fails)
+	get_tree().quit()
 
 func _shot(name: String) -> void:
 	var img := get_viewport().get_texture().get_image()

@@ -15,6 +15,7 @@ extends Node
 # Anyone can emit these; the HUD (front end) listens and shows them.
 signal changed                                   # coins/day/tools/etc. changed: refresh the HUD
 signal said(key: String)                         # Old Hollis says LINES[key] (use Game.say(key), which applies the once-a-day rules)
+signal talk_started(lines: Array)                # Hollis's start-of-day talk (ui/day_talk.gd shows it)
 signal hint(text: String)                        # small instruction at the bottom ("" hides it); day 1 only
 signal toast(text: String)                       # short notice. A FINDS key ("ring") shows the find card with its icon and value
 signal float_text(text: String, world_pos: Vector3, kind: String)   # "+$12" rising from a point; kind: "", "gold", "cool", "bad"
@@ -49,6 +50,10 @@ var ending := false            # opening day has started
 var shed_open := false         # the tool shed is showing
 var finds_today: Array[String] = []
 var said_today := {}           # Hollis lines already said today
+var talk_day := 0              # the day Hollis last gave his start-of-day talk
+var talking := false           # ... and he's giving it now (his other lines wait)
+var talk_style := "card"       # how it shows (two versions to compare, Dec 13): "card" (his corner card) or "moment" (the barn stops, big in the middle)
+var say_hold_ms := 4500        # how long the HUD keeps his card up for the line it's showing
 var horse := 0                 # index into ANIMALS: the animal whose hoof is up
 var foot := 0                  # index into FEET
 var brand := "Prairie Creamery"    # the shop's name, typed on the title screen
@@ -229,6 +234,7 @@ var _last_say_ms := -1000000
 ## Hollis says a line, if the rules allow (demo: say)
 func say(key: String) -> void:
 	if scene == "kitchen" and not ending: return      # the evening is yours: no commentary at home
+	if talking: return                                  # his start-of-day talk comes first
 	if key in SAY_ONCE:
 		if said_today.has(key): return
 		said_today[key] = true
@@ -239,7 +245,24 @@ func say(key: String) -> void:
 	if text == _last_line and now - _last_say_ms < SAY_SHOWN_MS: return
 	_last_line = text
 	_last_say_ms = now
+	say_hold_ms = SAY_SHOWN_MS
 	said.emit(key)
+
+## Hollis says this exact text, with his card up for hold_ms (his start-of-day talk)
+func say_text(text: String, hold_ms: int) -> void:
+	_last_line = text
+	_last_say_ms = Time.get_ticks_msec()
+	say_hold_ms = hold_ms
+	said.emit(text)
+
+## Hollis's start-of-day talk, once a day in the full game (force: again, e.g. to compare the versions)
+func day_talk(force := false) -> void:
+	if mode != "full" or not ("DAY_TALKS" in rules): return
+	if talk_day == day and not force: return
+	var talks: Array = rules.DAY_TALKS
+	if day < 1 or day > talks.size(): return
+	talk_day = day
+	talk_started.emit(talks[day - 1])
 
 func add_coins(n: int) -> void:
 	fresh = false
@@ -545,6 +568,7 @@ func reset_run() -> void:
 	hooves_total = 0; animals_met = {}; finds_found = {}
 	shift_over = false; shift_done = false; paused = false; ending = false; shed_open = false
 	finds_today.clear(); said_today = {}; horse = 0; foot = 0; flavor = 0
+	talk_day = 0; talking = false
 	brand = "Prairie Creamery"
 	for k in up: up[k] = false
 	for k in tools: tools[k] = 0
