@@ -22,7 +22,8 @@ const UnlockScript := preload("res://scripts/ui/unlock.gd")
 const DayTalkScript := preload("res://scripts/ui/day_talk.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep"]
+const FontSwitchScript := preload("res://scripts/ui/font_switch.gd")
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -108,7 +109,7 @@ func _direct_scene() -> String:
 	var direct := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--scene="): return a.trim_prefix("--scene=")
-		if not (a in OWN_FLAGS): direct = "barn"
+		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=")): direct = "barn"
 	return direct
 
 ## The front end's own sounds, made in code like the demo's (demo: sfx.coin, sfx.click)
@@ -212,6 +213,11 @@ void fragment() {
 	fader.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fader.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(fader)
+	# trying out fonts (Dec 13): F2 / F3, --font=N and the pause menu's Fonts and Text buttons
+	var fonts := FontSwitchScript.new()
+	fonts.main = self
+	add_child(fonts)
+	fonts.add_menu_buttons(pause.main_btns)
 
 ## The title screen, with the Lagan Studios intro in front of it first (demo: boot)
 func show_title(with_intro: bool) -> void:

@@ -259,7 +259,8 @@ func say_text(text: String, hold_ms: int) -> void:
 ## and --talk... for testing the talk itself)
 func _testing() -> bool:
 	for a in OS.get_cmdline_user_args():
-		if a in ["--full", "--light", "--dark"] or a.begins_with("--day=") or a.begins_with("--talk"): continue
+		if a in ["--full", "--light", "--dark"] or a.begins_with("--day=") or a.begins_with("--talk") \
+				or a.begins_with("--font=") or a.begins_with("--text-fx="): continue
 		return true
 	return false
 

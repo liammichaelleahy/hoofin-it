@@ -10,6 +10,7 @@ extends RefCounted
 ## Lagan Studios intro), from Google Fonts. They are bundled in the game: we load
 ## them from godot/ui/fonts/ (free, SIL Open Font License, the OFL-*.txt files there).
 ## If a file is missing, it falls back to the same fonts the demo does (Georgia, Trebuchet...).
+## Other fonts are being tried (Dec 13): see FONT_SETS below and ui/font_switch.gd (F2).
 
 const StitchBox := preload("res://scripts/ui/stitch_box.gd")
 
@@ -41,45 +42,146 @@ static func is_dark() -> bool:
 
 
 # ---------- fonts ----------
-static var _fonts := {}
+# Font sets being tried (Liam, Dec 13: "the text needs to reflect the PS1/PS2 low-polygon style
+# better"). A is today's fonts and stays the default. F2 (or the pause menu's Fonts button, or
+# -- --font=3 on the command line) switches; see scripts/ui/font_switch.gd. Every font is free
+# (SIL Open Font License), from Google Fonts' GitHub, with its OFL-*.txt next to it in ui/fonts/.
+#
+# Each set says, for "display" (big words, numbers and Hollis's lines), "body" (everything else)
+# and "logo" (the Lagan Studios intro; every set keeps Josefin Sans for now):
+#   file    the font file in ui/fonts/
+#   italic  a separate file for italic headings (only Fraunces has one; the others stay upright)
+#   bold    a second file for heavy text, for a font that comes in separate thicknesses
+#   wght    for a font that holds every thickness (a "variable font"): [normal, heavy]
+#   scale   how much bigger or smaller than the sizes the code asks for, to even out fonts that
+#           run big or small (font_switch.gd applies it)
+#   names   fonts on the computer to fall back on if the file is missing
+# and "crisp": true draws the letters with hard pixel edges (no smoothing), for the pixel fonts.
+const _LOGO := {"file": "JosefinSans.ttf", "wght": [300, 400], "names": ["Josefin Sans", "Futura", "Century Gothic", "Avenir Next", "sans-serif"]}
+const FONT_SETS := [
+	{"name": "A · Fraunces + Nunito (today's)",
+		"display": {"file": "Fraunces.ttf", "italic": "Fraunces-Italic.ttf", "wght": [500, 700], "names": ["Fraunces", "Georgia", "Times New Roman", "serif"]},
+		"body": {"file": "Nunito.ttf", "wght": [400, 800], "names": ["Nunito", "Avenir Next", "Trebuchet MS", "Segoe UI", "sans-serif"]},
+		"logo": _LOGO},
+	# B: a chunky, slightly condensed cartoon title face over a soft rounded sans, the Jak and
+	# Daxter / Crash / Spyro platformer feel
+	{"name": "B · Lilita One + Fredoka (platformer)",
+		"display": {"file": "LilitaOne.ttf", "scale": 1.0},
+		"body": {"file": "Fredoka.ttf", "wght": [450, 600]},
+		"logo": _LOGO},
+	# C: a heavy slab like a wood-type ranch poster, over a clean, slightly rounded sans
+	{"name": "C · Alfa Slab One + Rubik (ranch poster)",
+		"display": {"file": "AlfaSlabOne.ttf", "scale": 0.9},
+		"body": {"file": "Rubik.ttf", "wght": [400, 650]},
+		"logo": _LOGO},
+	# D: pixel fonts with hard edges, like a PS1 menu
+	{"name": "D · Jersey 10 + Pixelify Sans (pixel)", "crisp": true,
+		"display": {"file": "Jersey10.ttf", "scale": 1.3},
+		"body": {"file": "PixelifySans.ttf", "wght": [500, 700], "scale": 1.05},
+		"logo": _LOGO},
+	# E: round, bubbly and heavy, a friendlier take on B
+	{"name": "E · Titan One + Baloo 2 (bubbly)",
+		"display": {"file": "TitanOne.ttf", "scale": 0.92},
+		"body": {"file": "Baloo2.ttf", "wght": [500, 750]},
+		"logo": _LOGO},
+	# F: an all-capitals sign face (late-90s arcade and racing menus) over a soft rounded sans
+	{"name": "F · Bungee + Sniglet (arcade sign)",
+		"display": {"file": "Bungee.ttf", "scale": 0.82},
+		"body": {"file": "Sniglet.ttf", "bold": "Sniglet-ExtraBold.ttf"},
+		"logo": _LOGO},
+]
+const FONT_DIR := "res://ui/fonts/"
 
-static func _font(key: String, files: Array, names: Array, weight: int, italic: bool) -> Font:
+static var font_set := 0          # which of FONT_SETS is on (0 = A, today's)
+static var crisp_all := false     # the "No smoothing" text effect: hard pixel edges on every set
+static var _fonts := {}           # key -> the FontVariation handed out (the same object for good)
+static var _args := {}            # key -> [role, italic, heavy], to set it up again on a switch
+static var _roles := {}           # FontVariation -> role, so font_switch.gd knows what a label uses
+static var _crisp := {}           # file -> a copy of it with smoothing off
+
+## One of the game's fonts. The same object is handed out every time, and a switch of font set
+## changes what's inside it, so every label already using it changes too.
+static func _font(key: String, role: String, italic: bool, heavy: bool) -> Font:
 	if _fonts.has(key): return _fonts[key]
-	var f: Font = null
-	for path in files:
-		if ResourceLoader.exists(path):
-			# each file holds every weight (a "variable font"), so pick the thickness we want
-			var v := FontVariation.new()
-			v.base_font = load(path)
-			v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
-			f = v
-			break
-	if f == null:
+	var v := FontVariation.new()
+	_fonts[key] = v
+	_args[key] = [role, italic, heavy]
+	_roles[v] = role
+	_set_up(v, role, italic, heavy)
+	return v
+
+## Fill a font with the current set's choice for its role
+static func _set_up(v: FontVariation, role: String, italic: bool, heavy: bool) -> void:
+	var fs: Dictionary = FONT_SETS[font_set]
+	var spec: Dictionary = fs[role]
+	var file: String = spec.file
+	if italic and spec.has("italic"): file = spec.italic
+	if heavy and spec.has("bold"): file = spec.bold
+	var path := FONT_DIR + file
+	var wght: Array = spec.get("wght", [])
+	var weight: int = wght[1 if heavy else 0] if wght.size() == 2 else (700 if heavy else 400)
+	# change it quietly, then tell the labels once at the end (asked in between, the font is half-changed)
+	v.set_block_signals(true)
+	if ResourceLoader.exists(path):
+		var base: Font = _crisp_copy(path) if (fs.get("crisp", false) or crisp_all) else load(path)
+		# a variable font holds every thickness, so pick the one we want
+		var axes := {TextServerManager.get_primary_interface().name_to_tag("wght"): weight} if wght.size() == 2 else {}
+		if base == v.base_font and axes == v.variation_opentype:
+			v.set_block_signals(false)
+			return                              # no change for this one (the logo, in every set)
+		v.base_font = base
+		v.variation_opentype = axes
+	else:
+		# the file is missing: a font on the computer instead (demo: Georgia, Trebuchet...)
 		var s := SystemFont.new()
-		s.font_names = PackedStringArray(names)
+		s.font_names = PackedStringArray(spec.get("names", ["sans-serif"]))
 		s.font_weight = weight
 		s.font_italic = italic
 		s.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-		f = s
-	_fonts[key] = f
-	return f
+		v.base_font = s
+		v.variation_opentype = {}
+	v.set_block_signals(false)
+	v.emit_changed()
+
+## A copy of a font file drawn with hard pixel edges: no smoothing, no in-between positions
+static func _crisp_copy(path: String) -> Font:
+	if not _crisp.has(path):
+		var f: FontFile = load(path).duplicate()
+		f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		f.hinting = TextServer.HINTING_NONE
+		f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		_crisp[path] = f
+	return _crisp[path]
+
+## Switch to another font set (0 = A). Labels already on screen change at once; font_switch.gd
+## evens out the sizes and adds the text effects.
+static func use_font_set(n: int, crisp := crisp_all) -> void:
+	font_set = posmod(n, FONT_SETS.size())
+	crisp_all = crisp
+	for key in _fonts:
+		var a: Array = _args[key]
+		_set_up(_fonts[key], a[0], a[1], a[2])
+
+## "display", "body" or "logo" if this is one of the game's fonts, else ""
+static func role_of(f: Font) -> String:
+	return _roles.get(f, "")
+
+## How much the current set scales a role's sizes (see FONT_SETS)
+static func size_scale(role: String) -> float:
+	var spec: Dictionary = FONT_SETS[font_set].get(role, {})
+	return float(spec.get("scale", 1.0))
 
 ## The serif for headings and numbers (demo --display: Fraunces, Georgia). italic for titles.
 static func display(italic := true, bold := false) -> Font:
-	var key := "display_%s_%s" % [italic, bold]
-	var files := ["res://ui/fonts/Fraunces-Italic.ttf"] if italic else ["res://ui/fonts/Fraunces.ttf"]
-	return _font(key, files, ["Fraunces", "Georgia", "Times New Roman", "serif"], 700 if bold else 500, italic)
+	return _font("display_%s_%s" % [italic, bold], "display", italic, bold)
 
 ## The rounded sans for everything else (demo --body: Nunito, Trebuchet MS)
 static func body(heavy := true) -> Font:
-	# (on a Mac, "Avenir Next" always comes out bold and "Avenir" always regular, so each gets its own)
-	var names := ["Nunito", "Avenir Next" if heavy else "Avenir", "Trebuchet MS", "Segoe UI", "sans-serif"]
-	return _font("body_%s" % heavy, ["res://ui/fonts/Nunito.ttf"], names, 800 if heavy else 400, false)
+	return _font("body_%s" % heavy, "body", false, heavy)
 
 ## The thin geometric letters of the Lagan Studios logo (demo: Josefin Sans, Futura, Century Gothic)
 static func logo(light := true) -> Font:
-	return _font("logo_%s" % light, ["res://ui/fonts/JosefinSans.ttf"],
-		["Josefin Sans", "Futura", "Century Gothic", "Avenir Next", "sans-serif"], 300 if light else 400, false)
+	return _font("logo_%s" % light, "logo", false, not light)
 
 
 # ---------- boxes ----------
