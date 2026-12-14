@@ -106,13 +106,23 @@ static func shoe_mat(tex: Texture2D, tint: Color, rough: float, metal: float) ->
 ## fl / fr are the first and last samples still stuck down. (demo: updatePeel)
 func bend(fl: int, fr: int) -> void:
 	var L := pts.size()
+	var lifts := PackedFloat32Array(); lifts.resize(L)
+	for smp in L:
+		var dd := (fl - smp) if smp < fl else ((smp - fr) if smp > fr else 0)
+		lifts[smp] = 0.008 + minf(0.05, dd * 0.0011) if dd > 0 else 0.0
+	lift(lifts)
+
+## Lift each sample of the shoe off the wall by its own amount (lifts[i], in the hoof's units):
+## it rises, spreads a little outward and catches the light, like the peeled part in bend().
+## The pulled-nails version of the shoe-off (B) uses this to show the shoe working loose.
+func lift(lifts: PackedFloat32Array) -> void:
+	var L := pts.size()
 	for v in _pos.size():
 		var smp: int
 		if v < L * 8: smp = v / 8
 		elif v < L * 8 + 4: smp = 0
 		else: smp = L - 1
-		var dd := (fl - smp) if smp < fl else ((smp - fr) if smp > fr else 0)
-		var lf := 0.008 + minf(0.05, dd * 0.0011) if dd > 0 else 0.0
+		var lf: float = lifts[smp]
 		var o: Vector2 = outs[smp]
 		_pos[v] = base[v] + Vector3(o.x * lf * 0.9, o.y * lf * 0.9, lf * 1.4)
 		var cb := 1.0 + minf(0.35, lf * 10.0)
