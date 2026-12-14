@@ -32,7 +32,7 @@ from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-OUT_GLB = os.path.join(ROOT, "godot", "models", "farrier_legs.glb")
+OUT_GLB = os.environ.get("LEGS_OUT") or os.path.join(ROOT, "godot", "models", "farrier_legs.glb")
 OUT_PNG = os.path.join(HERE, "preview.png")
 HOOF_GD = os.path.join(ROOT, "godot", "scripts", "hoof.gd")
 KNIFE_GLB = os.path.join(ROOT, "godot", "models", "hoof_knife.glb")
@@ -44,37 +44,60 @@ PX = 0.95 / 300.0 * UNIT_CM
 WALL_Z = (0.26 + 0.016) * UNIT_CM      # the sole's face, 4.4 cm out from the back of the wall
 
 # ---------- the sizes (parts.json, cm) ----------
+# Dec 14, Liam: "the bending makes no sense" and "the legs look too big". So the farrier now stands: the
+# thighs lean about 25 degrees off upright and the shins about 12 degrees the other way, so the knee bends
+# about 37 degrees (it was about 90, a squat with the thighs lying flat). Upright for the farrier is UP: the
+# sole faces up and forward, tipped 50 degrees (more than in a real hold), so the thighs run up the screen
+# instead of swelling toward the game's close camera.
+# And the legs are slimmer than life: SIZE scales every thickness of a real leg (life()). Shrinking their
+# length too made the thighs end on screen like boots, so they stay long. The grip (each panel's inside on the hoof wall) stays put whatever the size, so the knees move in as it shrinks.
+SIZE = float(os.environ.get("LEGS_SIZE", "0.6"))
+UP = Vector((0.0, -0.766, 0.643))     # the farrier's upright, in the hoof's space
+FRONT = Vector((0.0, 0.643, 0.766))   # the way the farrier faces
+THIGH_LEAN, SHIN_LEAN = math.radians(25), math.radians(12)
+LEG_LEN = 35.0                 # the thigh and the shin, each (a real one's 44): long enough to run off the screen
 GRIP_X = 6.6                   # the inside of each apron panel at the hoof's widest point
-KNEE = Vector((15.6, 5.0, -1.5))      # the knee's middle (+X leg; the other is its mirror)
-HIP = Vector((12.5, -44.0, 3.0))     # where the thigh's middle line leaves the top of the view
-ANKLE = Vector((13.5, 16.0, -37.0))
-KNEE_R = 9.0                   # how round the bend's centre line is
-THIGH_KNEE = (6.5, 6.0)        # half across, half deep, at the knee
-THIGH_TOP = (9.0, 8.0)         # and at the top
-KNEE_W = (6.5, 6.5)            # the knee itself
-SHIN = (5.5, 5.0)              # just below the knee
-ANKLE_R = (4.25, 4.0)
-KNEECAP = (3.0, 1.5)           # the bump on the front: half across, how proud
-SIDES = 12                     # points round the leg
 
-APRON_GAP = 0.8                # off the jeans
-APRON_T = 0.6                  # the leather's thickness
+
+def life(v):
+    return tuple(x * SIZE for x in v)
+
+
+THIGH_KNEE = life((6.5, 6.0))     # half across, half deep, at the knee
+THIGH_TOP = life((9.0, 8.0))      # and at the top
+KNEE_W = life((6.5, 6.5))         # the knee itself
+SHIN = life((5.5, 5.0))           # just below the knee
+ANKLE_R = life((4.25, 4.0))
+KNEECAP = life((3.2, 1.4))        # the bump on the front: half across, how proud
+SIDES = 12                     # points round the leg
+KNEE_R = 10.0 * SIZE           # how round the bend's centre line is
+
+APRON_GAP = 0.5 * SIZE         # off the jeans
+APRON_T = max(0.3, 0.8 * SIZE)         # the leather's thickness
 APRON_HALF = math.radians(105)          # wraps 210 degrees: the front and both sides
-STANDOFF = 1.2                 # the stiff panel's edges stand this much further off the leg than its front
-APRON_BELOW = 9.0             # how far the hem comes below the kneecap, along the shin
-APRON_FLARE = 3.0              # how far the stiff hem stands off the shin
-HEM_CORNER = 3.0
+STANDOFF = 0.6 * SIZE          # the stiff panel's edges stand this much further off the leg than its front
+APRON_BELOW = 9.0 * SIZE       # how far the hem comes below the kneecap, along the shin
+APRON_FLARE = 1.3 * SIZE       # how far the stiff hem stands off the shin
+HEM_CORNER = 3.3 * SIZE
 APRON_SEGS = 10                # points across the panel
 FOLDS = 3                      # soft creases across the knee
-FOLD_DEPTH = 0.9
+FOLD_DEPTH = 0.75 * SIZE
+FOLD_SPAN = 13.0 * SIZE        # the creases run this far up the thigh from the kneecap
 
-PAD = (13.0, 14.0, 0.4)        # the knee pad: wide, tall, thick
-PAD_CORNER = 4.0
-STITCH_IN, STITCH_LEN, STITCH_EVERY, STITCH_PROUD = 1.2, 0.5, 1.1, 0.1
-STRAP_W, STRAP_UP = 3.0, 16.0  # the strap round the back of the thigh, this far above the kneecap
-BUCKLE = 3.5
-POCKET = (10.0, 18.0, 1.5)     # the knife pocket: wide, tall, proud
-POCKET_AT = (math.radians(62), 15.0)    # round from the front toward the outside, and above the kneecap
+PAD = (13.0 * SIZE, 14.0 * SIZE, max(0.2, 0.5 * SIZE))      # the knee pad: wide, tall, thick
+PAD_CORNER = 4.3 * SIZE
+STITCH_IN, STITCH_LEN, STITCH_EVERY, STITCH_PROUD = 1.3 * SIZE, 0.7 * SIZE, 1.5 * SIZE, 0.08
+STRAP_W = 3.3 * SIZE           # the strap round the back of the thigh,
+STRAP_UP = max(13.0, 21.0 * SIZE)       # this far above the kneecap (past the hoof's heels whatever the size)
+BUCKLE = 3.8 * SIZE
+POCKET = (10.0 * SIZE, 18.0 * SIZE, 1.6 * SIZE)     # the knife pocket: wide, tall, proud
+POCKET_AT = (math.radians(62), 15.0 * SIZE)    # round from the front toward the outside, and above the kneecap
+
+# the knee: its panel's inside on the hoof wall just above it; the hips a little closer together
+KNEE = Vector((GRIP_X + THIGH_KNEE[0] + APRON_GAP + APRON_T + 0.6, 5.0, -1.5))
+HIP = KNEE + (UP * math.cos(THIGH_LEAN) - FRONT * math.sin(THIGH_LEAN)) * LEG_LEN \
+    - Vector((3.0, 0, 0))
+ANKLE = KNEE + (-UP * math.cos(SHIN_LEAN) - FRONT * math.sin(SHIN_LEAN)) * LEG_LEN
 
 
 # ---------- helpers ----------
@@ -203,10 +226,10 @@ def leg_size(i, knee_i, s):
     if s[i] <= sk:
         u = s[i] / sk
         base = lerp2(THIGH_TOP, THIGH_KNEE, u ** 0.8)
-        k = max(0.0, 1 - (sk - s[i]) / 8.0)
+        k = max(0.0, 1 - (sk - s[i]) / (10.0 * SIZE))
         return lerp2(base, KNEE_W, k * 0.6)
     u = (s[i] - sk) / (s[-1] - sk)
-    near = max(0.0, 1 - (s[i] - sk) / 8.0)
+    near = max(0.0, 1 - (s[i] - sk) / (10.0 * SIZE))
     return lerp2(lerp2(SHIN, ANKLE_R, u), KNEE_W, near * 0.6)
 
 
@@ -218,7 +241,7 @@ def ring_point(st, a, b, q, side, bump=0.0):
 
 def kneecap(i, knee_i, s, q):
     ds = s[i] - s[knee_i]
-    return KNEECAP[1] * math.exp(-(ds / 3.5) ** 2) * math.exp(-(q / (KNEECAP[0] / 6.5)) ** 2)
+    return KNEECAP[1] * math.exp(-(ds / (4.5 * SIZE)) ** 2) * math.exp(-(q / (KNEECAP[0] / KNEE_W[0])) ** 2)
 
 
 # ---------- the parts ----------
@@ -280,8 +303,8 @@ def build_leg(side, mats, root):
             q = -half + 2 * half * k / APRON_SEGS
             fold = 0.0
             ds = sv - s[ki]
-            if -10 < ds < 2:   # soft creases across the knee, deepest on the sides where the leather bunches
-                fold = FOLD_DEPTH * math.sin(math.pi * FOLDS * (ds + 10) / 12) * (1 - math.exp(-(q / 0.9) ** 4))
+            if -FOLD_SPAN < ds < FOLD_SPAN / 5:   # soft creases across the knee, deepest on the sides where the leather bunches
+                fold = FOLD_DEPTH * math.sin(math.pi * FOLDS * (ds + FOLD_SPAN) / (FOLD_SPAN * 1.2)) * (1 - math.exp(-(q / 0.9) ** 4))
             bump = kneecap(i0, ki, s, q) + fold
             off = APRON_GAP + APRON_T + flare + STANDOFF * (abs(q) / APRON_HALF) ** 2
             row.append(ring_point(st, a + off, b + off, q, side, bump))
@@ -299,7 +322,7 @@ def build_leg(side, mats, root):
         d = (f * math.cos(q) + l * math.sin(q)).normalized()
         hit = skin.ray_cast((p + d * 40.0) * CM, -d)[0]
         if hit is None:
-            return ring_point(st, 8.0, 8.0, q, side, lift)
+            return ring_point(st, KNEE_W[0], KNEE_W[0], q, side, lift)
         return hit / CM + d * lift
     apron = finish(bm, "apron", leather, 50, root)
     shade_apron(apron, stations, s, ki)
@@ -349,7 +372,7 @@ def build_leg(side, mats, root):
         v = p - best[0]
         v -= best[1] * v.dot(best[1])
         return v.normalized()
-    k_in = max(1, round(STITCH_IN / (2 * APRON_HALF * 9.0 / APRON_SEGS)))
+    k_in = max(1, round(STITCH_IN / (2 * APRON_HALF * (KNEE_W[0] + APRON_GAP) / APRON_SEGS)))
     for k in (k_in, APRON_SEGS - k_in):
         dash_line([Vector(r[k]) for r in apron_rows[:-2]], outward)
     hem = apron_rows[-2]
@@ -426,7 +449,9 @@ def build_leg(side, mats, root):
         handle = -t                                   # handle up the leg, out of the pocket
         face = (mouth - p - t * (mouth - p).dot(t)).normalized()
         x = handle.cross(face).normalized()
-        sock.matrix_world = Matrix.Translation((mouth + t * 5.0) * CM) @ Matrix((x, handle, face)).transposed().to_4x4()
+        # the knife shrinks with the legs (it is the game's real-size knife, which matched legs of 0.8)
+        sock.matrix_world = Matrix.Translation((mouth + t * 5.0 * SIZE / 0.8) * CM) @ Matrix((x, handle, face)).transposed().to_4x4() \
+            @ Matrix.Scale(min(1.0, SIZE / 0.8), 4)
     return out
 
 
@@ -447,8 +472,8 @@ def shade_apron(ob, stations, s, ki):
         k = k * k * (3 - 2 * k)
         shade = 1.0 - 0.45 * k
         ds = s[i] + d.dot(t) - s[ki]
-        if -10 < ds < 2:
-            groove = -math.sin(math.pi * FOLDS * (ds + 10) / 12) * (1 - math.exp(-(q / 0.9) ** 4))
+        if -FOLD_SPAN < ds < FOLD_SPAN / 5:
+            groove = -math.sin(math.pi * FOLDS * (ds + FOLD_SPAN) / (FOLD_SPAN * 1.2)) * (1 - math.exp(-(q / 0.9) ** 4))
             shade *= 1.0 - 0.3 * max(0.0, groove)
         col.data[v.index].color = (shade, shade, shade, 1.0)
     me.color_attributes.active_color = col
@@ -551,6 +576,8 @@ def report(parts, outline):
             v = v / CM
             if v.z > 0 and inside(v.x, v.y):
                 bad += 1
+                if bad <= 4:
+                    print(f"    over the sole: {ob.name} at {v.x:.1f}, {v.y:.1f}, {v.z:.1f}")
     print(f"  over the sole: {bad} points  {'OK' if bad == 0 else 'FIX'}")
     ok &= bad == 0
     # how close the panels come to the hoof's sides (the grip)
@@ -676,13 +703,14 @@ def render(lo, hi, outline):
     game_pos = Vector((-4.4, -8.06, 29.86))
     game_look = Vector((0.6, 1.3, 1.6))
     game_up = Vector((0.026, -0.976, -0.217))
+    MID = Vector((0.0, -4.0, -8.0))       # about the middle of the legs, for the upright views
     tiles = [
         shoot("game", game_pos, game_look, game_up, persp_fov=40),
         shoot("wide", game_pos * 2.6, game_look, game_up, persp_fov=40),
-        shoot("front", Vector((0, -10, 200)), Vector((0, -10, 0)), Vector((0, -1, 0)), ortho=110),
-        shoot("side", Vector((200, -10, 0)), Vector((0, -10, 0)), Vector((0, 0, 1)), ortho=110),
+        shoot("front", MID + FRONT * 200, MID, UP, ortho=85),
+        shoot("side", MID + Vector((200, 0, 0)), MID, UP, ortho=85),
         shoot("threeq", Vector((90, 40, 90)), Vector((0, -5, -5)), Vector((0, -1, 0)).cross(Vector((1, 0, 0))).cross(Vector((1, 0, 0))) * -1, persp_fov=40),
-        shoot("back", Vector((0, -120, -120)), Vector((0, 0, -5)), Vector((0, 0, 1)), persp_fov=40),
+        shoot("back", MID - FRONT * 150 + UP * 30, MID, UP, persp_fov=40),
     ]
     rows = [np.concatenate(tiles[0:2], 1), np.concatenate(tiles[2:4], 1), np.concatenate(tiles[4:6], 1)]
     sheet = np.concatenate(list(reversed(rows)), 0)
@@ -708,11 +736,36 @@ def export():
     print("EXPORTED", OUT_GLB)
 
 
-for ob in list(bpy.data.objects):
-    bpy.data.objects.remove(ob)
-parts = build()
-bpy.context.view_layer.update()
+def grip(parts, outline):
+    """the closest the right panel's inside comes to the hoof wall, cm (negative: it cuts into the hoof)"""
+    wall = max(p.x for p in outline)
+    t, _ = tree(next(ob for ob in parts if ob.name == "apron_r"))
+    hits = [t.ray_cast(Vector((0, y, zz)) * CM, Vector((1, 0, 0)))[0] for y in (-3.0, -1.5, 0.0, 1.5, 3.0)
+            for zz in (0.5, 2.2, 4.0)]
+    return min(h.x / CM - wall for h in hits if h is not None)
+
+
+def clear():
+    for ob in list(bpy.data.objects):
+        bpy.data.objects.remove(ob)
+    for coll in (bpy.data.meshes, bpy.data.materials):
+        for d in list(coll):
+            coll.remove(d)
+
+
 outline = hoof_outline()
+# build, then slide the legs sideways until the panels just touch the hoof wall (0.1 cm off it) and build
+# again: the knee's place in the sizes above is only a first guess
+for attempt in range(3):
+    clear()
+    parts = build()
+    bpy.context.view_layer.update()
+    g = grip(parts, outline)
+    if abs(g - 0.1) < 0.05:
+        break
+    for v in (KNEE, HIP, ANKLE):
+        v.x += 0.1 - g
+print(f"KNEE X {KNEE.x:.2f} (size {SIZE})")
 lo, hi = report(parts, outline)
 export()
 render(lo, hi, outline)
