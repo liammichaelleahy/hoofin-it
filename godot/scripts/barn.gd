@@ -896,6 +896,8 @@ func _talk_test() -> void:
 	var fails := 0
 	var talk = get_tree().current_scene.get("day_talk")
 	var ls: Array = Game.rules.DAY_TALKS[Game.day - 1]
+	Game.talk_style = "card"                # the corner card first (the big moment is the default)
+	Game.day_talk(true)
 	await get_tree().create_timer(DayTalk.START_DELAY + 0.6).timeout
 	for n in ls.size():
 		_shot("talk_card_%d" % n)

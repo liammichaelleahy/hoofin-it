@@ -52,7 +52,7 @@ var finds_today: Array[String] = []
 var said_today := {}           # Hollis lines already said today
 var talk_day := 0              # the day Hollis last gave his start-of-day talk
 var talking := false           # ... and he's giving it now (his other lines wait)
-var talk_style := "card"       # how it shows (two versions to compare, Dec 13): "card" (his corner card) or "moment" (the barn stops, big in the middle)
+var talk_style := "moment"     # how it shows: "moment" (the barn stops, big in the middle; Liam picked it, Dec 13) or "card" (his corner card, kept to compare)
 var say_hold_ms := 4500        # how long the HUD keeps his card up for the line it's showing
 var horse := 0                 # index into ANIMALS: the animal whose hoof is up
 var foot := 0                  # index into FEET
@@ -255,10 +255,19 @@ func say_text(text: String, hold_ms: int) -> void:
 	say_hold_ms = hold_ms
 	said.emit(text)
 
+## A self-test is running: any command-line flag but the everyday ones (--full, --light, --dark, --day=,
+## and --talk... for testing the talk itself)
+func _testing() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a in ["--full", "--light", "--dark"] or a.begins_with("--day=") or a.begins_with("--talk"): continue
+		return true
+	return false
+
 ## Hollis's start-of-day talk, once a day in the full game (force: again, e.g. to compare the versions)
 func day_talk(force := false) -> void:
 	if mode != "full" or not ("DAY_TALKS" in rules): return
 	if talk_day == day and not force: return
+	if not force and _testing(): return                  # the barn self-tests run without him (the moment stops the barn)
 	var talks: Array = rules.DAY_TALKS
 	if day < 1 or day > talks.size(): return
 	talk_day = day
