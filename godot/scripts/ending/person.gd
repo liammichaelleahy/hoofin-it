@@ -8,10 +8,17 @@ extends Node3D
 ##   kid.build({"h": 1.32, "kid": true, "skin": Color("e8b48f"), ...}, painter)
 ##
 ## Feet stand at y = 0; the person faces +z.
+##
+## This file builds look A, the first people. Looks B and C (the low-poly PS2-style people, Dec 14)
+## are built by person_lowpoly.gd into the same joints; `look` says which one build() makes, and the
+## P key in the ending (or -- --people=b) switches (person_looks.gd).
 
 const Geo = preload("res://scripts/kitchen/geo.gd")
 const ST = preload("res://scripts/ending/shop_textures.gd")
 const PainterScript = preload("res://scripts/kitchen/painter.gd")
+const LowPoly = preload("res://scripts/ending/person_lowpoly.gd")
+
+static var look := "a"    # which look build() makes: "a" (the first people), "b" or "c"
 
 var legs := []            # the two thigh joints
 var s_ := 1.0             # the body scale, kept for grip()
@@ -26,6 +33,13 @@ var head_mat: StandardMaterial3D
 var blink_t := 0.0
 var blinking := false
 var mood := "open"
+var desc := {}            # the description it was built from (to rebuild it in another look)
+var built_look := "a"
+var leg_len := 0.0        # looks B and C: how high the hips are, so the feet stay down while walking
+# how a closed hand is made (grip): the hand's size against look A's, the gap between fingers,
+# how thick the curled fingers are and how many sides they have. Look A's numbers by default.
+var hand_k := {"hs": 1.0, "spread": 0.017, "tube": 0.0085, "rs": 8, "ts": 16}
+var grip_args := []       # the last grip() call [i, k, radii], to pose a rebuilt person the same way
 
 
 ## A tube hanging down from its joint (demo: taper)
@@ -42,6 +56,13 @@ func _put(parent: Node3D, node: Node3D, pos := Vector3.ZERO) -> Node3D:
 ## Build the person from a description o (see ending.gd for the three people)
 func build(o: Dictionary, painter: PainterScript) -> void:
 	rotation_order = EULER_ORDER_XYZ
+	desc = o
+	built_look = look
+	if look != "a":
+		LowPoly.build(self, o, painter, look)
+		phase = randf_range(0, 6)
+		blink_t = randf_range(1, 4)
+		return
 	var H: float = o.h
 	var kid: bool = o.get("kid", false)
 	# proportions: kids get a big head and short legs
@@ -213,18 +234,33 @@ func set_mood(m: String) -> void:
 ## grip_point(i).
 ## radii: how thick the held thing is at each finger (4 numbers); the fingers curl into rings that fit it.
 func grip(i: int, k: float, radii: Array = []) -> void:
+	grip_args = [i, k, radii]
 	var h := hand(i)
 	var fingers: Array = h.get_meta("fingers")
-	if not radii.is_empty() and not h.has_meta("rings"):
+	# looks B and C build the hand inside a node scaled hs times (look A: the hand itself, hs = 1),
+	# so the rings and the thumb are placed in that node's own sizes
+	var inner: Node3D = h.get_meta("inner", h)
+	var hs: float = hand_k.hs
+	var gp := grip_point() / hs
+	var sp: float = hand_k.spread * s_
+	var tube: float = hand_k.tube * s_
+	# the ending works out the radii for fingers 0.017 * scale apart; bigger hands spread them further,
+	# so stretch the radii about their middle to match (no change for look A)
+	var rr := []
+	if not radii.is_empty():
+		var mean := 0.0
+		for r in radii: mean += r
+		mean /= radii.size()
+		for r in radii: rr.append((mean + (r - mean) * hand_k.spread * hs / 0.017) / hs)
+	if not rr.is_empty() and not h.has_meta("rings"):
 		var rings := []
 		var skin: Material = h.get_meta("skin")
 		for f in 4:
-			var tube := 0.0085 * s_
 			var ring := MeshInstance3D.new()
-			ring.mesh = Geo.torus(radii[f] + tube * 0.7, tube, 8, 16)
+			ring.mesh = Geo.torus(rr[f] + tube * 0.7, tube, hand_k.rs, hand_k.ts)
 			ring.material_override = skin
-			h.add_child(ring)
-			ring.position = grip_point() + Vector3((f - 1.5) * 0.017 * s_, 0, 0)
+			inner.add_child(ring)
+			ring.position = gp + Vector3((f - 1.5) * sp, 0, 0)
 			ring.rotation.y = PI / 2                     # the ring's hole runs along the knuckles
 			rings.append(ring)
 		h.set_meta("rings", rings)
@@ -238,13 +274,15 @@ func grip(i: int, k: float, radii: Array = []) -> void:
 	var th: Node3D = h.get_meta("thumb")
 	var sd: int = h.get_meta("side")
 	# the thumb folds over the top finger, across the front of the fist
-	var r_top: float = (radii[3] if radii.size() > 3 else 0.02) + 0.0085 * s_ * 1.7
-	th.position = Vector3(-sd * 0.04 * s_, -0.045 * s_, 0.014 * s_).lerp(grip_point() + Vector3(0.032 * s_, 0.008 * s_, -r_top * 0.8), k)
-	th.rotation = Vector3(0, 0, sd * 0.6).lerp(Vector3(0, 0, 0), k)
+	var r_top: float = (rr[3] if rr.size() > 3 else 0.02) + tube * 1.7
+	var wide: float = hand_k.spread / 0.017
+	var rest: Array = h.get_meta("thumb_rest", [Vector3(-sd * 0.04 * s_, -0.045 * s_, 0.014 * s_), Vector3(0, 0, sd * 0.6)])
+	th.position = (rest[0] as Vector3).lerp(gp + Vector3(0.032 * s_ * wide, 0.008 * s_, -r_top * 0.8), k)
+	th.rotation = (rest[1] as Vector3).lerp(Vector3(0, 0, 0), k)
 
 ## Where something held in hand i's grip sits, in the hand's own space
 func grip_point() -> Vector3:
-	return Vector3(0, -0.074 * s_, -0.032 * s_)
+	return Vector3(0, -0.074 * s_, -0.032 * s_) * hand_k.hs
 
 ## The hand at the end of arm i (0 = their right, 1 = their left)
 func hand(i: int) -> Node3D:
@@ -254,8 +292,9 @@ func hand(i: int) -> Node3D:
 func animate(dt: float) -> void:
 	if not visible: return
 	phase += dt * 2
-	position.y = base + absf(sin(phase * walk)) * 0.03
 	var sw := sin(phase * walk * 0.5) * 0.42 if walk > 0 else 0.0
+	# (looks B and C hang the shoes on the legs, so the body dips as a leg swings to keep feet down)
+	position.y = base + absf(sin(phase * walk)) * 0.03 - leg_len * (1.0 - cos(sw))
 	legs[0].rotation.x = sw
 	legs[1].rotation.x = -sw
 	if walk > 0:

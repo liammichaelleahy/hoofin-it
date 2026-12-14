@@ -22,6 +22,7 @@ const TweensScript = preload("res://scripts/kitchen/tweens.gd")
 const ScooperScript = preload("res://scripts/kitchen/scooper.gd")
 const PersonScript = preload("res://scripts/ending/person.gd")
 const UIScript = preload("res://scripts/ending/ending_ui.gd")
+const PeopleLooks = preload("res://scripts/ending/person_looks.gd")   # looks A/B/C of the people (P key)
 
 const SHOP_X := 0.0
 const FZ := -2.4                 # the street front wall
@@ -68,6 +69,7 @@ func _ready() -> void:
 	Game.actions.emit([])
 	Game.hint.emit("")
 	if SHOW_OPENING_CARD: ui.show_cover(KT.brand_name(), "Opening day")
+	PeopleLooks.from_args()
 	_build_shop()
 	scooper = ScooperScript.new(); add_child(scooper)
 	scooper.setup(cam, ice)
@@ -75,6 +77,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(func(): if state != "shopIntro": _counter_cam())
 	if painter.busy(): await painter.flushed
 	visible = true
+	if "--people-shots" in OS.get_cmdline_user_args(): PeopleLooks.shots(self); return
 	if SHOW_OPENING_CARD:
 		# the demo's cover(): the scene starts under the card, which fades after 1.8 seconds
 		_enter_shop()
@@ -526,6 +529,7 @@ static func catmull_rom(pts: Array, t: float) -> Vector3:
 func _process(delta: float) -> void:
 	var dt := minf(0.05, delta)
 	tw.step(dt)
+	PeopleLooks.tick(self)
 	for p in people: p.animate(dt)
 	if state != "shopIntro":
 		cur_pos = cur_pos.lerp(cam_pos, minf(1.0, dt * 3))
@@ -549,6 +553,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible: return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P: PeopleLooks.next(self)
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			down = true
@@ -591,7 +596,7 @@ func _hit_tub(pos: Vector2) -> bool:
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	var path := "user://ending_%s.png" % name
+	var path := "user://%s%s.png" % [PeopleLooks.shot_prefix(), name]
 	img.save_png(path)
 	print("SHOT ", ProjectSettings.globalize_path(path), "  state=", state)
 
