@@ -10,6 +10,7 @@ extends Node3D
 
 const Tex := preload("res://scripts/barn/tex.gd")
 const Shapes := preload("res://scripts/barn/shapes.gd")
+const Holder := preload("res://scripts/barn/holder.gd")
 
 const MOTES := 150
 const LANTERN_AT := Vector3(1.55, 0.9, -1.4)
@@ -36,6 +37,10 @@ func _ready() -> void:
 	_dust()
 	_window()
 	apply_look()
+	# what holds the hoof up (the farrier's knees or a stand; L flips the versions): barn/holder.gd
+	var holder := Holder.new()
+	holder.name = "Holder"
+	add_child(holder)
 
 
 ## Background colour, fog, and the soft light that fills the room (demo: background, fog and

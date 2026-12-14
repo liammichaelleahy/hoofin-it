@@ -391,12 +391,24 @@ func show_leg() -> void:
 	var h: Dictionary = Game.animal()
 	var use_b := leg_blender != null and not cloven
 	var id: String = h.get("id", "")
+	if leg_detail == 2: id = BORROW_LEGS.get(id, id)     # more detail: borrow the goat's or cow's leg
 	var own: Node3D = legs_own.get(id) if cloven else null
 	leg_code.visible = not use_b and own == null
 	if leg_blender: leg_blender.visible = use_b
 	for n in legs_own.values(): n.visible = n == own
 	feathers.visible = h.feather
 	if feathers_blender: feathers_blender.visible = h.feather
+	# a borrowed leg's pale dewclaws read as a pair of eyes on a dark coat: darken them to match it
+	if own: _tint_dewclaws(own, leg_mat.albedo_color.darkened(0.6) if id != h.get("id", "") else Color(0, 0, 0, 0))
+	_build_extras(h, id if own else ("horse" if use_b else ""))
+
+## The dewclaws' colour on a goat or cow leg; a clear colour puts back the model's own
+func _tint_dewclaws(n: Node, col: Color) -> void:
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		for i in c.mesh.get_surface_count():
+			var m: Material = c.mesh.surface_get_material(i)
+			if m and m.resource_name == "dewclaw_horn":
+				c.set_surface_override_material(i, null if col.a == 0.0 else Shapes.mat(col, 0.55))
 
 ## The animal changed: its leg colour, feathers, size and hoof shape (demo setHorse)
 func set_horse() -> void:
@@ -406,8 +418,204 @@ func set_horse() -> void:
 		bulbs = want_bulbs
 		reshape(h.get("cloven", false))
 	leg_mat.albedo_color = h.leg
+	if leg_detail == 2: leg_mat.albedo_color = LEG_EXTRAS.get(h.get("id", ""), {}).get("coat", h.leg)
 	show_leg()
 	scale = Vector3.ONE * h.scale
+
+
+# ---------- more leg detail (a version to compare) ----------
+
+## Liam (Dec 13): "the animals' legs need more detail". Two versions, Shift+L in the barn flips them
+## (barn/holder.gd), or start with -- --leg-detail=2:
+##   1: the legs as approved (the default)
+##   2: more detail: the tendons down the back of the cannon, a tuft of hair at the fetlock, and each
+##      animal's own extras below (LEG_EXTRAS); the cloven animals without a Blender leg of their own
+##      borrow the goat's or the cow's (BORROW_LEGS) instead of the old code-built tube
+## The camera looks at the back of the leg (the heels' side), so that's where the detail goes. Hair
+## hangs with gravity (down the screen, toward the toe) and always stays behind the wall, so the hoof
+## covers it and it never hides the sole.
+static var leg_detail := 1
+## (all the cow's: the goat leg's dewclaws face the camera, and on these animals they read as a pair of
+## eyes; the cow's sit round toward the sides)
+const BORROW_LEGS := {"satyr": "cow", "reindeer": "cow", "moose": "cow", "bison": "cow", "buffalo": "cow",
+	"ox": "cow", "minotaur": "cow"}
+## Per animal (anything left out uses the defaults in _build_extras):
+##   tuft: how long the hair at the back of the fetlock is (hoof units: 1 is about 16 cm), 0 for none
+##   tuft_col: its colour if not the coat's;  shag: long locks over the cannon and fetlock (bison, satyr)
+##   curtain: long hair falling each side of the hoof (unicorn's silky feathering, reindeer's thick hair)
+##   bands: dark stripes round the leg (a donkey's leg barring);  coat: a different leg colour (the
+##   moose's pale stockings);  fins: the hippocampus's sea fins;  wings: little feathers (the pegasus)
+const LEG_EXTRAS := {
+	"quarter": {"tuft": 0.22},
+	"pony": {"tuft": 0.34, "shag": 0.3},
+	"clyde": {"tuft": 0.0},                        # its feathers already cover the fetlock
+	"donkey": {"tuft": 0.2, "bands": 3},
+	"goat": {"tuft": 0.2},
+	"cow": {"tuft": 0.14},
+	"reindeer": {"tuft": 0.3, "curtain": 0.34, "curtain_col": Color("e9e2d2")},
+	"bison": {"tuft": 0.4, "shag": 0.62, "tuft_col": Color("2e2016")},
+	"buffalo": {"tuft": 0.1},
+	"ox": {"tuft": 0.18},
+	"moose": {"tuft": 0.24, "coat": Color("9a8e7c")},
+	"centaur": {"tuft": 0.24},
+	"satyr": {"tuft": 0.4, "shag": 0.55},
+	"pegasus": {"tuft": 0.16, "wings": true},     # a little fan of feathers each side of the pastern
+	"hippocampus": {"tuft": 0.0, "fins": true},
+	"unicorn": {"tuft": 0.5, "curtain": 0.62, "curtain_col": Color("fbf3f4"), "tuft_col": Color("fbf3f4")},
+	"minotaur": {"tuft": 0.34, "shag": 0.3, "tuft_col": Color("1f1510")},
+}
+## Where each Blender leg runs, from its build.py (cm turned into hoof units): the pastern leaves the
+## heels at 40 degrees, the fetlock bends the cannon 35 degrees further, nearly along the sole's plane
+const LEG_LINES := {
+	"horse": {"pastern": 10.5, "fet_d": 8.5, "can_w": 8.5, "can_d": 7.0},
+	"goat": {"pastern": 11.0, "fet_d": 8.6, "can_w": 7.5, "can_d": 6.5},
+	"cow": {"pastern": 9.0, "fet_d": 7.6, "can_w": 7.0, "can_d": 6.2},
+}
+var leg_extra: Node3D
+
+## The extras for this animal on the leg that's showing ("horse", "goat", "cow", or "" for the
+## code-built one, which gets none)
+func _build_extras(h: Dictionary, leg: String) -> void:
+	if leg_extra: leg_extra.queue_free()
+	leg_extra = null
+	if leg_detail != 2 or not LEG_LINES.has(leg): return
+	leg_extra = Node3D.new()
+	leg_extra.name = "LegExtra"
+	add_child(leg_extra)
+	var x: Dictionary = LEG_EXTRAS.get(h.get("id", ""), {})
+	var line: Dictionary = LEG_LINES[leg]
+	var cm := 1.0 / 16.0
+	var d1 := Vector3(0, -cos(deg_to_rad(40.0)), -sin(deg_to_rad(40.0)))     # up the pastern
+	var d2 := Vector3(0, -cos(deg_to_rad(5.0)), -sin(deg_to_rad(5.0)))       # up the cannon
+	var back1 := Vector3(0, -0.643, 0.766)          # the back of the pastern, facing the camera
+	var back2 := Vector3(0, -0.087, 0.996)          # the back of the cannon
+	var s0 := Vector3(0, -4.2, -2.4) * cm
+	var fet: Vector3 = s0 + d1 * float(line.pastern) * cm
+	var can_w: float = line.can_w * cm / 2; var can_d: float = line.can_d * cm / 2
+	var g := _gravity()
+	var coat: Color = leg_mat.albedo_color
+	# the flexor tendons: a long, low ridge down the middle of the back of the cannon
+	var ten := Shapes.add(leg_extra, Shapes.sphere(1.0, 12, 8), leg_mat, fet + d2 * 0.95 + back2 * (can_d - 0.045))
+	ten.basis = Basis(Vector3.RIGHT, d2, back2) * Basis.from_scale(Vector3(can_w * 0.42, 0.78, 0.08))
+	# a soft bump where the fetlock joint shows at its back
+	var bump := Shapes.add(leg_extra, Shapes.sphere(1.0, 12, 8), leg_mat, fet + back1 * (line.fet_d * cm / 2 - 0.02))
+	bump.basis = Basis(Vector3.RIGHT, d1, back1) * Basis.from_scale(Vector3(can_w * 0.7, 0.16, 0.06))
+	var hair := {}                                  # colour -> SurfaceTool, so each colour is one mesh
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = hash(h.get("id", ""))
+	# the tuft at the back of the fetlock: a fan of locks starting down the leg, then falling
+	var tuft: float = x.get("tuft", 0.2)
+	if tuft > 0.0:
+		var col: Color = x.get("tuft_col", coat.darkened(0.15))
+		for i in 15:
+			var a := (i - 7) / 7.0
+			var root: Vector3 = fet + back1 * (line.fet_d * cm / 2 - 0.01) * sqrt(1.0 - a * a * 0.6) + Vector3(a * can_w * 0.75, 0, 0) - d1 * rnd.randf_range(0.0, 0.08)
+			var dir := (-d1 * 0.6 + Vector3(a * 0.3, 0, 0) + back1 * 0.35).normalized()
+			_lock(hair, col.lightened(rnd.randf_range(-0.08, 0.08)), root, dir, g, tuft * rnd.randf_range(0.6, 1.1), 0.045, 0.006, 0.85, back1)
+	# two faint creases across the back of a horse's pastern, where it folds (ref/held_up_rasp.webp);
+	# not on the cloven legs, where with the dewclaws they made a face
+	if leg == "horse":
+		for t in [0.25, 0.38]:
+			var c: Vector3 = s0 + d1 * t
+			var pts := []
+			for k in 7:
+				var a := lerpf(-0.75, 0.75, k / 6.0)
+				pts.append(c + Vector3(sin(a) * 0.265, 0, 0) + back1 * (cos(a) * 0.215 + 0.003))
+			_band(hair, coat.darkened(0.2), pts, d1, 0.007)
+	# shaggy locks over the cannon and fetlock (bison, satyr, pony, minotaur)
+	var shag: float = x.get("shag", 0.0)
+	if shag > 0.0:
+		for i in 26:
+			var t := rnd.randf_range(0.0, 1.6)
+			var a := rnd.randf_range(-1.0, 1.0)
+			var root: Vector3 = fet + d2 * t + back2 * can_d * sqrt(1.0 - a * a) * 0.95 + Vector3(a * can_w, 0, 0)
+			var dir := (g + Vector3(a * 0.4, 0, 0)).normalized()
+			_lock(hair, coat.darkened(rnd.randf_range(0.05, 0.3)), root, dir, g, shag * rnd.randf_range(0.6, 1.0), 0.09, 0.015, 0.8, back2)
+	# a curtain of long hair falling past each side of the hoof (unicorn, reindeer)
+	var curtain: float = x.get("curtain", 0.0)
+	if curtain > 0.0:
+		var col: Color = x.get("curtain_col", coat)
+		for side in [1, -1]:
+			var out := 1.1 if side > 0 else 0.7      # the hoof is turned a little, hiding more of the +x side
+			for i in 13:
+				var k := i / 12.0
+				var root: Vector3 = s0 + d1 * lerpf(0.05, 0.65, k) + Vector3(side * 0.27, 0, 0) + back1 * 0.12
+				var dir := (g + Vector3(side * out, 0, 0)).normalized()
+				_lock(hair, col.darkened(rnd.randf_range(0.0, 0.12)), root, dir, g, curtain * rnd.randf_range(0.75, 1.05), 0.1, 0.012, 0.6, Vector3(0, 0, 1))
+	# the donkey's dark leg stripes: thin bands round the cannon
+	for i in x.get("bands", 0):
+		var band := Shapes.add(leg_extra, Shapes.cyl(1.0, 1.0, 1.0, 16, false), Shapes.mat(coat.darkened(0.55), 0.95), fet + d2 * (0.45 + i * 0.32))
+		band.basis = Basis(Vector3.RIGHT, d2, back2) * Basis.from_scale(Vector3(can_w + 0.012, 0.05, can_d + 0.012))
+	# the hippocampus's fins: broad sea-green fans out of each side of the fetlock and the cannon
+	if x.get("fins", false):
+		for side in [1, -1]:
+			for i in 6:
+				var root: Vector3 = s0 + d1 * (0.12 + i * 0.09) + Vector3(side * 0.25, 0, 0)
+				var dir := (Vector3(side * (1.4 if side > 0 else 1.0), 0, 0) + g * 0.5 - d1 * 0.4).normalized()
+				_lock(hair, Color(0.55, 0.9, 0.85, 0.65), root, dir, g, 0.36 - absf(i - 2.5) * 0.04, 0.16, 0.03, 0.25, Vector3(0, 0, 1))
+	# the pegasus: a little fan of white feathers at each side of the fetlock
+	if x.get("wings", false):
+		for side in [1, -1]:
+			for i in 6:
+				var root: Vector3 = s0 + d1 * (0.4 + i * 0.04) + Vector3(side * 0.24, 0, 0)
+				var dir := (Vector3(side, 0, 0) * 0.8 - d1 * (0.1 + i * 0.18)).normalized()
+				_lock(hair, Color("fbf8f0"), root, dir, g, 0.26 + i * 0.03, 0.02, 0.0, 0.1, Vector3(0, 0, 1), true)
+	for col in hair:
+		var m := Shapes.mat(col, 0.95, 0.0, Tex.hair(), Vector2(1, 1.5))
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if col.a < 1.0: m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var mi := MeshInstance3D.new()
+		mi.mesh = hair[col].commit()
+		mi.material_override = m
+		leg_extra.add_child(mi)
+
+## A thin strip through pts, w wide along across (a crease or a stripe lying on the leg)
+func _band(tools: Dictionary, col: Color, pts: Array, across: Vector3, w: float) -> void:
+	if not tools.has(col):
+		var st0 := SurfaceTool.new()
+		st0.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tools[col] = st0
+	var st: SurfaceTool = tools[col]
+	for j in pts.size() - 1:
+		var a: Vector3 = pts[j]; var b: Vector3 = pts[j + 1]
+		var nrm := (b - a).cross(across).normalized()
+		for v in [a - across * w, a + across * w, b + across * w, a - across * w, b + across * w, b - across * w]:
+			st.set_normal(nrm); st.set_uv(Vector2(0.5, 0.5)); st.add_vertex(v)
+
+## Straight down (the barn's floor) in the hoof's own space, as barn.gd turns it to rest
+func _gravity() -> Vector3:
+	return Basis.from_euler(Vector3(0.22, -0.12, TURN), EULER_ORDER_XYZ).inverse() * Vector3.DOWN
+
+## One flat lock of hair: from root along dir, bending toward gravity g as it goes (droop 0..1),
+## w0 wide at the root narrowing to w1, its flat side toward face. leaf: widest in the middle (a
+## feather). It never comes out past the back of the wall, so the hoof hides it from there on.
+func _lock(tools: Dictionary, col: Color, root: Vector3, dir: Vector3, g: Vector3, length: float,
+		w0: float, w1: float, droop: float, face: Vector3, leaf := false) -> void:
+	if not tools.has(col):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tools[col] = st
+	var st: SurfaceTool = tools[col]
+	var n := 6
+	var pts := [root]
+	for j in n:
+		var k := float(j + 1) / n
+		var p: Vector3 = pts[-1] + dir.lerp(g, droop * k).normalized() * (length / n)
+		p.z = minf(p.z, -0.01)
+		pts.append(p)
+	var rows := []
+	for j in n + 1:
+		var k := float(j) / n
+		var tg: Vector3 = (pts[mini(j + 1, n)] - pts[maxi(j - 1, 0)]).normalized()
+		var side := tg.cross(face).normalized()
+		if side.length() < 0.5: side = Vector3.RIGHT
+		var w := lerpf(w0, w1, k) if not leaf else 0.09 * sin(PI * minf(1.0, k * 1.1)) + 0.01
+		rows.append([pts[j] - side * w / 2, pts[j] + side * w / 2, k])
+	var nrm := face.normalized()
+	for j in n:
+		var a: Array = rows[j]; var b: Array = rows[j + 1]
+		for v in [[a[0], 0.0, a[2]], [a[1], 1.0, a[2]], [b[1], 1.0, b[2]], [a[0], 0.0, a[2]], [b[1], 1.0, b[2]], [b[0], 0.0, b[2]]]:
+			st.set_normal(nrm); st.set_uv(Vector2(v[1], v[2])); st.add_vertex(v[0])
 
 
 # ---------- the sole as a height field ----------
