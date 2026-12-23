@@ -1,0 +1,23 @@
+{
+  "about": "The barn around the hoof. Built at the game's scale: 100 cm here = 1 unit in the game. x is across, y is depth (+ is away from you), z is up. The camera sits at (5, -195, 8) looking at the hoof, which floats at (0, 0, 0). Run: Blender -b --factory-startup --python blender/barn_set/build.py -- room floor props straw lantern view",
+  "floor_z": -105,
+  "wall_y": 360,
+  "pixels_per_unit": {"room": 50, "floor": 72, "props": 62, "lantern": 80},
+  "window": {"x": [128, 212], "z": [36, 124], "casing": 9},
+  "stall": {"x": [248, 352], "z": [-105, 118], "door_top": -4},
+  "posts": {"x": [-205, 232], "size": 26, "y": 333},
+  "beam": {"z": 156, "size": 32, "y": 333},
+  "bales": [
+    {"at": [-240, 250, -105], "turn": -14},
+    {"at": [-219, 258, -54], "turn": -5},
+    {"at": [-141, 303, -105], "turn": 7}
+  ],
+  "bale_size": [120, 62, 51],
+  "bucket": {"at": [207, 218, -105], "top_r": 24, "bottom_r": 17.5, "height": 36},
+  "anvil": {"at": [152, 276, -105], "stump_r": 21, "stump_h": 50, "length": 52},
+  "sack": {"at": [286, 300, -105], "height": 62},
+  "shelf": {"x": [-352, -286], "z": 68},
+  "lantern": {"hook": [178, 140, 150], "body_z": 55},
+  "horseshoe": {"at": [-176, 357, 62], "r": 13},
+  "triangle_budget": 25000
+}
