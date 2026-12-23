@@ -463,3 +463,17 @@ def finish_model(obs, name, px=512, light=(-0.35, -0.3, 0.9), joints=(), extra=(
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_apply=True)
     print("EXPORTED %s  picture %d px over %.1f cm" % (out, px, cm))
     return m
+
+
+# ---------- colours added for the hand tools (Dec 23): act 3's bronze and silver, gritty discs, steam and storm ----------
+RAMPS.update({
+    "bronze":   ["#2a1730", "#5a2c2c", "#8f4e2c", "#c07a35", "#e6ab55", "#ffe3a0"],
+    "silver":   ["#2c3050", "#59638a", "#8d9bbb", "#bfcbdc", "#e6edf0", "#fffef6"],
+    "copper":   ["#30122c", "#692a2e", "#a5482f", "#d9713f", "#f5a266", "#ffdba8"],
+    "grit":     ["#5a2a1c", "#96511d", "#d08a22", "#f0b936", "#ffdf6a", "#fff7b8"],
+    "ice":      ["#22406e", "#3a75a5", "#66abc9", "#9cd6e2", "#d0f1ef", "#fbfff6"],
+    "storm":    ["#1b1c52", "#2f43a0", "#3f7fe0", "#69bcff", "#b4ebff", "#fffff0"],
+    "ember":    ["#3a0d1e", "#8a1f1c", "#d8481c", "#ff8a26", "#ffc94f", "#fff6b0"],
+})
+_KIND.update({"bronze": "steel", "silver": "steel", "copper": "steel", "grit": "stone", "ice": "plain", "storm": "plain",
+              "ember": "plain"})

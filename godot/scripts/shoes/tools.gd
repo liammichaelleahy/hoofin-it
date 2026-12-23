@@ -9,47 +9,82 @@ extends RefCounted
 
 const Kit := preload("res://scripts/shoes/kit.gd")
 
-## The Blender models (blender/<model>/, Dec 2). Until Liam picks, B in the barn while trimming
-## flips between them and the code-built tools below (blender = false).
-const NIPPERS_GLB := "res://models/nippers.glb"
-const ELECTRIC_GLB := "res://models/electric_trimmer.glb"
-const RASP_GLB := "res://models/hoof_rasp.glb"
-## The shoeing line (Dec 4): B in the barn while shoeing flips them with the code-built hammers.
-## hand: where the hand holds it, in the Blender file's cm (Blender X, Y, Z); scale: its size in hand
+const ActSwap := preload("res://scripts/look/act_swap.gd")
+
+## The Blender models (blender/<model>/build.py, painted since Dec 23), one for each act: act 1's farm
+## tools, act 2's field tools, act 3's bronze, silver and gold. B in the barn while trimming or shoeing
+## flips between them and the old code-built tools below (blender = false).
+## scale: its size in hand. glow: parts that shine by themselves, and the colour they add
+const NIPPERS := [
+	{"file": "res://models/nippers.glb", "scale": 1.25},
+	{"file": "res://models/field_nippers.glb", "scale": 1.25},
+	{"file": "res://models/bronze_shears.glb", "scale": 1.4},
+]
+const RASPS := [
+	{"file": "res://models/hoof_rasp.glb", "scale": 1.1},
+	{"file": "res://models/draw_rasp.glb", "scale": 1.1},
+	{"file": "res://models/silver_shears.glb", "scale": 1.4},
+]
+const ELECTRICS := [
+	{"file": "res://models/electric_trimmer.glb", "scale": 1.15},
+	{"file": "res://models/angle_grinder.glb", "scale": 1.15},
+	{"file": "res://models/lightning_trimmer.glb", "scale": 1.15, "glow": {"teeth": Color(0.05, 0.22, 0.5)}},
+]
+## The shoeing line, three tiers for each act. hand: where the hand holds it, in the Blender file's cm
+## (Blender X, Y, Z), which the tap swings about; face: which side shows (kit.gd posed())
 const HAMMERS := [
-	{"file": "res://models/rounding_hammer.glb", "hand": Vector3(0, 30.0, 5.4), "scale": 1.3},
-	{"file": "res://models/driving_hammer.glb", "hand": Vector3(0, 28.0, 5.5), "scale": 1.3},
-	{"file": "res://models/power_nailer.glb", "hand": Vector3(0, 20.9, -7.9), "scale": 0.9},
+	[{"file": "res://models/rounding_hammer.glb", "hand": Vector3(0, 23.0, 5.6), "scale": 1.45, "face": "x"},
+	{"file": "res://models/driving_hammer.glb", "hand": Vector3(0, 23.0, 6.0), "scale": 1.45, "face": "x"},
+	{"file": "res://models/power_nailer.glb", "hand": Vector3(0, 17.8, -6.4), "scale": 1.05, "face": "grip"}],
+	[{"file": "res://models/iron_hammer.glb", "hand": Vector3(0, 23.0, 5.6), "scale": 1.45, "face": "x"},
+	{"file": "res://models/sledge.glb", "hand": Vector3(0, 24.0, 6.1), "scale": 1.45, "face": "x"},
+	{"file": "res://models/twin_nailer.glb", "hand": Vector3(0, 17.8, -6.4), "scale": 1.05, "face": "grip"}],
+	[{"file": "res://models/bronze_hammer.glb", "hand": Vector3(0, 22.0, 5.6), "scale": 1.45, "face": "x"},
+	{"file": "res://models/silver_hammer.glb", "hand": Vector3(0, 22.0, 6.0), "scale": 1.45, "face": "x"},
+	{"file": "res://models/hephaestus_hammer.glb", "hand": Vector3(0, 21.0, 6.5), "scale": 1.45, "face": "x", "glow": {"ember": Color(0.42, 0.1, 0.0)}}],
 ]
 ## Every Blender tool is held in the pose they all share (kit.gd posed(), Liam, Dec 4): for the
 ## hammers, the head runs up and to the right from the striking face (under the mouse), the handle
 ## down and to the right, and the gold plate faces you, so the head reads side-on.
 static var blender := true
 
-## A Blender trimming tool's turn in the hand: its top (glTF +Y) faces you
-static func _held(s: float) -> Basis:
-	return Kit.posed("y", s)
+## Put this act's model in a tool's root, in place of the last act's. Returns the model.
+static func _swap_in(root: Node3D, spec: Dictionary, face := "y") -> Node3D:
+	if root.has_meta("model"): root.get_meta("model").queue_free()
+	var m: Node3D = load(spec.file).instantiate()
+	m.basis = Kit.posed(face, spec.scale)
+	root.add_child(m)
+	root.set_meta("model", m)
+	return m
+
+## Let the named parts shine by themselves (after as_hand_tool has given them their painted materials)
+static func _glow(m: Node3D, spec: Dictionary) -> void:
+	for part in spec.get("glow", {}):
+		var mi := m.find_child(part, true, false) as MeshInstance3D
+		if mi == null: continue
+		var mat: ShaderMaterial = mi.get_surface_override_material(0).duplicate()
+		mat.set_shader_parameter("emission", spec.glow[part])
+		mi.set_surface_override_material(0, mat)
 
 
 # ---------- hoof nippers ----------
 
 static func nippers() -> Node3D:
-	if blender and ResourceLoader.exists(NIPPERS_GLB): return _nippers_blender()
+	if blender: return _nippers_blender()
 	return _nippers_code()
 
 ## The Blender nippers: half_a and half_b turn about the bolt, which is their local Y in Godot
 ## (half_a opens with +, half_b with -)
 static func _nippers_blender() -> Node3D:
 	var root := Node3D.new()
-	var m: Node3D = load(NIPPERS_GLB).instantiate()
-	m.basis = _held(0.9)
-	root.add_child(m)
-	root.set_meta("a", m.find_child("half_a", true, false))
-	root.set_meta("b", m.find_child("half_b", true, false))
 	root.set_meta("axis", 1)
 	root.set_meta("snap", 0.0)
 	root.visible = false
-	Kit.as_hand_tool(root)
+	ActSwap.add(root, func(act: int):
+		var m := _swap_in(root, NIPPERS[act - 1])
+		root.set_meta("a", m.find_child("half_a", true, false))
+		root.set_meta("b", m.find_child("half_b", true, false))
+		Kit.as_hand_tool(root))
 	return root
 
 ## Two steel halves crossing at a pivot, with red rubber grips (blue on the Wide nippers).
@@ -116,45 +151,46 @@ static func anim_nippers(nip: Node3D, dt: float) -> void:
 
 # ---------- hoof rasp (trimming tier 1) ----------
 
-## The Blender rasp: its toothed face toward you, the middle of the teeth under the mouse
+## The rasp: its toothed face toward you, the middle of the teeth under the mouse (act 3's silver
+## shears do the same job, their points under the mouse)
 static func rasp() -> Node3D:
 	var root := Node3D.new()
-	var m: Node3D = load(RASP_GLB).instantiate()
-	m.basis = _held(0.75)
-	root.add_child(m)
 	root.visible = false
-	Kit.as_hand_tool(root)
+	ActSwap.add(root, func(act: int):
+		_swap_in(root, RASPS[act - 1])
+		Kit.as_hand_tool(root))
 	return root
 
 
 # ---------- electric trimmer ----------
 
 static func electric() -> Node3D:
-	if blender and ResourceLoader.exists(ELECTRIC_GLB): return _electric_blender()
+	if blender: return _electric_blender()
 	return _electric_code()
 
 ## The Blender trimmer: an angle grinder whose disc spins about its own Z, with its teeth and
 ## nut moved onto the disc so they turn with it
 static func _electric_blender() -> Node3D:
 	var root := Node3D.new()
-	var m: Node3D = load(ELECTRIC_GLB).instantiate()
-	m.basis = _held(0.9)
-	root.add_child(m)
-	var disc := m.find_child("disc", true, false) as Node3D
-	for name in ["teeth", "nut"]:
-		var rider := m.find_child(name, true, false) as Node3D
-		if disc and rider:
-			var at := rider.transform
-			rider.get_parent().remove_child(rider)
-			rider.owner = null
-			disc.add_child(rider)
-			rider.transform = disc.transform.affine_inverse() * at
-	root.set_meta("disc", disc)
 	root.set_meta("disc_axis", Vector3(0, 0, 1))
 	root.set_meta("spin", 0.0)
 	root.set_meta("kick", 0.0)
 	root.visible = false
-	Kit.as_hand_tool(root)
+	ActSwap.add(root, func(act: int):
+		var spec: Dictionary = ELECTRICS[act - 1]
+		var m := _swap_in(root, spec)
+		var disc := m.find_child("disc", true, false) as Node3D
+		for name in ["teeth", "nut"]:
+			var rider := m.find_child(name, true, false) as Node3D
+			if disc and rider:
+				var at := rider.transform
+				rider.get_parent().remove_child(rider)
+				rider.owner = null
+				disc.add_child(rider)
+				rider.transform = disc.transform.affine_inverse() * at
+		root.set_meta("disc", disc)
+		Kit.as_hand_tool(root)
+		_glow(m, spec))
 	return root
 
 ## A yellow body with a black grip and a cord, and a spinning steel disc half-hidden by a guard.
@@ -227,7 +263,7 @@ static func _open_ring(r: float, h: float, segs: int, arc: float) -> ArrayMesh:
 ## Tier 0 Rounding hammer, 1 Driving hammer, 2 Power nailer. The striking face (the nailer's nose)
 ## sits exactly at the origin, under the mouse; the swing pivots at the hand.
 static func hammer() -> Node3D:
-	if blender and ResourceLoader.exists(HAMMERS[0].file): return _hammer_blender()
+	if blender: return _hammer_blender()
 	return _hammer_code()
 
 ## The Blender hammers. Each tier has its own pivot at its hand, so the tap swings about the hand.
@@ -235,31 +271,33 @@ static func hammer() -> Node3D:
 ## -Z); the nailer fires along -Y (Godot +Z) with its grip hanging down -Z (Godot -Y).
 static func _hammer_blender() -> Node3D:
 	var root := Node3D.new()
-	# the hammers' own pose is the shared "flat" one (kit.gd), the same as HAMMER_ANGLE / HAMMER_TILT
-	var plate := Kit.TOOL_FACE                                            # toward you: the side-on view
-	var pivots := []; var bodies := []
-	for i in HAMMERS.size():
-		var spec: Dictionary = HAMMERS[i]
-		# hammers: head up the model's Y, handle down its -Z; nailer: grip down its -Y
-		var b := Kit.posed("x" if i < 2 else "grip", spec.scale)
-		var h: Vector3 = spec.hand
-		var hand := b * (Vector3(h.x, h.z, -h.y) * 0.01)   # Blender cm -> Godot metres, then into the hand
-		var pivot := Node3D.new()
-		pivot.position = hand
-		root.add_child(pivot)
-		var m: Node3D = load(spec.file).instantiate()
-		m.basis = b
-		m.position = -hand
-		pivot.add_child(m)
-		pivots.append(pivot); bodies.append(pivot)
-	root.set_meta("swing_axis", plate)
-	root.set_meta("pivots", pivots)
-	root.set_meta("bodies", bodies)
+	root.set_meta("swing_axis", Kit.TOOL_FACE)            # toward you: the side-on view
 	root.set_meta("swing", 0.0)
-	set_hammer_tier(root, 0)
-	anim_hammer(root, 0.0)
+	root.set_meta("bodies", [])
+	root.set_meta("tier", 0)
 	root.visible = false
-	Kit.as_hand_tool(root)
+	ActSwap.add(root, func(act: int):
+		for old in root.get_meta("bodies"): old.queue_free()
+		var pivots := []
+		for spec in HAMMERS[act - 1]:
+			# hammers: head up the model's Y, handle down its -Z; nailers: grip down its -Y
+			var b := Kit.posed(spec.face, spec.scale)
+			var h: Vector3 = spec.hand
+			var hand := b * (Vector3(h.x, h.z, -h.y) * 0.01)   # Blender cm -> Godot metres, then into the hand
+			var pivot := Node3D.new()
+			pivot.position = hand
+			root.add_child(pivot)
+			var m: Node3D = load(spec.file).instantiate()
+			m.basis = b
+			m.position = -hand
+			pivot.add_child(m)
+			pivots.append(pivot)
+			Kit.as_hand_tool(pivot)
+			_glow(m, spec)
+		root.set_meta("pivots", pivots)
+		root.set_meta("bodies", pivots)
+		set_hammer_tier(root, root.get_meta("tier"))
+		anim_hammer(root, 0.0))
 	return root
 
 ## The code-built hammers, built so the striking face sits exactly at the origin (the mouse) and
@@ -324,6 +362,7 @@ static func _hammer_body(body: Node3D, tier: int) -> void:
 ## Show the model for the hammer tier you own (demo: syncHammerModel)
 static func set_hammer_tier(ham: Node3D, tier: int) -> void:
 	var bodies: Array = ham.get_meta("bodies")
+	ham.set_meta("tier", tier)
 	for i in bodies.size(): bodies[i].visible = i == tier
 
 ## Resting a little raised; a tap brings the face down onto the nail, then it lifts back (demo: animHammer)

@@ -9,7 +9,12 @@ extends RefCounted
 ## Build a tool with ordinary StandardMaterial3Ds, then call
 ##     ToolLayer.apply(tool_node)
 ## and every mesh under it is switched to the "drawn on top" version of its material.
+## Painted Blender models (blender/lib/paint.py) become painted pixels, drawn on top the same way
+## (look/pix.gd's on_top); a mesh that already has its painted material is left as it is.
 ##   const ToolLayer := preload("res://scripts/barn/tool_layer.gd")
+
+const Pix := preload("res://scripts/look/pix.gd")
+const Kit := preload("res://scripts/shoes/kit.gd")
 
 const CODE := """
 shader_type spatial;
@@ -72,7 +77,8 @@ static func layered(m: Material) -> Material:
 	return out
 
 ## Switch every mesh under node (and node itself) to draw on top. Tools also stop casting shadows.
-static func apply(node: Node) -> void:
+static func apply(node: Node, size := 1.0) -> void:
+	if node is Node3D: size *= (node as Node3D).basis.get_scale().x
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -81,5 +87,8 @@ static func apply(node: Node) -> void:
 		elif mi.mesh:
 			for s in mi.mesh.get_surface_count():
 				var m := mi.get_active_material(s)
+				if m is StandardMaterial3D and m.resource_name.begins_with("painted_"):
+					Kit.paint_tool(mi, size)
+					break
 				if m: mi.set_surface_override_material(s, layered(m))
-	for c in node.get_children(): apply(c)
+	for c in node.get_children(): apply(c, size)
