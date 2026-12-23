@@ -31,6 +31,10 @@ We do that live, in `godot/look/pix.gdshaderinc` (F4 in the game flips painted /
 versions (`-- sledge` for one), sharing `lib/handtools.py`. People and the shop use `lib/handpaint.py` (paint.py plus
 painted-on details such as faces and brick).
 
+**The title screen's picture:** `PYTHON=<a python with Pillow and numpy> blender/title_scene/build.sh` (about a minute).
+`build.py` models the farm and photographs it in passes, `pixels.py` colours them: the colours for each time of day are
+in its PAINT section, and running `pixels.py` alone repaints in seconds (same `TITLE_WORK` folder).
+
 **Learned the hard way (Dec 23):**
 - Many small pieces waste the picture: build a repeated thing once and place it several times in the game (the
   temple is one tenth, set ten times; the cupboards are one, set three times).
