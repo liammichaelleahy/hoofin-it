@@ -47,19 +47,19 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--legs="):
 			look = clampi(LETTERS.find(a.trim_prefix("--legs=").to_lower()), 0, LOOKS.size() - 1)
-		if a.begins_with("--leg-detail="): HoofScript.leg_detail = clampi(int(a.trim_prefix("--leg-detail=")), 1, 2)
+		if a.begins_with("--leg-detail="): HoofScript.leg_detail = clampi(int(a.trim_prefix("--leg-detail=")), 1, 3)
 	if "--legs-test" in OS.get_cmdline_user_args(): _legs_test.call_deferred()
 	if "--legs-check" in OS.get_cmdline_user_args(): _legs_check.call_deferred()
 
-## L flips through the versions of what holds the hoof; Shift+L flips the leg between as approved
-## and more detail (hoof.gd leg_detail)
+## L flips through the versions of what holds the hoof; Shift+L flips the animal's leg between the
+## painted ones and the two older versions (hoof.gd leg_detail)
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo): return
 	if e.keycode != KEY_L or Game.scene != "barn": return
 	if e.shift_pressed:
-		HoofScript.leg_detail = 3 - HoofScript.leg_detail
+		HoofScript.leg_detail = HoofScript.leg_detail % 3 + 1
 		barn.hoof.set_horse()
-		Game.toast.emit("Legs: " + ["1 · as approved", "2 · more detail"][HoofScript.leg_detail - 1])
+		Game.toast.emit("Legs: " + ["1 · the old ones", "2 · old, more detail", "3 · painted"][HoofScript.leg_detail - 1])
 	else:
 		set_look((look + 1) % LOOKS.size())
 		Game.toast.emit("Holding the hoof: " + LOOKS[look])
@@ -342,7 +342,7 @@ func _legs_test() -> void:
 	var det: int = HoofScript.leg_detail
 	_unhandled_key_input(key)
 	if HoofScript.leg_detail == det: fails += 1; print("FAIL Shift+L: leg detail stayed ", det)
-	_unhandled_key_input(key)
+	for i in 2: _unhandled_key_input(key)
 	if HoofScript.leg_detail != det: fails += 1; print("FAIL Shift+L: leg detail didn't come back")
 	set_look(was)
 	# nothing here may move the hoof: it must be where barn.gd put it
@@ -412,7 +412,7 @@ func _legs_check() -> void:
 	var checked := 0
 	for a in Game.ANIMALS:
 		Game.horse = Game.animal_index(a.id)
-		for det in [1, 2]:
+		for det in [1, 2, 3]:
 			HoofScript.leg_detail = det
 			barn.hoof.set_horse()
 			for n in LOOKS.size():
@@ -428,6 +428,6 @@ func _legs_check() -> void:
 								fails += 1
 								if fails < 10: print("FAIL %s %s: %s covers the sole at %s" % [a.id, LOOKS[n], mi.name, q])
 	set_look(0)
-	HoofScript.leg_detail = 1
+	HoofScript.leg_detail = 3
 	print("LEGS CHECK: %d points checked, %d failed" % [checked, fails])
 	get_tree().quit()

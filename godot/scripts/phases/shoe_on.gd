@@ -75,7 +75,7 @@ func begin() -> void:
 	for l in ShoeScript.pieces(rim):
 		var sh := ShoeScript.new()
 		hoof.add_child(sh)
-		sh.build(rim, func(n): return rim.h[n], ShoeScript.shoe_mat(Kit.shoe_tex(false, ShoeScript.nail_fracs(rim, l)), Color("a9b3be"), 0.3, 0.45), l)
+		sh.build(rim, func(n): return rim.h[n], ShoeScript.shoe_mat(Kit.shoe_tex(false, ShoeScript.nail_fracs(rim, l)), Color.WHITE, 0.45, 0.15), l)
 		shoes.append(sh)
 		# it drops in from above and settles onto the wall
 		var z1: float = hoof.z0
@@ -116,7 +116,8 @@ func on_input(e: InputEvent) -> void:
 func _nail_mesh() -> Node3D:
 	var g := Node3D.new()
 	var m := Kit.steel(Color("d8dde2"), 0.28)
-	Kit.box(g, Vector3(0.016, 0.016, 0.01), m)
+	# a chamfered square head (four sides, narrower on top) on a flat shank
+	Kit.cyl(g, 0.0095, 0.0135, 0.013, 4, m).basis = Basis(Vector3(0, 0, 1), PI / 4) * Basis(Vector3.RIGHT, PI / 2)
 	Kit.box(g, Vector3(0.006, 0.006, 0.04), m, Vector3(0, 0, -0.022))
 	return g
 

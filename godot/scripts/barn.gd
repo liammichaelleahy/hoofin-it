@@ -109,6 +109,7 @@ func _ready() -> void:
 	enter_barn()
 	if "--shot" in OS.get_cmdline_user_args(): _self_test()
 	if "--hoof=all" in OS.get_cmdline_user_args(): _hoof_sheet()
+	preload("res://scripts/look/hoof_lab.gd").start(self)
 	if "--pick-looks" in OS.get_cmdline_user_args(): _pick_looks()
 	if "--trim-looks" in OS.get_cmdline_user_args(): _trim_looks()
 	if "--rasp-looks" in OS.get_cmdline_user_args(): _rasp_looks()

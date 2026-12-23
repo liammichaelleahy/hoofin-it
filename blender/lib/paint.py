@@ -432,12 +432,13 @@ def bake(obs, name, px=512, light=(-0.35, -0.3, 0.9), samples=24, extra=()):
     return img
 
 
-def finish_model(obs, name, px=512, light=(-0.35, -0.3, 0.9), joints=(), extra=(), samples=24, out=None, angle=50):
-    """Check, unwrap, paint and write godot/models/<name>.glb. Objects keep their names and places."""
-    report(obs, joints)
-    cm = unwrap(obs, angle=angle)
-    img = bake(obs, name, px, light, samples, extra)
-    m = bpy.data.materials.new(("painted_%.2f" % cm).replace(".", "_"))
+def paint_group(obs, name, px=512, light=(-0.35, -0.3, 0.9), extra=(), samples=24, angle=50, tag="", cm=None):
+    """Unwrap and paint these parts into one picture of their own. tag: a name the game can look for in
+    the material's name (painted_12_34__coat), to tint one group of a model and not another. cm: pass how
+    many cm the picture's side covers if you've already laid the parts out flat yourself"""
+    cm = cm or unwrap(obs, angle=angle)
+    img = bake(obs, name + tag, px, light, samples, extra)
+    m = bpy.data.materials.new(("painted_%.2f" % cm).replace(".", "_") + ("__" + tag if tag else ""))
     m.use_nodes = True
     p = m.node_tree.nodes["Principled BSDF"]
     t = m.node_tree.nodes.new("ShaderNodeTexImage")
@@ -445,12 +446,21 @@ def finish_model(obs, name, px=512, light=(-0.35, -0.3, 0.9), joints=(), extra=(
     m.node_tree.links.new(t.outputs[0], p.inputs["Base Color"])
     p.inputs["Roughness"].default_value = 0.8
     p.inputs["Metallic"].default_value = 0.0
+    img.pack()
+    print("PAINTED %s%s  picture %d px over %.1f cm" % (name, " " + tag if tag else "", px, cm))
+    return m
+
+
+def use_paint(obs, m):
+    """Wear the finished picture (after every group is baked: baking needs the paint materials)"""
     for o in obs:
         o.data.materials.clear()
         o.data.materials.append(m)
         for poly in o.data.polygons:
             poly.material_index = 0
-    img.pack()
+
+
+def export(obs, name, out=None):
     out = out or os.path.join(ROOT, "godot", "models", name + ".glb")
     bpy.ops.object.select_all(action="DESELECT")
     keep = set(obs)
@@ -461,5 +471,13 @@ def finish_model(obs, name, px=512, light=(-0.35, -0.3, 0.9), joints=(), extra=(
     for o in bpy.data.objects:
         o.select_set(o in keep or o.get("export", False))
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_apply=True)
-    print("EXPORTED %s  picture %d px over %.1f cm" % (out, px, cm))
+    print("EXPORTED", out)
+
+
+def finish_model(obs, name, px=512, light=(-0.35, -0.3, 0.9), joints=(), extra=(), samples=24, out=None, angle=50):
+    """Check, unwrap, paint and write godot/models/<name>.glb. Objects keep their names and places."""
+    report(obs, joints)
+    m = paint_group(obs, name, px, light, extra, samples, angle)
+    use_paint(obs, m)
+    export(obs, name, out)
     return m

@@ -79,27 +79,14 @@ static func _finish(img: Image) -> ImageTexture:
 static func shoe_tex(rusty: bool, holes: Array = NAIL_AT) -> ImageTexture:
 	var key := ("shoe_rust" if rusty else "shoe_steel") + ("" if holes == NAIL_AT else str(holes))
 	if _cache.has(key): return _cache[key]
-	var W := 512; var H := 64
-	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
-	if rusty:
-		img.fill(Color("7d6e64"))
-		speckle(img, 2200, ["a86a38", "5a4c44", "c0844a", "8f857c", "6a5444"], 1, 4, 0.3, 0.85)
-	else:
-		for y in H:
-			var t := float(y) / (H - 1)
-			var c := Color("eef1f4").lerp(Color("c9ced5"), t / 0.45) if t < 0.45 else Color("c9ced5").lerp(Color("a3aab3"), (t - 0.45) / 0.55)
-			for x in W: img.set_pixel(x, y, c)
-		for i in 260:
-			var py := randf_range(0, H); var px := randf_range(0, W)
-			line(img, Vector2(px, py), Vector2(px + randf_range(20, 90), py + randf_range(-1, 1)), Color(1, 1, 1, randf_range(0.08, 0.25)))
-	var gy := roundi(H * 0.3)
-	rect(img, 0, gy - 5, W, 10, Color8(28, 20, 16, 204) if rusty else Color8(70, 76, 86, 217))
-	rect(img, 0, gy + 5, W, 2, Color8(150, 100, 60, 89) if rusty else Color8(255, 255, 255, 178))
-	var edge := Color(0, 0, 0, 0.3) if rusty else Color8(40, 44, 50, 89)
-	rect(img, 0, 0, W, 3, edge)
-	rect(img, 0, H - 4, W, 4, edge)
+	# painted by blender/textures/build.py; the nail holes go in here, since they move with the shoe
+	var img: Image = load("res://look/tex/shoe_%s.png" % ("rust" if rusty else "steel")).get_image()
+	if img.is_compressed(): img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var W := img.get_width(); var H := img.get_height()
+	var gy := roundi(H * 0.315)
 	for f in holes:
-		rect(img, f * W - 6, gy - 6, 12, 12, Color("141210"))
+		rect(img, f * W - 6, gy - 4, 12, 7, Color("1c1418"))
 	_cache[key] = _finish(img)
 	return _cache[key]
 

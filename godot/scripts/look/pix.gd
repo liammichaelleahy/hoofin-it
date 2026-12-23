@@ -30,6 +30,7 @@ uniform float roughness = 0.9;
 uniform float metallic = 0.0;
 uniform float specular = 0.3;
 uniform bool use_vcol = false;
+uniform bool vcol_srgb = false;
 uniform vec3 emission : source_color = vec3(0.0);
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
@@ -37,7 +38,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 t = tint.rgb;
-	if (use_vcol) t *= COLOR.rgb;
+	if (use_vcol) t *= vcol_srgb ? pow(COLOR.rgb, vec3(2.2)) : COLOR.rgb;
 	ALBEDO = pix_read(tex, UV, cells, t, levels, dither);
 	ROUGHNESS = roughness; METALLIC = metallic; SPECULAR = specular; EMISSION = emission;
 	ALPHA_LINE
@@ -70,7 +71,7 @@ static func mat(tex: Texture2D, px, opts := {}) -> ShaderMaterial:
 	m.set_shader_parameter("tint", t)
 	m.set_shader_parameter("cells", px if px is Vector2 else Vector2(px, px))
 	m.set_shader_parameter("uv_scale", opts.get("uv", Vector2.ONE))
-	for o in [["levels", "levels"], ["dither", "dither"], ["rough", "roughness"], ["metal", "metallic"], ["spec", "specular"], ["vcol", "use_vcol"], ["glow", "emission"]]:
+	for o in [["levels", "levels"], ["dither", "dither"], ["rough", "roughness"], ["metal", "metallic"], ["spec", "specular"], ["vcol", "use_vcol"], ["vcol_srgb", "vcol_srgb"], ["glow", "emission"]]:
 		if opts.has(o[0]): m.set_shader_parameter(o[1], opts[o[0]])
 	return m
 
@@ -78,7 +79,7 @@ static func mat(tex: Texture2D, px, opts := {}) -> ShaderMaterial:
 static func from_standard(sm: StandardMaterial3D, px, on_top := false) -> ShaderMaterial:
 	return mat(sm.albedo_texture, px, {"tint": sm.albedo_color, "uv": Vector2(sm.uv1_scale.x, sm.uv1_scale.y),
 		"rough": sm.roughness, "metal": sm.metallic, "spec": sm.metallic_specular * 0.6, "on_top": on_top,
-		"two_sided": sm.cull_mode == BaseMaterial3D.CULL_DISABLED, "vcol": sm.vertex_color_use_as_albedo,
+		"two_sided": sm.cull_mode == BaseMaterial3D.CULL_DISABLED, "vcol": sm.vertex_color_use_as_albedo, "vcol_srgb": sm.vertex_color_is_srgb,
 		"glow": sm.emission * sm.emission_energy_multiplier if sm.emission_enabled else Color(0, 0, 0),
 		"see_through": sm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA})
 

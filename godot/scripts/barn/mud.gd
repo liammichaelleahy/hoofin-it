@@ -14,6 +14,8 @@ extends RefCounted
 ##   finds   true if finds hide where this is the top layer still on
 ##   grain   (optional) how speckled it is: each point a little lighter or darker, 0..1
 ##   pebbles (optional) the share of points that show a light pebble
+##   wet     (optional) how much it shines, 0..1;  clod: how lumpy it is, in hoof units
+##   stalks  (optional) its specks lie in long strands (feathers, seaweed), not little clumps
 ##   deep_dark (optional) how much darker each layer down is (0.14 if not given)
 ##
 ## Dry grit (the donkey's): Liam chose A, sand (Dec 1). B gravel and C red dust are kept;
@@ -27,9 +29,9 @@ const GRIT_LOOKS := [
 ]
 
 const MATERIALS := {
-	"crust": {"name": "Dry crust", "color": Color("64574a"), "sound": "crust", "pick": "normal", "finds": true},
-	"packed": {"name": "Packed mud", "color": Color("45301c"), "sound": "packed", "pick": "normal", "finds": false},
-	"muck": {"name": "Wet muck", "color": Color("24180e"), "sound": "muck", "pick": "normal", "finds": false},
+	"crust": {"name": "Dry crust", "color": Color("a0876a"), "sound": "crust", "pick": "normal", "finds": true},
+	"packed": {"name": "Packed mud", "color": Color("5f3f25"), "wet": 0.12, "sound": "packed", "pick": "normal", "finds": false},
+	"muck": {"name": "Wet muck", "color": Color("33221c"), "wet": 0.75, "clod": 0.004, "sound": "muck", "pick": "normal", "finds": false},
 	"grit": {"name": "Dry grit", "color": Color("b59d78"), "sound": "grit_sand", "pick": "normal", "finds": true},
 	# the reindeer's snow and ice (Liam, Dec 13): pale blue-white, three layers to chip through, which
 	# the ice chisel cracks in one pass (hoof.gd scrape_at). Gravel's crunch stands in for an ice sound.
@@ -43,17 +45,17 @@ const MATERIALS := {
 	# the pegasus's rooftop shingle grit (Liam, Dec 13): slate grey, with stray white feathers and dark
 	# tar-paper bits in it (specks). Gravel's crunch fits it.
 	"shingle": {"name": "Shingle grit", "color": Color("6d7178"), "sound": "grit_gravel", "pick": "normal", "finds": true, "grain": 0.18, "pebbles": 0.06,
-		"specks": [Color("fbf8f0"), Color("2b2d31")]},
+		"stalks": true, "specks": [Color("fbf8f0"), Color("2b2d31")]},
 	# the water buffalo's wet rice-paddy mud (Liam, Dec 13): dark grey-brown and glossy (pale specks as
 	# glints, a sheen in hoof.gd vertex_look; the layer under it wetter and darker). The pick smears it onto the mud beside it, unless it's
 	# the mud scraper (hoof.gd scrape_at). Wet muck's squelch stands in for its sound.
-	"wet": {"name": "Wet paddy mud", "color": Color("4a4037"), "deep_col": Color("2a221b"), "sound": "muck", "pick": "smear", "finds": true, "grain": 0.05, "pebbles": 0.05},
+	"wet": {"name": "Wet paddy mud", "wet": 0.85, "clod": 0.004, "color": Color("4a4037"), "deep_col": Color("2a221b"), "sound": "muck", "pick": "smear", "finds": true, "grain": 0.05, "pebbles": 0.05},
 	# the hippocampus's sea mess (Liam, Dec 13): a crust of barnacles that takes two strokes (one cracks the
 	# shell; the silver pick pops them in one tap, hoof.gd scrape_at) over wet sand with green seaweed in it.
 	"barnacle": {"name": "Barnacles", "color": Color("d9d4c7"), "sound": "grit_gravel", "pick": "crack", "finds": true, "grain": 0.2, "pebbles": 0.12,
 		"specks": [Color("3a3a36"), Color("8e8a80")]},
 	"sand": {"name": "Sea sand", "color": Color("c8b48a"), "sound": "grit_sand", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.0,
-		"specks": [Color("3f6b3a"), Color("2a4a2e")]},
+		"stalks": true, "specks": [Color("3f6b3a"), Color("2a4a2e")]},
 	# the unicorn's glittery rainbow crust (Liam, Dec 13): its colour is worked out per point in hoof.gd
 	# vertex_look, its crumbs sparkle in every colour (barn.gd layer_mat). The golden scraper peels it
 	# off in a sheet wider than the pick (hoof.gd scrape_at, like the bison's chunks).
@@ -64,8 +66,8 @@ const MATERIALS := {
 	# any other animal) with strands of pond weed tangled in it (barn/stuck.gd). Only a shade darker per
 	# layer ("deep_dark"), since it starts so dark; the light flecks are wet glints. Wet muck's squelch
 	# stands in for its sound. The steam plow clears it like everything else.
-	"bog": {"name": "Bog muck", "color": Color("3b3a22"), "sound": "muck", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.025, "deep_dark": 0.07},
-	"ice": {"name": "Ice", "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
+	"bog": {"name": "Bog muck", "wet": 0.7, "clod": 0.005, "color": Color("3b3a22"), "sound": "muck", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.025, "deep_dark": 0.07},
+	"ice": {"name": "Ice", "wet": 0.7, "clod": 0.009, "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 
 const DEFAULT := ["crust", "packed", "muck"]     # top to bottom

@@ -34,7 +34,7 @@ float pix_bayer(vec2 cell) {       // a 4 x 4 dither pattern, -0.5 .. 0.5
 vec3 pix_snap(vec3 col, vec2 cell, float levels, float dither) {
 	vec3 lab = pix_to_lab(col);
 	lab.x = floor(lab.x * levels + 0.5 + pix_bayer(cell) * dither) / levels;
-	float cs = levels * 3.5;
+	float cs = levels * 9.0;       // colour in much finer steps: coarse ones flip greys between green and pink
 	lab.yz = floor(lab.yz * cs + 0.5) / cs;
 	return pix_from_lab(lab);
 }
