@@ -37,6 +37,8 @@ painted-on details such as faces and brick).
 - Look for slivers in another part's colour: that is paint spilling between pieces. `paint.py` now grows borders
   itself (`_grow`) because Blender's own margin painted over neighbouring parts.
 - Paint one step darker than looks right in Blender: the game's sun lifts everything, and golds go pale first.
+- Give each animal its own horn colour (`HORN` in `hoof.gd`): one brown for all of them made the hooves blur into the mud.
+- A light right against a wall burns it white (the freezer did this): put it in front of what it lights.
 - A narrow piece needs to be wider than one pixel, or it flickers between its neighbours' colours.
 - Two gold marks side by side on a front face read as eyes. (So did the goat's dewclaws.)
 - The hoof holder: the iron stand (`hoof_stand/`) is the default since Dec 23, the farrier's legs
