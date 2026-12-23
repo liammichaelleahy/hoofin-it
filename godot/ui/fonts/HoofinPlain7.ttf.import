@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bnf1jstgg02ec"
-path="res://.godot/imported/Jersey15.ttf-6bc824c45916358d79c4de40f76f3d97.fontdata"
+uid="uid://bh2d2i8qo8jww"
+path="res://.godot/imported/HoofinPlain7.ttf-cbaf45fb82f2d55eed924b3a95f8f9d2.fontdata"
 
 [deps]
 
-source_file="res://ui/fonts/Jersey15.ttf"
-dest_files=["res://.godot/imported/Jersey15.ttf-6bc824c45916358d79c4de40f76f3d97.fontdata"]
+source_file="res://ui/fonts/HoofinPlain7.ttf"
+dest_files=["res://.godot/imported/HoofinPlain7.ttf-cbaf45fb82f2d55eed924b3a95f8f9d2.fontdata"]
 
 [params]
 

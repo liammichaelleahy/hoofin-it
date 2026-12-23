@@ -1,4 +1,4 @@
-"""Makes godot/ui/fonts/HoofinSlab14, 17 and 28.ttf: Alfa Slab One (a wood-type ranch poster face, free
+"""Makes godot/ui/fonts/HoofinSlab11, 14, 17 and 28.ttf: Alfa Slab One (a wood-type ranch poster face, free
 under the SIL Open Font License) redrawn as pixels, for the game's headings and numbers. The number is
 how many pixels tall it is, and the game shows it at twice that (28, 34, 56), so its pixels are the
 same size as the menu pieces'. Every pixel is a real square in the font, so it never blurs.
@@ -55,7 +55,7 @@ def outline(on, pen):
         pen.closePath()
 
 
-for PX in (14, 17, 28):
+for PX in (11, 14, 17, 28):
     src = ImageFont.truetype(SRC, PX * BIG)
     glyphs, metrics, cmap = {}, {}, {}
     pen = TTGlyphPen(None); glyphs[".notdef"] = pen.glyph(); metrics[".notdef"] = (8 * U, 0)

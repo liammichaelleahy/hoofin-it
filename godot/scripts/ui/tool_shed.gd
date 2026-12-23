@@ -70,7 +70,7 @@ func render() -> void:
 		c.queue_free()
 	purse.text = Game.money(Game.coins)
 	var big := Look.painted()
-	menu.card.custom_minimum_size.x = 860 if big else 520
+	menu.card.custom_minimum_size.x = 920 if big else 520
 	menu.col.add_theme_constant_override("separation", 6 if big else 12)
 	rows.add_theme_constant_override("separation", 0)
 	for line in Game.TOOL_LINES:
@@ -126,6 +126,9 @@ func _painted_row(line: String) -> HBoxContainer:
 	var have := _words(Game.TOOLS[line].title, Game.tool_tier(line).name, 236)
 	var pips := HBoxContainer.new()
 	pips.add_theme_constant_override("separation", 4)
+	var gap := Control.new()                 # air between a name's tails and the dots
+	gap.custom_minimum_size.y = 4
+	have.add_child(gap)
 	for i in tiers.size(): pips.add_child(Look.pic("icon_pip_on" if i <= lv else "icon_pip_off"))
 	have.add_child(pips)
 	row.add_child(have)
@@ -144,7 +147,9 @@ func _painted_row(line: String) -> HBoxContainer:
 	what.add_theme_constant_override("separation", 0)
 	what.alignment = BoxContainer.ALIGNMENT_CENTER
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	what.add_child(Look.label("Next: " + nxt.name, Look.body(true), 15, Look.RUST))
+	var next_name := Look.label("Next: " + nxt.name, Look.body(true), 15, Look.RUST)
+	next_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	what.add_child(next_name)
 	var eff := Look.label(nxt.effect, Look.body(false), 14, Look.MUTED)
 	eff.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	what.add_child(eff)
@@ -161,7 +166,7 @@ func _words(top: String, big: String, w: int) -> VBoxContainer:
 	var l := Look.label(big, Look.display(false, true), 18, Look.INK)
 	if Look.width(big, Look.display(false, true), 18) > w:          # a long name goes on two lines
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_constant_override("line_spacing", -8)
+		l.add_theme_constant_override("line_spacing", -4)
 	v.add_child(l)
 	return v
 

@@ -10,6 +10,7 @@ extends Control
 ##   bottom middle the hint bubble (day 1 tips); top middle the toasts; numbers floating up
 ## Everything here listens to Game's signals, so other scenes never touch the HUD directly.
 
+const StitchBox := preload("res://scripts/ui/stitch_box.gd")
 const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 
@@ -186,6 +187,7 @@ func _build() -> void:
 	lcol.add_child(ltop)
 	level_name = Look.label("", Look.body(true), 14, Look.INK)
 	level_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ltop.add_theme_constant_override("separation", 16)
 	ltop.add_child(level_name)
 	level_v = Look.label("", Look.display(false, true), 16, Look.INK)
 	ltop.add_child(level_v)
@@ -279,7 +281,7 @@ func _on_said(key: String) -> void:
 	hollis_line.text = Game.LINES.get(key, key)
 	# wrap long lines: the card is at most 380 wide (demo: .hollis max-width)
 	var w := Look.width(hollis_line.text, Look.speech(), 17)
-	hollis_line.custom_minimum_size.x = minf(w + 2, 320)
+	hollis_line.custom_minimum_size.x = minf(w + 2, 296 if Look.painted() else 320)
 	hollis_face.speak(hollis_line.text)
 	hollis.size = Vector2.ZERO
 	hollis_target = 1.0
@@ -360,11 +362,10 @@ func _update_shed_dot() -> void:
 func _draw_pulse(b: Control) -> void:
 	var k := 0.5 - 0.5 * cos(Time.get_ticks_msec() / 1400.0 * TAU)    # 0 -> 1 -> 0 every 1.4 s
 	if Look.painted():
-		# square rings stepping outward, two pixels at a time
-		for i in 3:
-			var out := 2.0 + 4.0 * i
-			var a := clampf(1.0 - absf(k * 3.0 - i) * 0.6, 0.0, 1.0) * (0.95 - 0.25 * i)
-			b.draw_rect(Rect2(-out, -out, b.size.x + out * 2, b.size.y + 4 + out * 2), Color("ffd75a", a), false, 2.0)
+		# the same notched gold ring as the keyboard focus, stepping out a pixel and back
+		var out := 2.0 + 2.0 * roundf(k)
+		b.self_modulate.a = 0.55 + 0.45 * roundf(k * 3.0) / 3.0
+		StitchBox.draw_piece(b.get_canvas_item(), "focus", Vector2(-out, -out), ((b.size + Vector2(out * 2, out * 2 + 2)) / 2.0).ceil())
 		return
 	var ring := StyleBoxFlat.new()
 	ring.bg_color = Color(Look.RUST, 0.6 * (1.0 - k))
@@ -543,11 +544,11 @@ func _update_level(dt: float) -> void:
 			Sfx.play("ding", 0.55, 1.3)
 			Sfx.play("ding", 0.5, 1.75, false, 0.13)
 			lv_shown_level = lv_up_level
-			level_v.add_theme_color_override("font_color", Look.GOLD)
+			level_v.add_theme_color_override("font_color", Color("8a5a00") if Look.painted() else Look.GOLD)
 		if lv_up_t >= 0.3:                            # the number pops, then settles
 			var k := minf(1.0, (lv_up_t - 0.3) / 0.45)
 			level_v.pivot_offset = level_v.size * 0.5
-			level_v.scale = Vector2.ONE * (1.0 + 0.45 * sin(k * PI))
+			if not Look.painted(): level_v.scale = Vector2.ONE * (1.0 + 0.45 * sin(k * PI))     # pixels don't stretch
 		if lv_up_t >= 1.0:                            # the bar empties and starts on the next level
 			lv_shown = 0.0
 			lv_target = Game.level_info(lv_breed).frac
@@ -612,7 +613,7 @@ func _layout() -> void:
 	hollis.position = Vector2(PAD.x, floor_y - hollis.size.y + 8.0 * (1.0 - hollis_show))
 	hint_box.position = Vector2((w - hint_box.size.x) * 0.5, h - 86.0 - hint_box.size.y)
 	if hollis_show > 0.0:                    # step aside for Hollis, if his line is a long one
-		hint_box.position.x = maxf(hint_box.position.x, hollis.position.x + hollis.size.x + 14.0)
+		hint_box.position.x = maxf(hint_box.position.x, hollis.position.x + hollis.size.x + 24.0)
 	# whole points only, so no pixel straddles two of the screen's
 	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box, level_card]:
 		c.position = c.position.round()

@@ -22,39 +22,38 @@ static func sign(c: CanvasItem) -> void:
 	D.rect(c, 0, 0, 1024, 200, Color("7a2e2e"))
 	D.stroke_rect(c, 12, 12, 1000, 176, Color("e9c46a"), 8)
 	var bn := KT.brand_name()
-	var f := D.font(D.SERIF, 600, true)
+	var f := D.POSTER
 	D.text(c, f, D.fit_size(f, bn, 900, 96, 30), bn, 512, 118, Color("f6eadb"))
-	D.text(c, D.font(D.SANS, 800), 26, "H O M E M A D E   I C E   C R E A M", 512, 166, Color("e9c46a"))
+	D.text(c, D.PLAIN, 60, "Homemade ice cream", 512, 168, Color("e9c46a"))
 
 ## 256x128: the OPEN sign in the door's window (demo: openSignTex)
 static func open_sign(c: CanvasItem) -> void:
 	D.rect(c, 0, 0, 256, 128, Color("f6eadb"))
 	D.stroke_rect(c, 8, 8, 240, 112, Color("7a2e2e"), 10)
-	D.text(c, D.font(D.SANS, 800), 68, "OPEN", 128, 89, Color("7a2e2e"))
+	D.text(c, D.POSTER, 60, "Open", 128, 86, Color("7a2e2e"))
 
 ## 512x640: the chalk menu board, your flavour on top (demo: menuTex)
 static func menu(c: CanvasItem) -> void:
 	D.rect(c, 0, 0, 512, 640, Color("2b3a36"))
 	D.speckle(c, 512, 640, 500, [Color.WHITE], 2, 5, .015, .04)          # old chalk dust
-	D.text(c, D.font(D.SERIF, 600, true), 74, "Flavors", 256, 108, Color("f6eadb"))
+	D.text(c, D.POSTER, 66, "Flavors", 256, 108, Color("f6eadb"))
 	D.line(c, 90, 136, 422, 136, Color("e9c46a"), 4)
 	var rows := [[KT.flavor_name(), "$5"], ["Chocolate", "$4"], ["Strawberry", "$4"], ["Mint Chip", "$4"]]
 	var dots := [Color("fbe6b0"), Color("8a5638"), Color("f4a2b0"), Color("a8e0c4")]
 	for i in rows.size():
 		var col := Color("f7cf70") if i == 0 else Color("f6eadb")
-		var f := D.font(D.SANS, 700)
+		var f := D.PLAIN
 		var y := 216 + i * 92
 		D.dot(c, 52, y - 13, 15, dots[i])
-		D.text(c, f, D.fit_size(f, rows[i][0], 310, 42, 22), rows[i][0], 84, y, col, "left")
-		D.text(c, D.font(D.SANS, 800), 42, rows[i][1], 472, y, col, "right")
-	D.text(c, D.font(D.SANS, 700), 32, "Cone or cup", 256, 596, Color("c9a96e"))
+		D.text(c, f, D.fit_size(f, rows[i][0], 310, 72, 32), rows[i][0], 84, y, col, "left")
+		D.text(c, D.PLAIN, 72, rows[i][1], 472, y, col, "right")
+	D.text(c, D.PLAIN, 56, "Cone or cup", 256, 596, Color("c9a96e"))
 
 ## 256x72: the little card naming the flavour in front of its tub; yours has a gold edge
 static func flavor_card(c: CanvasItem, fl: String, yours: bool) -> void:
 	D.rect(c, 0, 0, 256, 72, Color("fbf1df"))
 	D.stroke_rect(c, 4, 4, 248, 64, Color("e0a83e") if yours else Color("7a2e2e"), 5)
-	var f := D.font(D.SANS, 800)
-	D.text(c, f, D.fit_size(f, fl, 212, 34, 14), fl, 128, 48, Color("7a2e2e"))
+	D.text(c, D.POSTER, D.fit_size(D.POSTER, fl, 222, 32, 14), fl, 128, 48, Color("7a2e2e"))
 
 
 # ---------- people ----------

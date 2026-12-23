@@ -122,7 +122,7 @@ func _build_ui() -> void:
 	for o in [["Join them on Olympus", "primary", _ascend], ["Stay, and open " + Game.brand, "", _stay]]:
 		var b := Look.big_letters(Look.button(o[0], o[1], true))
 		b.name = String(o[0]).split(",")[0].replace(" ", "")
-		b.custom_minimum_size = Vector2(440 if Look.painted() else 360, 50)
+		b.custom_minimum_size = Vector2(440 if Look.painted() else 360, 54 if Look.painted() else 50)
 		var fn: Callable = o[2]
 		b.pressed.connect(func():
 			Sfx.play("click")

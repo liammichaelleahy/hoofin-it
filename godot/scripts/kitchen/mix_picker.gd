@@ -180,8 +180,13 @@ func _recipe() -> void:
 		info.add_child(Look.label(nxt.get("name", line.levels[-1].name), Look.display(), 19, Look.INK))
 		info.add_child(Look.label(nxt.get("effect", "All in"), Look.body(true), 12, Look.MUTED))
 		row.add_child(info)
-		var b := Look.big_letters(Look.button("+", "primary"))
-		b.custom_minimum_size.x = 44
+		var b := Look.button("" if Look.painted() else "+", "primary")
+		if Look.painted():
+			b.icon = Look.art("icon_plus")
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.tooltip_text = "Add"
+		b.custom_minimum_size.x = 54 if Look.painted() else 44
+		b.custom_minimum_size.y = 54 if Look.painted() else 44
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.disabled = nxt.is_empty() or Game.mix[line.id] >= Game.mix_cap()
 		b.pressed.connect(func(): _add(line))

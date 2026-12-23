@@ -21,7 +21,7 @@ class _Tail extends Control:
 	func _draw() -> void:
 		if Look.painted():
 			texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			draw_texture(Look.art("bubble_tail"), Vector2(-11, -4))
+			draw_texture(Look.art("bubble_tail"), Vector2(-11, -13))
 			return
 		var pts := PackedVector2Array([Vector2(-9, -2), Vector2(9, -2), Vector2(0, 9)])
 		draw_colored_polygon(pts, Color("fffaf0"))
@@ -60,7 +60,7 @@ func bubble(person: Node3D, text: String, dy := 0.25, small := false) -> void:
 	lab.add_theme_font_override("font", f)
 	lab.add_theme_font_size_override("font_size", size)
 	lab.add_theme_color_override("font_color", INK)
-	var max_w := minf(400.0 if Look.painted() else 260.0, get_viewport().get_visible_rect().size.x * 0.7) - 24
+	var max_w := minf(440.0 if Look.painted() else 260.0, get_viewport().get_visible_rect().size.x * 0.7) - 24
 	lab.custom_minimum_size.x = minf(max_w, D.width(f, text, size) + 2)
 	panel.add_child(lab)
 	root.add_child(panel)

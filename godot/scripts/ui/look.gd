@@ -134,13 +134,13 @@ const FONT_SETS := [
 		"body": {"file": "Sniglet.ttf", "bold": "Sniglet-ExtraBold.ttf"},
 		"logo": _LOGO},
 	# G: goes with the painted-pixel look (Dec 23). Alfa Slab One, C's ranch poster face, redrawn as
-	# pixels (tools/art/pixel_font.py), and Jersey for reading. Pixel letters only look right at
+	# pixels (tools/art/pixel_font.py), and two plain ones for reading (tools/art/plain_font.py). Pixel letters only look right at
 	# certain sizes, so "steps" says which file and size to use for each size the code asks for:
 	# [up to this size, file, size]. All of them land on the same 2-point pixels as the boxes.
-	{"name": "G · Hoofin' Slab + Jersey (painted pixels)", "crisp": true,
-		"display": {"file": "HoofinSlab17.ttf", "steps": [[17, "Jersey10.ttf", 20], [23, "HoofinSlab14.ttf", 28], [49, "HoofinSlab17.ttf", 34], [999, "HoofinSlab28.ttf", 56]]},
-		"body": {"file": "Jersey10.ttf", "steps": [[19, "Jersey10.ttf", 20], [999, "Jersey15.ttf", 30]]},
-		"speech": {"file": "Jersey10.ttf", "steps": [[19, "Jersey10.ttf", 20], [999, "Jersey15.ttf", 30]]},
+	{"name": "G · Hoofin' Slab + Plain (painted pixels)", "crisp": true,
+		"display": {"file": "HoofinSlab17.ttf", "steps": [[17, "HoofinPlain7.ttf", 20], [23, "HoofinSlab14.ttf", 28], [49, "HoofinSlab17.ttf", 34], [999, "HoofinSlab28.ttf", 56]]},
+		"body": {"file": "HoofinPlain7.ttf", "steps": [[19, "HoofinPlain7.ttf", 20], [999, "HoofinPlain10.ttf", 40]]},
+		"speech": {"file": "HoofinPlain7.ttf", "steps": [[19, "HoofinPlain7.ttf", 20], [999, "HoofinPlain10.ttf", 40]]},
 		"logo": _LOGO},
 ]
 const PAINTED_FONTS := 6          # the set that goes with the painted look
@@ -304,7 +304,7 @@ static func button_box(kind: String, dark: bool, state := "normal") -> StyleBox:
 	var c := _button_colors(kind, dark)
 	var b := StitchBox.new()
 	b.piece = "btn_off" if state == "disabled" else "btn_%s_%s" % ["primary" if kind == "primary" else "plain", state]
-	b.thread = Color(c.stitch, 0.45 if state == "disabled" else 1.0)
+	b.thread = Color(c.stitch, 0.2 if state == "disabled" else 1.0)
 	b.thread_inset = 3 if kind == "mini" else 4
 	b.bg = c.bg
 	b.border = c.border
@@ -329,7 +329,7 @@ static func button_box(kind: String, dark: bool, state := "normal") -> StyleBox:
 				var col: Color = b.get(k)
 				col.a *= 0.45
 				b.set(k, col)
-	return b.pad([side + 4, 2 + down, side + 4, 6 - down], [side, 4, side, 4])
+	return b.pad([side + 4, 4 + down, side + 4, 4 - down], [side, 4, side, 4])
 
 ## The keyboard-focus ring (demo: 3px gold outline, 2px out)
 static func focus_box() -> StyleBox:
@@ -372,13 +372,13 @@ static func style_button(btn: Button, kind := "", dark := false) -> void:
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		btn.add_theme_color_override(k, c.text)
 	var dis: Color = c.text
-	dis.a = 0.45
+	dis.a = 0.62 if painted() else 0.45
 	btn.add_theme_color_override("font_disabled_color", dis)
 	btn.add_theme_font_override("font", body(true))
 	btn.add_theme_font_size_override("font_size", 12 if kind == "mini" else 15)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.set_meta("btn_look", [kind, dark])
-	btn.custom_minimum_size.y = 32 if kind == "mini" else 44
+	btn.custom_minimum_size.y = (38 if painted() else 32) if kind == "mini" else 44
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 ## A new saddle-stitch button
@@ -394,6 +394,7 @@ static func big_letters(b: Button) -> Button:
 	if painted():
 		b.add_theme_font_override("font", display(false, true))
 		b.add_theme_font_size_override("font_size", 18)
+		b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 54)      # room for them inside the stitches
 	return b
 
 ## A paper card that sizes itself to what's inside it

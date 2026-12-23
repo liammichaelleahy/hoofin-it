@@ -146,15 +146,15 @@ func _sign(title: String, colour: String, time: String, width := 0.0) -> void:
 func _heading(kicker: String, title: String, time: String) -> void:
 	_clear()
 	if Look.painted():
-		center.anchor_right = 0.52              # on the calm left side, clear of the horse and the barn
-		_sign(kicker, "red", time, 460)
+		center.anchor_right = 0.47              # on the calm left side, clear of the horse and the barn
+		_sign(kicker, "red", time, 440)
 		var l := Look.label(title, Look.display(), 64, pal.ink)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		# a long shop name goes on two lines, or gets smaller letters
-		if Look.width(title, Look.display(), 64) > 500:
+		if Look.width(title, Look.display(), 64) > 450:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.add_theme_constant_override("line_spacing", -6)
-			l.custom_minimum_size.x = 500
+			l.custom_minimum_size.x = 450
 		sign_col.add_child(l)
 		return
 	column.add_child(_kicker(kicker))
@@ -165,7 +165,7 @@ func _foot(text: String, fn: Callable) -> void:
 	var b := Look.big_letters(Look.button(text, "primary", dark))
 	b.name = text.replace(" ", "")
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if Look.painted() else Control.SIZE_SHRINK_BEGIN
-	if Look.painted(): b.custom_minimum_size = Vector2(260, 50)
+	if Look.painted(): b.custom_minimum_size = Vector2(260, 54)
 	b.pressed.connect(func(): Sfx.play("click"); fn.call())
 	sign_col.add_child(b)
 
@@ -175,7 +175,7 @@ func _kicker(text: String) -> Label:
 func _para(text: String, on_card := false) -> Label:
 	var p := Look.label(text, Look.body(false), 26 if on_card and Look.painted() else 17, pal.muted)
 	p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	p.custom_minimum_size.x = minf(480.0 if on_card and Look.painted() else 440.0, Look.width(text, Look.body(false), 26 if on_card and Look.painted() else 17) + 4)
+	p.custom_minimum_size.x = minf(450.0 if on_card and Look.painted() else 440.0, Look.width(text, Look.body(false), 26 if on_card and Look.painted() else 17) + 4)
 	if Look.painted(): p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_theme_constant_override("line_spacing", 3)
 	return p
@@ -185,11 +185,11 @@ func show_title() -> void:
 	_clear()
 	again = show_title
 	if Look.painted():
-		center.anchor_right = 0.52              # the left half; the barn and the horse have the right
+		center.anchor_right = 0.505             # the left half; the barn and the horse have the right
 		var logo := Look.pic("logo")
 		logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		column.add_child(logo)
-		_sign("", "red", "night" if dark else "day", 440)
+		_sign("", "red", "night" if dark else "day", 430)
 	else:
 		var h1 := Look.label("Hoofin' It", Look.display(), 84, pal.ink)
 		h1.add_theme_constant_override("line_spacing", -8)
@@ -259,7 +259,7 @@ func _title_buttons() -> Control:
 			if not save.is_empty():
 				_add_continue(wrap, save, start)
 			for b in [start, demo]:
-				b.custom_minimum_size = Vector2(360, 50)
+				b.custom_minimum_size = Vector2(360, 54 if Look.painted() else 50)
 				b.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
 				wrap.add_child(b)
 			wrap.add_child(_testing_row())
@@ -269,7 +269,7 @@ func _title_buttons() -> Control:
 func _add_continue(wrap: VBoxContainer, save: Dictionary, start: Button) -> void:
 	var cont := Look.big_letters(Look.button("Continue", "primary", dark))
 	cont.name = "Continue"
-	cont.custom_minimum_size = Vector2(360, 50)
+	cont.custom_minimum_size = Vector2(360, 54 if Look.painted() else 50)
 	cont.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
 	cont.pressed.connect(func(): Sfx.play("click"); continue_pressed.emit())
 	wrap.add_child(cont)
@@ -304,7 +304,7 @@ func _new_game() -> void:
 	var keep := Look.big_letters(Look.button("Keep my save", "", dark))
 	over.name = "StartOver"; keep.name = "KeepSave"
 	for b in [over, keep]:
-		b.custom_minimum_size = Vector2(360, 50)
+		b.custom_minimum_size = Vector2(360, 54 if Look.painted() else 50)
 		b.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
 		ask.add_child(b)
 	over.pressed.connect(func(): Sfx.play("click"); start_pressed.emit())
@@ -383,7 +383,7 @@ func show_choice(kicker: String, title: String, body: String, options: Array) ->
 	for o in options:
 		var b := Look.big_letters(Look.button(o.label, "primary" if o.get("primary", false) else "", dark))
 		b.name = String(o.label).replace(" ", "")
-		b.custom_minimum_size = Vector2(360, 50)
+		b.custom_minimum_size = Vector2(360, 54 if Look.painted() else 50)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var fn: Callable = o.fn
 		b.pressed.connect(func(): Sfx.play("click"); fn.call())

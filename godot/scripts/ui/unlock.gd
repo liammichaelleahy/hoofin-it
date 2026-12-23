@@ -218,7 +218,7 @@ func _rays_in_barn(at: Vector3) -> void:
 	mat.shader = Shader.new()
 	mat.shader.code = RAYS_3D
 	mat.set_shader_parameter("strength", 0.0)
-	if Look.painted(): mat.set_shader_parameter("blocks", 170.0)
+	if Look.painted(): mat.set_shader_parameter("blocks", 330.0)
 	rays3d.material_override = mat
 	rays3d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cam.get_parent().add_child(rays3d)

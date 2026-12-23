@@ -176,10 +176,10 @@ func _rescale() -> void:
 
 ## How much to grow the cards and text for a window this tall. The painted look goes up in half steps,
 ## so each of its pixels (2 points) is always a whole number of screen pixels and stays crisp.
-## A narrow window keeps them smaller: the painted Tool shed is the widest thing, at about 860 points.
+## A narrow window keeps them smaller: the painted Tool shed is the widest thing, at about 920 points.
 static func ui_scale(h: float, w := INF) -> float:
 	var k := maxf(1.0, h / 720.0)
-	return maxf(1.0, floorf(minf(k, w / 880.0) * 2.0 + 0.02) / 2.0) if Look.painted() else k
+	return maxf(1.0, floorf(minf(k, w / 940.0) * 2.0 + 0.02) / 2.0) if Look.painted() else k
 
 ## The menus' look was switched (F6): the screens that are laid out differently draw themselves again
 func kit_changed() -> void:

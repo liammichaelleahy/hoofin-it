@@ -204,11 +204,11 @@ static func pint_label(c: CanvasItem) -> void:
 	D.rect(c, 0, 88, 512, 5, Color("f4c65a")); D.rect(c, 0, 159, 512, 5, Color("f4c65a"))
 	D.rect(c, 0, 93, 512, 3, Color("7a1a2c")); D.rect(c, 0, 155, 512, 4, Color("7a1a2c"))
 	for q in [[1.5, 2.0, Color("5a1022")], [0.0, 0.0, Color("fff3d6")]]:
-		D.stack_text(c, brand_name().to_upper(), 256 + q[0], 125 + q[1], 172, 34, 15, D.font(D.SERIF, 700), q[2], 2, 0.92)
+		D.stack_text(c, brand_name().to_upper(), 256 + q[0], 125 + q[1], 146, 32, 13, D.POSTER, q[2], 2, 0.98)
 	D.rect(c, 0, 164, 512, 92, Color("fbeccb"))                   # the flavour, on cream
 	D.rect(c, 0, 240, 512, 16, Color("a82a30")); D.rect(c, 0, 237, 512, 3, Color("f4c65a"))
-	D.text(c, D.font(D.SANS, 800), 11, "I C E   C R E A M", 256, 180, Color("a82a30"))
-	D.stack_text(c, flavor_name(), 256, 209, 160, 19, 12, D.font(D.SERIF, 600, true), Color("3a1d24"), 3, 1.0)
+	D.text(c, SMALL, 10, "ICE CREAM", 256, 180, Color("a82a30"))
+	D.stack_text(c, flavor_name(), 256, 209, 150, 28, 14, D.PLAIN, Color("3a1d24"), 3, 1.0)
 	for x in [40, 128, 384, 472]: _cone(c, x, 200, 1.0)
 	c.draw_set_transform(Vector2.ZERO)
 
@@ -237,16 +237,17 @@ static func lid_top(c: CanvasItem) -> void:
 		D.poly(c, PackedVector2Array([m + Vector2.from_angle(a0) * 130, m + Vector2.from_angle(a1) * 130, m + Vector2.from_angle(a1) * 104, m + Vector2.from_angle(a0) * 104]), col)
 		D.dot(c, 128 + cos(am) * 104, 128 + sin(am) * 104, 13.4, col)
 	D.dot(c, 128, 128, 88, Color("e0b04a")); D.dot(c, 128, 128, 85, Color("fbeccb"))
-	D.text(c, D.font(D.SANS, 800), 11, "I C E   C R E A M", 128, 72, Color("a82a30"))
-	D.stack_text(c, brand_name().to_upper(), 128, 104, 148, 27, 13, D.font(D.SERIF, 700), Color("a82a30"), 2, 0.92)
+	D.text(c, SMALL, 10, "ICE CREAM", 128, 72, Color("a82a30"))
+	D.stack_text(c, brand_name().to_upper(), 128, 104, 140, 26, 11, D.POSTER, Color("a82a30"), 2, 0.92)
 	D.rect(c, 78, 132, 100, 2, Color("e0b04a"))
-	D.stack_text(c, flavor_name(), 128, 156, 130, 16, 10, D.font(D.SERIF, 600, true), Color("3a1d24"), 3, 1.0)
+	D.stack_text(c, flavor_name(), 128, 156, 126, 24, 12, D.PLAIN, Color("3a1d24"), 3, 1.0)
 	_cone(c, 128, 188, 0.62)
 	c.draw_set_transform(Vector2.ZERO)
 
 # the painted-pixel look's cards (Dec 23): the same letters and 2-point pixels as the menus
 const BIG := preload("res://ui/fonts/HoofinSlab14.ttf")
-const SMALL := preload("res://ui/fonts/Jersey10.ttf")
+const MID := preload("res://ui/fonts/HoofinSlab11.ttf")         # for the long names
+const SMALL := preload("res://ui/fonts/HoofinPlain7.ttf")
 
 static func _painted_card(c: CanvasItem) -> void:
 	D.rect(c, 0, 0, 256, 96, Color("f8e8c8"))
@@ -255,18 +256,27 @@ static func _painted_card(c: CanvasItem) -> void:
 	D.stroke_rect(c, 2, 2, 252, 92, Color("2a1626"), 4)
 
 static func _card_words(c: CanvasItem, name: String, effect: String, alpha: float, col := Color("6b4a52")) -> void:
-	var f: Font = BIG if D.width(BIG, name, 28) <= 234 else SMALL
-	D.text(c, f, 28 if f == BIG else 30, name, 16, 60, Color("3a1a2a", alpha), "left")
-	D.text(c, SMALL, 20, effect, 16, 82, col, "left")
+	var f: Font = BIG if D.width(BIG, name, 28) <= 234 else MID
+	var size := 28 if f == BIG else 22
+	var tight := 2.0 if D.width(f, name, size) > 236 else 0.0          # the longest names close up by a pixel a letter
+	var x := 12.0
+	for ch in name:
+		D.text(c, f, size, ch, x, 60, Color("3a1a2a", alpha), "left")
+		x += D.width(f, ch, size) - tight
+	D.text(c, SMALL, 20, effect, 12, 82, col, "left")
 
 ## 256x96: the card on a freezer bin. Price colour: green = owned, black = you can afford it,
 ## red = not enough saved yet (demo: binLabel)
 static func bin_label(c: CanvasItem, u: Dictionary) -> void:
 	if Look.painted():
 		_painted_card(c)
+		# the price in a band across the top: green = yours, gold = you can afford it, red = not yet
+		var own: bool = Game.up.get(u.id, false)
+		var rich: bool = Game.coins >= u.price
+		var band := Color("3f8a4a") if own else (Color("f0b23c") if rich else Color("b8332e"))
+		D.rect(c, 8, 8, 240, 26, band); D.rect(c, 8, 8, 240, 2, band.lightened(0.3)); D.rect(c, 8, 34, 240, 2, Color("2a1626"))
+		D.text(c, BIG, 28, "Owned" if own else "$%d" % u.price, 12, 32, Color("3a1a2a") if rich and not own else Color("fff3da"), "left")
 		_card_words(c, u.name, u.effect, 1.0)
-		if Game.up.get(u.id, false): D.text(c, SMALL, 20, "Owned", 238, 84, Color("2c7a40"), "right")
-		else: D.text(c, SMALL, 20, "$%d" % u.price, 238, 84, Color("3a1a2a") if Game.coins >= u.price else Color("b3261e"), "right")
 		return
 	D.rect(c, 0, 0, 256, 96, Color("f5ecd9"))
 	D.stroke_rect(c, 3, 3, 250, 90, INK, 4)
@@ -288,10 +298,10 @@ static func mix_label(c: CanvasItem, line: Dictionary) -> void:
 		var next: Dictionary = Game.mix_next(line)
 		var bar: Color = {"swirl": Color("cb3c36"), "crunch": Color("cf7f24"), "special": Color("27717a")}.get(line.id, Color("cb3c36"))
 		D.rect(c, 8, 8, 240, 24, bar); D.rect(c, 8, 8, 240, 2, bar.lightened(0.3)); D.rect(c, 8, 32, 240, 2, Color("2a1626"))
-		D.text(c, SMALL, 20, line.title + " · " + line.perk, 16, 26, Color("fff3da"), "left")
-		for i in 3: c.draw_texture(Look.art("icon_pip_on" if i < have else "icon_pip_off"), Vector2(188 + i * 18, 12))
+		D.text(c, SMALL, 20, line.title + " · " + line.perk, 12, 28, Color("fff3da"), "left")
+		for i in 3: c.draw_texture(Look.art("icon_pip_on" if i < have else "icon_pip_off"), Vector2(194 + i * 17, 70))
 		if next.is_empty(): _card_words(c, line.levels[-1].name, "All in", 1.0, Color("2c7a40"))
-		elif have >= Game.mix_cap(): _card_words(c, next.name, "Opens with the next pint", 0.5, Color("a9472a"))
+		elif have >= Game.mix_cap(): _card_words(c, next.name, "Opens next pint", 0.5, Color("a9472a"))
 		else: _card_words(c, next.name, next.effect, 1.0)
 		return
 	D.rect(c, 0, 0, 256, 96, Color("f5ecd9"))
