@@ -18,6 +18,10 @@ const EndingScript = preload("res://scripts/ending/ending.gd")
 const BarnSounds = preload("res://scripts/barn/barn_sounds.gd")
 
 const ANVIL_TOP := 1.08
+const Pix = preload("res://scripts/look/pix.gd")
+# the sky at sunrise and at night (look/pix_sky.gdshader)
+const DAY := {"top": Color("2f63b8"), "horizon": Color("fbc274"), "low": Color("d8b8c4")}
+const NIGHT := {"top": Color("0b1330"), "horizon": Color("4a3a72"), "low": Color("1d1c33")}
 const HITS := 3                   # hammer blows to set the nail
 const SKY_SPOT := Vector3(0, 13.0, -16.0)   # where the constellation goes
 # what the voice says (stand-ins)
@@ -30,11 +34,9 @@ const SAY_STARS := "The Farrier. Among the stars, for all time."
 var tw: TweensScript
 var state := "rise"
 var env: Environment
-var sky: ProceduralSkyMaterial
+var sky: ShaderMaterial
 var sun: DirectionalLight3D
-var marble: StandardMaterial3D
-var gold: StandardMaterial3D
-var shoe_gold: StandardMaterial3D
+var shoe_gold: ShaderMaterial
 var shoe: Node3D                  # the golden shoe and its nail, which go up to the stars together
 var nail: Node3D
 var hammer: Node3D
@@ -82,92 +84,95 @@ func _add(node: Node3D, pos: Vector3, parent: Node = null) -> Node3D:
 
 # ---------- building ----------
 
-## A sunrise sky: deep blue overhead, warm gold at the horizon, and a low sun
+## A sunrise sky in painted pixels (look/pix_sky.gdshader): gold at the horizon through rose to deep blue
 func _build_sky() -> void:
-	sky = ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("2f63b8")
-	sky.sky_horizon_color = Color("f2b46e")
-	sky.ground_bottom_color = Color("c9b8c8")
-	sky.ground_horizon_color = Color("f2b46e")
-	sky.sun_angle_max = 20.0
+	sky = ShaderMaterial.new()
+	sky.shader = preload("res://look/pix_sky.gdshader")
+	for n in DAY: sky.set_shader_parameter(n, DAY[n])
 	var s := Sky.new(); s.sky_material = sky
+	s.radiance_size = Sky.RADIANCE_SIZE_32
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = s
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("fff1dc")
-	env.ambient_light_energy = 0.42
+	env.ambient_light_color = Color("dcd0f0")
+	env.ambient_light_energy = 0.55
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = Color("f3c895")
+	env.fog_sky_affect = 0.0           # the sky keeps its own colours
 	env.fog_depth_begin = 30.0
 	env.fog_depth_end = 90.0
 	var we := WorldEnvironment.new(); we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.light_color = Color("ffe2b0")
-	sun.light_energy = 1.5
+	sun.light_energy = 1.25
 	sun.shadow_enabled = true
-	sun.rotation = Vector3(-0.5, 0.7, 0)
+	sun.shadow_blur = 0.4
+	sun.rotation = Vector3(-0.62, 0.62, 0)
 	add_child(sun)
 
 ## A sea of cloud tops all the way to the horizon, a thicker heap under the temple, and a layer
 ## below it that you rise up through
 func _build_clouds() -> void:
-	var cloud := Geo.lam(Color("fffaf3"))
-	var puff := Geo.sphere(1.0, 14, 9)
+	var shapes := []
+	# near ones get finer pixels, so the pixels stay about one size on screen
+	var opts := {"dither": 0.8, "levels": 13.0, "spec": 0.0, "rough": 1.0, "glow": Color(0.10, 0.07, 0.08)}
+	var all := Pix.model("res://models/olympus_clouds.glb", 0.32, opts)
+	for n in ["cloud_a", "cloud_b", "cloud_c"]: shapes.append(all.get_node(n))
 	var rng := RandomNumberGenerator.new(); rng.seed = 7
+	var puff := func(at: Vector3, size: Vector3) -> void:
+		var c: MeshInstance3D = shapes[rng.randi() % 3].duplicate()
+		var away := at.distance_to(Vector3(0, 1, 6))
+		if at.z > 5.0 and absf(at.x) < 5.0: Pix.paint_model(c, 1.6, opts)
+		elif away < 14.0: Pix.paint_model(c, 0.7, opts)
+		_add(c, at)
+		c.rotation.y = rng.randf() * TAU
+		c.scale = size * Vector3(1.2, 1.7, 1.2)
 	for i in 110:          # the sea
 		var a := rng.randf() * TAU; var r := rng.randf_range(4.5, 45.0)
-		var c := _add(Geo.mesh(puff, cloud), Vector3(cos(a) * r, rng.randf_range(-0.5, 0.1), sin(a) * r))
-		c.scale = Vector3(rng.randf_range(2.0, 4.5), rng.randf_range(0.7, 1.2), rng.randf_range(2.0, 4.0))
+		puff.call(Vector3(cos(a) * r, rng.randf_range(-0.7, -0.1), sin(a) * r),
+			Vector3(rng.randf_range(2.0, 4.5), rng.randf_range(0.7, 1.2), rng.randf_range(2.0, 4.0)))
 	for i in 16:           # the heap the temple stands on
 		var a := float(i) / 16 * TAU + rng.randf() * 0.3; var r := rng.randf_range(2.6, 3.8)
-		var c := _add(Geo.mesh(puff, cloud), Vector3(cos(a) * (r + 0.6), rng.randf_range(-0.75, -0.45), sin(a) * (r + 0.6)))
-		c.scale = Vector3.ONE * rng.randf_range(1.0, 1.5) * Vector3(1.3, 0.6, 1.3)
+		puff.call(Vector3(cos(a) * (r + 0.6), rng.randf_range(-0.85, -0.55), sin(a) * (r + 0.6)), Vector3(1.3, 0.6, 1.3) * rng.randf_range(1.0, 1.5))
 	for i in 30:           # the layer you rise through, along the camera's way in
-		var c := _add(Geo.mesh(puff, cloud), Vector3(rng.randf_range(-3.5, 3.5), rng.randf_range(-1.6, -0.6), rng.randf_range(6.0, 16.0)))
-		c.scale = Vector3(rng.randf_range(1.2, 2.4), rng.randf_range(0.6, 1.0), rng.randf_range(1.2, 2.2))
+		puff.call(Vector3(rng.randf_range(-3.5, 3.5), rng.randf_range(-1.6, -0.6), rng.randf_range(6.0, 16.0)),
+			Vector3(rng.randf_range(1.2, 2.4), rng.randf_range(0.6, 1.0), rng.randf_range(1.2, 2.2)))
+	# little temples on floating rocks, far off to either side
+	for t in [[Vector3(-13, 3.4, -17), 1.5, 0.5], [Vector3(15, 5.6, -24), 2.0, -0.5], [Vector3(-27, 9.0, -36), 2.6, 0.2]]:
+		var isle: MeshInstance3D = all.get_node("islet").duplicate()
+		_add(isle, t[0])
+		isle.scale = Vector3.ONE * t[1]; isle.rotation.y = t[2]
+	all.free()
 
-## A round marble temple (a tholos): three steps, ten columns, a ring of stone on top and a low
-## gold-trimmed roof
+## A round marble temple (a tholos), painted in Blender (blender/olympus/build.py): one tenth of it,
+## a column and what it carries, set ten times round, then the floor, the cap and the flame
 func _build_temple() -> void:
-	marble = Geo.lam(Color("ebe4d8"))
-	gold = Geo.phong(Color("e2b13c"), 80)
-	gold.metallic = 0.6
-	gold.emission_enabled = true
-	gold.emission = Color("ffcc55")
-	gold.emission_energy_multiplier = 0.1
-	shoe_gold = gold.duplicate()        # the shoe's own, so only it lights up at the end
-	for s in 3:
-		_add(Geo.mesh(Geo.cyl(3.3 - s * 0.25, 3.3 - s * 0.25, 0.2, 48), marble), Vector3(0, 0.1 + s * 0.2, 0))
-	var n := 10
-	for i in n:
-		var a := (float(i) + 0.5) / n * TAU
-		var p := Vector3(sin(a) * 2.45, 0.6, cos(a) * 2.45)
-		_add(Geo.mesh(Geo.box(0.42, 0.12, 0.42), marble), p + Vector3(0, 0.06, 0))
-		_add(Geo.mesh(Geo.cyl(0.15, 0.18, 2.5, 16), marble), p + Vector3(0, 1.37, 0))
-		_add(Geo.mesh(Geo.box(0.44, 0.14, 0.44), marble), p + Vector3(0, 2.69, 0))
-	_add(Geo.mesh(Geo.cyl(2.75, 2.75, 0.34, 48), marble), Vector3(0, 2.93, 0))
-	_add(Geo.mesh(Geo.torus(2.76, 0.035, 6, 64), gold), Vector3(0, 2.8, 0)).rotation.x = PI / 2
-	_add(Geo.mesh(Geo.cone(3.0, 0.85, 48), marble), Vector3(0, 3.52, 0))
-	_add(Geo.mesh(Geo.torus(2.98, 0.04, 6, 64), gold), Vector3(0, 3.1, 0)).rotation.x = PI / 2
-	_add(Geo.mesh(Geo.sphere(0.12, 12, 8), gold), Vector3(0, 3.97, 0))
+	var opts := {"dither": 0.4, "spec": 0.25, "levels": 13.0}
+	var all := Pix.model("res://models/olympus_temple.glb", 0.8, opts)
+	var sector: Node3D = all.get_node("sector")
+	for i in 10:
+		var c: Node3D = sector.duplicate()
+		_add(c, Vector3.ZERO).rotation.y = (i + 0.5) / 10.0 * TAU
+	_add(all.get_node("middle").duplicate(), Vector3.ZERO)
+	all.free()
 
 ## The marble anvil in the middle, the golden shoe lying on it, the nail standing over its last
 ## hole, and a golden hammer ready beside it
 func _build_anvil() -> void:
-	_add(Geo.mesh(Geo.box(0.36, 0.3, 0.3), marble), Vector3(0, 0.75, 0))
-	_add(Geo.mesh(Geo.box(0.26, 0.12, 0.24), marble), Vector3(0, 0.96, 0))
-	_add(Geo.mesh(Geo.box(0.62, 0.1, 0.32), marble), Vector3(0, ANVIL_TOP - 0.05, 0))
-	var horn := _add(Geo.mesh(Geo.cone(0.1, 0.26, 16), marble), Vector3(-0.43, ANVIL_TOP - 0.05, 0))
-	horn.rotation.z = PI / 2
-	# the shoe: an open ring, lying flat, its open end toward you
+	var all: Node3D = load("res://models/olympus_anvil.glb").instantiate()
+	var part := func(n: String, parent: Node3D, opts: Dictionary) -> MeshInstance3D:
+		var mi: MeshInstance3D = all.get_node(n).duplicate()
+		Pix.paint_model(mi, 3.2, {"dither": 0.4}.merged(opts))
+		_add(mi, Vector3.ZERO, parent)
+		return mi
+	part.call("anvil", self, {"spec": 0.25})
 	shoe = Geo.group(self)
 	shoe.position = Vector3(0.04, ANVIL_TOP + 0.017, 0)
-	var ring := _add(Geo.mesh(Geo.torus(0.13, 0.022, 8, 36, TAU * 0.8), shoe_gold), Vector3.ZERO, shoe)
-	ring.rotation = Vector3(PI / 2, 0, PI / 2 + TAU * 0.1)
-	ring.scale = Vector3(1, 1.15, 0.7)
+	shoe_gold = part.call("shoe", shoe, {"rough": 0.4, "spec": 0.6, "levels": 12.0}).get_surface_override_material(0)     # the shoe's own, so only it lights up at the end
+	_shine(0.1)
 	# the nail, standing over the shoe's right side, from the barn's own model
 	nail = Finds.make_mesh("goldnail")
 	shoe.add_child(nail)
@@ -176,12 +181,16 @@ func _build_anvil() -> void:
 	nail_glow = Geo.mesh(Geo.plane(0.34, 0.34), Geo.additive(glow_tex))
 	nail_glow.material_override.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	_add(nail_glow, Vector3(0.13, 0.12, 0.03), shoe)
-	# the hammer: head and handle, swung from the end of the handle
+	# the hammer: swung from the end of its handle
 	hammer = Geo.group(self)
 	hammer.position = Vector3(0.62, ANVIL_TOP + 0.06, 0.05)
-	_add(Geo.mesh(Geo.cyl(0.014, 0.017, 0.34, 10), Geo.lam(Color("7a4a26"))), Vector3(-0.17, 0, 0), hammer).rotation.z = PI / 2
-	_add(Geo.mesh(Geo.box(0.07, 0.15, 0.07), gold), Vector3(-0.34, 0.0, 0), hammer)
+	part.call("hammer", hammer, {"rough": 0.45, "spec": 0.5})
 	hammer.rotation.z = 0.9
+	all.free()
+
+## How brightly the golden shoe glows
+func _shine(k: float) -> void:
+	shoe_gold.set_shader_parameter("emission", Color("ffcc55") * k)
 
 
 # ---------- the words and the flash ----------
@@ -258,12 +267,9 @@ func _to_the_stars() -> void:
 	Sfx.play("dayBell", 0.8, 1.0, true)
 	hammer.visible = false
 	_burst(shoe.global_position + Vector3(0, 0.05, 0), 24)
-	var g0 := shoe_gold.emission_energy_multiplier
-	tw.tween(1.0, func(k: float): shoe_gold.emission_energy_multiplier = g0 + 1.6 * k)
+	tw.tween(1.0, func(k: float): _shine(0.1 + 0.9 * k))
 	_build_stars()
 	var flight := [shoe.position, Vector3(0.04, 1.7, 1.6), Vector3(0, 3.0, 4.6), Vector3(0, 6.8, 2.5), SKY_SPOT]
-	var top_from := sky.sky_top_color; var hor_from := sky.sky_horizon_color
-	var gb := sky.ground_bottom_color; var gh := sky.ground_horizon_color
 	var amb := env.ambient_light_energy
 	var look_from := cur_look; var pos_from := cur_pos
 	tw.tween(6.0, func(k: float):
@@ -277,13 +283,11 @@ func _to_the_stars() -> void:
 		cur_pos = pos_from.lerp(Vector3(0, 1.4, 10.5), Geo.ease_in_out(c))
 		cur_look = look_from.lerp(Vector3(0, 3.6, 0.5), Geo.ease_in_out(c))
 		# night falls
-		sky.sky_top_color = top_from.lerp(Color("0b1330"), e)
-		sky.sky_horizon_color = hor_from.lerp(Color("3a2f5a"), e)
-		sky.ground_bottom_color = gb.lerp(Color("1d1c33"), e)
-		sky.ground_horizon_color = gh.lerp(Color("3a2f5a"), e)
+		for n in DAY: sky.set_shader_parameter(n, DAY[n].lerp(NIGHT[n], e))
+		sky.set_shader_parameter("sun_on", 1.0 - e)
 		env.fog_light_color = Color("f3c895").lerp(Color("2c2850"), e)
 		env.ambient_light_energy = amb * (1 - 0.55 * e)
-		sun.light_energy = 1.5 * (1 - 0.8 * e)
+		sun.light_energy = 1.25 * (1 - 0.8 * e)
 		for s in stars: s.a = e * s.bright,
 		func():
 			shoe.visible = false

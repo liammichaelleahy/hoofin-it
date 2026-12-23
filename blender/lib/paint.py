@@ -391,8 +391,21 @@ def unwrap(obs, margin=0.012, angle=50):
     bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=0.0, area_weight=0.6)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(rotate=True, rotate_method="AXIS_ALIGNED", margin_method="FRACTION", margin=margin)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    # with hundreds of small pieces the gaps between them can eat the whole picture: shrink the gap until they don't
+    for _ in range(6):
+        bpy.ops.uv.pack_islands(rotate=True, rotate_method="AXIS_ALIGNED", margin_method="FRACTION", margin=margin)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        side, used = _uv_use(obs)
+        if used > 0.42 or margin < 0.0015:
+            break
+        margin *= 0.5
+        bpy.ops.object.mode_set(mode="EDIT")
+    print("UNWRAP uses %.0f%% of the picture" % (used * 100))
+    return side
+
+
+def _uv_use(obs):
+    """How many cm the picture's side covers, and how much of the picture is used"""
     a3 = a2 = 0.0
     for o in obs:
         uv = o.data.uv_layers[0].data
@@ -400,8 +413,7 @@ def unwrap(obs, margin=0.012, angle=50):
             a3 += p.area
             c = [uv[i].uv for i in p.loop_indices]
             a2 += abs(sum(c[i].x * c[(i + 1) % len(c)].y - c[(i + 1) % len(c)].x * c[i].y for i in range(len(c)))) / 2
-    print("UNWRAP uses %.0f%% of the picture" % (a2 * 100))
-    return math.sqrt(a3 / max(a2, 1e-9)) / CM
+    return math.sqrt(a3 / max(a2, 1e-9)) / CM, a2
 
 
 def bake(obs, name, px=512, light=(-0.35, -0.3, 0.9), samples=24, extra=()):
@@ -426,10 +438,33 @@ def bake(obs, name, px=512, light=(-0.35, -0.3, 0.9), samples=24, extra=()):
     for o in obs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = obs[0]
-    sc.render.bake.margin = max(4, px // 64)
-    sc.render.bake.margin_type = "EXTEND"
+    # Blender grows each part's border over the parts it painted before, so grow the borders here instead, once
+    # every part is in: start from a colour no paint uses, and fill only what is still that colour
+    img.generated_color = (1, 0, 1, 1)
+    sc.render.bake.margin = 0
+    sc.render.bake.use_clear = False
     bpy.ops.object.bake(type="EMIT")
+    _grow(img, px, max(4, px // 64))
     return img
+
+
+def _grow(img, px, steps):
+    import numpy as np
+    a = np.empty(px * px * 4, np.float32)
+    img.pixels.foreach_get(a)
+    a = a.reshape(px, px, 4)
+    empty = (a[..., 0] > 0.995) & (a[..., 1] < 0.005) & (a[..., 2] > 0.995)
+    for _ in range(steps):
+        if not empty.any():
+            break
+        was = empty.copy()
+        for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            take = empty & ~np.roll(was, d, ax)
+            a[take] = np.roll(a, d, ax)[take]
+            empty &= ~take
+    a[empty] = (0.3, 0.28, 0.3, 1)
+    img.pixels.foreach_set(a.ravel())
+    img.update()
 
 
 def paint_group(obs, name, px=512, light=(-0.35, -0.3, 0.9), extra=(), samples=24, angle=50, tag="", cm=None):

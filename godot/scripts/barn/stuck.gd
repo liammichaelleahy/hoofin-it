@@ -14,6 +14,8 @@ extends Node
 ## weed get no stone (one stuck thing at a time).
 
 const Shapes := preload("res://scripts/barn/shapes.gd")
+const Clods := preload("res://scripts/barn/clods.gd")
+const Pix := preload("res://scripts/look/pix.gd")
 
 const STONE_CHANCE := 0.33     # share of hooves that come in with a stone (a first guess)
 const STONE_NEED := 170.0      # pixels of drag to pull a stone free (a find takes 120)
@@ -71,8 +73,7 @@ func _wedge(hoof: Node3D, k: int, ci: int, cj: int) -> void:
 	_bury_under(hoof, cells)
 	var m := Node3D.new()
 	m.rotation_order = EULER_ORDER_XYZ
-	var grey := Shapes.mat(Color("8a8378"), 0.9)
-	Shapes.add(m, Shapes.rock(0.05, Vector2(0.8, 1.3), Vector2(0.7, 1.1), Vector2(0.5, 0.8)), grey)
+	m.add_child(Clods.stone())
 	var p: Vector2 = hoof.T(hoof.vpx(ci), hoof.vpy(cj))
 	m.position = Vector3(p.x, p.y, hoof.z0 + hoof.base[k] + full * hoof.LAYER_H + 0.012)
 	m.rotation = Vector3(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3), randf_range(0, TAU))
@@ -161,17 +162,18 @@ func _weed_mesh(hoof: Node3D, path: Array, cells: Array) -> void:
 			var u := float(n) / (pts.size() - 1)
 			var splay := 0.003 + 0.009 * pow(absf(u * 2.0 - 1.0), 2.0)     # bunched in the middle, loose ends
 			var c: Vector3 = pts[n] + side * (sin(n * freq + phase) * splay + (t - 1.5) * splay * 0.6) + Vector3(0, 0, cos(n * freq + phase) * 0.002)
-			var w := 0.0034 * (0.5 + 0.5 * sin(u * PI))     # thinner at the ends
+			var w := 0.0046 * (0.5 + 0.5 * sin(u * PI))     # thinner at the ends
 			ring.append([c - side * w, c + side * w])
 		for n in ring.size() - 1:
-			for v in [ring[n][0], ring[n][1], ring[n + 1][1], ring[n][0], ring[n + 1][1], ring[n + 1][0]]:
+			for v in [[n, 0], [n, 1], [n + 1, 1], [n, 0], [n + 1, 1], [n + 1, 0]]:
 				st.set_normal(Vector3(0, 0, 1))
-				st.add_vertex(v)
-		var mat := Shapes.mat(WEED_COLS[t], 0.45)       # wet: a little shiny
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+				st.set_uv(Vector2(v[1], v[0] * 0.13 + t * 0.27))
+				st.add_vertex(ring[v[0]][v[1]])
+		# wet: a little shiny, mottled in the hoof's own pixels
+		var mat := Pix.mat(_slime(), Vector2(2, 24), {"tint": WEED_COLS[t], "two_sided": true, "rough": 0.4, "spec": 0.5})
 		Shapes.add(m, st.commit(), mat)
 	# a few slender, flat leaves trailing along it, angled off to either side
-	var leaf := Shapes.mat(Color("6e9a34"), 0.45)
+	var leaf := Pix.mat(_slime(), Vector2(4, 6), {"tint": Color("7fae3a"), "two_sided": true, "rough": 0.4, "spec": 0.5})
 	for n in range(3, pts.size() - 3, 5):
 		var fwd: Vector3 = (pts[n + 1] - pts[n - 1]).normalized()
 		var flip := 1.0 if n % 2 == 0 else -1.0
@@ -183,6 +185,19 @@ func _weed_mesh(hoof: Node3D, path: Array, cells: Array) -> void:
 	if Game.first_pull() and not Game.get_meta("seen_weed", false):
 		Game.set_meta("seen_weed", true)
 		barn.later(1.2, func(): Game.hint.emit("Pond weed's tangled in the muck. Grab it and drag it out"))
+
+## Light and dark blotches along a strand (tinted with each thread's green)
+static var _slime_tex: Texture2D
+static func _slime() -> Texture2D:
+	if _slime_tex == null:
+		var im := Image.create(4, 32, false, Image.FORMAT_RGB8)
+		var rng := RandomNumberGenerator.new(); rng.seed = 5
+		for y in 32:
+			var v := rng.randf_range(0.8, 1.45) * (1.35 if y % 9 == 0 else 1.0)
+			for x in 4: im.set_pixel(x, y, Color(v, v, v * 0.9) * (0.62 if x == 0 else 0.7))
+		im.generate_mipmaps()
+		_slime_tex = ImageTexture.create_from_image(im)
+	return _slime_tex
 
 ## Pulled free: it flies off over your shoulder, and the mud under it can be cleaned
 func pull_out(s: Dictionary) -> void:

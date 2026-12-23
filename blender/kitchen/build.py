@@ -1,7 +1,6 @@
 """Everything solid in the kitchen, in the painted-pixel style (Dec 23, 2026).
 
-    blender/kitchen/build.sh              everything, two at a time
-    blender/kitchen/build.sh goods door   just these groups
+    tools/art/build.sh kitchen cabinets counter freezer door goods things    (or just the groups you changed)
 
 Writes godot/models/kitchen_<group>.glb (cabinets, counter, freezer, door, goods, things). Sizes and places are the ones the kitchen always had (scripts/kitchen/kitchen.gd),
 so nothing you click has moved. Real size in cm; the room's own places, with Godot's (x, y, z) in metres turned
@@ -216,7 +215,7 @@ def tray(w, dd, h, t, mat):
          P.box("back", (w, t, h), mat, at=(0, -dd / 2 + t / 2, 0), bevel=0.5)]
     for s in (-1, 1):
         o.append(P.box("side", (t, dd, h), mat, at=(s * (w - t) / 2, 0, 0), bevel=0.5))
-    o.append(P.sweep("lip", [(-w / 2, dd / 2 - 0.4, h * 0.44), (w / 2, dd / 2 - 0.4, h * 0.44)], (0.9, 0.9), chrome, sides=6))
+    o.append(P.sweep("lip", [(-w / 2, dd / 2 - 1.0, h * 0.46), (w / 2, dd / 2 - 1.0, h * 0.46)], (0.7, 0.7), chrome, sides=6))
     return o
 
 
