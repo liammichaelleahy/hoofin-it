@@ -1,5 +1,34 @@
 # Blender models for Hoofin' It
 
+## The painted-pixel style (Dec 23, 2026: read this first)
+
+Liam's brief: it should look like an older game on purpose, better made, bright and bold; not PS1 jitter,
+not gritty, not cartoon. His tip was Dani's Pixel8r trick: paint a good texture, then turn it into pixel art.
+We do that live, in `godot/look/pix.gdshaderinc` (F4 in the game flips painted / chunkier / smooth).
+
+1. **Shape: chunky and confident.** Few, big facets (6 to 10 sides on a handle, not 20), a strong outline,
+   slightly fat proportions, bevelled edges that catch light. Real construction: collars, rivets, straps,
+   wedges, wear. If the black cut-out isn't recognisable, fix the shape before the paint.
+2. **Paint: `blender/lib/paint.py`.** Every part gets `P.paint(<ramp>)`: shadows lean cool, highlights lean
+   warm, creases dark, worn edges light, plus grain. One picture per model (256 or 512 px). Paint big soft
+   shapes; the pixels do the detail. Add new ramps to `RAMPS` rather than flat colours. No pure black or white.
+3. **Pixels are one size on screen.** In the hoof's space 1 unit = 16 cm. On and near the hoof use about
+   **10 pixels per hoof-cm (160 per unit)**; a tool drawn at scale s in the hand needs `per_cm = 10 / s`... in
+   practice 5 for the hand tools. The back wall is three times as far away, so about 50 per unit there.
+4. **In Godot: `scripts/look/pix.gd`.** `Pix.model(path, per_cm, opts)` for a painted model, `Pix.mat(tex, px,
+   opts)` for one picture, `Pix.pixelate(node, per_unit)` to switch ordinary textured materials over.
+   Hand tools pass `{"on_top": true}`. Metal is painted, not reflective (metallic 0 to 0.2).
+5. **Value and colour:** the hoof is the star. Background darker, cooler and calmer; foreground warm and
+   lighter. Never the same brown on two things that touch.
+6. **Look at it in the game, from the game's camera**, not only in the viewer.
+   - `tools/art/view.sh <project root> <model.glb> <out.png> per_cm=5` : six views with the real shader (2 s)
+   - `tools/art/shoot.sh <project root> <out dir> <name> --full --pick-looks` : a game self-test's pictures,
+     in its own save folder (safe to run in parallel; never touches the real save)
+   - `tools/art/sheet.py out.png <columns> <width> a.png b.png ...` : a contact sheet (needs Pillow)
+
+Build scripts written before Dec 23 don't use the kit; rebuild with it when a model is reworked. The older
+notes below still hold where they don't clash with this (sizes, poses, joints, and all of Liam's corrections).
+
 How models are made here. The background (two guides, the reasoning) is in `docs/blender-notes.md`.
 
 - **Blender:** `/Applications/Blender.app/Contents/MacOS/Blender` on the MacBook (5.2.2). On the
@@ -18,8 +47,8 @@ How models are made here. The background (two guides, the reasoning) is in `docs
   scales the model to fit.
 - **Steel is the game's steel:** metallic 0.35, roughness 0.32 (like `shapes.gd`). Full metal (1.0)
   reflects the dim barn and shows up black in the game.
-- **Simple shapes:** turned profiles (like a lathe) and swept tubes, with smooth shading. No
-  downloaded models.
+- **Simple shapes:** turned profiles (like a lathe) and swept tubes. Downloaded textures and models are
+  fine if they're public domain (CC0); note each one in `docs/credits.md` (Liam, Dec 23).
 - **Budget:** keep under the triangle count in `parts.json`, with at most 3 materials.
 - **References** (when there are some) go in `blender/<model>/ref/`: flat front, side and top
   pictures of the real thing, one per image, plus one size known for certain (`ref/README.md` says

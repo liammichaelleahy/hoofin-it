@@ -3,8 +3,8 @@ extends Node
 ## - $World holds whichever scene is on (barn, kitchen, ending...). Switch with Game.goto("kitchen").
 ## - $UI holds everything drawn on top at full sharpness: the PS2 screen effect, the HUD, the
 ##   tool shed, the pause menu, the cover (title screen and day cards) and the intro.
-## - The 3D is drawn at a low resolution (at most 520 lines tall) and scaled up smoothly, which
-##   gives the soft, chunky PS2 look the demo has. The text and buttons stay crisp.
+## - The 3D is drawn at up to 1080 lines, so the painted pixels on the models (look/pix.gd) have clean
+##   edges. (Until Dec 23 it was 520 lines, scaled up softly.) F4 flips the painted-pixel looks.
 ## - The barn clock ticks here (demo: the clock part of loop()), and Esc opens the pause menu.
 ##
 ## The game starts with the Lagan Studios intro and the title screen. For testing:
@@ -12,7 +12,8 @@ extends Node
 ##   -- --test-ui         run the front-end self-test (scripts/ui/ui_test.gd)
 ##   -- --light / --dark  force the title screen's light or dark look
 
-const LOW_RES_HEIGHT := 520.0
+const LOW_RES_HEIGHT := 1080.0
+const Pix := preload("res://scripts/look/pix.gd")
 const Look := preload("res://scripts/ui/look.gd")
 const HudScript := preload("res://scripts/ui/hud.gd")
 const IntroScript := preload("res://scripts/ui/intro.gd")
@@ -44,6 +45,8 @@ var offered_home := false       # the glowing Head home has been offered for thi
 func _ready() -> void:
 	# testing: -- --full runs on the full game's rules (until the title's Start button does this)
 	if "--full" in OS.get_cmdline_user_args(): Game.set_mode("full")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pixels="): Pix.set_look(int(a.trim_prefix("--pixels=")))     # 0 painted, 1 chunkier, 2 smooth
 	_bake_sounds()
 	RenderingServer.set_default_clear_color(Look.NIGHT)
 	Game.goto_requested.connect(_goto)
@@ -109,7 +112,7 @@ func _direct_scene() -> String:
 	var direct := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--scene="): return a.trim_prefix("--scene=")
-		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=")): direct = "barn"
+		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=") or a.begins_with("--pixels=")): direct = "barn"
 	return direct
 
 ## The front end's own sounds, made in code like the demo's (demo: sfx.coin, sfx.click)
@@ -168,7 +171,7 @@ func _rescale() -> void:
 # ---------- the screens on top ----------
 
 func _build_ui() -> void:
-	# the PS2 screen: dark corners and faint scanlines over the 3D (demo: .fx)
+	# softly darker corners over the 3D (demo: .fx; its scanlines went on Dec 23: they blurred the painted pixels)
 	fx = ColorRect.new()
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,12 +180,10 @@ func _build_ui() -> void:
 	mat.shader.code = """
 shader_type canvas_item;
 void fragment() {
-	// vignette: clear in the middle, darkening from 52% of the way out to 50% black in the corners
+	// vignette: clear in the middle, darkening from 60% of the way out to 32% black in the corners
 	float r = length((UV - 0.5) * 2.0) / sqrt(2.0);
-	float vig = clamp((r - 0.52) / 0.48, 0.0, 1.0) * 0.5;
-	// scanlines: one faint dark line every 3 pixels
-	float line = mod(FRAGCOORD.y, 3.0) < 1.0 ? 0.08 : 0.0;
-	COLOR = vec4(0.0, 0.0, 0.0, 1.0 - (1.0 - vig) * (1.0 - line));
+	float vig = clamp((r - 0.6) / 0.4, 0.0, 1.0) * 0.32;
+	COLOR = vec4(0.05, 0.02, 0.08, vig);
 }
 """
 	fx.material = mat
@@ -347,6 +348,11 @@ func _input(e: InputEvent) -> void:
 	if e.keycode == KEY_F11 or (e.keycode == KEY_F and e.meta_pressed and e.ctrl_pressed) \
 			or (e.keycode in [KEY_ENTER, KEY_KP_ENTER] and e.alt_pressed):
 		Game.toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
+	if e.keycode == KEY_F4:                      # the painted-pixel looks: painted, chunkier, smooth
+		Pix.set_look(Pix.look + 1)
+		Game.toast.emit("Pixels: " + Pix.LOOKS[Pix.look])
 		get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(intro):
