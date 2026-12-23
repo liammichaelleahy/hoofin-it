@@ -170,10 +170,10 @@ func _weed_mesh(hoof: Node3D, path: Array, cells: Array) -> void:
 				st.set_uv(Vector2(v[1], v[0] * 0.13 + t * 0.27))
 				st.add_vertex(ring[v[0]][v[1]])
 		# wet: a little shiny, mottled in the hoof's own pixels
-		var mat := Pix.mat(_slime(), Vector2(2, 24), {"tint": WEED_COLS[t], "two_sided": true, "rough": 0.4, "spec": 0.5})
+		var mat := Pix.mat(_slime(), Vector2(2, 24), {"tint": WEED_COLS[t].darkened(0.28), "two_sided": true, "rough": 0.4, "spec": 0.5})
 		Shapes.add(m, st.commit(), mat)
 	# a few slender, flat leaves trailing along it, angled off to either side
-	var leaf := Pix.mat(_slime(), Vector2(4, 6), {"tint": Color("7fae3a"), "two_sided": true, "rough": 0.4, "spec": 0.5})
+	var leaf := Pix.mat(_slime(), Vector2(4, 6), {"tint": Color("5f8a30"), "two_sided": true, "rough": 0.4, "spec": 0.5})
 	for n in range(3, pts.size() - 3, 5):
 		var fwd: Vector3 = (pts[n + 1] - pts[n - 1]).normalized()
 		var flip := 1.0 if n % 2 == 0 else -1.0

@@ -319,6 +319,7 @@ def prism(name, outline, depth, mat, plane="YZ", at=(0, 0, 0), bevel=0.0, **kw):
     if bevel > 0:
         edges = list({e for f in (f0, f1) for e in f.edges})
         bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=1, affect="EDGES", profile=0.5)
+    bm.normal_update()                  # without this an inward-curving outline (a star, a horseshoe) fills in solid
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     return make(bm, name, mat, **kw)
 

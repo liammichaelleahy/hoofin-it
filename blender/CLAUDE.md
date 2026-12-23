@@ -26,7 +26,23 @@ We do that live, in `godot/look/pix.gdshaderinc` (F4 in the game flips painted /
      in its own save folder (safe to run in parallel; never touches the real save)
    - `tools/art/sheet.py out.png <columns> <width> a.png b.png ...` : a contact sheet (needs Pillow)
 
-Build scripts written before Dec 23 don't use the kit; rebuild with it when a model is reworked. The older
+**Rebuilding sets:** `tools/art/build.sh <folder> <group ...>` (kitchen, olympus, finds: two groups at a time, one
+`.glb` each). `barn_set/build.py -- props` does one piece. Tools: each folder's `build.py` makes all three acts'
+versions (`-- sledge` for one), sharing `lib/handtools.py`. People and the shop use `lib/handpaint.py` (paint.py plus
+painted-on details such as faces and brick).
+
+**Learned the hard way (Dec 23):**
+- Many small pieces waste the picture: build a repeated thing once and place it several times in the game (the
+  temple is one tenth, set ten times; the cupboards are one, set three times).
+- Look for slivers in another part's colour: that is paint spilling between pieces. `paint.py` now grows borders
+  itself (`_grow`) because Blender's own margin painted over neighbouring parts.
+- Paint one step darker than looks right in Blender: the game's sun lifts everything, and golds go pale first.
+- A narrow piece needs to be wider than one pixel, or it flickers between its neighbours' colours.
+- Two gold marks side by side on a front face read as eyes. (So did the goat's dewclaws.)
+- The hoof holder: the iron stand (`hoof_stand/`) is the default since Dec 23, the farrier's legs
+  (`farrier_legs/painted.py`) are version E.
+
+The animal legs' build scripts don't use the kit (their coats are painted in the game by `hoof.gd`). The older
 notes below still hold where they don't clash with this (sizes, poses, joints, and all of Liam's corrections).
 
 How models are made here. The background (two guides, the reasoning) is in `docs/blender-notes.md`.
