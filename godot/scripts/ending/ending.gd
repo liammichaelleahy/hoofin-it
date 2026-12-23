@@ -21,11 +21,13 @@ const PainterScript = preload("res://scripts/kitchen/painter.gd")
 const TweensScript = preload("res://scripts/kitchen/tweens.gd")
 const ScooperScript = preload("res://scripts/kitchen/scooper.gd")
 const PersonScript = preload("res://scripts/ending/person.gd")
+const ShopSet = preload("res://scripts/ending/shop_set.gd")            # the painted shop: models, lettering, lights
 const UIScript = preload("res://scripts/ending/ending_ui.gd")
-const PeopleLooks = preload("res://scripts/ending/person_looks.gd")   # looks A/B/C of the people (P key)
+const PeopleLooks = preload("res://scripts/ending/person_looks.gd")   # looks A to D of the people (P key)
 
 const SHOP_X := 0.0
 const FZ := -2.4                 # the street front wall
+const STEP := 0.19               # the kid's step stool in front of the counter: how high it is
 const SHOW_OPENING_CARD := false  # Game.start_ending() already shows "<shop> / Opening day" before loading this scene
 
 @onready var cam: Camera3D = $Camera3D
@@ -99,131 +101,26 @@ func _add(node: Node3D, pos: Vector3, parent: Node = null) -> Node3D:
 	(parent if parent else shop).add_child(node)
 	return node
 
-func _brick_box(brick_tex: Texture2D, x0: float, x1: float, y0: float, y1: float) -> void:
-	var w := x1 - x0; var h := y1 - y0
-	_add(Geo.mesh(Geo.box(w, h, 0.14), Geo.lam(Color.WHITE, brick_tex, Vector2(w / 1.2, h / 1.2))), Vector3((x0 + x1) / 2, (y0 + y1) / 2, FZ))
-
 func _build_shop() -> void:
 	shop = Geo.group(self)
 	shop.position.x = SHOP_X
-	# the room: tiled floor, striped walls, ceiling
-	var fl := _add(Geo.mesh(Geo.plane(6, 4.4), Geo.lam(Color.WHITE, painter.paint(256, 256, ST.shop_tile), Vector2(6, 4.4))), Vector3(0, 0, -0.2))
-	fl.rotation.x = -PI / 2
-	var wall_m := Geo.lam(Color.WHITE, painter.paint(256, 256, ST.shop_wall), Vector2(4, 1))
-	_add(Geo.mesh(Geo.plane(6, 3.2), wall_m), Vector3(0, 1.6, 2.0)).rotation.y = PI
-	_add(Geo.mesh(Geo.plane(4.4, 3.2), wall_m), Vector3(-3, 1.6, -0.2)).rotation.y = PI / 2
-	_add(Geo.mesh(Geo.plane(4.4, 3.2), wall_m), Vector3(3, 1.6, -0.2)).rotation.y = -PI / 2
-	_add(Geo.mesh(Geo.plane(6, 4.4), Geo.lam(Color("f3ede0"))), Vector3(0, 3.2, -0.2)).rotation.x = PI / 2
-
-	# the street front: brick with a big window and a door
-	var brick := painter.paint(256, 256, ST.brick)
-	_brick_box(brick, -3, -1.75, 0, 3.2); _brick_box(brick, -0.05, 0.42, 0, 3.2); _brick_box(brick, 1.38, 3, 0, 3.2)
-	_brick_box(brick, -1.75, -0.05, 0, 0.75); _brick_box(brick, -1.75, -0.05, 2.15, 3.2); _brick_box(brick, 0.42, 1.38, 2.08, 3.2)
-	_add(Geo.mesh(Geo.plane(1.7, 1.4), Geo.glass(Color("d8eef6"), 0.22, 100)), Vector3(-0.9, 1.45, FZ))
-	var trim_m := Geo.lam(Color("f6eadb"))
-	_add(Geo.mesh(Geo.box(1.8, 0.07, 0.22), trim_m), Vector3(-0.9, 0.76, FZ))
-	shop_door = _add(Geo.group(), Vector3(0.42, 0, FZ))
-	_add(Geo.mesh(Geo.box(0.94, 2.06, 0.05), Geo.lam(Color("2f6b5c"))), Vector3(0.47, 1.03, 0), shop_door)
-	_add(Geo.mesh(Geo.plane(0.62, 0.9), Geo.glass(Color("d8eef6"), 0.45, 30)), Vector3(0.47, 1.45, -0.03), shop_door).rotation.y = PI
-	_add(Geo.mesh(Geo.plane(0.3, 0.15), Geo.basic(Color.WHITE, painter.paint(128, 64, ST.open_sign))), Vector3(0.47, 1.2, -0.04), shop_door).rotation.y = PI
-	_add(Geo.mesh(Geo.sphere(0.03, 8, 6), Geo.phong(Color("d4a531"), 80)), Vector3(0.82, 1.0, -0.05), shop_door)
-	# the sign with your shop's name (its face is the side toward the street)
-	var sign_m := Geo.lam(Color("7a2e2e"))
-	var sign_face := Geo.basic(Color.WHITE, painter.paint(1024, 200, ST.sign))
-	_add(Geo.mesh(Geo.box(3.1, 0.6, 0.1), [sign_m, sign_m, sign_m, sign_m, sign_m, sign_face]), Vector3(-0.15, 2.62, FZ - 0.12))
-	var awn := _add(Geo.mesh(Geo.plane(1.95, 0.7), Geo.two_sided(Geo.lam(Color.WHITE, painter.paint(128, 64, ST.awning), Vector2(3, 1)))), Vector3(-0.9, 2.18, FZ - 0.32))
-	awn.rotation.x = 0.95
-	_add(Geo.mesh(Geo.plane(6, 5), Geo.lam(Color("b9b2a5"))), Vector3(0, 0.001, FZ - 2.5)).rotation.x = -PI / 2     # pavement
-	_add(Geo.mesh(Geo.plane(14, 8), Geo.lam(Color("55585c"))), Vector3(0, -0.02, FZ - 7)).rotation.x = -PI / 2     # road
-	# planters either side, with flowers
-	for px in [-2.4, 2.2]:
-		_add(Geo.mesh(Geo.box(0.5, 0.4, 0.3), Geo.lam(Color("8c5a3c"))), Vector3(px, 0.2, FZ - 0.35))
-		for i in 5:
-			_add(Geo.mesh(Geo.gem("icosa", 0.11), Geo.lam(Color("5f9a4e") if i % 2 else Color("6fae5a"))), Vector3(px - 0.18 + i * 0.09, 0.47 + (i % 2) * 0.05, FZ - 0.35))
-			_add(Geo.mesh(Geo.sphere(0.035, 6, 4), Geo.lam([Color("f2c94c"), Color("e07a8a"), Color("f6eadb")][i % 3])), Vector3(px - 0.16 + i * 0.08, 0.58, FZ - 0.42))
-
-	# the counter: dipping case on the left, serving area on the right
-	var butcher := painter.paint(256, 64, KT.butcher)
-	# the counter body and top have a hole under the case where your tub sits (Liam, Dec 13: they ran
-	# through the tub, so a dug-out tub showed wood). The case top hides the square edges.
-	var tx := SHOP_X - 0.42; var tz := 0.02; var th := 0.16
-	_holed_box(-1.8, 1.2, -0.275, 0.275, 0.0, 0.9, tx, tz, th, Geo.lam(Color("e7a6ae")))
-	_holed_box(-1.83, 1.23, -0.31, 0.31, 0.9, 0.04, tx, tz, th, Geo.lam(Color.WHITE, butcher, Vector2(3, 1)))
-	for p in 6:
-		_add(Geo.mesh(Geo.box(0.03, 0.7, 0.02), trim_m), Vector3(-1.65 + p * 0.55, 0.45, -0.285))
-	var case_m := Geo.lam(Color("f2f4f5"))
-	# the case top, with a round hole your tub sits in (Liam, Dec 13: once scooped, a solid top showed
-	# the case instead of the inside of the tub). Around a square hole at the tub, then a plate that
-	# rounds the hole off.
-	var hx := SHOP_X - 0.42; var hz := 0.02; var hh := 0.16
-	_add(Geo.mesh(Geo.box(hx - hh + 1.675, 0.06, 0.55), case_m), Vector3((-1.675 + hx - hh) / 2, 0.95, 0))
-	_add(Geo.mesh(Geo.box(-0.225 - (hx + hh), 0.06, 0.55), case_m), Vector3((hx + hh - 0.225) / 2, 0.95, 0))
-	_add(Geo.mesh(Geo.box(hh * 2, 0.06, (hz - hh) + 0.275), case_m), Vector3(hx, 0.95, (-0.275 + hz - hh) / 2))
-	_add(Geo.mesh(Geo.box(hh * 2, 0.06, 0.275 - (hz + hh)), case_m), Vector3(hx, 0.95, (hz + hh + 0.275) / 2))
-	_add(Geo.mesh(_square_ring(hh, 0.149, 32), case_m), Vector3(hx, 0.98, hz)).rotation.x = -PI / 2
-	var guard := _add(Geo.mesh(Geo.plane(1.45, 0.35), Geo.two_sided(Geo.glass(Color("dff1f7"), 0.28, 100))), Vector3(-0.95, 1.15, -0.3))
-	guard.rotation.x = -0.35
-	var flavors := [Color("5a3420"), Color("f2a9b5"), Color("a8dcc4")]     # chocolate, strawberry, mint chip
-	for i in flavors.size():
-		var x0 := -1.5 + i * 0.36
-		_add(Geo.mesh(Geo.circle(0.15, 18), Geo.lam(flavors[i])), Vector3(x0, 0.985, 0.02)).rotation.x = -PI / 2
-		_add(Geo.mesh(Geo.torus(0.152, 0.01, 4, 18), case_m), Vector3(x0, 0.985, 0.02)).rotation.x = PI / 2
+	ShopSet.build(self)              # the street, the shopfront, the room, the counter, lettering and lights
 	# your flavour's tub: this is the one you scoop from
-	tub = Geo.group(self)
-	var tub_m := Geo.lam(Color("f6f1e6"))
-	_add(Geo.mesh(Geo.cyl(0.15, 0.13, 0.3, 28, true), tub_m), Vector3.ZERO, tub)
-	_add(Geo.mesh(Geo.cyl(0.147, 0.128, 0.286, 28, true), Geo.back_side(Geo.lam(Color("ece2cf")))), Vector3(0, 0.004, 0), tub)
-	_add(Geo.mesh(Geo.torus(0.151, 0.012, 4, 28), Geo.lam(Color("7a2e2e"))), Vector3(0, 0.14, 0), tub).rotation.x = PI / 2
-	_add(Geo.mesh(Geo.circle(0.128, 28), Geo.lam(Color("e0d4bb"))), Vector3(0, -0.138, 0), tub).rotation.x = -PI / 2
+	tub = ShopSet.tub(self)
 	ice = IceScript.new()
 	tub.add_child(ice)
 	tub.position = Vector3(SHOP_X - 0.42, 0.862, 0.02)
 	tub_home = tub.position
-	var tag := _add(Geo.mesh(Geo.plane(0.3, 0.08), Geo.basic(Color.WHITE, painter.paint(256, 64, ST.flavor_tag))), Vector3(-0.42, 1.04, -0.31))
-	tag.rotation = Vector3(-0.35, PI, 0)
-	# serving side: the till and a stack of cones
-	_add(Geo.mesh(Geo.box(0.34, 0.16, 0.28), Geo.lam(Color("3b3f44"))), Vector3(0.9, 1.02, 0.08))
-	var scr_m := Geo.lam(Color("2b2f33"))
-	scr_m.emission_enabled = true; scr_m.emission = Color("1f4a40")
-	_add(Geo.mesh(Geo.box(0.26, 0.18, 0.03), scr_m), Vector3(0.9, 1.2, 0.18)).rotation.x = 0.4
-	var waffle := Geo.lam(Color.WHITE, painter.paint(64, 64, ST.waffle), Vector2(2, 2))
-	_add(Geo.mesh(Geo.cyl(0.06, 0.06, 0.12, 10, true), Geo.two_sided(Geo.lam(Color("d8dde2")))), Vector3(0.45, 1.0, 0.12))
-	for c in 3:
-		_add(Geo.mesh(Geo.cone(0.05, 0.16, 12, true), waffle), Vector3(0.45, 1.06 + c * 0.025, 0.12)).rotation.x = PI
-	_add(Geo.mesh(Geo.plane(0.8, 1.0), Geo.basic(Color.WHITE, painter.paint(256, 320, ST.menu))), Vector3(-2.97, 1.85, -1.0)).rotation.y = PI / 2
 	# the cone you'll hand over, held in front of the camera
-	cone = Geo.group(cam)
-	_add(Geo.mesh(Geo.cone(0.03, 0.1, 12), waffle), Vector3.ZERO, cone).rotation.x = PI
-	cone_scoop = _add(Geo.mesh(Geo.sphere(0.034, 12, 9), Geo.lam(Color("f7e4b6"))), Vector3(0, 0.06, 0), cone)
+	var c := ShopSet.cone(self)
+	cone = c[0]; cone_scoop = c[1]
 	cone_scoop.visible = false
 	cone.visible = false
-
-	# pendant lights (with a soft glow under each shade) and daylight
-	var glow := KT.glow(Color8(255, 226, 170))
-	for l in 3:
-		var lx := -1.3 + l * 1.1
-		_add(Geo.mesh(Geo.cyl(0.004, 0.004, 0.5, 4), Geo.lam(Color("333333"))), Vector3(lx, 2.95, 0.1))
-		_add(Geo.mesh(Geo.cone(0.16, 0.16, 12, true), Geo.two_sided(Geo.lam(Color("2f6b5c")))), Vector3(lx, 2.62, 0.1))
-		_add(Geo.mesh(Geo.sphere(0.035, 10, 6), Geo.basic(Color("fff1d6"))), Vector3(lx, 2.56, 0.1))     # the bulb
-		_add(_sprite(glow, 0.35), Vector3(lx, 2.52, 0.1))
-		var pl := OmniLight3D.new()
-		pl.light_color = Color("ffe2b0"); pl.light_energy = 0.8; pl.omni_range = 4.5; pl.omni_attenuation = 1.5
-		_add(pl, Vector3(lx, 2.4, 0.1))
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color("fff4e0"); sun.light_energy = 0.7
-	add_child(sun)
-	sun.look_at_from_position(Vector3(SHOP_X - 2, 4, -6), Vector3(SHOP_X, 0, 0))
-	# (the demo's kitchen moonlight shone here too, since it was all one scene)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color("9fb6e0"); moon.light_energy = 0.2
-	add_child(moon)
-	moon.look_at_from_position(Vector3(2, 2, 1), Vector3.ZERO)
 	cam_light = OmniLight3D.new()
 	cam_light.light_color = Color("fff0dd"); cam_light.light_energy = 0.0; cam_light.omni_range = 3.0; cam_light.omni_attenuation = 1.5
 	_add(cam_light, Vector3(0.3, 0.4, 0.2), cam)
 	for col in [Color8(255, 226, 150), Color8(255, 180, 200), Color8(180, 230, 255)]:
 		glow_tex.append(KT.glow(col, 64))
-
 	# the family
 	kid = _person({"h": 1.32, "kid": true, "skin": Color("e8b48f"), "shirt": Color("f2c94c"), "pants": Color("4f7fa8"), "denim": true, "shorts": true, "shortSleeve": true, "hair": Color("5a3520"), "hairStyle": "mop",
 		"top": {"collar": "crew", "cone": true}, "iris": Color("4a7a9a"), "brow": Color("4a2a18"), "lip": Color("b4645a"), "lipFill": Color("d08a7a"), "blush": 0.45, "shoe": Color("f4efe6"), "sole": Color("ffffff"), "stripeShoe": Color("c0473a")})
@@ -235,6 +132,7 @@ func _build_shop() -> void:
 	for s in spots:
 		s[0].visible = false
 		people.append(s[0])
+	PeopleLooks.introduce(self)
 
 func _person(o: Dictionary) -> PersonScript:
 	var p := PersonScript.new()
@@ -300,46 +198,17 @@ func _family_enters() -> void:
 				var e := Geo.ease_in_out(k)
 				var q: Vector3 = from.lerp(inside, e * 2) if e < 0.5 else inside.lerp(to, e * 2 - 1)
 				p.position.x = q.x
-				p.position.z = q.z,
-				func():
-					p.walk = 0
-					p.position.y = 0))
+				p.position.z = q.z
+				# the kid's last step is a hop up on the step stool, to see over the counter
+				if p == kid:
+					p.floor_y = STEP * smoothstep(0.62, 0.74, k)
+					p.base = sin(clampf((k - 0.6) / 0.2, 0.0, 1.0) * PI) * 0.12,
+				func(): p.walk = 0))
 	tw.later(3.1, func():
 		tw.tween(0.5, func(k: float): shop_door.rotation.y = -1.3 * (1 - k))
-		# a hand held out low for the cone, elbow bent (Liam, Dec 13: a straight arm held up read as a salute)
-		kid.arms[1].rotation.x = -0.7
-		kid.arms[1].get_meta("elbow").rotation.x = -0.7
+		tw.tween(0.4, func(k: float): kid.strike("ask", Geo.ease_out(k)))
 		ui.bubble(kid, "Hi! Can I get a " + KT.flavor_name() + " cone, please?", 0.32)
 		state = "shopOrder")
-
-## A box from x0..x1, z0..z1, bottom at y0 and h tall, with a square hole (half-width hh) at hx, hz,
-## built as four boxes around the hole
-func _holed_box(x0: float, x1: float, z0: float, z1: float, y0: float, h: float, hx: float, hz: float, hh: float, m: Material) -> void:
-	var y := y0 + h / 2
-	_add(Geo.mesh(Geo.box(hx - hh - x0, h, z1 - z0), m), Vector3((x0 + hx - hh) / 2, y, (z0 + z1) / 2))
-	_add(Geo.mesh(Geo.box(x1 - hx - hh, h, z1 - z0), m), Vector3((hx + hh + x1) / 2, y, (z0 + z1) / 2))
-	_add(Geo.mesh(Geo.box(hh * 2, h, hz - hh - z0), m), Vector3(hx, y, (z0 + hz - hh) / 2))
-	_add(Geo.mesh(Geo.box(hh * 2, h, z1 - hz - hh), m), Vector3(hx, y, (hz + hh + z1) / 2))
-
-## A flat square (half-width `half`) with a round hole of radius r in the middle, facing +z like
-## Geo.circle (turn it to face up)
-func _square_ring(half: float, r: float, seg: int) -> ArrayMesh:
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var idx := PackedInt32Array()
-	for i in seg + 1:
-		var th := float(i) / seg * TAU
-		var d := Vector2(cos(th), sin(th))
-		var sq := d / maxf(absf(d.x), absf(d.y)) * half
-		v.append(Vector3(sq.x, sq.y, 0)); v.append(Vector3(d.x * r, d.y * r, 0))
-		n.append(Vector3.BACK); n.append(Vector3.BACK)
-	for i in seg:
-		var s0 := i * 2; var c0 := s0 + 1; var s1 := s0 + 2; var c1 := s0 + 3
-		idx.append_array([s0, c0, s1, c0, c1, s1])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = n; arr[Mesh.ARRAY_INDEX] = idx
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return am
 
 ## Pick up the tub and hold it tipped toward you (demo: grabTub)
 func grab_tub() -> void:
@@ -369,7 +238,8 @@ func _serve_cone() -> void:
 	scooper.spoon.visible = false
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	var ball: MeshInstance3D = scooper.ball
-	(cone_scoop.material_override as StandardMaterial3D).albedo_color = scooper.ball_mat.albedo_color
+	# the scoop on the cone takes the colour of what you dug up
+	(cone_scoop.get_active_material(0) as ShaderMaterial).set_shader_parameter("tint", scooper.ball_mat.albedo_color)
 	cone.visible = true
 	cone.position = Vector3(0.02, -0.17, -0.55)
 	cone.rotation = Vector3(0.25, 0, 0)
@@ -410,28 +280,18 @@ func _serve_cone() -> void:
 ## The kid hops and cheers, sparkles fly, the family grins (demo: kidHappy)
 func _kid_happy() -> void:
 	ui.clear_bubbles()
-	# the kid hugs the cone up by their face, elbow bent, and hops (Liam, Dec 13: no straight arm up)
-	var arm: Node3D = kid.arms[1]
-	var el: Node3D = arm.get_meta("elbow")
-	var a0 := arm.rotation.x; var e0 := el.rotation.x
-	var hand := kid.hand(1)
-	var q0 := hand.global_basis.get_rotation_quaternion()
-	# the fist: knuckles stacked up and down so the fingers wrap a standing cone, pointing out at you
-	var q1 := Basis(Vector3.UP, Vector3(1, 0, 0), Vector3(0, 0, -1)).get_rotation_quaternion()
-	var z0 := arm.rotation.z
-	# how thick the cone is at each finger: it widens 0.3 per unit up from 0.015 at its middle, and sits
+	# how thick the cone is at each finger: it widens 0.3 per unit up from 0.0205 at its middle, and sits
 	# 0.012 above the middle of the grip; finger f is (f - 1.5) * 0.017 * scale above the grip
 	var radii := []
-	for f in 4: radii.append(maxf(0.004, 0.015 + 0.3 * ((f - 1.5) * 0.017 * kid.s_ - 0.012)))
+	for f in 4: radii.append(maxf(0.004, 0.0205 + 0.3 * ((f - 1.5) * 0.017 * kid.s_ - 0.012)))
+	# the kid hugs the cone up by their face and hops
+	var c0: float = cone.global_basis.get_scale().x
 	tw.tween(0.4, func(k: float):
 		var e := Geo.ease_out(k)
-		arm.rotation.x = a0 + (-1.1 - a0) * e
-		arm.rotation.z = z0 + (-0.25 - z0) * e
-		el.rotation.x = e0 + (-1.3 - e0) * e
-		hand.global_basis = Basis(q0.slerp(q1, e))
+		kid.strike("hold", e)
 		kid.grip(1, e, radii)
-		cone.global_basis = Basis()                                   # upright, scoop on top
-		cone.global_position = hand.to_global(kid.grip_point()) + Vector3(0, 0.012, 0))
+		cone.global_basis = Basis.from_scale(Vector3.ONE * lerpf(c0, kid.cone_size(), e))      # upright, scoop on top
+		cone.global_position = kid.cone_spot())
 	for t in [0.0, 0.45]:
 		tw.later(t, func():
 			tw.tween(0.4, func(k: float): kid.base = sin(k * PI) * 0.18, func(): kid.base = 0.0))
@@ -530,7 +390,10 @@ func _process(delta: float) -> void:
 	var dt := minf(0.05, delta)
 	tw.step(dt)
 	PeopleLooks.tick(self)
-	for p in people: p.animate(dt)
+	PeopleLooks.glance(self)
+	for p in [kid, mom, dad]: p.animate(dt)       # (the kid first: mom's hand follows the kid's shoulder)
+	if kid.painted and cone.get_parent() == kid.hand(1) and kid.pose_name == "hold":
+		cone.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * kid.cone_size()), kid.cone_spot())
 	if state != "shopIntro":
 		cur_pos = cur_pos.lerp(cam_pos, minf(1.0, dt * 3))
 		cur_look = cur_look.lerp(cam_look, minf(1.0, dt * 3))
