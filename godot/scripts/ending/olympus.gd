@@ -21,9 +21,9 @@ const ANVIL_TOP := 1.08
 const Pix = preload("res://scripts/look/pix.gd")
 # the sky at sunrise and at night (look/pix_sky.gdshader)
 const DAY := {"top": Color("2f63b8"), "horizon": Color("fbc274"), "low": Color("d8b8c4")}
-const NIGHT := {"top": Color("0b1330"), "horizon": Color("4a3a72"), "low": Color("1d1c33")}
+const NIGHT := {"top": Color("141d4e"), "horizon": Color("6a4f9c"), "low": Color("1d1c33")}
 const HITS := 3                   # hammer blows to set the nail
-const SKY_SPOT := Vector3(0, 13.0, -16.0)   # where the constellation goes
+const SKY_SPOT := Vector3(0, 14.2, -16.0)   # where the constellation goes
 # what the voice says (stand-ins)
 const SAY_WELCOME := "Welcome to Olympus, farrier."
 const SAY_SET := "Every hero here has a place among the stars. Set the nail, and earn yours."
@@ -125,7 +125,7 @@ func _build_clouds() -> void:
 	var puff := func(at: Vector3, size: Vector3) -> void:
 		var c: MeshInstance3D = shapes[rng.randi() % 3].duplicate()
 		var away := at.distance_to(Vector3(0, 1, 6))
-		if at.z > 5.0 and absf(at.x) < 5.0: Pix.paint_model(c, 1.6, opts)
+		if at.z > 5.0 and absf(at.x) < 5.0: Pix.paint_model(c, 1.6, opts.merged({"glow": Color(0.36, 0.30, 0.33)}, true))
 		elif away < 14.0: Pix.paint_model(c, 0.7, opts)
 		_add(c, at)
 		c.rotation.y = rng.randf() * TAU
@@ -285,9 +285,12 @@ func _to_the_stars() -> void:
 		# night falls
 		for n in DAY: sky.set_shader_parameter(n, DAY[n].lerp(NIGHT[n], e))
 		sky.set_shader_parameter("sun_on", 1.0 - e)
+		sky.set_shader_parameter("streaks", 1.0 - 0.9 * e)
+		env.ambient_light_color = Color("dcd0f0").lerp(Color("6f7fe0"), e)
+		sun.light_color = Color("ffe2b0").lerp(Color("9db4ff"), e)         # moonlight
 		env.fog_light_color = Color("f3c895").lerp(Color("2c2850"), e)
-		env.ambient_light_energy = amb * (1 - 0.55 * e)
-		sun.light_energy = 1.25 * (1 - 0.8 * e)
+		env.ambient_light_energy = amb * (1 + 0.15 * e)
+		sun.light_energy = 1.25 * (1 - 0.6 * e)
 		for s in stars: s.a = e * s.bright,
 		func():
 			shoe.visible = false
@@ -306,6 +309,7 @@ func _star(size: float) -> Sprite3D:
 	var sp := Sprite3D.new()
 	sp.texture = glow_tex
 	sp.material_override = Geo.additive(glow_tex)
+	sp.material_override.disable_fog = true       # or the haze swallows them, this far away
 	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sp.pixel_size = size / glow_tex.get_width()
 	sp.modulate.a = 0.0

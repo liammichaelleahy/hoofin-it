@@ -8,6 +8,7 @@ uniform vec4 low : source_color = vec4(0.79, 0.72, 0.78, 1.0);
 uniform vec4 sun_col : source_color = vec4(1.0, 0.95, 0.75, 1.0);
 uniform vec3 sun_dir = vec3(0.35, 0.16, -1.0);
 uniform float sun_on = 1.0;
+uniform float streaks = 1.0;
 
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 float n1(vec2 p) {
@@ -30,7 +31,7 @@ void sky() {
 	// streaks of cloud, lit from below
 	float s = n1(vec2(a.x * 2.2, a.y * 26.0)) * 0.65 + n1(vec2(a.x * 7.0 + 9.0, a.y * 60.0)) * 0.35;
 	s = smoothstep(0.56, 0.8, s) * smoothstep(0.02, 0.10, a.y) * (1.0 - smoothstep(0.25, 0.62, a.y));
-	c = mix(c, mix(horizon.rgb, vec3(1.0), 0.45), floor(s * 3.0 + 0.5 + dith * 0.8) / 3.0 * 0.6);
+	c = mix(c, mix(horizon.rgb, vec3(1.0), 0.45), floor(s * 3.0 + 0.5 + dith * 0.8) / 3.0 * 0.6 * streaks);
 	// the sun and two rings of light round it
 	vec3 sd = normalize(sun_dir);
 	vec2 sc = vec2(atan(sd.x, -sd.z), asin(sd.y));

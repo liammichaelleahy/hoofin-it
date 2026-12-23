@@ -36,5 +36,5 @@ static func stone() -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _meshes.stone.pick_random()
 	mi.rotation = Vector3(0, 0, randf() * TAU)
-	Pix.paint_model(mi, 2.2)
+	Pix.paint_model(mi, 2.2, {"tint": Color(0.62, 0.60, 0.62)})
 	return mi

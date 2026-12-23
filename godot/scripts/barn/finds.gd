@@ -172,7 +172,7 @@ static func make_mesh(kind: String) -> Node3D:
 	g.rotation_order = EULER_ORDER_XYZ
 	var mi := MeshInstance3D.new()
 	mi.mesh = _parts.get(kind, _parts.nugget)
-	var glow: Color = {"goldnail": Color(0.30, 0.17, 0.02), "gemstone": Color(0.10, 0.02, 0.14), "seaglass": Color(0.0, 0.05, 0.05)}.get(kind, Color(0.03, 0.025, 0.015))
+	var glow: Color = {"goldnail": Color(0.13, 0.07, 0.01), "gemstone": Color(0.10, 0.02, 0.14), "seaglass": Color(0.0, 0.05, 0.05)}.get(kind, Color(0.03, 0.025, 0.015))
 	Pix.paint_model(mi, PX, {"glow": glow, "dither": 0.45, "rough": 0.5, "spec": 0.5})
 	g.add_child(mi)
 	return g

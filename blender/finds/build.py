@@ -85,8 +85,8 @@ def made():
         o.append(ball("t", 0.52, red, (math.cos(a) * 3.35, 0.35, math.sin(a) * 3.35), (1, 1.5, 1), n=1))
     s = [(math.cos(math.pi / 2 + i * math.pi / 5) * (1.9 if i % 2 == 0 else 0.8), math.sin(math.pi / 2 + i * math.pi / 5) * (1.9 if i % 2 == 0 else 0.8)) for i in range(10)]
     k["cap"] = o + [P.prism("star", s, 0.6, cream, plane="XZ", at=(0, -1.35, 0))]
-    horse = [(-1.6, -2.2), (1.7, -2.2), (1.3, -0.4), (1.9, 0.6), (1.0, 1.7), (0.4, 2.5), (-0.2, 1.8), (-1.6, 0.8), (-2.4, -0.2), (-1.8, -0.8), (-0.7, -0.5)]
-    k["coin"] = [disc("c", [(-0.55, 4.6), (0.55, 4.6), (0.8, 4.3), (0.8, 3.7), (0.4, 3.5), (0.4, 0.1)], bronze, 18), P.prism("h", horse, 0.8, bronze, plane="XZ", at=(0, -0.6, 0), bevel=0.25)]
+    k["coin"] = [disc("c", [(-0.55, 4.6), (0.55, 4.6), (0.8, 4.3), (0.8, 3.7), (0.4, 3.5), (0.4, 0.1)], bronze, 18), loop("h", 1.75, 0.5, bronze, -55, 235, (0, -0.55, 0.1), 6, 14, 1.15)] + \
+                [ball("d", 0.3, bronze, (math.cos(math.radians(a)) * 2.95, -0.45, math.sin(math.radians(a)) * 2.95), n=1) for a in range(0, 360, 30)]
     pts = [(0, 5.4), (1.5, 2.6), (3.0, -1.2), (2.9, -2.6), (1.4, -1.8), (1.2, -3.6), (-1.1, -3.7), (-1.5, -1.8), (-3.0, -2.4), (-2.9, -0.8), (-1.6, 2.4)]
     bm = bmesh.new()                                     # a knapped arrowhead: a ridge down the middle, chipped flakes either side
     ed = [bm.verts.new((x, 0, z)) for x, z in pts]
@@ -149,7 +149,7 @@ def made():
     k["olivepit"] = [P.lathe("p", [(-3.4, 0.2), (-2.6, 1.1), (-0.6, 1.75), (1.4, 1.5), (2.8, 0.8), (3.4, 0.15)], wood, sides=9, axis="Z"), P.sweep("se", [(0, -0.9, -2.7), (0, -1.75, -0.4), (0, -1.45, 1.5), (0, -0.6, 3.0)], (0.2, 0.25), wood_d, sides=5)]
     owl = [(-1.7, 1.9), (-1.0, 1.5), (0, 1.7), (1.0, 1.5), (1.7, 1.9), (1.7, -0.6), (0.9, -2.2), (-0.9, -2.2), (-1.7, -0.6)]
     k["drachma"] = [disc("c", [(-0.6, 3.9), (0.5, 4.2), (0.85, 3.9), (0.85, 3.4), (0.45, 3.2), (0.45, 0.1)], bronze, 13), P.prism("o", owl, 0.9, bronze, plane="XZ", at=(0, -0.65, 0), bevel=0.25)] + \
-                   [disc("e", [(0, 0.62), (0.3, 0.55), (0.35, 0.1)], black, 8, (x, -1.05, 0.7)) for x in (-0.75, 0.75)]
+                   [disc("e", [(0, 0.62), (0.3, 0.55), (0.35, 0.1)], black, 8, (x, -1.05, 0.7)) for x in (-0.75, 0.75)] + [P.prism("bk", [(-0.35, 0.2), (0.35, 0.2), (0, -0.7)], 0.5, gold, plane="XZ", at=(0, -1.15, 0))]
     fv = []
     for i in range(9):                                   # a feather: a curved quill with barbs laid either side
         u = i / 8
