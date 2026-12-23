@@ -24,7 +24,7 @@ const DayTalkScript := preload("res://scripts/ui/day_talk.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
 const FontSwitchScript := preload("res://scripts/ui/font_switch.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet", "--paper"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -47,6 +47,7 @@ func _ready() -> void:
 	if "--full" in OS.get_cmdline_user_args(): Game.set_mode("full")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--pixels="): Pix.set_look(int(a.trim_prefix("--pixels=")))     # 0 painted, 1 chunkier, 2 smooth
+	if "--paper" in OS.get_cmdline_user_args(): Look.set_kit(1)     # the menus' look before the painted pixels (F6)
 	_bake_sounds()
 	RenderingServer.set_default_clear_color(Look.NIGHT)
 	Game.goto_requested.connect(_goto)
@@ -165,7 +166,19 @@ func _rescale() -> void:
 	var win := get_window()
 	win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	win.content_scale_size = Vector2i.ZERO          # scale by the factor below only
-	win.content_scale_factor = maxf(1.0, h / 720.0)
+	win.content_scale_factor = ui_scale(h)
+
+## How much to grow the cards and text for a window this tall. The painted look goes up in half steps,
+## so each of its pixels (2 points) is always a whole number of screen pixels and stays crisp.
+static func ui_scale(h: float) -> float:
+	var k := maxf(1.0, h / 720.0)
+	return maxf(1.0, floorf(k * 2.0 + 0.02) / 2.0) if Look.painted() else k
+
+## The menus' look was switched (F6): the screens that are laid out differently draw themselves again
+func kit_changed() -> void:
+	_rescale()
+	shed.render()
+	(fader.material as ShaderMaterial).set_shader_parameter("dots", 1.0 if Look.painted() else 0.0)
 
 
 # ---------- the screens on top ----------
@@ -213,6 +226,21 @@ void fragment() {
 	fader.color = Color(0, 0, 0, 0)
 	fader.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fader.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# painted look: the fade fills in as a pattern of square dots, like an old game's
+	var fm := ShaderMaterial.new()
+	fm.shader = Shader.new()
+	fm.shader.code = """
+shader_type canvas_item;
+uniform float dots = 1.0;
+const float B[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+void fragment() {
+	if (dots > 0.0) {
+		ivec2 p = ivec2(floor(UV / SCREEN_PIXEL_SIZE * SCREEN_PIXEL_SIZE.y * 90.0)) % 4;
+		COLOR.a = step((B[p.y * 4 + p.x] + 0.5) / 16.0, COLOR.a);
+	}
+}
+"""
+	fader.material = fm
 	ui.add_child(fader)
 	# trying out fonts (Dec 13): F2 / F3, --font=N and the pause menu's Fonts and Text buttons
 	var fonts := FontSwitchScript.new()

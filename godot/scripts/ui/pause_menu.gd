@@ -32,38 +32,34 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	var card := Look.card()
-	var sb = Look.card_box()
-	sb.content_margin_left = 18; sb.content_margin_right = 18
-	sb.content_margin_top = 16; sb.content_margin_bottom = 18
-	card.add_theme_stylebox_override("panel", sb.done())
-	card.custom_minimum_size.x = 360
-	center.add_child(card)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	card.add_child(col)
-	col.add_child(Look.label("Paused", Look.display(), 22, Look.INK))
+	var menu := Look.menu("Paused")
+	menu.card.custom_minimum_size.x = 400
+	center.add_child(menu.root)
+	var col: VBoxContainer = menu.col
+	col.add_child(Look.only(Look.label("Paused", Look.display(), 22, Look.INK), 1))
 
 	main_btns = VBoxContainer.new()
 	main_btns.add_theme_constant_override("separation", 10)
-	resume_btn = Look.button("Resume", "primary")
+	resume_btn = Look.button_pic(Look.button("Resume", "primary"), "icon_play")
 	resume_btn.pressed.connect(close)
-	sound_btn = Look.button("Sound on")
+	sound_btn = Look.button_pic(Look.button("Sound on"), "icon_sound")
 	sound_btn.pressed.connect(_toggle_sound)
-	full_btn = Look.button("Fullscreen off")
+	full_btn = Look.button_pic(Look.button("Fullscreen off"), "icon_full")
 	full_btn.pressed.connect(_toggle_fullscreen)
-	talk_btn = Look.button("")
+	talk_btn = Look.button_pic(Look.button(""), "icon_talk")
 	talk_btn.pressed.connect(_toggle_talk)
-	var cash := Look.button("+$99,999 (testing)")
+	var cash := Look.button_pic(Look.button("+$99,999 (testing)"), "icon_coin")
 	cash.pressed.connect(_free_money)
-	var to_menu := Look.button("Main menu")
+	var to_menu := Look.button_pic(Look.button("Main menu"), "icon_home")
 	to_menu.pressed.connect(_ask_leave)
 	for b in [resume_btn, sound_btn, full_btn, talk_btn, cash, to_menu]: main_btns.add_child(b)
+	main_btns.add_theme_constant_override("separation", 8)
 	col.add_child(main_btns)
 
 	confirm_btns = VBoxContainer.new()
 	confirm_btns.add_theme_constant_override("separation", 10)
 	leave_line = Look.label("", Look.body(false), 12, Look.MUTED)
+	leave_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	confirm_btns.add_child(leave_line)
 	leave_btn = Look.button("Go to main menu", "primary")
 	leave_btn.pressed.connect(func(): Sfx.play("click"); close(); main_menu.emit())
@@ -83,7 +79,7 @@ func open() -> void:
 	confirm_btns.visible = false
 	# the full game saves each morning; the demo never saves
 	leave_line.text = "Leave? You'll go back to this morning's save." if Game.mode == "full" else "Leave? This run isn't saved."
-	sound_btn.text = "Sound off" if Game.muted else "Sound on"
+	_show_sound()
 	_show_fullscreen()
 	_show_talk()
 	talk_btn.visible = Game.mode == "full"
@@ -99,8 +95,12 @@ func close() -> void:
 
 func _toggle_sound() -> void:
 	Game.muted = not Game.muted
-	sound_btn.text = "Sound off" if Game.muted else "Sound on"
+	_show_sound()
 	Sfx.play("click")
+
+func _show_sound() -> void:
+	sound_btn.text = "Sound off" if Game.muted else "Sound on"
+	Look.button_pic(sound_btn, "icon_mute" if Game.muted else "icon_sound")
 
 func _toggle_fullscreen() -> void:
 	Game.toggle_fullscreen()

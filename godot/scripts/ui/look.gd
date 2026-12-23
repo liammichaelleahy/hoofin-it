@@ -11,8 +11,51 @@ extends RefCounted
 ## them from godot/ui/fonts/ (free, SIL Open Font License, the OFL-*.txt files there).
 ## If a file is missing, it falls back to the same fonts the demo does (Georgia, Trebuchet...).
 ## Other fonts are being tried (Dec 13): see FONT_SETS below and ui/font_switch.gd (F2).
+##
+## Two looks (Dec 23): "painted pixels", the default, to match the 3D (pictures in ui/art/, drawn by
+## tools/art/ui_kit.py), and "paper", the look before it. F6 flips between them (set_kit). Every box
+## knows both (stitch_box.gd); anything that belongs to only one is marked with only().
 
 const StitchBox := preload("res://scripts/ui/stitch_box.gd")
+
+# ---------- the two looks ----------
+const KITS := ["Painted pixels", "Paper"]
+
+## Which look is on: 0 painted pixels, 1 paper
+static func kit() -> int:
+	return StitchBox.kit
+
+static func painted() -> bool:
+	return StitchBox.kit == 0
+
+## Switch the look of everything under `root`. (font_switch.gd changes the fonts with it.)
+static func set_kit(n: int, root: Node = null) -> void:
+	StitchBox.kit = posmod(n, KITS.size())
+	StitchBox.refresh_all()
+	if root: _rekit(root)
+
+static func _rekit(n: Node) -> void:
+	if n is Control:
+		if n.has_meta("only_kit"): n.visible = n.get_meta("only_kit") == kit()
+		if n.has_meta("two_tone"): n.add_theme_color_override("font_color", n.get_meta("two_tone")[kit()])
+		if n.has_meta("btn_look"): style_button.callv([n] + n.get_meta("btn_look"))
+		if n.has_meta("btn_pic"): _button_pic(n)
+		if n.has_method("kit_changed"): n.call("kit_changed")
+		n.queue_redraw()
+	for c in n.get_children(): _rekit(c)
+
+## Mark a control as belonging to one look only (0 painted, 1 paper): it hides in the other
+static func only(c: Control, which: int) -> Control:
+	c.set_meta("only_kit", which)
+	c.visible = which == kit()
+	return c
+
+## Give a label one colour in the painted look and another in the paper one
+static func two_tone(l: Control, painted_col: Color, paper_col: Color) -> Control:
+	l.set_meta("two_tone", [painted_col, paper_col])
+	l.add_theme_color_override("font_color", [painted_col, paper_col][kit()])
+	return l
+
 
 # ---------- colours (demo :root) ----------
 const PAPER := Color("f5ecd9")
@@ -89,10 +132,20 @@ const FONT_SETS := [
 		"display": {"file": "Bungee.ttf", "scale": 0.82},
 		"body": {"file": "Sniglet.ttf", "bold": "Sniglet-ExtraBold.ttf"},
 		"logo": _LOGO},
+	# G: goes with the painted-pixel look (Dec 23). Alfa Slab One, C's ranch poster face, redrawn as
+	# pixels (tools/art/pixel_font.py), and Jersey for reading. Pixel letters only look right at
+	# certain sizes, so "steps" says which file and size to use for each size the code asks for:
+	# [up to this size, file, size]. All of them land on the same 2-point pixels as the boxes.
+	{"name": "G · Hoofin' Slab + Jersey (painted pixels)", "crisp": true,
+		"display": {"file": "HoofinSlab17.ttf", "steps": [[17, "Jersey10.ttf", 20], [23, "HoofinSlab14.ttf", 28], [49, "HoofinSlab17.ttf", 34], [999, "HoofinSlab28.ttf", 56]]},
+		"body": {"file": "Jersey10.ttf", "steps": [[19, "Jersey10.ttf", 20], [999, "Jersey15.ttf", 30]]},
+		"speech": {"file": "Jersey10.ttf", "steps": [[19, "Jersey10.ttf", 20], [999, "Jersey15.ttf", 30]]},
+		"logo": _LOGO},
 ]
+const PAINTED_FONTS := 6          # the set that goes with the painted look
 const FONT_DIR := "res://ui/fonts/"
 
-static var font_set := 0          # which of FONT_SETS is on (0 = A, today's)
+static var font_set := PAINTED_FONTS   # which of FONT_SETS is on
 static var crisp_all := false     # the "No smoothing" text effect: hard pixel edges on every set
 static var _fonts := {}           # key -> the FontVariation handed out (the same object for good)
 static var _args := {}            # key -> [role, italic, heavy], to set it up again on a switch
@@ -113,7 +166,7 @@ static func _font(key: String, role: String, italic: bool, heavy: bool) -> Font:
 ## Fill a font with the current set's choice for its role
 static func _set_up(v: FontVariation, role: String, italic: bool, heavy: bool) -> void:
 	var fs: Dictionary = FONT_SETS[font_set]
-	var spec: Dictionary = fs[role]
+	var spec: Dictionary = fs.get(role, fs.display)        # only G has its own "speech"
 	var file: String = spec.file
 	if italic and spec.has("italic"): file = spec.italic
 	if heavy and spec.has("bold"): file = spec.bold
@@ -168,12 +221,32 @@ static func role_of(f: Font) -> String:
 
 ## How much the current set scales a role's sizes (see FONT_SETS)
 static func size_scale(role: String) -> float:
-	var spec: Dictionary = FONT_SETS[font_set].get(role, {})
+	var spec: Dictionary = FONT_SETS[font_set].get(role, FONT_SETS[font_set].display)
 	return float(spec.get("scale", 1.0))
+
+## The font and size to really use for a role at the size the code asked for: [font or null, size].
+## (null = keep the role's own font; only a set with "steps" swaps the file by size)
+static func fit(role: String, size: int) -> Array:
+	var spec: Dictionary = FONT_SETS[font_set].get(role, FONT_SETS[font_set].display)
+	for st in spec.get("steps", []):
+		if size <= st[0]: return [_crisp_copy(FONT_DIR + st[1]), st[2]]
+	return [null, maxi(1, roundi(size * float(spec.get("scale", 1.0))))]
+
+static func is_step_font(f: Font) -> bool:
+	return f in _crisp.values()
+
+## How wide some text will be in one of the game's fonts at the size the code asks for
+static func width(text: String, font: Font, size: int) -> float:
+	var ft := fit(role_of(font), size)
+	return (ft[0] if ft[0] else font).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, ft[1]).x
 
 ## The serif for headings and numbers (demo --display: Fraunces, Georgia). italic for titles.
 static func display(italic := true, bold := false) -> Font:
 	return _font("display_%s_%s" % [italic, bold], "display", italic, bold)
+
+## Words people say (Hollis, the hint bubble): the heading face, but plain reading letters in the painted look
+static func speech() -> Font:
+	return _font("speech", "speech", true, false)
 
 ## The rounded sans for everything else (demo --body: Nunito, Trebuchet MS)
 static func body(heavy := true) -> Font:
@@ -186,21 +259,39 @@ static func logo(light := true) -> Font:
 
 # ---------- boxes ----------
 
-## A paper card (demo: .card): paper fill, 2px ink border, slightly uneven corners, shadows
-static func card_box(dark := false) -> StyleBox:
+## A paper card (demo: .card). Change the room inside with .pad([left, top, right, bottom], [the same, paper look])
+static func card_box(dark := false) -> StitchBox:
 	var p := palette(dark)
 	var b := StitchBox.new()
+	b.piece = "card"
 	b.bg = p.paper
 	b.border = p.ink
 	b.radii = [12, 9, 13, 10]
 	b.shadow = Color(0.08, 0.05, 0.02, 0.6)
 	b.soft = Color(0, 0, 0, 0.35)
-	b.content_margin_left = 16; b.content_margin_right = 16
-	b.content_margin_top = 8; b.content_margin_bottom = 8
-	return b.done()
+	b.pad([16, 10, 16, 10], [16, 8, 16, 8])
+	return b
+
+## A menu's box: in the painted look, a wooden frame round the paper
+static func menu_box() -> StitchBox:
+	var b := card_box()
+	b.piece = "frame"
+	b.pad([36, 40, 36, 32], [18, 16, 18, 18])
+	return b
+
+## Any one of the painted pieces as a box (nothing shows in the paper look unless you set its colours)
+static func piece_box(piece: String, painted_pad: Array, paper_pad := [0, 0, 0, 0]) -> StitchBox:
+	var b := StitchBox.new()
+	b.piece = piece
+	b.bg = Color(0, 0, 0, 0); b.border = Color(0, 0, 0, 0); b.border_w = 0
+	b.pad(painted_pad, paper_pad)
+	return b
 
 ## Saddle-stitch button colours: kind is "", "primary" or "mini"; dark = on the dark title screen
 static func _button_colors(kind: String, dark: bool) -> Dictionary:
+	if painted():         # the same leathers on light and dark; the pictures hold the rest of the colours
+		if kind == "primary": return {"text": Color("fff3da"), "stitch": Color("ffdf9e"), "bg": SAGE, "border": INK, "shadow": INK}
+		return {"text": Color("3a1a2a"), "stitch": Color("fff0c8"), "bg": SAGE, "border": INK, "shadow": INK}
 	if kind == "primary":
 		if dark: return {"bg": Color("9a5a30"), "border": Color("e0b98a"), "text": Color("fbecd2"), "stitch": Color(0.965, 0.902, 0.784, 0.6), "shadow": Color("3e2312")}
 		return {"bg": Color("7a4524"), "border": Color("3e2312"), "text": Color("f6e6c8"), "stitch": Color(0.965, 0.902, 0.784, 0.6), "shadow": Color("3e2312")}
@@ -211,6 +302,9 @@ static func _button_colors(kind: String, dark: bool) -> Dictionary:
 static func button_box(kind: String, dark: bool, state := "normal") -> StyleBox:
 	var c := _button_colors(kind, dark)
 	var b := StitchBox.new()
+	b.piece = "btn_off" if state == "disabled" else "btn_%s_%s" % ["primary" if kind == "primary" else "plain", state]
+	b.thread = Color(c.stitch, 0.45 if state == "disabled" else 1.0)
+	b.thread_inset = 3 if kind == "mini" else 4
 	b.bg = c.bg
 	b.border = c.border
 	b.stitch = c.stitch
@@ -220,12 +314,13 @@ static func button_box(kind: String, dark: bool, state := "normal") -> StyleBox:
 	b.stitch_inset = 5.0 if mini else 6.0
 	b.stitch_w = 1.0 if mini else 1.5
 	b.shadow = Color(0, 0, 0, 0) if mini else c.shadow
-	b.content_margin_left = 12 if mini else 18
-	b.content_margin_right = b.content_margin_left
-	b.content_margin_top = 4; b.content_margin_bottom = 4
+	var side := 12 if mini else 18
+	var down := 0
 	match state:
 		"hover": b.bg = c.bg.lightened(0.07)
 		"pressed":
+			down = 4
+			b.sink = 4.0
 			b.push = 0.0 if mini else 2.0
 			b.shadow_y = 3.0
 		"disabled":
@@ -233,17 +328,18 @@ static func button_box(kind: String, dark: bool, state := "normal") -> StyleBox:
 				var col: Color = b.get(k)
 				col.a *= 0.45
 				b.set(k, col)
-	return b.done()
+	return b.pad([side + 4, 2 + down, side + 4, 6 - down], [side, 4, side, 4])
 
 ## The keyboard-focus ring (demo: 3px gold outline, 2px out)
 static func focus_box() -> StyleBox:
-	var f := StyleBoxFlat.new()
-	f.draw_center = false
-	f.border_color = GOLD
-	f.set_border_width_all(3)
-	f.set_corner_radius_all(9)
-	f.set_expand_margin_all(5)
-	return f
+	var f := StitchBox.new()
+	f.piece = "focus"
+	f.grow_px = 2
+	f.ring = true
+	f.border = GOLD
+	f.border_w = 3
+	f.radii = [9, 9, 9, 9]
+	return f.pad([0, 0, 0, 0], [0, 0, 0, 0])
 
 
 # ---------- widgets ----------
@@ -263,7 +359,7 @@ static func style_button(btn: Button, kind := "", dark := false) -> void:
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		btn.add_theme_stylebox_override(state, button_box(kind, dark, state))
 	btn.add_theme_stylebox_override("hover_pressed", button_box(kind, dark, "pressed"))
-	btn.add_theme_stylebox_override("focus", focus_box())
+	if not btn.has_theme_stylebox_override("focus"): btn.add_theme_stylebox_override("focus", focus_box())
 	var c := _button_colors(kind, dark)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		btn.add_theme_color_override(k, c.text)
@@ -272,6 +368,8 @@ static func style_button(btn: Button, kind := "", dark := false) -> void:
 	btn.add_theme_color_override("font_disabled_color", dis)
 	btn.add_theme_font_override("font", body(true))
 	btn.add_theme_font_size_override("font_size", 12 if kind == "mini" else 15)
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.set_meta("btn_look", [kind, dark])
 	btn.custom_minimum_size.y = 32 if kind == "mini" else 44
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
@@ -288,6 +386,116 @@ static func card(dark := false) -> PanelContainer:
 	c.add_theme_stylebox_override("panel", card_box(dark))
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	return c
+
+# ---------- pictures ----------
+static var _twice := {}
+
+## A picture from ui/art/ at twice its size, so its pixels are the same 2 points as everything else's
+static func art(name: String) -> Texture2D:
+	if not _twice.has(name):
+		var path := "res://ui/art/%s.png" % name
+		if not ResourceLoader.exists(path): return null
+		var img: Image = load(path).get_image()
+		img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
+		_twice[name] = ImageTexture.create_from_image(img)
+	return _twice[name]
+
+## A small picture to put in a row (only in the painted look, unless told otherwise)
+static func pic(name: String, both := false) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = art(name)
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not both: only(t, 0)
+	return t
+
+## Put a picture on a button, before its words (painted look only)
+static func button_pic(b: Button, name: String) -> Button:
+	b.set_meta("btn_pic", name)
+	b.add_theme_constant_override("h_separation", 10)
+	for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(st, Color.WHITE)
+	b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.5))
+	_button_pic(b)
+	return b
+
+static func _button_pic(b: Button) -> void:
+	b.icon = art(b.get_meta("btn_pic")) if painted() else null
+
+## A coloured name plate with light words on it. colour: "red", "teal", "gold" or "wood".
+## In the paper look it's just the words, in `paper_col`.
+static func plate(text: String, colour: String, font: Font, size: int, paper_col: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var big := size > 17
+	p.add_theme_stylebox_override("panel", piece_box("plate_" + colour, [18, 4, 18, 6] if big else [8, 0, 8, 3]))
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var l := label(text, font, size, paper_col)
+	l.name = "Words"
+	two_tone(l, Color("3a1a2a") if colour == "gold" else Color("fff3da"), paper_col)
+	p.add_child(l)
+	return p
+
+## A menu: the framed card, its title plate across the top edge, and the column its rows go in.
+## Returns {"root" (add this), "card", "col", "title"}.
+static func menu(title: String, colour := "red") -> Dictionary:
+	var root := VBoxContainer.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_theme_constant_override("separation", -26)
+	var top := plate(title, colour, display(), 24, INK)
+	top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	top.z_index = 1
+	only(top, 0)
+	root.add_child(top)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", menu_box())
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	card.add_child(col)
+	return {"root": root, "card": card, "col": col, "title": top}
+
+## Draw a progress bar over a whole control: a sunken trough and a glossy fill, notched every 8
+## pixels. fill: "green", "gold" or "red". flash (0 to 1) turns it gold (a level-up).
+static func draw_bar(c: Control, frac: float, fill := "green", flash := 0.0) -> void:
+	frac = clampf(frac, 0.0, 1.0)
+	if not painted():
+		_draw_paper_bar(c, frac, flash)
+		return
+	var size := (c.size / 2.0).floor()
+	StitchBox.draw_piece(c.get_canvas_item(), "trough", Vector2.ZERO, size)
+	var w := roundi((size.x - 4) * frac)
+	if frac > 0.002: w = maxi(w, 1)
+	if w <= 0: return
+	var h := size.y - 4                       # inside the outline and the shade along its top
+	var tex: Texture2D = load("res://ui/art/fill_%s.png" % ("gold" if flash > 0.35 else fill))
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	var x := 0
+	while x < w:                              # the fill's four rows, stretched to the bar's height
+		var run := mini(8, w - x)
+		c.draw_texture_rect_region(tex, Rect2(2 + x, 2, run, h), Rect2(0, 0, run, 4))
+		x += 8
+	c.draw_rect(Rect2(2 + w - 1, 2, 1, h), Color(1, 1, 1, 0.45))
+	c.draw_set_transform(Vector2.ZERO)
+
+static func _draw_paper_bar(c: Control, frac: float, flash: float) -> void:
+	var r := Rect2(Vector2(0, (c.size.y - 10) * 0.5), Vector2(c.size.x, 10))
+	var trough := StyleBoxFlat.new()
+	trough.bg_color = PAPER_2
+	trough.border_color = INK
+	trough.set_border_width_all(2)
+	trough.set_corner_radius_all(5)
+	trough.draw(c.get_canvas_item(), r)
+	if frac <= 0.002: return
+	var f := StyleBoxFlat.new()
+	f.bg_color = SAGE.lerp(GOLD.lightened(0.25), flash)
+	f.set_corner_radius_all(3)
+	var inner := r.grow(-2)
+	inner.size.x *= frac
+	f.draw(c.get_canvas_item(), inner)
 
 ## A thin rule line (demo: border between the brand and the savings)
 static func vrule(color: Color) -> ColorRect:

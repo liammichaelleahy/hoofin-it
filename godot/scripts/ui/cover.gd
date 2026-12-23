@@ -4,10 +4,14 @@ extends Control
 ## it's one screen whose content is swapped, and it fades in and out over 0.55 s.
 ## It follows the computer's light or dark mode (demo: .cover and its prefers-color-scheme rule).
 ##
+## In the painted-pixel look (Dec 23) Hollis' farm is behind it (title_scene.gd): by day in light mode, by
+## moonlight in dark mode, sunrise for Opening day, sunset for The end. The words sit on a framed sign.
+##
 ## Ported from the demo's .cover markup, cover(), endCard() and the title buttons (startBtn,
 ## skipBtn, endBtn and takeName).
 
 const Look := preload("res://scripts/ui/look.gd")
+const SceneScript := preload("res://scripts/ui/title_scene.gd")
 
 signal continue_pressed           # Continue: the saved full-game run
 signal start_pressed              # Start: the full game
@@ -19,6 +23,11 @@ signal again_pressed
 var dark := true
 var pal: Dictionary
 var column: VBoxContainer         # the content, centred on the screen
+var center: CenterContainer
+var paper_bg: ColorRect           # paper look: a plain warm page
+var farm: Control                 # painted look: the farm
+var sign_col: VBoxContainer       # painted look: inside the framed sign (paper: the same as column)
+var again: Callable = show_title  # draws what's on the cover now, for a switch of look
 var name_field: LineEdit
 var showing := false
 var alpha := 0.0
@@ -62,13 +71,16 @@ void fragment() {
 	mat.set_shader_parameter("strength", 0.07 if dark else 0.35)
 	bg.material = mat
 	add_child(bg)
-	var center := CenterContainer.new()
+	paper_bg = bg
+	farm = SceneScript.new()
+	add_child(farm)
+	center = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	column = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
 	center.add_child(column)
+	sign_col = column
 	visible = false
 	modulate.a = 0.0
 
@@ -101,6 +113,58 @@ func _clear() -> void:
 		column.remove_child(c)
 		c.queue_free()
 	name_field = null
+	var painted := Look.painted()
+	pal = Look.palette(dark and not painted)          # the sign is cream paper, day or night
+	farm.visible = painted
+	paper_bg.visible = not painted
+	column.add_theme_constant_override("separation", 16)
+	center.anchor_right = 1.0
+	center.offset_right = 0.0
+	sign_col = column
+
+## The look was switched (F6): draw what's on the cover again
+func kit_changed() -> void:
+	if not visible: return
+	var typed := name_field.text if name_field else ""
+	again.call()
+	if name_field: name_field.text = typed
+
+## Painted: hang a framed sign with a name plate, in front of the farm at some time of day
+func _sign(title: String, colour: String, time: String, width := 0.0) -> void:
+	farm.set_time(time)
+	var m := Look.menu(title, colour)
+	m.card.custom_minimum_size.x = width
+	if title == "":                    # no plate, so no room for one to overlap
+		column.add_theme_constant_override("separation", 14)
+		m.title.queue_free()
+		m.root.remove_child(m.title)
+	column.add_child(m.root)
+	sign_col = m.col
+
+## The small coloured line and the big title of a day card. time: which farm is behind it.
+func _heading(kicker: String, title: String, time: String) -> void:
+	_clear()
+	if Look.painted():
+		_sign(kicker, "red", time, 460)
+		var l := Look.label(title, Look.display(), 64, pal.ink)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		# a long shop name goes on two lines, or gets smaller letters
+		if Look.width(title, Look.display(), 64) > 900:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = 860
+		sign_col.add_child(l)
+		return
+	column.add_child(_kicker(kicker))
+	column.add_child(Look.label(title, Look.display(), 64, pal.ink))
+
+## A button at the foot of a card
+func _foot(text: String, fn: Callable) -> void:
+	var b := Look.button(text, "primary", dark)
+	b.name = text.replace(" ", "")
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if Look.painted() else Control.SIZE_SHRINK_BEGIN
+	if Look.painted(): b.custom_minimum_size = Vector2(260, 50)
+	b.pressed.connect(func(): Sfx.play("click"); fn.call())
+	sign_col.add_child(b)
 
 func _kicker(text: String) -> Label:
 	return Look.label(text, Look.body(true), 15, pal.rust)
@@ -108,17 +172,26 @@ func _kicker(text: String) -> Label:
 func _para(text: String) -> Label:
 	var p := Look.label(text, Look.body(false), 17, pal.muted)
 	p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	p.custom_minimum_size.x = minf(440.0, Look.body(false).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4)
+	p.custom_minimum_size.x = minf(440.0, Look.width(text, Look.body(false), 17) + 4)
+	if Look.painted(): p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_theme_constant_override("line_spacing", 3)
 	return p
 
 ## The title screen (demo: #cover at boot)
 func show_title() -> void:
 	_clear()
-	var h1 := Look.label("Hoofin' It", Look.display(), 84, pal.ink)
-	h1.add_theme_constant_override("line_spacing", -8)
-	column.add_child(h1)
-	column.add_child(_para("You've always wanted an ice cream shop. Clean hooves, save up, open it."))
+	again = show_title
+	if Look.painted():
+		center.anchor_right = 0.52              # the left half; the barn and the horse have the right
+		var logo := Look.pic("logo")
+		logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		column.add_child(logo)
+		_sign("", "red", "night" if dark else "day", 440)
+	else:
+		var h1 := Look.label("Hoofin' It", Look.display(), 84, pal.ink)
+		h1.add_theme_constant_override("line_spacing", -8)
+		column.add_child(h1)
+	sign_col.add_child(_para("You've always wanted an ice cream shop. Clean hooves, save up, open it."))
 	# Your shop's name
 	var field := VBoxContainer.new()
 	field.add_theme_constant_override("separation", 6)
@@ -127,7 +200,7 @@ func show_title() -> void:
 	name_field.placeholder_text = "Prairie Creamery"
 	name_field.max_length = 22
 	name_field.custom_minimum_size = Vector2(360, 46)
-	name_field.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	name_field.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
 	name_field.add_theme_font_override("font", Look.display())
 	name_field.add_theme_font_size_override("font_size", 22)
 	name_field.add_theme_color_override("font_color", pal.ink)
@@ -140,13 +213,18 @@ func show_title() -> void:
 	box.set_corner_radius_all(10)
 	box.content_margin_left = 14; box.content_margin_right = 14
 	box.anti_aliasing = true
-	name_field.add_theme_stylebox_override("normal", box)
+	if Look.painted():
+		var inset := Look.piece_box("field", [16, 6, 16, 6])
+		name_field.add_theme_font_override("font", Look.body())
+		name_field.add_theme_font_size_override("font_size", 22)
+		for st in ["normal", "read_only"]: name_field.add_theme_stylebox_override(st, inset)
+	else:
+		for st in ["normal", "read_only"]: name_field.add_theme_stylebox_override(st, box)
 	name_field.add_theme_stylebox_override("focus", Look.focus_box())
-	name_field.add_theme_stylebox_override("read_only", box)
 	name_field.text_submitted.connect(func(_t): _new_game())
 	field.add_child(name_field)
-	column.add_child(field)
-	column.add_child(_title_buttons())
+	sign_col.add_child(field)
+	sign_col.add_child(_title_buttons())
 
 ## The title's buttons, in the look being tried (see title_look)
 func _title_buttons() -> Control:
@@ -179,7 +257,7 @@ func _title_buttons() -> Control:
 				_add_continue(wrap, save, start)
 			for b in [start, demo]:
 				b.custom_minimum_size = Vector2(360, 50)
-				b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				b.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
 				wrap.add_child(b)
 			wrap.add_child(_testing_row())
 	return gap_above
@@ -188,8 +266,9 @@ func _title_buttons() -> Control:
 func _add_continue(wrap: VBoxContainer, save: Dictionary, start: Button) -> void:
 	var cont := Look.button("Continue", "primary", dark)
 	cont.name = "Continue"
+	Look.button_pic(cont, "icon_play")
 	cont.custom_minimum_size = Vector2(360, 50)
-	cont.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	cont.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
 	cont.pressed.connect(func(): Sfx.play("click"); continue_pressed.emit())
 	wrap.add_child(cont)
 	# Start steps back to a plain button under Continue
@@ -223,7 +302,7 @@ func _new_game() -> void:
 	over.name = "StartOver"; keep.name = "KeepSave"
 	for b in [over, keep]:
 		b.custom_minimum_size = Vector2(360, 50)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		b.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
 		ask.add_child(b)
 	over.pressed.connect(func(): Sfx.play("click"); start_pressed.emit())
 	keep.pressed.connect(func():
@@ -283,19 +362,18 @@ func _take_name() -> void:
 
 ## A day card: small coloured line, big italic title, optional line under it (demo: cover())
 func show_card(kicker: String, title: String, body: String) -> void:
-	_clear()
-	column.add_child(_kicker(kicker))
-	column.add_child(Look.label(title, Look.display(), 64, pal.ink))
-	if body != "": column.add_child(_para(body))
+	again = show_card.bind(kicker, title, body)
+	var time := "dawn" if title == "Opening day" or kicker.contains("Morning") else ("dusk" if kicker.contains("Evening") else "day")
+	_heading(kicker, title, time)
+	if body != "": sign_col.add_child(_para(body))
 	fade(true)
 
 ## A card with a choice: kicker, title, a line, and a button for each option (the golden nail).
 ## options: [{"label", "fn", "primary"}]; the first is focused.
 func show_choice(kicker: String, title: String, body: String, options: Array) -> void:
-	_clear()
-	column.add_child(_kicker(kicker))
-	column.add_child(Look.label(title, Look.display(), 64, pal.ink))
-	if body != "": column.add_child(_para(body))
+	again = show_choice.bind(kicker, title, body, options)
+	_heading(kicker, title, "dusk")
+	if body != "": sign_col.add_child(_para(body))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
 	var first: Button = null
@@ -308,31 +386,22 @@ func show_choice(kicker: String, title: String, body: String, options: Array) ->
 		b.pressed.connect(func(): Sfx.play("click"); fn.call())
 		col.add_child(b)
 		if first == null: first = b
-	column.add_child(col)
+	sign_col.add_child(col)
 	fade(true)
 	if first: first.grab_focus.call_deferred()
 
 ## The Olympus ending's last card (after the constellation)
 func show_olympus() -> void:
-	_clear()
-	column.add_child(_kicker("The end"))
-	column.add_child(Look.label("You rose to Olympus.", Look.display(), 64, pal.ink))
-	column.add_child(_para("The Farrier shines among the stars. Thanks for playing."))
-	var again := Look.button("Play again", "primary", dark)
-	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	again.pressed.connect(func(): Sfx.play("click"); again_pressed.emit())
-	column.add_child(again)
-	fade(true)
+	again = show_olympus
+	_last_card("You rose to Olympus.", "The Farrier shines among the stars. Thanks for playing.", "night")
 
 ## The end: "<shop> is open. Thanks for playing." and Play again (demo: endCard)
 func show_end() -> void:
-	_clear()
-	column.add_child(_kicker("The end"))
-	var t := Look.label(Game.brand + " is open.", Look.display(), 64, pal.ink)
-	column.add_child(t)
-	column.add_child(_para("Thanks for playing."))
-	var again := Look.button("Play again", "primary", dark)
-	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	again.pressed.connect(func(): Sfx.play("click"); again_pressed.emit())
-	column.add_child(again)
+	again = show_end
+	_last_card(Game.brand + " is open.", "Thanks for playing.", "dusk")
+
+func _last_card(title: String, body: String, time: String) -> void:
+	_heading("The end", title, time)
+	sign_col.add_child(_para(body))
+	_foot("Play again", func(): again_pressed.emit())
 	fade(true)

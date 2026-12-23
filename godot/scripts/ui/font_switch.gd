@@ -2,6 +2,7 @@ extends Node
 ## Trying out fonts (Liam, Dec 13: "the text needs to reflect the PS1/PS2 low-polygon style
 ## better"). The font sets themselves are in look.gd (FONT_SETS); A, today's, is the default.
 ##   F2 / Shift+F2   next / previous font set (on a Mac laptop: fn+F2)
+##   F6              the other look: painted pixels or paper, with its own fonts (G or A)
 ##   F3              next text effect: plain, hard shadow, outline, no smoothing
 ##   the pause menu  the same two as buttons (Fonts, Text)
 ##   -- --font=3     start with set C (or --font=C); -- --text-fx=2 starts with the outline
@@ -28,6 +29,8 @@ var note_t := 0.0
 
 
 func _ready() -> void:
+	# each look has its own fonts: G for painted pixels, A for paper
+	Look.use_font_set(Look.PAINTED_FONTS if Look.painted() else 0)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--font="): Look.use_font_set(_set_number(a.trim_prefix("--font=")))
 		if a.begins_with("--text-fx="): effect = clampi(int(a.trim_prefix("--text-fx=")), 0, EFFECTS.size() - 1)
@@ -87,10 +90,21 @@ func _input(e: InputEvent) -> void:
 		apply(Look.font_set + (-1 if e.shift_pressed else 1), effect)
 		show_note()
 		get_viewport().set_input_as_handled()
+	elif e.keycode == KEY_F6:
+		switch_kit()
+		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_F3:
 		apply(Look.font_set, effect + 1)
 		show_note()
 		get_viewport().set_input_as_handled()
+
+## Painted pixels to paper and back (Dec 23), with each look's own fonts
+func switch_kit() -> void:
+	Look.set_kit(Look.kit() + 1, get_tree().root)
+	apply(Look.PAINTED_FONTS if Look.painted() else 0, effect)
+	main.kit_changed()
+	show_note()
+	note.text = "Menus: %s" % Look.KITS[Look.kit()]
 
 func show_note() -> void:
 	note.text = "Fonts %s  ·  Text: %s" % [font_set_name(), effect_name()]
@@ -123,7 +137,10 @@ func touch(c: Control) -> void:
 	for sz in SIZES:
 		var fname: String = SIZES[sz]
 		if not c.has_theme_font_override(fname): continue
-		var r := Look.role_of(c.get_theme_font(fname))
+		# the font the code asked for (a set with "steps", like G, puts another in its place)
+		var font := c.get_theme_font(fname)
+		if Look.is_step_font(font): font = c.get_meta("fs_font_" + fname, font)
+		var r := Look.role_of(font)
 		if r == "": continue
 		if role == "": role = r
 		if not c.has_theme_font_size_override(sz): continue
@@ -131,10 +148,13 @@ func touch(c: Control) -> void:
 		var now := c.get_theme_font_size(sz)
 		var base: int = c.get_meta("fs_base_" + sz, now)
 		if now != c.get_meta("fs_size_" + sz, now): base = now
-		var want := maxi(1, roundi(base * Look.size_scale(r)))
+		var ft := Look.fit(r, base)
+		c.set_meta("fs_font_" + fname, font)
 		c.set_meta("fs_base_" + sz, base)
-		c.set_meta("fs_size_" + sz, want)
-		if want != now: c.add_theme_font_size_override(sz, want)
+		c.set_meta("fs_size_" + sz, ft[1])
+		var use: Font = ft[0] if ft[0] else font
+		if use != c.get_theme_font(fname): c.add_theme_font_override(fname, use)
+		if ft[1] != now: c.add_theme_font_size_override(sz, ft[1])
 	if role != "": _effect(c, role)
 
 ## The text effect on one control. Labels that already have their own outline or shadow (the
@@ -150,7 +170,7 @@ func _effect(c: Control, role: String) -> void:
 	# dark letters (on paper) get a light edge; light letters (on leather or the dark title) a dark one
 	var ink := c.get_theme_color("font_color")
 	var light := ink.get_luminance() > 0.5
-	var big := role == "display"
+	var big := role != "body"
 	if effect == 1:
 		# hard shadow: a solid copy just below and to the right, no blur, like old console menus.
 		# Dark letters on paper get a see-through ink shadow, light ones a near-black one.
@@ -181,17 +201,22 @@ func _effect(c: Control, role: String) -> void:
 ## Add the Fonts and Text buttons to the pause menu's column (main.gd calls this), after its
 ## first four buttons (Resume, Sound, Fullscreen, Hollis talks)
 func add_menu_buttons(box: Container) -> void:
-	var fonts := Look.button("")
-	var fx := Look.button("")
+	var fonts := Look.button_pic(Look.button(""), "icon_letter")
+	var fx := Look.button_pic(Look.button(""), "icon_letter")
+	var kit := Look.button_pic(Look.button(""), "icon_menu")
 	var show := func():
+		kit.text = "Menus: " + Look.KITS[Look.kit()].to_lower()
 		fonts.text = "Fonts: " + font_set_name().get_slice(" (", 0)
 		fx.text = "Text: " + effect_name()
 	fonts.pressed.connect(func(): apply(Look.font_set + 1, effect); show.call(); Sfx.play("click"))
 	fx.pressed.connect(func(): apply(Look.font_set, effect + 1); show.call(); Sfx.play("click"))
+	kit.pressed.connect(func(): switch_kit(); show.call(); Sfx.play("click"))
 	fonts.visibility_changed.connect(show)
 	show.call()
 	var at := mini(4, box.get_child_count())
+	box.add_child(kit)
+	box.move_child(kit, at)
 	box.add_child(fonts)
 	box.add_child(fx)
-	box.move_child(fonts, at)
-	box.move_child(fx, at + 1)
+	box.move_child(fonts, at + 1)
+	box.move_child(fx, at + 2)

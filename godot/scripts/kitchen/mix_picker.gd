@@ -7,6 +7,7 @@ extends Control
 ## The perks themselves aren't wired into the barn yet.
 
 const Look := preload("res://scripts/ui/look.gd")
+const LINE_PLATE := {"swirl": "red", "crunch": "gold", "special": "teal"}
 const NAMES := ["A · Freezer bins", "B · Three cards", "C · Recipe card"]
 
 var open := false          # the freezer is open, so the choice can show
@@ -59,6 +60,9 @@ func _pips(lv: int, size := 12) -> HBoxContainer:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for i in 3:
+		if Look.painted():
+			row.add_child(Look.pic("icon_pip_on" if i < lv else "icon_pip_off"))
+			continue
 		var p := Panel.new()
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Look.GOLD if i < lv else Color(Look.INK, 0.18)
@@ -80,7 +84,13 @@ func _add(line: Dictionary) -> void:
 func _points_tag() -> void:
 	var c := Look.card()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(Look.label("Tonight's pint · " + _points_text(), Look.body(true), 15, Look.INK))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(row)
+	row.add_child(Look.pic("icon_pint"))
+	row.add_child(Look.label("Tonight's pint · " + _points_text(), Look.body(true), 15, Look.INK))
+	for i in Game.mix_points: row.add_child(Look.pic("icon_pip_on"))
 	var top := CenterContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_top = 14
@@ -104,6 +114,9 @@ func _cards() -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_child(col)
 	var head := Look.label("Tonight's pint · " + _points_text(), Look.display(), 26, Color("f6e6c8"))
+	if Look.painted():
+		head.add_theme_color_override("font_outline_color", Color("2a1626"))
+		head.add_theme_constant_override("outline_size", 10)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(head)
 	var row := HBoxContainer.new()
@@ -111,11 +124,13 @@ func _cards() -> void:
 	col.add_child(row)
 	for line in Game.MIX_LINES:
 		var c := Look.card()
-		c.custom_minimum_size = Vector2(210, 0)
+		c.custom_minimum_size = Vector2(250 if Look.painted() else 210, 0)
+		if Look.painted(): c.add_theme_stylebox_override("panel", Look.menu_box().pad([30, 28, 30, 28], [16, 8, 16, 8]))
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 6)
 		c.add_child(v)
-		v.add_child(Look.label((line.title + " · " + line.perk).to_upper(), Look.body(true), 12, Look.RUST))
+		if Look.painted(): v.add_child(Look.plate(line.title + " · " + line.perk, LINE_PLATE.get(line.id, "red"), Look.body(true), 13, Look.RUST))
+		else: v.add_child(Look.label((line.title + " · " + line.perk).to_upper(), Look.body(true), 12, Look.RUST))
 		v.add_child(_pips(Game.mix[line.id]))
 		var nxt: Dictionary = Game.mix_next(line)
 		var nm := Look.label(nxt.get("name", line.levels[-1].name), Look.display(), 22, Look.INK)
@@ -138,6 +153,7 @@ func _cards() -> void:
 ## C: one recipe card at the right, a row per line; the whole row is the button
 func _recipe() -> void:
 	var c := Look.card()
+	if Look.painted(): c.add_theme_stylebox_override("panel", Look.menu_box().pad([30, 26, 30, 28], [16, 8, 16, 8]))
 	c.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	box.add_child(c)
 	var v := VBoxContainer.new()

@@ -22,7 +22,12 @@ uniform float spin = 0.03;
 uniform float strength = 1.0;
 uniform vec4 col_a : source_color = vec4(1.0, 0.78, 0.22, 1.0);
 uniform vec4 col_b : source_color = vec4(1.0, 0.93, 0.6, 1.0);
+uniform float blocks = 0.0;       // painted pixels: this many squares across (0 = smooth)
 vec4 sunburst(vec2 uv, float time) {
+	if (blocks > 0.0) {
+		uv = (floor(uv * blocks) + 0.5) / blocks;
+		time = floor(time * 12.0) / 12.0;         // and it turns in steps, like an old game
+	}
 	vec2 p = uv - 0.5;
 	float r = length(p) * 2.0;
 	float a = atan(p.y, p.x) / 6.2831853 + time * spin;
@@ -31,7 +36,15 @@ vec4 sunburst(vec2 uv, float time) {
 	float fade = 1.0 - smoothstep(0.2, 1.0, r);
 	float glow = 1.0 - smoothstep(0.0, 0.5, r);
 	vec3 c = mix(col_a.rgb, col_b.rgb, glow);
-	return vec4(c, max(ray * fade * 0.85, glow * 0.75) * strength);
+	float al = max(ray * fade * 0.85, glow * 0.75);
+	if (blocks > 0.0) {
+		// see-through by dots instead of by blending
+		ivec2 b = ivec2(uv * blocks) % 4;
+		float t = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0)[b.y * 4 + b.x];
+		al = step((t + 0.5) / 16.0, max(ray * fade * 1.5, glow * 1.3));
+		c = mix(col_a.rgb, col_b.rgb, step(0.55, glow + (t / 16.0 - 0.5) * 0.3));
+	}
+	return vec4(c, al * strength);
 }
 """
 const RAYS_2D := "shader_type canvas_item;\n" + RAYS + """
@@ -168,10 +181,17 @@ func _card(a: Dictionary, name_size: int) -> PanelContainer:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	m.add_child(col)
 	# just the kind of animal, no name (Liam, Dec 5: the "Placeholder" names go)
-	for l in [Look.label("New arrival", Look.body(true), 14, Look.RUST),
-			Look.label(a.breed, Look.display(), name_size, Look.INK)]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(l)
+	var top := Look.plate("New arrival", "red", Look.body(true), 14, Look.RUST)
+	top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(top)
+	var nm := Look.label(a.breed, Look.display(), name_size, Look.INK)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(nm)
+	if Look.painted():
+		card.add_theme_stylebox_override("panel", Look.menu_box().pad([22, 22, 22, 22], [16, 8, 16, 8]))
+		for side in ["left", "right"]: m.add_theme_constant_override("margin_" + side, 14)
+		for side in ["top", "bottom"]: m.add_theme_constant_override("margin_" + side, 2)
+		col.add_theme_constant_override("separation", 4)
 	return card
 
 func _burst(sz: Vector2, strength: float) -> ColorRect:
@@ -182,6 +202,7 @@ func _burst(sz: Vector2, strength: float) -> ColorRect:
 	mat.shader = Shader.new()
 	mat.shader.code = RAYS_2D
 	mat.set_shader_parameter("strength", strength)
+	if Look.painted(): mat.set_shader_parameter("blocks", sz.x / 4.0)
 	r.material = mat
 	return r
 
@@ -197,6 +218,7 @@ func _rays_in_barn(at: Vector3) -> void:
 	mat.shader = Shader.new()
 	mat.shader.code = RAYS_3D
 	mat.set_shader_parameter("strength", 0.0)
+	if Look.painted(): mat.set_shader_parameter("blocks", 170.0)
 	rays3d.material_override = mat
 	rays3d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cam.get_parent().add_child(rays3d)
@@ -222,5 +244,7 @@ func _top(sz: Vector2, y: float) -> Control:
 	return c
 
 func _center_in(child: Control, box: Control) -> void:
+	await get_tree().process_frame             # (once its letters have their proper size)
+	if not is_instance_valid(child): return
 	child.reset_size()
-	child.position = (box.size - child.get_combined_minimum_size()) / 2.0
+	child.position = ((box.size - child.get_combined_minimum_size()) / 2.0).round()

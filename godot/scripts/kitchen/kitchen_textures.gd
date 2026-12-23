@@ -5,6 +5,7 @@ extends RefCounted
 ## pintLabelTex, lidTopTex, binLabel, glowTex, softDot, plus brandName, flavorName and pintTitle.
 
 const D = preload("res://scripts/kitchen/draw.gd")
+const Look := preload("res://scripts/ui/look.gd")
 
 const INK := Color("3b2f2a")
 const RED := Color("7a2e2e")
@@ -243,9 +244,30 @@ static func lid_top(c: CanvasItem) -> void:
 	_cone(c, 128, 188, 0.62)
 	c.draw_set_transform(Vector2.ZERO)
 
+# the painted-pixel look's cards (Dec 23): the same letters and 2-point pixels as the menus
+const BIG := preload("res://ui/fonts/HoofinSlab14.ttf")
+const SMALL := preload("res://ui/fonts/Jersey10.ttf")
+
+static func _painted_card(c: CanvasItem) -> void:
+	D.rect(c, 0, 0, 256, 96, Color("f8e8c8"))
+	D.rect(c, 4, 88, 248, 4, Color("e2c391")); D.rect(c, 248, 4, 4, 88, Color("e2c391"))
+	D.rect(c, 4, 4, 248, 2, Color("fffbef")); D.rect(c, 4, 4, 2, 86, Color("fffbef"))
+	D.stroke_rect(c, 2, 2, 252, 92, Color("2a1626"), 4)
+
+static func _card_words(c: CanvasItem, name: String, effect: String, alpha: float, col := Color("6b4a52")) -> void:
+	var f: Font = BIG if D.width(BIG, name, 28) <= 226 else SMALL
+	D.text(c, f, 28 if f == BIG else 30, name, 16, 60, Color("3a1a2a", alpha), "left")
+	D.text(c, SMALL, 20, effect, 16, 82, col, "left")
+
 ## 256x96: the card on a freezer bin. Price colour: green = owned, black = you can afford it,
 ## red = not enough saved yet (demo: binLabel)
 static func bin_label(c: CanvasItem, u: Dictionary) -> void:
+	if Look.painted():
+		_painted_card(c)
+		_card_words(c, u.name, u.effect, 1.0)
+		if Game.up.get(u.id, false): D.text(c, SMALL, 20, "Owned", 238, 84, Color("2c7a40"), "right")
+		else: D.text(c, SMALL, 20, "$%d" % u.price, 238, 84, Color("3a1a2a") if Game.coins >= u.price else Color("b3261e"), "right")
+		return
 	D.rect(c, 0, 0, 256, 96, Color("f5ecd9"))
 	D.stroke_rect(c, 3, 3, 250, 90, INK, 4)
 	D.text(c, D.font(D.SERIF, 600), D.fit_size(D.font(D.SERIF, 600), u.name, 222, 26, 16), u.name, 16, 38, INK, "left")
@@ -260,6 +282,18 @@ static func bin_label(c: CanvasItem, u: Dictionary) -> void:
 ## 256x96: a mix-in line's card on a freezer bin (look A): the line and its perk, the next mix-in
 ## and what it does, and three dots for the levels you have
 static func mix_label(c: CanvasItem, line: Dictionary) -> void:
+	if Look.painted():
+		_painted_card(c)
+		var have: int = Game.mix[line.id]
+		var next: Dictionary = Game.mix_next(line)
+		var bar: Color = {"swirl": Color("cb3c36"), "crunch": Color("cf7f24"), "special": Color("27717a")}.get(line.id, Color("cb3c36"))
+		D.rect(c, 8, 8, 240, 24, bar); D.rect(c, 8, 8, 240, 2, bar.lightened(0.3)); D.rect(c, 8, 32, 240, 2, Color("2a1626"))
+		D.text(c, SMALL, 20, line.title + " · " + line.perk, 16, 26, Color("fff3da"), "left")
+		for i in 3: c.draw_texture(Look.art("icon_pip_on" if i < have else "icon_pip_off"), Vector2(188 + i * 18, 12))
+		if next.is_empty(): _card_words(c, line.levels[-1].name, "All in", 1.0, Color("2c7a40"))
+		elif have >= Game.mix_cap(): _card_words(c, next.name, "Opens with the next pint", 0.5, Color("a9472a"))
+		else: _card_words(c, next.name, next.effect, 1.0)
+		return
 	D.rect(c, 0, 0, 256, 96, Color("f5ecd9"))
 	D.stroke_rect(c, 3, 3, 250, 90, INK, 4)
 	var lv: int = Game.mix[line.id]

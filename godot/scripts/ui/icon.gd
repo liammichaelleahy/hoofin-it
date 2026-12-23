@@ -2,18 +2,67 @@ extends Control
 ## Little drawn pictures for the HUD: Old Hollis's portrait and the find icons on the toasts.
 ## Ported from the demo's inline SVGs (the .hollis portrait and the ICONS table), drawn with
 ## Godot's 2D drawing so they stay sharp at any size.
+## In the painted-pixel look (Dec 23) these are pixel sprites instead: the finds are shrunk from their own
+## 3D models (tools/art/item_sprites.py) and Hollis from his (blender/hollis/), and he moves his mouth
+## while he talks: call speak(words).
 ## Set `kind` to "hollis" or a FINDS key ("nail", "cap", ... "nugget", and the wild and mythical finds).
 
 const INK := Color("3b2f2a")
 
+const Look := preload("res://scripts/ui/look.gd")
+# the face that goes with some of his lines (LINES in data/); the rest are neutral
+const FACES := {"hurt": "wince", "pink": "wince", "fast": "wince", "frog": "wince", "rare": "surprised", "buy": "happy",
+	"horse": "happy", "ending": "proud", "proud": "proud"}
+
 var kind := "hollis"
+var paper_px := 44.0
+var mood := "neutral"          # Hollis's face: neutral, happy, wince, proud, surprised
+var talk_left := 0.0           # seconds he goes on moving his mouth
+var clock := 0.0
 
 func _init(k := "hollis", px := 44.0) -> void:
 	kind = k
-	custom_minimum_size = Vector2(px, px)
+	paper_px = px
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	kit_changed()
+
+func kit_changed() -> void:
+	var t := _sprite()
+	custom_minimum_size = t.get_size() if t else Vector2(paper_px, paper_px)
+	set_process(kind == "hollis")
+
+func _sprite() -> Texture2D:
+	if not Look.painted(): return null
+	if kind != "hollis": return Look.art("item_" + kind)
+	var face := mood
+	if talk_left > 0.0 and fmod(clock, 0.24) < 0.12: face = "talk"
+	elif mood == "neutral" and fmod(clock, 3.7) < 0.14: face = "blink"
+	return Look.art("hollis_" + face)
+
+## Hollis says something: his mouth moves for about as long as it takes, and his face fits the words
+func speak(words: String, seconds := -1.0) -> void:
+	talk_left = seconds if seconds >= 0.0 else minf(2.6, 0.5 + words.length() * 0.035)
+	mood = face_for(words)
+	queue_redraw()
+
+## The face that goes with a line
+static func face_for(words: String) -> String:
+	for key in FACES:
+		if (Game.LINES.get(key, "") as String) == words: return FACES[key]
+	return "neutral"
+
+func _process(dt: float) -> void:
+	if not is_visible_in_tree(): return
+	clock += dt
+	talk_left = maxf(0.0, talk_left - dt)
+	queue_redraw()
 
 func _draw() -> void:
+	var t := _sprite()
+	if t:
+		draw_texture(t, ((size - t.get_size()) * 0.5).round())
+		return
 	# the SVGs are drawn on a 44 (Hollis) or 32 (finds) unit grid: scale that to our size
 	var grid := 44.0 if kind == "hollis" else 32.0
 	var s := size.x / grid
