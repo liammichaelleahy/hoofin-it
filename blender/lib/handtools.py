@@ -10,6 +10,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -27,7 +28,7 @@ for r in P._RECIPES.values():
     r["base"] -= 0.05
     r["grain"] *= 0.8
 P._RECIPES["steel"]["base"] -= 0.04
-P._RECIPES["steel"]["edge"] *= 0.8
+P._RECIPES["steel"]["edge"] *= 0.7
 # the barn's light is warm, so the tools' metals are painted cooler (steel) or richer (brass, gold) than they should look
 P.RAMPS.update({
     "steel":      ["#1c2138", "#39466a", "#617497", "#8ea6c4", "#bed3e8", "#f2faff"],
@@ -37,8 +38,51 @@ P.RAMPS.update({
     "brass":      ["#3c1a26", "#743c22", "#ad6a1c", "#dd9a22", "#f8c83c", "#fff09a"],
     "gold":       ["#4c1e28", "#924a1e", "#cd7e14", "#f4b01e", "#ffd844", "#fff7b0"],
     "red":        ["#280a2c", "#540e34", "#8c1232", "#c41c30", "#e6363c", "#ff8078"],
+    "bronze":     ["#260f24", "#542420", "#8a4522", "#bb6e2a", "#e3a048", "#ffdc94"],
     "black":      ["#07070f", "#100f19", "#1b1a26", "#2c2a38", "#4a4857", "#8a8796"],
 })
+
+# how much deeper each colour's middle tone sits than the number a build script asks for: judged in the game,
+# where the barn's light lifts everything
+DEEPER = {"steel": 0.08, "silver": 0.10, "iron": 0.10, "bronze": 0.12, "copper": 0.12, "ice": 0.16, "storm": 0.2, "gold": 0.0, "marble": 0.04}
+_paint = P.paint
+
+
+def paint(ramp, kind=None, **k):
+    if ramp in DEEPER:
+        r = P._RECIPES[kind or P._KIND.get(ramp, "default")]
+        k["base"] = k.get("base", r["base"]) - DEEPER[ramp]
+    return _paint(ramp, kind, **k)
+
+
+P.paint = paint             # the build scripts' P.paint, from here on
+
+
+def prism(name, outline, depth, mat, plane="YZ", at=(0, 0, 0), bevel=0.0, **kw):
+    """paint.py's prism, but safe for outlines that bend inward (a horseshoe, a lightning bolt): that one works
+    out its triangles before the faces know which way they point, which fills in the bend when seen side-on"""
+    ax = {"XY": (0, 1, 2), "YZ": (1, 2, 0), "XZ": (0, 2, 1)}[plane]
+    bm = bmesh.new()
+    lay = []
+    for s in (-0.5, 0.5):
+        vs = []
+        for a, b in outline:
+            p = [0, 0, 0]
+            p[ax[0]], p[ax[1]], p[ax[2]] = a + at[ax[0]], b + at[ax[1]], s * depth + at[ax[2]]
+            vs.append(bm.verts.new(p))
+        lay.append(vs)
+    n = len(outline)
+    f0, f1 = bm.faces.new(lay[0]), bm.faces.new(list(reversed(lay[1])))
+    for k in range(n):
+        bm.faces.new([lay[0][k], lay[0][(k + 1) % n], lay[1][(k + 1) % n], lay[1][k]])
+    if bevel > 0:
+        bmesh.ops.bevel(bm, geom=list({e for f in (f0, f1) for e in f.edges}), offset=bevel, segments=1, affect="EDGES", profile=0.5)
+    bm.normal_update()
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    return P.make(bm, name, mat, **kw)
+
+
+P.prism = prism
 
 
 def wanted(names):
@@ -126,8 +170,6 @@ def bar(name, pts, sizes, mat, up=(1, 0, 0), **kw):
 def wrap(name, y0, y1, r, mat, turns=5, z0=0.0, width=None, sides=8, curve=None):
     """A strap or cord wound round a handle: separate fat bands, each a little barrel. r: (x, z) half sizes"""
     step = (y1 - y0) / turns
-    bm = None
-    import bmesh
     bm = bmesh.new()
     for k in range(turns):
         a = y0 + step * k + 0.04
@@ -151,13 +193,13 @@ def gold_grip(y0, y1, z0, deep=(1.45, 1.75), core="black", plate="gold", pin="bl
                 (a, z0 + zf(a) - c), (a, z0 - zf(a) + c)]
     obs = [P.prism("core", out(0, y0, y1, 0.5), 1.0, P.paint(core, size=1.5, base=0.5, edge=0.6), bevel=0.18)]
     for s, n in ((1, "plate_right"), (-1, "plate_left")):
-        obs.append(P.prism(n, out(0.38, y0 + 0.7, y1 - 0.55, 0.6), thick, P.paint(plate, axis="Y", size=1.4, base=0.54, light=0.2), at=(s * (0.45 + thick / 2), 0, 0), bevel=0.2))
+        obs.append(P.prism(n, out(0.38, y0 + 0.7, y1 - 0.55, 0.6), thick, P.paint(plate, axis="Y", size=1.4, base=0.57, light=0.3, grain=0.24), at=(s * (0.45 + thick / 2), 0, 0), bevel=0.2))
     pins = [rivet("pin%d" % k, (0, y0 + t * L, z0), 0.45 + thick, 0.55, pin, base=0.3) for k, t in enumerate(rivets)]
     obs.append(P.join("rivets", pins))
     return obs
 
 
-def shoe_mark(name, at, size, ramp, axis="X", turn=0.0, thick=0.12):
+def shoe_mark(name, at, size, ramp, axis="X", turn=0.0, thick=0.12, base=0.3):
     """A little horseshoe, the maker's mark, standing a hair proud. axis: the way it faces. size: across, cm"""
     n, r, w = 7, size * 0.5, size * 0.17
     ang = [math.radians(-62 + 304 * k / (n - 1)) for k in range(n)]
@@ -165,7 +207,7 @@ def shoe_mark(name, at, size, ramp, axis="X", turn=0.0, thick=0.12):
     q = math.radians(turn)
     pts = [(a * math.cos(q) - b * math.sin(q), a * math.sin(q) + b * math.cos(q)) for a, b in pts]
     plane = {"X": "YZ", "Y": "XZ", "Z": "XY"}[axis]
-    return P.prism(name, pts, thick, P.paint(ramp, base=0.3, crease=0.2), plane=plane, at=at)
+    return P.prism(name, pts, thick, P.paint(ramp, base=base, crease=0.2), plane=plane, at=at)
 
 
 def spins(ob, centre):

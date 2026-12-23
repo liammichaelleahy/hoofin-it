@@ -27,8 +27,8 @@
      "name": "eye_block",
      "size_cm": [
       3.9,
-      4.9,
-      4.3
+      5.2,
+      4.7
      ],
      "triangles": 44
     },
@@ -54,8 +54,8 @@
      "name": "mark",
      "size_cm": [
       0.16,
-      3.27,
-      3.36
+      2.86,
+      2.94
      ],
      "triangles": 52
     },
@@ -132,8 +132,8 @@
      "name": "eye_block",
      "size_cm": [
       3.9,
-      4.9,
-      4.3
+      5.2,
+      4.7
      ],
      "triangles": 44
     },
@@ -237,8 +237,8 @@
      "name": "eye_block",
      "size_cm": [
       3.9,
-      4.9,
-      4.3
+      5.2,
+      4.7
      ],
      "triangles": 44
     },
@@ -264,8 +264,8 @@
      "name": "mark",
      "size_cm": [
       0.2,
-      3.27,
-      3.36
+      2.86,
+      2.94
      ],
      "triangles": 52
     },
@@ -432,7 +432,7 @@
   },
   "hephaestus_hammer": {
    "note": "act 3",
-   "triangles": 960,
+   "triangles": 984,
    "parts": [
     {
      "name": "eye_block",
@@ -450,7 +450,7 @@
       5.86,
       13.0
      ],
-     "triangles": 176
+     "triangles": 200
     },
     {
      "name": "trim",

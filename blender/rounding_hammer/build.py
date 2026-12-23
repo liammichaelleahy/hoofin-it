@@ -22,7 +22,7 @@ def drum_head(metal, r=2.35, dark=None):
     low = P.lathe("face_flat", [(0, r - 0.4), (0.3, r), (2.1, r), (2.6, r - 0.45), (3.1, r - 0.75), (3.8, r - 0.7)], m(0.44), sides=8, axis="Z")
     top = 2 * ZH
     high = P.lathe("face_round", [(top - 3.8, r - 0.7), (top - 3.1, r - 0.75), (top - 2.6, r - 0.45), (top - 2.1, r), (top - 0.35, r), (top + 0.05, r - 0.5), (top + 0.35, 0.9)], m(0.44), sides=8, axis="Z")
-    eye = P.box("eye_block", (3.9, 4.9, 4.3), P.paint(dark or metal, size=1.6, base=0.42, light=0.36, edge=0.7), at=(0, 0.1, ZH), bevel=0.75)
+    eye = P.box("eye_block", (3.9, 5.2, 4.7), P.paint(dark or metal, size=1.6, base=0.42, light=0.36, edge=0.7), at=(0, 0.1, ZH), bevel=0.6)
     return [low, high, eye]
 
 
@@ -42,7 +42,7 @@ def neck(metal, y=2.3, r=1.55, name="neck"):
 
 
 def rounding_hammer():
-    obs = drum_head("steel") + wedge("brass") + [H.shoe_mark("mark", (1.95, 0.1, ZH), 3.2, "steel_dark", turn=220, thick=0.16)]
+    obs = drum_head("steel") + wedge("brass") + [H.shoe_mark("mark", (1.95, 0.1, ZH), 2.8, "steel_dark", turn=220, thick=0.16)]
     obs += H.gold_grip(2.0, 27.5, ZH) + [neck("black")]
     H.done(obs, "rounding_hammer", H.LIGHT_X, HEAD + GRIP + [("mark", "eye_block"), ("neck", "core")], note="act 1", folder=HERE)
 
@@ -56,7 +56,7 @@ def iron_hammer():
 
 def bronze_hammer():
     """Act 3: bronze, the plates turned round: black between gold edges, gold pins and a pommel"""
-    obs = drum_head("bronze", 2.4) + wedge("gold") + [H.shoe_mark("mark", (1.95, 0.1, ZH), 3.2, "gold", turn=220, thick=0.2)]
+    obs = drum_head("bronze", 2.4) + wedge("gold") + [H.shoe_mark("mark", (1.95, 0.1, ZH), 2.8, "gold", turn=220, thick=0.2)]
     obs += H.gold_grip(2.0, 26.0, ZH, core="gold", plate="black", pin="gold") + [neck("gold")]
     obs.append(P.lathe("pommel", [(25.6, 1.5), (25.9, 2.1), (27.0, 2.1), (27.5, 1.4), (28.0, 0.5)], P.paint("gold", size=1.1, base=0.5), sides=8, centre=(0, 0, ZH)))
     H.done(obs, "bronze_hammer", H.LIGHT_X, HEAD + GRIP + [("mark", "eye_block"), ("neck", "core"), ("pommel", "core")], note="act 3", folder=HERE)
@@ -87,8 +87,10 @@ def hephaestus_hammer():
     for z0, d in ((0.0, 1), (top, -1)):
         hot.append(P.loft("ember", [P.ring((0, 0, z0 + d * z), (0, 0, 1), a, a * 1.08, 8, (0, 1, 0), power=5) for z, a in ((0, 2.3), (0.45, 2.8), (3.2, 2.45))],
                           P.paint("ember", size=1.6, base=0.44, light=0.2, grain=0.4, crease=0.3)))
-    crack = lambda s: P.prism("ember", [(-1.9, 9.0), (-0.9, 8.0), (-0.3, 8.6), (0.9, 6.9), (0.2, 6.6), (1.7, 4.2), (0.5, 5.6), (-0.5, 5.4), (-0.1, 6.4), (-1.2, 7.3), (-1.1, 7.9)], 0.24, P.paint("ember", size=1.0, base=0.6, light=0.1), at=(s * 2.6, 0, 0))
-    ember = P.join("ember", hot + [crack(1), crack(-1)])
+    marks = []
+    for side in (1, -1):                        # a horseshoe burnt into each cheek, still glowing
+        marks.append(H.shoe_mark("ember", (side * 2.6, 0, zc), 3.4, "ember", turn=220, thick=0.24, base=0.62))
+    ember = P.join("ember", hot + marks)
     trim = P.join("trim", [P.loft("t", [P.ring((0, 0, z), (0, 0, 1), a, a * 1.1, 8, (0, 1, 0), power=6) for z, a in ((c - 0.45, 2.6), (c - 0.3, 3.0), (c + 0.3, 3.0), (c + 0.45, 2.6))], P.paint("gold", size=1.0, base=0.5)) for c in (3.0, top - 3.0)])
     obs = [block, ember, trim] + H.gold_grip(2.6, 25.5, zc, deep=(1.5, 1.75))
     obs.append(P.loft("neck", [H.oval(2.6, 1.6, 2.0, zc), H.oval(2.9, 2.0, 2.4, zc), H.oval(4.1, 1.9, 2.3, zc), H.oval(4.4, 1.3, 1.7, zc)], P.paint("gold", size=1.0, base=0.5)))

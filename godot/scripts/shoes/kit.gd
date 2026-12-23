@@ -204,7 +204,7 @@ const TOOL_TINT := Color(0.78, 0.79, 0.86)
 ## A painted Blender model (blender/lib/paint.py), scaled by s, given its painted-pixel materials,
 ## drawn on top of the hoof. Models made of ordinary materials are left alone (as_hand_tool does those).
 static func paint_tool(model: Node, s: float) -> void:
-	Pix.paint_model(model, TOOL_PIXELS * 0.01 * s, {"on_top": true, "tint": TOOL_TINT, "levels": 10.0, "dither": 0.5})
+	Pix.paint_model(model, TOOL_PIXELS * 0.01 * s, {"on_top": true, "tint": TOOL_TINT, "levels": 10.0, "dither": 0.36})
 
 ## Turn a hand tool's model into one that draws on top of the hoof (like the demo's second
 ## render pass): every material gets squeezed toward the camera, and the tool casts no shadow.
