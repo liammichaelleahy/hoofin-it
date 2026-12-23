@@ -17,36 +17,6 @@ static func shade(c: Color, f: float) -> Color:
 
 # ---------- the building ----------
 
-## 256x256: red brick (demo: brickTex)
-static func brick(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 256, 256, Color("d8cfc0"))
-	var cols := [Color("a5523a"), Color("b45f43"), Color("9a4a34"), Color("ad5940"), Color("8f442f")]
-	for r in 16:
-		for k in range(-1, 5):
-			var bx := k * 64 + (32 if r % 2 else 0)
-			D.rect(c, bx + 2, r * 16 + 2, 60, 13, cols[(r * 7 + k * 3 + 20) % 5])
-	D.speckle(c, 256, 256, 1500, [Color.BLACK, Color.WHITE], 1, 2, .04, .1)
-
-## 256x256: pink-striped wallpaper over a mint wainscot (demo: shopWallTex)
-static func shop_wall(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 256, 256, Color("f6ecd8"))
-	for i in 8:
-		D.rect(c, i * 32, 0, 32, 256, rgba(231, 160, 170, .55) if i % 2 else rgba(255, 255, 255, .25))
-	D.rect(c, 0, 180, 256, 8, Color("e6a6ae"))
-	D.rect(c, 0, 188, 256, 68, Color("8fc7b4"))
-	D.speckle(c, 256, 256, 900, [Color.BLACK], 1, 2, .02, .05)
-
-## 256x256: mint and cream checker floor (demo: shopTileTex)
-static func shop_tile(c: CanvasItem) -> void:
-	var s := 64
-	for i in 4:
-		for j in 4:
-			D.rect(c, i * s, j * s, s, s, Color("f4efe2") if (i + j) % 2 else Color("7fbfae"))
-	for k in 5:
-		D.line(c, k * s, 0, k * s, 256, Color("5b6b63"), 2)
-		D.line(c, 0, k * s, 256, k * s, Color("5b6b63"), 2)
-	D.speckle(c, 256, 256, 1500, [Color.BLACK, Color.WHITE], 1, 2, .03, .07)
-
 ## 1024x200: the sign over the door with your shop's name (demo: signTex)
 static func sign(c: CanvasItem) -> void:
 	D.rect(c, 0, 0, 1024, 200, Color("7a2e2e"))
@@ -56,45 +26,35 @@ static func sign(c: CanvasItem) -> void:
 	D.text(c, f, D.fit_size(f, bn, 900, 96, 30), bn, 512, 118, Color("f6eadb"))
 	D.text(c, D.font(D.SANS, 800), 26, "H O M E M A D E   I C E   C R E A M", 512, 166, Color("e9c46a"))
 
-## 128x64: red and cream awning stripes (demo: awningTex)
-static func awning(c: CanvasItem) -> void:
-	for i in 8:
-		D.rect(c, i * 16, 0, 16, 64, Color("f6eadb") if i % 2 else Color("c0473a"))
-
-## 128x64: the OPEN sign in the door's window (demo: openSignTex)
+## 256x128: the OPEN sign in the door's window (demo: openSignTex)
 static func open_sign(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 128, 64, Color("f6eadb"))
-	D.stroke_rect(c, 4, 4, 120, 56, Color("7a2e2e"), 5)
-	D.text(c, D.font(D.SANS, 800), 34, "OPEN", 64, 45, Color("7a2e2e"))
+	D.rect(c, 0, 0, 256, 128, Color("f6eadb"))
+	D.stroke_rect(c, 8, 8, 240, 112, Color("7a2e2e"), 10)
+	D.text(c, D.font(D.SANS, 800), 68, "OPEN", 128, 89, Color("7a2e2e"))
 
-## 256x320: the chalk menu board, your flavour on top (demo: menuTex)
+## 512x640: the chalk menu board, your flavour on top (demo: menuTex)
 static func menu(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 256, 320, Color("2f3b35"))
-	D.stroke_rect(c, 4, 4, 248, 312, Color("c9a96e"), 8)
-	D.text(c, D.font(D.SERIF, 600, true), 34, "Flavors", 128, 52, Color("f6eadb"))
+	D.rect(c, 0, 0, 512, 640, Color("2b3a36"))
+	D.speckle(c, 512, 640, 500, [Color.WHITE], 2, 5, .015, .04)          # old chalk dust
+	D.text(c, D.font(D.SERIF, 600, true), 74, "Flavors", 256, 108, Color("f6eadb"))
+	D.line(c, 90, 136, 422, 136, Color("e9c46a"), 4)
 	var rows := [[KT.flavor_name(), "$5"], ["Chocolate", "$4"], ["Strawberry", "$4"], ["Mint Chip", "$4"]]
+	var dots := [Color("fbe6b0"), Color("8a5638"), Color("f4a2b0"), Color("a8e0c4")]
 	for i in rows.size():
-		var col := Color("e9c46a") if i == 0 else Color("f6eadb")
+		var col := Color("f7cf70") if i == 0 else Color("f6eadb")
 		var f := D.font(D.SANS, 700)
-		D.text(c, f, D.fit_size(f, rows[i][0], 170, 19, 11), rows[i][0], 22, 104 + i * 48, col, "left")
-		D.text(c, D.font(D.SANS, 800), 19, rows[i][1], 234, 104 + i * 48, col, "right")
-	D.text(c, D.font(D.SANS, 700), 15, "Cone or cup", 128, 296, Color("c9a96e"))
+		var y := 216 + i * 92
+		D.dot(c, 52, y - 13, 15, dots[i])
+		D.text(c, f, D.fit_size(f, rows[i][0], 310, 42, 22), rows[i][0], 84, y, col, "left")
+		D.text(c, D.font(D.SANS, 800), 42, rows[i][1], 472, y, col, "right")
+	D.text(c, D.font(D.SANS, 700), 32, "Cone or cup", 256, 596, Color("c9a96e"))
 
-## 64x64: waffle cone (demo: waffleTex)
-static func waffle(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 64, 64, Color("d8a35c"))
-	var i := -64
-	while i < 128:
-		D.line(c, i, 0, i + 64, 64, Color("a8722f"), 3)
-		D.line(c, i + 64, 0, i, 64, Color("a8722f"), 3)
-		i += 12
-
-## 256x64: the little tag naming your flavour in the dipping case
-static func flavor_tag(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 256, 64, Color("f6eadb"))
-	var f := D.font(D.SANS, 700)
-	var fl := KT.flavor_name()
-	D.text(c, f, D.fit_size(f, fl, 236, 30, 14), fl, 128, 42, Color("7a2e2e"))
+## 256x72: the little card naming the flavour in front of its tub; yours has a gold edge
+static func flavor_card(c: CanvasItem, fl: String, yours: bool) -> void:
+	D.rect(c, 0, 0, 256, 72, Color("fbf1df"))
+	D.stroke_rect(c, 4, 4, 248, 64, Color("e0a83e") if yours else Color("7a2e2e"), 5)
+	var f := D.font(D.SANS, 800)
+	D.text(c, f, D.fit_size(f, fl, 212, 34, 14), fl, 128, 48, Color("7a2e2e"))
 
 
 # ---------- people ----------

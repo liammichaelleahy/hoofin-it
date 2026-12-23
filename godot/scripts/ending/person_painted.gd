@@ -23,7 +23,7 @@ const WAYS := {
 		"r": {"w": Vector3(-0.245, 0.45, 0.05), "f": Vector3(0.1, -1, 0.35), "t": Vector3(0.35, 0.2, 1), "e": Vector3(-0.6, 0, -1)},
 		"l": {"w": Vector3(0.245, 0.45, 0.05), "f": Vector3(-0.1, -1, 0.35), "t": Vector3(-0.35, 0.2, 1), "e": Vector3(0.6, 0, -1)}},
 	"mom": {"yaw": 0.22, "lean": 1.0, "tilt": -0.05, "cycle": 1.25, "head": 1.12,
-		"r": {"w": Vector3(-0.235, 0.985, 0.02), "f": Vector3(0.75, -0.55, 0.75), "t": Vector3(-0.2, 0.4, -1), "e": Vector3(-1, 0, -0.55)},
+		"r": {"w": Vector3(-0.225, 1.02, 0.03), "f": Vector3(0.8, -0.35, 0.8), "t": Vector3(-0.3, 0.3, -1), "e": Vector3(-1, 0, -0.5)},
 		"l": {"w": Vector3(0.23, 0.80, 0.08), "f": Vector3(0, -1, 0.2), "t": Vector3(-0.2, 0.2, 1), "e": Vector3(0.4, 0, -1)}},
 	"dad": {"yaw": -0.20, "lean": -1.0, "tilt": 0.05, "cycle": 1.4, "head": 1.08,
 		"r": {"w": Vector3(-0.30, 0.86, 0.07), "f": Vector3(0.05, -1, 0.15), "t": Vector3(0.3, 0.1, 1), "e": Vector3(-0.6, 0, -1)},
@@ -227,7 +227,7 @@ func _head(dt: float, g: float) -> void:
 	if look_at != null:
 		var at: Vector3 = (rig.global_transform * Transform3D(part.body.basis.orthonormalized(), part.body.position)).affine_inverse() * (look_at as Vector3)
 		at -= rest.head + Vector3(0, 0.15, 0)
-		yaw += clampf(atan2(at.x, maxf(0.05, at.z)), -0.75, 0.75) * 0.85 * (1 - g * 0.6)
+		yaw += clampf(atan2(at.x, maxf(0.05, at.z)), -0.75, 0.75) * 0.62 * (1 - g * 0.6)
 		pitch += -clampf(atan2(at.y, Vector2(at.x, at.z).length()), -0.5, 0.4) * 0.75 * (1 - g * 0.6)
 	var want := Quaternion.from_euler(Vector3(pitch, yaw, -tilt))
 	head_q = want if dt <= 0.0 else head_q.slerp(want, 1.0 - exp(-dt * 5.0))
