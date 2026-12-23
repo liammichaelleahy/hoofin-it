@@ -2,24 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://joqdobswnnnj"
-path.s3tc="res://.godot/imported/hoof_grinder_grit.png-fb5d6abcaab9e0cd8ff4260dbfe257d5.s3tc.ctex"
+uid="uid://fa5om2ndsibj"
+path="res://.godot/imported/field_nippers_field_nippers_paint.png-f2f8a9c2f8581f0ded8b4227252dbcaf.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
-"md5": "82ba04ed392937538724544c92bf275d"
+"md5": "97cb8b825d3a60b3e29417ef923260a0"
 }
 
 [deps]
 
-source_file="res://models/hoof_grinder_grit.png"
-dest_files=["res://.godot/imported/hoof_grinder_grit.png-fb5d6abcaab9e0cd8ff4260dbfe257d5.s3tc.ctex"]
+source_file="res://models/field_nippers_field_nippers_paint.png"
+dest_files=["res://.godot/imported/field_nippers_field_nippers_paint.png-f2f8a9c2f8581f0ded8b4227252dbcaf.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -41,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

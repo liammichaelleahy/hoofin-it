@@ -233,26 +233,28 @@ func _update_tray() -> void:
 
 # ---------- the model ----------
 
-## Long steel tweezers: two arms joined at the back, the tips at the origin
+## Long steel tweezers (blender/tweezers/build.py): two arms joined at the back, the tips at the origin
 static func make_model() -> Node3D:
 	var root := Node3D.new()
+	# frame: the space the model was drawn in, Blender's (Z toward you), so each arm bends about its Z
+	var stand := Basis(Vector3.RIGHT, -PI / 2)        # Blender's Z up -> Godot's Y up
 	var frame := Node3D.new()
-	frame.quaternion = Quaternion(Vector3.UP, Kit.TOOL_DIR.normalized()) * Quaternion(Vector3.UP, PI / 2)
+	frame.basis = Kit.posed("y", 1.65) * stand
 	root.add_child(frame)
-	var steel := Kit.steel()
-	var tip := Kit.steel(Color("f2f4f6"), 0.22)
-	var arms := []
-	for sign in [1.0, -1.0]:
-		var g := Node3D.new()
-		g.position = Vector3(0, 0.21, 0)          # they bend from the joined end
-		g.set_meta("sign", sign)
+	var m: Node3D = load("res://models/tweezers.glb").instantiate()
+	m.basis = stand.inverse()
+	frame.add_child(m)
+	for k in ["a", "b"]:
+		var part := m.find_child("arm_" + k, true, false) as Node3D
+		var g := Node3D.new()                          # they bend from the joined end
+		g.position = m.basis * part.position
+		g.set_meta("sign", 1.0 if k == "a" else -1.0)
 		frame.add_child(g)
-		Kit.box(g, Vector3(0.011, 0.2, 0.004), steel, Vector3(sign * 0.012, -0.1, 0), Vector3(0, 0, -sign * 0.06))
-		Kit.box(g, Vector3(0.006, 0.03, 0.005), tip, Vector3(sign * 0.018, -0.195, 0), Vector3(0, 0, -sign * 0.06))
-		Kit.box(g, Vector3(0.013, 0.06, 0.006), Kit.mat(Color("8c939b"), 0.5), Vector3(sign * 0.006, -0.06, 0.001), Vector3(0, 0, -sign * 0.06))   # grip ridges
-		arms.append(g)
-	Kit.box(frame, Vector3(0.03, 0.025, 0.007), steel, Vector3(0, 0.21, 0))
-	root.set_meta("a", arms[0]); root.set_meta("b", arms[1])
+		part.get_parent().remove_child(part)
+		part.owner = null
+		g.add_child(part)
+		part.transform = Transform3D(m.basis * part.basis, Vector3.ZERO)
+		root.set_meta(k, g)
 	root.visible = false
 	Kit.as_hand_tool(root)
 	return root

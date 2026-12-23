@@ -1,0 +1,47 @@
+{
+ "about": "Written by build.py on every run: what was built, measured (cm). Blender Z up, the working point at the origin, the handle along +Y. The shapes themselves are in build.py.",
+ "models": {
+  "tweezers": {
+   "note": "",
+   "triangles": 764,
+   "parts": [
+    {
+     "name": "arm_a",
+     "size_cm": [
+      2.61,
+      21.81,
+      2.45
+     ],
+     "triangles": 336
+    },
+    {
+     "name": "arm_b",
+     "size_cm": [
+      2.61,
+      21.81,
+      2.45
+     ],
+     "triangles": 336
+    },
+    {
+     "name": "cap",
+     "size_cm": [
+      2.7,
+      3.2,
+      2.5
+     ],
+     "triangles": 44
+    },
+    {
+     "name": "pin",
+     "size_cm": [
+      1.13,
+      1.3,
+      3.1
+     ],
+     "triangles": 48
+    }
+   ]
+  }
+ }
+}

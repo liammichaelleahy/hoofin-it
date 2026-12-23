@@ -1,0 +1,38 @@
+{
+ "about": "Written by build.py on every run: what was built, measured (cm). Blender Z up, the working point at the origin, the handle along +Y. The shapes themselves are in build.py.",
+ "models": {
+  "pulloffs": {
+   "note": "",
+   "triangles": 1088,
+   "parts": [
+    {
+     "name": "half_a",
+     "size_cm": [
+      8.78,
+      34.59,
+      2.99
+     ],
+     "triangles": 504
+    },
+    {
+     "name": "half_b",
+     "size_cm": [
+      8.78,
+      34.59,
+      2.99
+     ],
+     "triangles": 504
+    },
+    {
+     "name": "pivot_bolt",
+     "size_cm": [
+      1.85,
+      1.85,
+      2.95
+     ],
+     "triangles": 80
+    }
+   ]
+  }
+ }
+}
