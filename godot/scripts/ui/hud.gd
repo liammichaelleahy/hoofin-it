@@ -16,6 +16,7 @@ const Icon := preload("res://scripts/ui/icon.gd")
 const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui padding)
 # The day's goal (Liam, Dec 5): a slim bar under your money with "$80 / $120", in place of the clock
 # (full game, barn). Liam picked it over a line of text and a filling Head home button.
+const FLOAT_BRIGHT := {"": Color("fff6df"), "gold": Color("ffd23f"), "cool": Color("7fe3ff"), "bad": Color("ff7a66")}     # the painted look's
 const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6")}
 
 signal menu_pressed
@@ -428,7 +429,8 @@ func _on_float(text: String, world_pos: Vector3, kind: String) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and not cam.is_position_behind(world_pos):
 		at = cam.unproject_position(world_pos)
-	var l := Look.label(text, Look.display(false, true), 24, FLOAT_COLORS.get(kind, FLOAT_COLORS[""]))
+	var hues: Dictionary = FLOAT_BRIGHT if Look.painted() else FLOAT_COLORS
+	var l := Look.label(text, Look.display(false, true), 24, hues.get(kind, hues[""]))
 	l.add_theme_color_override("font_outline_color", Color("2a1626") if Look.painted() else Look.INK)
 	l.add_theme_constant_override("outline_size", 8 if Look.painted() else 4)
 	l.add_theme_color_override("font_shadow_color", Color(Look.INK, 0.9))
