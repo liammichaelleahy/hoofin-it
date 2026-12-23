@@ -671,7 +671,7 @@ def mom():
         vee = c & (S.y < -1.5) & (np.abs(S.x) < np.interp(S.z, [110, 115.5, 122, 127.6, 131], [0.2, 3.6, 7.0, 9.4, 10]))
         S.ramp(vee, CREAM)
         neckline = vee & (S.z > 123.8 + 0.03 * S.x ** 2)
-        S.ramp(neckline, SKIN_MOM)
+        S.ramp(neckline, SKIN_MOM, dv=-0.17)                 # (it faces up to the lamps, so it's painted darker than the face)
         S.shade(vee & (np.abs(S.z - 123.4 - 0.03 * S.x ** 2) < 0.6), 0.86)
         S.ramp(S.is_("edge"), MINT, dv=-0.14)
         S.ramp(S.is_("button"), CREAM, dv=0.05)

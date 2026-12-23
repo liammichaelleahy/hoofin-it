@@ -112,7 +112,7 @@ triangles and small textures), not its characters. The family stays our own.
 
 Same family, same clothes and colours; only the craft changes.
 
-- **A**: the old people, unchanged and still the default.
+- **A**: the old people, unchanged (the default until Dec 23).
 - **B, chunky PS2 platformer**: big heads (the kid is about three heads tall, adults about five),
   big hands and shoes, thin wrists and ankles, rounded shapes with smooth shading, hair as big
   solid locks with a painted shine band, bold painted faces, and cloth pictures with the folds and
@@ -125,8 +125,21 @@ Same family, same clothes and colours; only the craft changes.
 Both have the kid's fist round the cone, the walk (the shoes now swing with the legs, and the body
 dips so the feet stay on the floor), the blink and the grin.
 
-**Switching:** press **P** in the ending (A, B, C, A...; if someone is mid-move it waits until they
-stop), or start with `-- --people=b`. Pictures of every look from a few angles:
+**D, painted (Dec 23, the default now, waiting for Liam's play-test):** the same family made in Blender
+(`blender/family_people/build.py`) in the painted-pixel style: big heads and hands, hair in big chunks, light
+and shadow painted into the picture, and faces drawn as pixel art (open, blink and grin, swapped like
+stickers). They stand relaxed, with their weight on one leg: mom rests a hand on the kid's shoulder, dad has
+one on his hip, and the kid stands on a step stool to see over the counter. Feet stay planted because the
+game works out the knees from where the foot is ("inverse kinematics", explained at the top of
+`person_painted.gd`). Poses are numbers at the top of that file.
+
+**The shop (Dec 23)** is painted to match: `blender/shop_set/build.py` makes the shopfront, the street, the
+room, the counter, the till and props, the cone and your tub, each as `godot/models/shop_<name>.glb`.
+`godot/scripts/ending/shop_set.gd` puts them in place and adds the lettering (always sharp, never in
+pixels), the glass, the sky and the lights.
+
+**Switching:** press **P** in the ending (D, A, B, C, D...; if someone is mid-move it waits until they
+stop), or start with `-- --people=b` (or a, c, d). Pictures of every look from a few angles:
 `-- --full --scene=ending --people-shots` (saves `people_shot_<look>_<view>.png`).
 
 Where it lives: `godot/scripts/ending/person_lowpoly.gd` (the bodies and the numbers for each look,

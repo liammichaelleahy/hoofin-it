@@ -181,9 +181,10 @@ static func shots(e: Node) -> void:
 		# whole bodies from the side of the shop (the counter hides their legs from behind it)
 		_view(e, Vector3(2.7, 1.1, -0.2), Vector3(0.2, 0.8, -1.0))
 		await _shot(e, l + "_7_side")
-		_view(e, Vector3(2.3, 1.5, -2.3), Vector3(0.1, 0.9, -0.9))
+		_view(e, Vector3(1.9, 1.35, -2.25), Vector3(0.1, 0.85, -0.9))
 		await _shot(e, l + "_8_back")
 		# mid-stride, from the side (the feet should stay on the floor)
+		e.kid.position.z -= 0.45                  # (off the step stool)
 		for s in e.spots:
 			s[0].floor_y = 0.0
 			s[0].walk = 3
@@ -191,6 +192,7 @@ static func shots(e: Node) -> void:
 			s[0].animate(0.0)
 		_view(e, Vector3(2.7, 1.1, -0.2), Vector3(0.2, 0.8, -1.0))
 		await _shot(e, l + "_9_walk")
+		e.kid.position.z += 0.45
 		for s in e.spots:
 			s[0].walk = 0
 			s[0].floor_y = e.STEP if s[0] == e.kid else 0.0

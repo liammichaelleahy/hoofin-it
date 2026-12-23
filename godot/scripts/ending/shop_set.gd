@@ -16,6 +16,8 @@ static func build(e) -> void:
 	for n in ["front", "street", "far", "room", "counter", "props"]:
 		var m := Pix.model("res://models/shop_%s.glb" % n, PER_CM[n], {"levels": 13.0, "dither": 0.4, "rough": 0.9, "spec": 0.15})
 		m.name = n
+		if n == "far":
+			for mi in m.find_children("*", "MeshInstance3D", true, false): mi.layers = 2
 		e.shop.add_child(m)
 	e.shop_door = e.shop.get_node("front").find_child("door", true, false)
 	_lettering(e)
@@ -60,17 +62,16 @@ static func _glass(e) -> void:
 static func _lights(e) -> void:
 	# sunshine down the street: it lights the shopfront and comes in through the window and the door
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color("fff0cf"); sun.light_energy = 1.25
+	sun.light_color = Color("fff0cf"); sun.light_energy = 1.1
 	sun.shadow_enabled = true
+	sun.light_cull_mask = 1
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 16.0
 	sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.0
 	sun.shadow_blur = 0.6
 	e.add_child(sun)
 	sun.look_at_from_position(Vector3(-2.3, 3.7, -5.4), Vector3.ZERO)
-	# the far side of the road faces away from that sun, so it gets a light of its own (layer 2)
-	for mi in e.shop.get_node("far").find_children("*", "MeshInstance3D", true, false): mi.layers = 2
-	sun.light_cull_mask = 1
+	# the far side of the road faces away from that sun, so it gets a light of its own (it's on layer 2)
 	var over := DirectionalLight3D.new()
 	over.light_color = Color("fff0cf"); over.light_energy = 1.1
 	over.light_cull_mask = 2

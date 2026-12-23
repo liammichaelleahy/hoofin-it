@@ -198,13 +198,12 @@ func _family_enters() -> void:
 				var e := Geo.ease_in_out(k)
 				var q: Vector3 = from.lerp(inside, e * 2) if e < 0.5 else inside.lerp(to, e * 2 - 1)
 				p.position.x = q.x
-				p.position.z = q.z,
-				func():
-					p.walk = 0
-					# the kid hops up on the step stool, to see over the counter
-					if p == kid: tw.tween(0.38, func(k: float):
-						p.floor_y = STEP * smoothstep(0.1, 0.75, k)
-						p.base = sin(k * PI) * 0.12, func(): p.base = 0.0)))
+				p.position.z = q.z
+				# the kid's last step is a hop up on the step stool, to see over the counter
+				if p == kid:
+					p.floor_y = STEP * smoothstep(0.62, 0.74, k)
+					p.base = sin(clampf((k - 0.6) / 0.2, 0.0, 1.0) * PI) * 0.12,
+				func(): p.walk = 0))
 	tw.later(3.1, func():
 		tw.tween(0.5, func(k: float): shop_door.rotation.y = -1.3 * (1 - k))
 		tw.tween(0.4, func(k: float): kid.strike("ask", Geo.ease_out(k)))

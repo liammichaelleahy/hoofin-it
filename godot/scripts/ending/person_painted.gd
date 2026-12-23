@@ -40,6 +40,8 @@ var rig: Node3D                 # the whole model; p itself is only moved about 
 var part := {}                  # every part by name
 var rest := {}                  # where each part sits when nothing is bent
 var face_mat: ShaderMaterial
+var hand_mesh: Mesh = null      # the open hand's shape and paint, kept while the fist shows
+var hand_paint: Material = null
 var fist := 0.0                 # 1 = the left hand is closed round the cone
 var friend: RefCounted = null   # mom: the kid, whose shoulder her hand goes on
 var look_at = null              # a point in the room to look at (Vector3), or null
@@ -90,7 +92,11 @@ func close_fist(k: float) -> void:
 	fist = k
 	if part.has("fist_l"):
 		part.fist_l.visible = k > 0.35
-		part.hand_l.layers = 0 if k > 0.35 else 1       # (layers, not visible: the cone hangs from this hand)
+		if hand_mesh == null: hand_mesh = part.hand_l.mesh; hand_paint = part.hand_l.get_surface_override_material(0)
+		var open: bool = k <= 0.35
+		if (part.hand_l.mesh != null) != open:          # (its shape is taken away, not hidden: the cone hangs from this hand)
+			part.hand_l.mesh = hand_mesh if open else null
+			if open: part.hand_l.set_surface_override_material(0, hand_paint)
 
 ## Every frame
 func animate(dt: float) -> void:
