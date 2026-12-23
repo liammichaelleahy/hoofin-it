@@ -30,8 +30,8 @@ const GRIT_LOOKS := [
 
 const MATERIALS := {
 	"crust": {"name": "Dry crust", "color": Color("a0876a"), "sound": "crust", "pick": "normal", "finds": true},
-	"packed": {"name": "Packed mud", "color": Color("5f3f25"), "wet": 0.12, "sound": "packed", "pick": "normal", "finds": false},
-	"muck": {"name": "Wet muck", "color": Color("33221c"), "wet": 0.75, "clod": 0.004, "sound": "muck", "pick": "normal", "finds": false},
+	"packed": {"name": "Packed mud", "color": Color("6d472b"), "wet": 0.12, "sound": "packed", "pick": "normal", "finds": false},
+	"muck": {"name": "Wet muck", "color": Color("55382a"), "wet": 0.6, "clod": 0.004, "sound": "muck", "pick": "normal", "finds": false},
 	"grit": {"name": "Dry grit", "color": Color("b59d78"), "sound": "grit_sand", "pick": "normal", "finds": true},
 	# the reindeer's snow and ice (Liam, Dec 13): pale blue-white, three layers to chip through, which
 	# the ice chisel cracks in one pass (hoof.gd scrape_at). Gravel's crunch stands in for an ice sound.
@@ -66,7 +66,7 @@ const MATERIALS := {
 	# any other animal) with strands of pond weed tangled in it (barn/stuck.gd). Only a shade darker per
 	# layer ("deep_dark"), since it starts so dark; the light flecks are wet glints. Wet muck's squelch
 	# stands in for its sound. The steam plow clears it like everything else.
-	"bog": {"name": "Bog muck", "wet": 0.7, "clod": 0.005, "color": Color("3b3a22"), "sound": "muck", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.025, "deep_dark": 0.07},
+	"bog": {"name": "Bog muck", "wet": 0.7, "clod": 0.005, "color": Color("57552f"), "sound": "muck", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.025, "deep_dark": 0.07},
 	"ice": {"name": "Ice", "wet": 0.7, "clod": 0.009, "color": Color("f2f8fc"), "deep_col": Color("9cc8e6"), "sound": "grit_gravel", "pick": "chip", "finds": true, "grain": 0.06, "pebbles": 0.0},
 }
 

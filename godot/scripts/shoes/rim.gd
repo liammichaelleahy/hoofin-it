@@ -23,6 +23,9 @@ const BOT := -0.012       # how far down the rim's sides go (RIM_BOT)
 # colors (demo: RIMCOL)
 const C_OLD := Color("7d6b59")
 const C_OLD_HI := Color("a08a6e")
+# this animal's own uncut horn: the brown above, or a shade of its HORN (hoof.gd) if it has one
+var old := C_OLD
+var old_hi := C_OLD_HI
 const C_CUT_IN := Color("fbf0d4")
 const C_CUT_OUT := Color("c9a377")
 const C_SIDE := Color("6e5034")
@@ -135,7 +138,7 @@ func vert(n: int) -> void:
 	var top: Array
 	if bulb[n]: top = [C_SIDE, C_SIDE]
 	elif cut[n]: top = [C_CUT_IN, C_CUT_OUT]
-	else: top = [C_OLD_HI if jt > 1.02 else C_OLD, C_OLD]
+	else: top = [old_hi if jt > 1.02 else old, old]
 	var C := [top[0], top[1], C_SIDE, C_SIDE, C_SIDE_HI, C_SIDE]
 	for v in 6:
 		_pos[n * 6 + v] = P[v]
@@ -240,7 +243,7 @@ func glow_leftovers(idle: float, t: float) -> void:
 		if not needs_cut(n): continue
 		any = true
 		for v in 2:
-			var b: Color = C_OLD if v == 1 else (C_OLD_HI if jitter[n] > 1.02 else C_OLD)
+			var b: Color = old if v == 1 else (old_hi if jitter[n] > 1.02 else old)
 			var j := jitter[n]
 			_col[n * 6 + v] = Color(b.r * j + (1.0 - b.r * j) * 0.75 * f, b.g * j + (0.78 - b.g * j) * 0.75 * f, b.b * j + (0.35 - b.b * j) * 0.75 * f)
 	if any: flush()

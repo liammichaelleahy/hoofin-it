@@ -451,6 +451,10 @@ func set_horse() -> void:
 ##   stripes: bands of the mark colour, so many cm apart;  hair: the fringe and tuft's colour
 ##   shag / feathers: the long hair;  skin: the heel bulbs' tint
 const NEW_LEGS := {"horse": "res://models/leg_horse.glb", "cow": "res://models/leg_cow.glb", "goat": "res://models/leg_goat.glb"}
+# The horn (the hoof's rim and its outside) of animals whose isn't the usual tan, so each foot has its own outline
+const HORN := {"goat": Color("e6c288"), "cow": Color("d9bb92"), "bison": Color("8d859c"), "reindeer": Color("aeb0bd"), "buffalo": Color("8f959f"),
+	"ox": Color("dcb27c"), "moose": Color("b59a7c"), "satyr": Color("c08c50"), "minotaur": Color("b4604a"), "donkey": Color("b3a596"),
+	"pegasus": Color("eee2cc"), "unicorn": Color("f3d3e2"), "hippocampus": Color("a3d6c4"), "centaur": Color("a9785a")}
 const LEG_LOOKS := {
 	"quarter": {"mark": Color("f3ead8"), "mark_to": 3.7, "hair": Color("f3ead8")},
 	"draft": {"mark": Color("e9dfcb"), "mark_to": 4.0, "hair": Color("e9dfcb"), "shag": true},
@@ -485,6 +489,17 @@ func _show_new_leg(h: Dictionary) -> void:
 	var leg: Node3D = new_legs.get(look.get("kind", "cow" if cloven else "horse"))
 	if leg == null: return
 	leg.visible = true
+	var horn: Color = HORN.get(h.get("id", ""), Color("c9ab7e"))
+	var r = get_node_or_null("ShoesRim")
+	if r:
+		r.old = horn.darkened(0.3) if HORN.has(h.get("id", "")) else r.C_OLD
+		r.old_hi = horn.darkened(0.14) if HORN.has(h.get("id", "")) else r.C_OLD_HI
+		if r.M > 0:
+			for n in r.M: r.vert(n)
+			r.flush()
+	if _wall:
+		_wall.get_surface_override_material(0).set_shader_parameter("tint", horn)
+		_wall.get_surface_override_material(1).set_shader_parameter("tint", Color(1.0, 1.0, 1.0).lerp(Color(horn.r / 0.788, horn.g / 0.671, horn.b / 0.494), 0.7))
 	var coat: Color = look.get("coat", h.leg)
 	var hair: Color = look.get("hair", coat)
 	for c in leg.find_children("*", "MeshInstance3D", true, false):
@@ -954,7 +969,7 @@ func setup_mud() -> void:
 func _lay_straw() -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = hash(seed3)
-	for n in 95:
+	for n in 48:                   # (half what it was: more made the mud read as camouflage)
 		var i := rnd.randi_range(4, N - 5); var j := rnd.randi_range(4, N - 5)
 		var L := layers[j * N + i]
 		if L == 0: continue

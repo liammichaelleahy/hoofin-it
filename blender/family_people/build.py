@@ -140,6 +140,7 @@ def cap(name, hd, edge, off, tag, rows=5, n=16, lift=0.0, **kw):
 
 
 HAIR = dict(base=0.40, crease=0.7, edge=0.35, light=0.30, grain=0.16)
+CALM_HAIR = dict(HAIR, crease=0.4, edge=0.22, light=0.34, grain=0.04)      # Mom's: smooth, in a few flat tones
 
 
 def lock(name, hd, tag, a0, z0, a1, z1, wide, thick, out=2.0, tip=3.0, bend=0.5, end=0.12, n=5, steps=4):
@@ -381,6 +382,10 @@ def hand(name, w, sd, s, tag="skin", curl=1.0):
     return H.join(name, obs)
 
 
+# (a fist sits in its own shade, so it is painted lighter to match the arm)
+FISTP = dict(SKINP, base=0.70, crease=0.07, edge=0.05, light=0.14)
+
+
 def fist(name, w, sd, s, r, tag="skin"):
     """A hand closed round a cone standing along the thumb side (-Y here; the game tips the arm so that's up).
     r: how thick the held thing is at the little finger and at the first finger"""
@@ -388,7 +393,7 @@ def fist(name, w, sd, s, r, tag="skin"):
     x, y, z = w
     pc = Vector((x + inn * (1.5 * s + (r[0] + r[1]) / 2), y, z - 6.6 * s))       # the middle of what's held
     obs = [H.limb(name, [(x, y, z + 1.6 * s), (x, y, z - 0.6 * s), (x - inn * 0.1 * s, y, z - 4 * s), (x + inn * 0.1 * s, y, z - 8.4 * s)],
-                  [(1.7 * s, 2.3 * s), (1.8 * s, 2.8 * s), (1.9 * s, 4.1 * s), (1.5 * s, 4.0 * s)], tag, n=8, p=2.8, size=3.5, **SKINP)]
+                  [(1.7 * s, 2.3 * s), (1.8 * s, 2.8 * s), (1.9 * s, 4.1 * s), (1.5 * s, 4.0 * s)], tag, n=8, p=2.8, size=3.5, **FISTP)]
     for i in range(4):
         fy = (-3.0 + 2.0 * i) * s
         rr = r[1] + (r[0] - r[1]) * i / 3 + 1.0 * s
@@ -396,14 +401,14 @@ def fist(name, w, sd, s, r, tag="skin"):
         for a in (15, -35, -85, -135, -180, -222):
             t = math.radians(a)
             path.append(Vector((pc.x - inn * math.cos(t) * rr, y + fy, pc.z + math.sin(t) * rr)))
-        q = 1.16 * s
-        obs.append(H.limb(name + "_f%d" % i, path, [(q, q), (q * 1.05, q * 1.05), (q, q), (q, q), (q * 0.92, q * 0.92), (q * 0.6, q * 0.6)], tag, n=5, up=(0, -1, 0), size=2.0, **SKINP))
+        q = 1.26 * s
+        obs.append(H.limb(name + "_f%d" % i, path, [(q, q), (q * 1.05, q * 1.05), (q, q), (q, q), (q * 0.92, q * 0.92), (q * 0.6, q * 0.6)], tag, n=8, up=(0, -1, 0), size=2.0, **FISTP))
     rt = r[1] + 1.1 * s
     path = [Vector((x + inn * 0.2 * s, y - 1.8 * s, z - 1.4 * s))]
     for a, dy in ((70, -4.2), (120, -4.9), (165, -5.1), (195, -4.9)):
         t = math.radians(a)
         path.append(Vector((pc.x - inn * math.cos(t) * rt, y + dy * s, pc.z + math.sin(t) * rt)))
-    obs.append(H.limb(name + "_t", path, [(1.6 * s, 1.6 * s), (1.45 * s, 1.5 * s), (1.3 * s, 1.35 * s), (1.2 * s, 1.25 * s), (0.7 * s, 0.7 * s)], tag, n=6, size=2.0, **SKINP))
+    obs.append(H.limb(name + "_t", path, [(1.6 * s, 1.6 * s), (1.45 * s, 1.5 * s), (1.3 * s, 1.35 * s), (1.2 * s, 1.25 * s), (0.7 * s, 0.7 * s)], tag, n=6, size=2.0, **FISTP))
     ob = H.join(name, obs)
     return ob, pc
 
@@ -602,6 +607,8 @@ def strip(name, T, pts, w, d, tag, off=0.2, **kw):
 
 def mom():
     """Tapered: narrow shoulders and waist, long legs, a great fall of dark hair. 166 cm"""
+    rough_hair = dict(HAIR)
+    HAIR.update(CALM_HAIR)
     H.reset()
     hd = Head(133.0, [
         [0.0, 3.2, 4.4, 2.6, -3.0, 2.1], [1.3, 5.8, 7.0, 5.0, -1.9, 2.2], [4.4, 9.2, 9.9, 8.6, -0.7, 2.3], [8.4, 11.9, 11.4, 11.2, 0, 2.35],
@@ -620,11 +627,11 @@ def mom():
         long([V(sd * 9.0, 6, 157), V(sd * 13.4, 7.0, 147), V(sd * 14.8, 7.4, 135), V(sd * 14.4, 8.8, 122), V(sd * 11.5, 9.2, 111)],
              [(4.6, 3.0), (6.0, 3.4), (6.0, 3.4), (5.2, 2.8), (1.4, 0.8)], (sd, 0.4, 0))
     # the lock in front of their right shoulder, in an S; on their left the hair is tucked behind the ear
-    long([V(-3.5, -5.5, 161.5), V(-11.2, -6.6, 154), V(-14.6, -4.6, 143), V(-13.6, -6.6, 132), V(-11.0, -10.8, 122), V(-9.6, -12.6, 112), V(-7.4, -12.4, 104)],
-         [(3.4, 1.8), (5.4, 2.6), (5.0, 2.8), (4.6, 2.8), (4.8, 2.6), (3.6, 2.0), (0.7, 0.5)], (-0.75, -0.65, 0.1))
+    long([V(-3.5, -5.5, 161.5), V(-11.2, -6.6, 154), V(-14.6, -4.6, 143), V(-14.0, -6.0, 133), V(-12.6, -9.0, 125), V(-10.6, -10.8, 118.5)],
+         [(3.4, 1.8), (4.9, 2.5), (4.6, 2.6), (4.1, 2.5), (3.0, 1.9), (0.7, 0.5)], (-0.75, -0.65, 0.1))
     # the big sweep over the forehead from the parting on their left
-    L(34, 29.5, -44, 17.5, 5.2, 2.2, out=2.8, tip=1.0, end=0.3)
-    L(28, 29.8, -72, 13.0, 5.6, 2.2, out=2.2, tip=1.2, end=0.3)
+    L(34, 29.5, -44, 19.6, 4.8, 2.2, out=2.8, tip=1.0, end=0.3)
+    L(28, 29.8, -72, 15.6, 5.2, 2.2, out=2.2, tip=1.2, end=0.3)
     L(26, 29.5, 72, 14.0, 4.8, 2.0, out=2.2, tip=0.6, end=0.35)
     L(40, 29, 104, 9.0, 5.2, 2.2, out=2.2, tip=0.4, end=0.4)
     L(20, 30, -120, 14.0, 7.0, 2.2, out=1.8, tip=0.8, end=0.5)
@@ -663,7 +670,7 @@ def mom():
     def paint(S):
         S.ramp(S.is_("skin"), SKIN_MOM)
         S.ramp(S.is_("hair"), HAIR_MOM)
-        hair_shine(S, hd, 20.5, 2.4, 0.55)
+        hair_shine(S, hd, 22.5, 1.8, 0.4)
         c = S.is_("cardigan")
         S.ramp(c, MINT)
         ribs = c & (S.z < 86.5) & (np.abs(S.x) < 17.5) & (S.z > 80)
@@ -685,6 +692,7 @@ def mom():
           "mouth": (0.1, 5.0, 2.4), "smile": (0.9, 1.3), "mouth_col": ("#6a1f34", "#c0505a"), "lips": True, "grin_deep": 2.9, "grin_eyes": "open",
           "blush": 0.45, "blush_col": "#c85a50", "socket": 0.35}
     finish("mom", hd, face, fd, SKIN_MOM, allb, tree, paint)
+    HAIR.update(rough_hair)
 
 
 def dad():

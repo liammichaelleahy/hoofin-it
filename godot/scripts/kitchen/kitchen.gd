@@ -197,6 +197,7 @@ func _build_freezer() -> void:
 	var glass := Geo.glass(Color("bfe0ee"), 0.42)
 	for y in [0.62, 1.04, 1.46]:
 		_box(W - 2 * TH - 0.01, 0.015, DP - 0.16, Vector3(0, y, -DP / 2 - 0.02), glass, freezer)
+		_box(W - 2 * TH - 0.01, 0.022, 0.012, Vector3(0, y, -0.105), Geo.basic(Color("6fa9cc")), freezer)      # its front edge
 	# a few frozen things for company
 	_part("goods", "food_box", freezer, Vector3(-0.2, 1.468, -0.42), 1.8).rotation.y = 0.2
 	_part("goods", "food_ice", freezer, Vector3(0.2, 0.628, -0.36), 1.8).rotation.y = -0.12
@@ -311,7 +312,7 @@ func _build_lights() -> void:
 	# the freezer's own light, off until the door opens
 	fz_light = OmniLight3D.new()
 	fz_light.light_color = Color("e6f6ff"); fz_light.light_energy = 0.0; fz_light.omni_range = 2.6; fz_light.omni_attenuation = 1.2
-	_add(fz_light, Vector3(0, 1.65, -0.3), freezer)
+	_add(fz_light, Vector3(0, 1.3, 0.12), freezer)          # (in front of the shelves: against the back wall it burned the top half white)
 	cam_light = OmniLight3D.new()
 	cam_light.light_color = Color("fff0dd"); cam_light.light_energy = 0.0; cam_light.omni_range = 3.0; cam_light.omni_attenuation = 1.5
 	_add(cam_light, Vector3(0.3, 0.4, 0.2), cam)
@@ -414,7 +415,7 @@ func open_freezer() -> void:
 	tw.tween(1.15, func(k: float):
 		var e := Geo.ease_out(k)
 		door.rotation.y = -2.5 * e
-		fz_light.light_energy = 1.4 * e
+		fz_light.light_energy = 0.7 * e
 		cur_pos = from.lerp(to_p, Geo.ease_in_out(k))
 		cur_look = from_l.lerp(to_l, Geo.ease_in_out(k)),
 		func():

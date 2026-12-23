@@ -224,7 +224,7 @@ P.report(obs)
 for i, q in enumerate(obs):              # lift them apart while they're painted
     q.location = Vector((i * 6.0, 0, 0))
 bpy.context.view_layer.update()
-m = P.paint_group(obs, "olympus", px, (0.2, -0.45, 0.85), samples=10, tag=ONLY, angle=66)
+m = P.paint_group(obs, "olympus", px, (0.2, -0.45, 0.85), samples=10, tag=ONLY)
 for q in obs:
     q.location = (0, 0, 0)
 P.use_paint(obs, m)

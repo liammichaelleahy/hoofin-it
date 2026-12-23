@@ -399,7 +399,7 @@ def unwrap(obs, margin=0.012, angle=50):
         side, used = _uv_use(obs)
         if used > 0.42 or margin < 0.0015:
             break
-        margin *= 0.5
+        margin *= 0.5 if used > 0.2 else 0.2          # (each try is slow: take a big step when far off)
         bpy.ops.object.mode_set(mode="EDIT")
     print("UNWRAP uses %.0f%% of the picture" % (used * 100))
     return side

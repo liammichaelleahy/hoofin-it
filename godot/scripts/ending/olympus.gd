@@ -21,7 +21,7 @@ const ANVIL_TOP := 1.08
 const Pix = preload("res://scripts/look/pix.gd")
 # the sky at sunrise and at night (look/pix_sky.gdshader)
 const DAY := {"top": Color("2f63b8"), "horizon": Color("fbc274"), "low": Color("d8b8c4")}
-const NIGHT := {"top": Color("141d4e"), "horizon": Color("6a4f9c"), "low": Color("1d1c33")}
+const NIGHT := {"top": Color("1b1450"), "horizon": Color("8a55b0"), "low": Color("1d1c33")}
 const HITS := 3                   # hammer blows to set the nail
 const SKY_SPOT := Vector3(0, 14.2, -16.0)   # where the constellation goes
 # what the voice says (stand-ins)
@@ -118,7 +118,7 @@ func _build_sky() -> void:
 func _build_clouds() -> void:
 	var shapes := []
 	# near ones get finer pixels, so the pixels stay about one size on screen
-	var opts := {"dither": 0.8, "levels": 13.0, "spec": 0.0, "rough": 1.0, "glow": Color(0.10, 0.07, 0.08)}
+	var opts := {"dither": 0.35, "levels": 12.0, "spec": 0.0, "rough": 1.0, "glow": Color(0.10, 0.07, 0.08)}
 	var all := Pix.model("res://models/olympus_clouds.glb", 0.32, opts)
 	for n in ["cloud_a", "cloud_b", "cloud_c"]: shapes.append(all.get_node(n))
 	var rng := RandomNumberGenerator.new(); rng.seed = 7
@@ -126,7 +126,7 @@ func _build_clouds() -> void:
 		var c: MeshInstance3D = shapes[rng.randi() % 3].duplicate()
 		var away := at.distance_to(Vector3(0, 1, 6))
 		if at.z > 5.0 and absf(at.x) < 5.0: Pix.paint_model(c, 1.6, opts.merged({"glow": Color(0.36, 0.30, 0.33)}, true))
-		elif away < 14.0: Pix.paint_model(c, 0.7, opts)
+		elif away < 14.0: Pix.paint_model(c, 1.1, opts)
 		_add(c, at)
 		c.rotation.y = rng.randf() * TAU
 		c.scale = size * Vector3(1.2, 1.7, 1.2)
@@ -287,7 +287,7 @@ func _to_the_stars() -> void:
 		sky.set_shader_parameter("sun_on", 1.0 - e)
 		sky.set_shader_parameter("streaks", 1.0 - 0.9 * e)
 		env.ambient_light_color = Color("dcd0f0").lerp(Color("6f7fe0"), e)
-		sun.light_color = Color("ffe2b0").lerp(Color("9db4ff"), e)         # moonlight
+		sun.light_color = Color("ffe2b0").lerp(Color("ffdfae"), e)         # the shoe's own golden light
 		env.fog_light_color = Color("f3c895").lerp(Color("2c2850"), e)
 		env.ambient_light_energy = amb * (1 + 0.15 * e)
 		sun.light_energy = 1.25 * (1 - 0.6 * e)
@@ -301,20 +301,34 @@ func _build_stars() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 21
 	for i in 180:
 		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.15, 1), rng.randf_range(-1, 0.4)).normalized()
-		var sp := _star(rng.randf_range(0.8, 1.8))
+		var sp := _star(rng.randf_range(1.2, 3.2))
 		sp.position = d * 90.0
 		stars.append({"sprite": sp, "phase": rng.randf() * TAU, "bright": rng.randf_range(0.4, 1.0), "a": 0.0})
 
 func _star(size: float) -> Sprite3D:
 	var sp := Sprite3D.new()
-	sp.texture = glow_tex
-	sp.material_override = Geo.additive(glow_tex)
+	sp.texture = _star_tex()
+	sp.material_override = Geo.additive(_star_tex())
+	sp.material_override.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.material_override.disable_fog = true       # or the haze swallows them, this far away
 	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sp.pixel_size = size / glow_tex.get_width()
+	sp.pixel_size = size / 9.0
 	sp.modulate.a = 0.0
 	add_child(sp)
 	return sp
+
+## A star in square pixels: a bright cross with a fainter ring of light
+static var _star_pic: Texture2D
+static func _star_tex() -> Texture2D:
+	if _star_pic == null:
+		var rows := ["....1....", "....2....", "...131...", "..12421..", "123454321", "..12421..", "...131...", "....2....", "....1...."]
+		var im := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+		for y in 9:
+			for x in 9:
+				var v: float = [0.0, 0.18, 0.42, 0.8, 1.0, 1.0][int(rows[y][x]) if rows[y][x] != "." else 0]
+				im.set_pixel(x, y, Color(1.0, 0.95, 0.72, v))
+		_star_pic = ImageTexture.create_from_image(im)
+	return _star_pic
 
 ## The constellation: nine stars in a horseshoe, lit one by one, then joined with faint lines
 func _draw_figure() -> void:
@@ -324,7 +338,7 @@ func _draw_figure() -> void:
 		pts.append(SKY_SPOT + Vector3(cos(a) * 2.6, -sin(a) * 2.9 + 0.6, 0))
 	for i in pts.size():
 		tw.later(i * 0.18, func():
-			var sp := _star(0.95)
+			var sp := _star(1.5)
 			sp.position = pts[i]
 			figure.append(sp)
 			Sfx.play("ding", 0.35, 1.0 + i * 0.06)
@@ -335,13 +349,18 @@ func _draw_figure() -> void:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.albedo_color = Color(1, 0.9, 0.65, 0.0)
-		im.surface_begin(Mesh.PRIMITIVE_LINES, m)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.disable_fog = true
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, m)
 		for i in pts.size() - 1:
-			im.surface_add_vertex(pts[i]); im.surface_add_vertex(pts[i + 1])
+			var d: Vector3 = (pts[i + 1] - pts[i]).normalized()
+			var a: Vector3 = pts[i] + d * 0.42; var b: Vector3 = pts[i + 1] - d * 0.42      # a gap at each star
+			var s := Vector3(-d.y, d.x, 0) * 0.035
+			for v in [a - s, a + s, b + s, a - s, b + s, b - s]: im.surface_add_vertex(v)
 		im.surface_end()
 		lines = MeshInstance3D.new(); lines.mesh = im
 		add_child(lines)
-		tw.tween(1.2, func(k: float): m.albedo_color.a = 0.45 * k)
+		tw.tween(1.2, func(k: float): m.albedo_color.a = 0.7 * k)
 		say(SAY_STARS)
 		tw.later(4.5, hush)
 		tw.later(5.2, func():

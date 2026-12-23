@@ -14,7 +14,10 @@ uniform float levels = 14.0;
 uniform float dither = 0.4;
 varying vec2 grid;
 
-float at(ivec2 p) { return texelFetch(height_tex, clamp(p, ivec2(0), ivec2(points - 1)), 0).r; }
+float at(ivec2 p) {                 // its height, plus how far a mix-in stands proud (the colour picture's 4th channel)
+	p = clamp(p, ivec2(0), ivec2(points - 1));
+	return texelFetch(height_tex, p, 0).r + texelFetch(look_tex, p, 0).a * 0.0075;
+}
 
 void vertex() { grid = UV; }        // the grid point's own column and row
 
@@ -29,8 +32,8 @@ void point_look(ivec2 p, out vec3 col, out vec3 n) {
 		+ at(p + ivec2(-3, -3)) + at(p + ivec2(3, -3)) + at(p + ivec2(-3, 3)) + at(p + ivec2(3, 3))) / 8.0;
 	float cav = clamp((h - (l + r + u + d) * 0.25) * 60.0, -0.16, 0.16) + clamp((h - wide) * 16.0, -0.36, 0.2);
 	float deep = clamp(-h / 0.26 + 0.5, 0.0, 1.0);                       // further down the pint is dimmer
-	col *= mix(vec3(1.0), vec3(0.74, 0.62, 0.64), deep * 0.8);
-	col *= cav < 0.0 ? mix(vec3(1.0), vec3(0.62, 0.40, 0.42), -cav * 1.9) : vec3(1.0) + vec3(0.55, 0.5, 0.4) * cav;
+	col *= mix(vec3(1.0), vec3(0.86, 0.76, 0.74), deep * 0.8);
+	col *= cav < 0.0 ? mix(vec3(1.0), vec3(0.74, 0.55, 0.50), -cav * 1.7) : vec3(1.0) + vec3(0.55, 0.5, 0.4) * cav;
 	col = pix_snap(min(col, vec3(1.0)), vec2(p), levels, dither);
 }
 void fragment() {

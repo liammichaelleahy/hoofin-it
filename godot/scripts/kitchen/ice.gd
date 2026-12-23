@@ -24,10 +24,10 @@ const FLOORS := [ITOP - (ITOP - IBOT) / 3.0, ITOP - 2.0 * (ITOP - IBOT) / 3.0, I
 # colours (demo: ICOL)
 const COL := {
 	"carton": Color("e6dcc6"), "honeyEdge": Color("8a4a0e"), "honeyCell": Color("f6b844"), "marsh": Color("f7f1e8"),
-	"marshPink": Color("f2c2cf"), "chipDark": Color("2a140a"), "doughLight": Color("d29f5e"), "van": Color("fdf0d2"),
+	"marshPink": Color("f2c2cf"), "chipDark": Color("2a140a"), "doughLight": Color("ecc68a"), "van": Color("fdf0d2"),
 	"vanDeep": Color("eccb8e"), "fleck": Color("8d6a4a"), "fudgeEdge": Color("7a4a30"), "caramelEdge": Color("e6b163"),
 	"fudge": Color("4a2418"), "caramel": Color("c9762a"), "bean": Color("2e1a0f"), "chip": Color("2a140a"),
-	"dough": Color("b07a3e"), "honey": Color("e6a634"),
+	"dough": Color("d6a562"), "honey": Color("e6a634"),
 	# the full game's mix-ins (Liam, Dec 13)
 	"choc": Color("3f1e10"), "saltCaramel": Color("b06a22"), "salt": Color("fbf6ec"),
 	"brittle": Color("d99a3c"), "peanut": Color("ecd29c"), "toffee": Color("a8622a"), "toffeeEdge": Color("6e3a14"),
@@ -61,6 +61,7 @@ var _uv := PackedVector2Array()    # each point's own column and row (the shader
 var _look := PackedByteArray()     # each point's colour, r g b a: the ice's picture, one pixel a point
 var _idx := PackedInt32Array()
 var _dirty := false
+var _bump := 0.0                   # how far the mix-in at the last ice_color() spot stands proud, 0..1
 var _near := []                    # the mix-ins near each square of a coarse 8 x 8 map, so colouring is quick
 var _swirl := FastNoiseLite.new()  # soft streaks and a wobble in the ribbons
 var _grain := FastNoiseLite.new()  # the churned, icy texture
@@ -157,18 +158,20 @@ func ice_color(x: float, y: float, z: float) -> Color:
 	# vanilla with soft streaks through it, warmer in some and paler in others
 	var c: Color = COL.vanDeep.lerp(COL.van, clampf(0.72 + wob * 0.55, 0.0, 1.0))
 	var van := c
+	_bump = 0.0
 	if Game.mode == "full":
 		# the swirl line's ribbon: chocolate, caramel, or salt lick caramel with flakes of salt
 		var sw := absf(sin(x * 26 + z * 9 - y * 30 + seeds[1] + wob))
-		if Game.mix.swirl > 0 and sw < 0.17:
+		if Game.mix.swirl > 0 and sw < 0.30:
 			c = COL[SWIRL_COL[Game.mix.swirl - 1]]
-			if sw > 0.1: c = c.lerp(COL.van, 0.28)
+			if sw > 0.21: c = c.lerp(COL.van, 0.3)
+			elif sw < 0.07: c = c.lightened(0.10)
 			if Game.mix.swirl == 3 and hash3(roundf(x * 300), roundf(y * 300), roundf(z * 300)) < 0.12: c = COL.salt
 	else:
 		var fd := absf(sin(z * 30 - x * 12 + y * 24 + seeds[0] + wob))
-		if fd < 0.13: c = COL.fudge if fd < 0.08 else COL.fudgeEdge
+		if fd < 0.30: c = COL.fudgeEdge if fd > 0.21 else (COL.fudge.lightened(0.09) if fd < 0.07 else COL.fudge)
 		var ca := absf(sin(x * 26 + z * 9 - y * 30 + seeds[1] + wob)) if Game.up.get("caramel", false) else 1.0
-		if ca < 0.16: c = COL.caramel if ca < 0.09 else COL.caramelEdge
+		if ca < 0.28: c = COL.caramelEdge if ca > 0.19 else (COL.caramel.lightened(0.14) if ca < 0.06 else COL.caramel)
 	for bl in _near[clampi(int((z + R) / (2 * R) * 8), 0, 7) * 8 + clampi(int((x + R) / (2 * R) * 8), 0, 7)]:
 		var dx: float = x - bl.x; var dy: float = y - bl.y; var dz: float = z - bl.z; var r: float = bl.r
 		if absf(dx) > r * 1.3 or absf(dz) > r * 1.3 or absf(dy) > r * 1.3: continue
@@ -181,18 +184,21 @@ func ice_color(x: float, y: float, z: float) -> Color:
 				var hz := lz / 0.0105 + fmod(floorf(hx), 2.0) * 0.5
 				var fx := hx - floorf(hx); var fz := hz - floorf(hz)
 				c = COL.honeyEdge if (fx < 0.22 or fz < 0.22 or absf(dy) > r * 0.62 or maxf(absf(lx), absf(lz)) > r * 0.66) else COL.honeyCell
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "marsh":
 			# a little marshmallow horseshoe lying flat
 			var ring := Vector2(lx, lz).length(); var ang := atan2(lz, lx)
 			if absf(ring - r * 0.7) < r * 0.32 and absf(dy) < r * 0.35 and absf(ang) > 0.65:
 				c = COL.marshPink if bl.pink else COL.marsh
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "brittle":
 			# a thin flat shard of brittle with pale peanuts in it
 			if maxf(absf(lx) * 0.8, absf(lz)) < r * 0.85 and absf(dy) < r * 0.35:
 				var nut := hash3(roundf(lx * 160), roundf(dy * 160), roundf(lz * 160)) < 0.3
 				c = COL.peanut if nut else COL.brittle
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "toffee":
 			# a little toffee horseshoe lying flat, darker at its edges
@@ -200,29 +206,38 @@ func ice_color(x: float, y: float, z: float) -> Color:
 			var off := absf(tr - r * 0.7)
 			if off < r * 0.3 and absf(dy) < r * 0.35 and absf(ta) > 0.7:
 				c = COL.toffeeEdge if (off > r * 0.2 or absf(dy) > r * 0.25) else COL.toffee
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "mallow":
 			# a mini marshmallow: a soft little cylinder, white or pink
 			if Vector2(lx, lz).length() < r * 0.6 and absf(dy) < r * 0.55:
 				c = COL.marshPink if bl.pink else COL.mallow
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "brownie":
 			# a fudgy brownie cube with darker and lighter crumbs
 			if maxf(maxf(absf(lx), absf(lz)), absf(dy)) < r * 0.7:
 				var cr2 := hash3(roundf(x * 260), roundf(y * 260), roundf(z * 260))
 				c = COL.chipDark if cr2 < 0.15 else (COL.brownieCrumb if cr2 < 0.35 else COL.brownie)
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "dough":
 			var lump: float = r * (0.85 + 0.2 * sin(lx * 400 + bl.rot * 3) * cos(lz * 380))
 			if dx * dx + dy * dy * 1.6 + dz * dz < lump * lump:
 				var hh := hash3(roundf(x * 230), roundf(y * 230), roundf(z * 230))
-				c = COL.chipDark if hh < 0.2 else (COL.doughLight if hh < 0.4 else COL.dough)
+				c = COL.chipDark if hh < 0.07 else (COL.doughLight if hh < 0.4 else COL.dough)
+				_bump = _dome(dx, dz, r)
 				break
 		elif dx * dx + dy * dy * 1.7 + dz * dz < r * r:
 			c = COL[bl.kind]
+			_bump = _dome(dx, dz, r)
 			break
-	if c == van and hash3(x, y, z) < 0.012: c = COL.fleck      # a vanilla bean fleck
+	if c == van and hash3(x, y, z) < 0.005: c = COL.fleck      # a vanilla bean fleck
 	return c
+
+## A mix-in's rounded top: 1 over its middle, falling away at its edge
+static func _dome(dx: float, dz: float, r: float) -> float:
+	return 0.35 + 0.65 * sqrt(maxf(0.0, 1.0 - (dx * dx + dz * dz) / (r * r)))
 
 ## Place one grid point and colour it (demo: iceVert)
 func _vert(k: int) -> void:
@@ -238,6 +253,7 @@ func _vert(k: int) -> void:
 	_look[k * 4] = clampi(int(c.r * shade * 255.0), 0, 255)
 	_look[k * 4 + 1] = clampi(int(c.g * shade * 255.0), 0, 255)
 	_look[k * 4 + 2] = clampi(int(c.b * shade * 255.0), 0, 255)
+	_look[k * 4 + 3] = 0 if y <= IBOT + 0.0015 else int(_bump * 255.0)     # (only drawn: the ice's real height doesn't change)
 	_dirty = true
 
 ## Send the changed surface to the screen (at most once a frame)
