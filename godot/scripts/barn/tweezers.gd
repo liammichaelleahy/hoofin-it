@@ -239,7 +239,7 @@ static func make_model() -> Node3D:
 	# frame: the space the model was drawn in, Blender's (Z toward you), so each arm bends about its Z
 	var stand := Basis(Vector3.RIGHT, -PI / 2)        # Blender's Z up -> Godot's Y up
 	var frame := Node3D.new()
-	frame.basis = Kit.posed("y", 1.4) * stand
+	frame.basis = Kit.posed("y", 1.65) * stand
 	root.add_child(frame)
 	var m: Node3D = load("res://models/tweezers.glb").instantiate()
 	m.basis = stand.inverse()

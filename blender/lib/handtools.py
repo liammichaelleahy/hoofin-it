@@ -35,8 +35,8 @@ P.RAMPS.update({
     "steel_dark": ["#10121f", "#20263e", "#364260", "#54658a", "#7f95b5", "#bccfe4"],
     "silver":     ["#2a2f5e", "#566399", "#8a9dcb", "#bccfea", "#e2eefb", "#ffffff"],
     "iron":       ["#14121e", "#2a2735", "#443f50", "#625c6b", "#89828c", "#bdb4b4"],
-    "brass":      ["#3c1a26", "#743c22", "#ad6a1c", "#dd9a22", "#f8c83c", "#fff09a"],
-    "gold":       ["#4c1e28", "#924a1e", "#cd7e14", "#f4b01e", "#ffd844", "#fff7b0"],
+    "brass":      ["#3c1a26", "#743c22", "#ad6a1c", "#dd9a22", "#f8bf28", "#fff09a"],
+    "gold":       ["#4c1e28", "#924a1e", "#cd7e14", "#f0ae26", "#ffd23c", "#ffe48c"],
     "red":        ["#280a2c", "#540e34", "#8c1232", "#c41c30", "#e6363c", "#ff8078"],
     "bronze":     ["#260f24", "#542420", "#8a4522", "#bb6e2a", "#e3a048", "#ffdc94"],
     "black":      ["#07070f", "#100f19", "#1b1a26", "#2c2a38", "#4a4857", "#8a8796"],
@@ -193,7 +193,7 @@ def gold_grip(y0, y1, z0, deep=(1.45, 1.75), core="black", plate="gold", pin="bl
                 (a, z0 + zf(a) - c), (a, z0 - zf(a) + c)]
     obs = [P.prism("core", out(0, y0, y1, 0.5), 1.0, P.paint(core, size=1.5, base=0.5, edge=0.6), bevel=0.18)]
     for s, n in ((1, "plate_right"), (-1, "plate_left")):
-        obs.append(P.prism(n, out(0.38, y0 + 0.7, y1 - 0.55, 0.6), thick, P.paint(plate, axis="Y", size=1.4, base=0.57, light=0.3, grain=0.24), at=(s * (0.45 + thick / 2), 0, 0), bevel=0.2))
+        obs.append(P.prism(n, out(0.38, y0 + 0.7, y1 - 0.55, 0.6), thick, P.paint(plate, axis="Y", size=1.4, base=0.635 if plate == "gold" else 0.57, light=0.16, grain=0.2), at=(s * (0.45 + thick / 2), 0, 0), bevel=0.2))
     pins = [rivet("pin%d" % k, (0, y0 + t * L, z0), 0.45 + thick, 0.55, pin, base=0.3) for k, t in enumerate(rivets)]
     obs.append(P.join("rivets", pins))
     return obs
