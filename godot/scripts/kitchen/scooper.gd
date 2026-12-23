@@ -11,9 +11,12 @@ extends Node
 const BALL := {"dough": Color("e8c28c"), "marsh": Color("f8efe8"), "mallow": Color("f8efe8"), "honey": Color("f0c868"),
 	"brittle": Color("eec27a"), "toffee": Color("d89a5a"), "brownie": Color("9a6a48")}
 
+const BALL_PLAIN := Color("fdeecb")
+
 signal scooped       # a spoonful came out (ball is showing, sized to what was dug)
 
 const Geo = preload("res://scripts/kitchen/geo.gd")
+const Pix = preload("res://scripts/look/pix.gd")
 
 var cam: Camera3D
 var ice                          # ice.gd node
@@ -30,25 +33,37 @@ func setup(camera: Camera3D, ice_node) -> void:
 	spoon.scale = Vector3.ONE * 0.7
 	spoon.visible = false
 	cam.add_child(spoon)
-	ball_mat = Geo.lam(Color("f7e4b6"))
-	ball = Geo.mesh(Geo.sphere(1, 12, 9), ball_mat)
+	ball_mat = Geo.lam(BALL_PLAIN, _churn())
+	ball_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	ball = Geo.mesh(Geo.lumpy(1, 14, 10), ball_mat)
 	ball.visible = false
 	cam.add_child(ball)
 
-## A steel spoon: a shallow bowl and a thin handle pointing back toward you (demo: buildSpoon)
+## The ball's picture: churned ice cream in a few shades, a small picture of big pixels
+static func _churn() -> ImageTexture:
+	var n := FastNoiseLite.new(); n.frequency = 0.09; n.fractal_octaves = 2
+	var img := Image.create(48, 24, false, Image.FORMAT_RGB8)
+	for y in 24:
+		for x in 48:
+			var a := x / 48.0 * TAU
+			var v := n.get_noise_3d(cos(a) * 9.0, y * 1.6, sin(a) * 9.0) + 0.3 - y / 60.0
+			v = floorf(clampf(0.9 + v * 0.22 + (0.03 if (x + y) % 2 else -0.03), 0.66, 1.0) * 14.0) / 14.0
+			img.set_pixel(x, y, Color(v, v * 0.985, v * 0.96))
+	return ImageTexture.create_from_image(img)
+
+## The steel spoon (blender/kitchen): its bowl where you dig, its handle pointing back toward you
 func _build_spoon() -> Node3D:
 	var g := Geo.group()
-	var steel := Geo.phong(Color("b8bec6"), 90)
-	steel.metallic = 0.6
+	var kit: Node3D = load("res://models/kitchen_things.glb").instantiate()
+	var sp: Node3D = kit.find_child("spoon", true, false)
+	sp.get_parent().remove_child(sp); sp.owner = null
+	kit.free()
+	Pix.paint_model(sp, 3.0, {"rough": 0.4, "spec": 0.5})
 	var dir := Vector3(0.5, -0.5, 0.7).normalized()
-	var bowl := Geo.mesh(Geo.sphere(0.03, 12, 8), steel)
-	bowl.scale = Vector3(0.8, 1.15, 0.3)
-	bowl.quaternion = Quaternion(Vector3.UP, Vector3(dir.x, dir.y, 0).normalized())
-	g.add_child(bowl)
-	var handle := Geo.mesh(Geo.cyl(0.006, 0.008, 0.18, 6), steel)
-	handle.quaternion = Quaternion(Vector3.UP, dir)
-	handle.position = dir * 0.12
-	g.add_child(handle)
+	# in the model the handle runs along -z and the bowl's hollow looks up (+y); the hollow faces the camera
+	var up := (Vector3(-0.25, 0.75, 1.0) - dir * Vector3(-0.25, 0.75, 1.0).dot(dir)).normalized()
+	sp.basis = Basis(up.cross(-dir), up, -dir)
+	g.add_child(sp)
 	return g
 
 ## The mouse moved (or was pressed: start = true) at screen spot pos (demo: handleScoop)
@@ -74,7 +89,7 @@ func move(pos: Vector2, start: bool, down: bool) -> void:
 
 func _start(lp: Vector3) -> void:
 	ice.start_scoop(lp)
-	ball_mat.albedo_color = Color("f7e4b6")
+	ball_mat.albedo_color = BALL_PLAIN
 	Game.hint.emit("")
 	_dig(lp.x, lp.z)
 
