@@ -24,13 +24,14 @@ const DayTalkScript := preload("res://scripts/ui/day_talk.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
 const FontSwitchScript := preload("res://scripts/ui/font_switch.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet", "--paper"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet", "--paper", "--ui-gallery"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
 
 var fx: ColorRect
 var hud: Control
+var fonts: Node                # fonts, and F6's flip between the menus' looks
 var day_talk: Control
 var shed: Control
 var unlock: Control           # the new-animal sunburst moment
@@ -101,6 +102,11 @@ func _ready() -> void:
 		ts.set_script(load("res://scripts/test_save.gd"))
 		ts.set("main", self)
 		add_child(ts)
+	if "--ui-gallery" in OS.get_cmdline_user_args():
+		var tg := Node.new()
+		tg.set_script(load("res://scripts/ui/gallery.gd"))
+		tg.set("main", self)
+		add_child(tg)
 	if "--test-ui" in OS.get_cmdline_user_args():
 		var t := Node.new()
 		t.set_script(TestScript)
@@ -244,7 +250,7 @@ void fragment() {
 	fader.material = fm
 	ui.add_child(fader)
 	# trying out fonts (Dec 13): F2 / F3, --font=N and the pause menu's Fonts and Text buttons
-	var fonts := FontSwitchScript.new()
+	fonts = FontSwitchScript.new()
 	fonts.main = self
 	add_child(fonts)
 	fonts.add_menu_buttons(pause.main_btns)

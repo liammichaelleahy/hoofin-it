@@ -134,6 +134,7 @@ func _sign(title: String, colour: String, time: String, width := 0.0) -> void:
 	farm.set_time(time)
 	var m := Look.menu(title, colour)
 	m.card.custom_minimum_size.x = width
+	m.root.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if title == "":                    # no plate, so no room for one to overlap
 		column.add_theme_constant_override("separation", 14)
 		m.title.queue_free()
@@ -145,13 +146,15 @@ func _sign(title: String, colour: String, time: String, width := 0.0) -> void:
 func _heading(kicker: String, title: String, time: String) -> void:
 	_clear()
 	if Look.painted():
+		center.anchor_right = 0.52              # on the calm left side, clear of the horse and the barn
 		_sign(kicker, "red", time, 460)
 		var l := Look.label(title, Look.display(), 64, pal.ink)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		# a long shop name goes on two lines, or gets smaller letters
-		if Look.width(title, Look.display(), 64) > 900:
+		if Look.width(title, Look.display(), 64) > 500:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.custom_minimum_size.x = 860
+			l.add_theme_constant_override("line_spacing", -6)
+			l.custom_minimum_size.x = 500
 		sign_col.add_child(l)
 		return
 	column.add_child(_kicker(kicker))
@@ -169,10 +172,10 @@ func _foot(text: String, fn: Callable) -> void:
 func _kicker(text: String) -> Label:
 	return Look.label(text, Look.body(true), 15, pal.rust)
 
-func _para(text: String) -> Label:
-	var p := Look.label(text, Look.body(false), 17, pal.muted)
+func _para(text: String, on_card := false) -> Label:
+	var p := Look.label(text, Look.body(false), 26 if on_card and Look.painted() else 17, pal.muted)
 	p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	p.custom_minimum_size.x = minf(440.0, Look.width(text, Look.body(false), 17) + 4)
+	p.custom_minimum_size.x = minf(480.0 if on_card and Look.painted() else 440.0, Look.width(text, Look.body(false), 26 if on_card and Look.painted() else 17) + 4)
 	if Look.painted(): p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_theme_constant_override("line_spacing", 3)
 	return p
@@ -191,7 +194,7 @@ func show_title() -> void:
 		var h1 := Look.label("Hoofin' It", Look.display(), 84, pal.ink)
 		h1.add_theme_constant_override("line_spacing", -8)
 		column.add_child(h1)
-	sign_col.add_child(_para("You've always wanted an ice cream shop. Clean hooves, save up, open it."))
+	sign_col.add_child(_para("You've always wanted an ice cream shop.%sClean hooves, save up, open it." % ("\n" if Look.painted() else " ")))
 	# Your shop's name
 	var field := VBoxContainer.new()
 	field.add_theme_constant_override("separation", 6)
@@ -365,7 +368,7 @@ func show_card(kicker: String, title: String, body: String) -> void:
 	again = show_card.bind(kicker, title, body)
 	var time := "dawn" if title == "Opening day" or kicker.contains("Morning") else ("dusk" if kicker.contains("Evening") else "day")
 	_heading(kicker, title, time)
-	if body != "": sign_col.add_child(_para(body))
+	if body != "": sign_col.add_child(_para(body, true))
 	fade(true)
 
 ## A card with a choice: kicker, title, a line, and a button for each option (the golden nail).
@@ -373,7 +376,7 @@ func show_card(kicker: String, title: String, body: String) -> void:
 func show_choice(kicker: String, title: String, body: String, options: Array) -> void:
 	again = show_choice.bind(kicker, title, body, options)
 	_heading(kicker, title, "dusk")
-	if body != "": sign_col.add_child(_para(body))
+	if body != "": sign_col.add_child(_para(body, true))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
 	var first: Button = null
@@ -402,6 +405,6 @@ func show_end() -> void:
 
 func _last_card(title: String, body: String, time: String) -> void:
 	_heading("The end", title, time)
-	sign_col.add_child(_para(body))
+	sign_col.add_child(_para(body, true))
 	_foot("Play again", func(): again_pressed.emit())
 	fade(true)

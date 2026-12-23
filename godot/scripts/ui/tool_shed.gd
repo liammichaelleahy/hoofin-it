@@ -13,7 +13,9 @@ const Icon := preload("res://scripts/ui/icon.gd")
 
 # the tools whose picture isn't just their name with underscores
 const PICTURES := {"Hoof pick": "hoof_pick_wood", "Farrier’s hammer": "rounding_hammer", "Rounding hammer": "iron_hammer",
-	"Hammer of Hephaestus": "hephaestus_hammer"}
+	"Hammer of Hephaestus": "hephaestus_hammer",
+	# the demo's names for the same tools (it puts these models in your hand)
+	"Wide pick": "loop_knife", "Broad scraper": "hoof_knife", "Hoof plow": "hoof_grinder", "Wide nippers": "hoof_rasp"}
 
 var menu: Dictionary
 var rows: VBoxContainer

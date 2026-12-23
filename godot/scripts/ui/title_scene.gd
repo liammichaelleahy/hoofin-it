@@ -17,6 +17,7 @@ func _ready() -> void:
 
 func set_time(v: String) -> void:
 	time = v
+	_kept = {}
 	queue_redraw()
 
 func _process(dt: float) -> void:
@@ -24,9 +25,11 @@ func _process(dt: float) -> void:
 	t += dt
 	queue_redraw()
 
+var _kept := {}                # this time of day's pictures, kept loaded while they're on screen
 func _tex(part: String) -> Texture2D:
 	var path := "res://ui/art/title_%s_%s.png" % [time, part]
-	return load(path) if ResourceLoader.exists(path) else null
+	if not _kept.has(path): _kept[path] = load(path) if ResourceLoader.exists(path) else null
+	return _kept[path]
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), SKY[time])
