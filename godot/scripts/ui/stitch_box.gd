@@ -19,6 +19,7 @@ const PIECES := {
 	"plate_red": [4, 4, 4, 4, 1], "plate_teal": [4, 4, 4, 4, 1], "plate_gold": [4, 4, 4, 4, 1], "plate_wood": [4, 4, 4, 4, 1],
 }
 static var kit := 0                  # which look is on (Look.set_kit changes it)
+static var _pics := {}               # the pictures, kept loaded (a box only holds their number)
 static var _made: Array[WeakRef] = []        # every box, so a switch can reach them all
 
 # painted pixels
@@ -119,9 +120,13 @@ func _draw_painted(ci: RID, rect: Rect2) -> void:
 	draw_piece(ci, piece, rect.position, size)
 	if thread.a > 0: _draw_thread(ci, rect.position + Vector2(0, sink), size)
 
+static func picture(name: String) -> Texture2D:
+	if not _pics.has(name): _pics[name] = load("res://ui/art/%s.png" % name)
+	return _pics[name]
+
 ## Draw one of the pictures at a spot, `size` picture-pixels big (its shadow hangs below that)
 static func draw_piece(ci: RID, name: String, at: Vector2, size: Vector2) -> void:
-	var tex: Texture2D = load("res://ui/art/%s.png" % name)
+	var tex := picture(name)
 	var m: Array = PIECES[name]
 	RenderingServer.canvas_item_set_default_texture_filter(ci, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST)
 	RenderingServer.canvas_item_add_set_transform(ci, Transform2D(0, Vector2(PX, PX), 0, at.round()))

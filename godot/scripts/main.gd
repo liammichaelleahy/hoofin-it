@@ -178,6 +178,7 @@ static func ui_scale(h: float) -> float:
 func kit_changed() -> void:
 	_rescale()
 	shed.render()
+	_tooltips()
 	(fader.material as ShaderMaterial).set_shader_parameter("dots", 1.0 if Look.painted() else 0.0)
 
 
@@ -247,6 +248,19 @@ void fragment() {
 	fonts.main = self
 	add_child(fonts)
 	fonts.add_menu_buttons(pause.main_btns)
+	_tooltips()
+
+## The little boxes that name a button when you rest the mouse on it: a dark plate, like the hints
+func _tooltips() -> void:
+	if not Look.painted():
+		get_window().theme = null
+		return
+	var th := Theme.new()
+	th.set_stylebox("panel", "TooltipPanel", Look.piece_box("slot_dark", [12, 6, 14, 6]))
+	th.set_font("font", "TooltipLabel", Look.fit("body", 15)[0])
+	th.set_font_size("font_size", "TooltipLabel", 20)
+	th.set_color("font_color", "TooltipLabel", Color("fff3da"))
+	get_window().theme = th
 
 ## The title screen, with the Lagan Studios intro in front of it first (demo: boot)
 func show_title(with_intro: bool) -> void:

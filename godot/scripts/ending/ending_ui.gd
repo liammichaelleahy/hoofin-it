@@ -55,12 +55,12 @@ func bubble(person: Node3D, text: String, dy := 0.25, small := false) -> void:
 	var size := 13 if small else 15
 	var f := D.font(D.SANS, 600 if small else 700)
 	if Look.painted():
-		var ft := Look.fit("body", 15)
+		var ft := Look.fit("body", 15 if small else 26)
 		f = ft[0]; size = ft[1]
 	lab.add_theme_font_override("font", f)
 	lab.add_theme_font_size_override("font_size", size)
 	lab.add_theme_color_override("font_color", INK)
-	var max_w := minf(330.0 if Look.painted() else 260.0, get_viewport().get_visible_rect().size.x * 0.7) - 24
+	var max_w := minf(400.0 if Look.painted() else 260.0, get_viewport().get_visible_rect().size.x * 0.7) - 24
 	lab.custom_minimum_size.x = minf(max_w, D.width(f, text, size) + 2)
 	panel.add_child(lab)
 	root.add_child(panel)

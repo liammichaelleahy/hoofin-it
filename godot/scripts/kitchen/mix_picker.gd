@@ -138,9 +138,9 @@ func _cards() -> void:
 		nm.custom_minimum_size.x = 178
 		v.add_child(nm)
 		v.add_child(Look.label(nxt.get("effect", "All in"), Look.body(true), 14, Look.MUTED))
-		var gap := Control.new(); gap.custom_minimum_size.y = 4
+		var gap := Control.new(); gap.custom_minimum_size.y = 4; gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(gap)
-		var b := Look.button("Add" if not nxt.is_empty() else "Full", "primary")
+		var b := Look.big_letters(Look.button("Add" if not nxt.is_empty() else "Full", "primary"))
 		b.disabled = nxt.is_empty() or Game.mix[line.id] >= Game.mix_cap()
 		b.pressed.connect(func(): _add(line))
 		v.add_child(b)
@@ -180,7 +180,7 @@ func _recipe() -> void:
 		info.add_child(Look.label(nxt.get("name", line.levels[-1].name), Look.display(), 19, Look.INK))
 		info.add_child(Look.label(nxt.get("effect", "All in"), Look.body(true), 12, Look.MUTED))
 		row.add_child(info)
-		var b := Look.button("+", "primary")
+		var b := Look.big_letters(Look.button("+", "primary"))
 		b.custom_minimum_size.x = 44
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.disabled = nxt.is_empty() or Game.mix[line.id] >= Game.mix_cap()

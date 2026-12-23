@@ -255,7 +255,7 @@ static func _painted_card(c: CanvasItem) -> void:
 	D.stroke_rect(c, 2, 2, 252, 92, Color("2a1626"), 4)
 
 static func _card_words(c: CanvasItem, name: String, effect: String, alpha: float, col := Color("6b4a52")) -> void:
-	var f: Font = BIG if D.width(BIG, name, 28) <= 226 else SMALL
+	var f: Font = BIG if D.width(BIG, name, 28) <= 234 else SMALL
 	D.text(c, f, 28 if f == BIG else 30, name, 16, 60, Color("3a1a2a", alpha), "left")
 	D.text(c, SMALL, 20, effect, 16, 82, col, "left")
 

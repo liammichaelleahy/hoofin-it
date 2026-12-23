@@ -200,6 +200,7 @@ func _build_ui() -> void:
 	layer.layer = 5
 	add_child(layer)
 	voice = Look.label("", Look.display(), 30, Color("fff3d6"))
+	Look.outline(voice)
 	voice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	voice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	voice.add_theme_color_override("font_shadow_color", Color(0.2, 0.1, 0.0, 0.8))

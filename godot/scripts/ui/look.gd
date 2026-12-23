@@ -39,6 +39,7 @@ static func _rekit(n: Node) -> void:
 		if n.has_meta("only_kit"): n.visible = n.get_meta("only_kit") == kit()
 		if n.has_meta("two_tone"): n.add_theme_color_override("font_color", n.get_meta("two_tone")[kit()])
 		if n.has_meta("btn_look"): style_button.callv([n] + n.get_meta("btn_look"))
+		if n.has_meta("btn_big"): big_letters(n)
 		if n.has_meta("btn_pic"): _button_pic(n)
 		if n.has_method("kit_changed"): n.call("kit_changed")
 		n.queue_redraw()
@@ -354,6 +355,13 @@ static func label(text: String, font: Font, size: int, color: Color) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
+## Words straight on top of the 3D: a thick plum edge in the painted look, so they read on anything
+static func outline(l: Label) -> Label:
+	if painted():
+		l.add_theme_color_override("font_outline_color", Color("2a1626"))
+		l.add_theme_constant_override("outline_size", 10)
+	return l
+
 ## Give a button the saddle-stitch look. kind: "" (plain), "primary" (the main action) or "mini"
 static func style_button(btn: Button, kind := "", dark := false) -> void:
 	for state in ["normal", "hover", "pressed", "disabled"]:
@@ -378,6 +386,14 @@ static func button(text: String, kind := "", dark := false) -> Button:
 	var b := Button.new()
 	b.text = text
 	style_button(b, kind, dark)
+	return b
+
+## Give a button the big poster letters in the painted look (the title's buttons, prices)
+static func big_letters(b: Button) -> Button:
+	b.set_meta("btn_big", true)
+	if painted():
+		b.add_theme_font_override("font", display(false, true))
+		b.add_theme_font_size_override("font_size", 18)
 	return b
 
 ## A paper card that sizes itself to what's inside it
@@ -471,7 +487,7 @@ static func draw_bar(c: Control, frac: float, fill := "green", flash := 0.0) -> 
 	if frac > 0.002: w = maxi(w, 1)
 	if w <= 0: return
 	var h := size.y - 4                       # inside the outline and the shade along its top
-	var tex: Texture2D = load("res://ui/art/fill_%s.png" % ("gold" if flash > 0.35 else fill))
+	var tex: Texture2D = StitchBox.picture("fill_" + ("gold" if flash > 0.35 else fill))
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var x := 0
 	while x < w:                              # the fill's four rows, stretched to the bar's height

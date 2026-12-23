@@ -159,7 +159,7 @@ func _heading(kicker: String, title: String, time: String) -> void:
 
 ## A button at the foot of a card
 func _foot(text: String, fn: Callable) -> void:
-	var b := Look.button(text, "primary", dark)
+	var b := Look.big_letters(Look.button(text, "primary", dark))
 	b.name = text.replace(" ", "")
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if Look.painted() else Control.SIZE_SHRINK_BEGIN
 	if Look.painted(): b.custom_minimum_size = Vector2(260, 50)
@@ -229,8 +229,8 @@ func show_title() -> void:
 ## The title's buttons, in the look being tried (see title_look)
 func _title_buttons() -> Control:
 	var save: Dictionary = Game.read_save()
-	var start := Look.button("Start", "primary", dark)
-	var demo := Look.button("Play demo", "", dark)
+	var start := Look.big_letters(Look.button("Start", "primary", dark))
+	var demo := Look.big_letters(Look.button("Play demo", "", dark))
 	start.name = "Start"; demo.name = "PlayDemo"
 	start.pressed.connect(func(): Sfx.play("click"); _new_game())
 	demo.pressed.connect(func(): Sfx.play("click"); _take_name(); demo_pressed.emit())
@@ -264,15 +264,15 @@ func _title_buttons() -> Control:
 
 ## Continue (only when there's a save) above Start, in the look being tried (continue_look)
 func _add_continue(wrap: VBoxContainer, save: Dictionary, start: Button) -> void:
-	var cont := Look.button("Continue", "primary", dark)
+	var cont := Look.big_letters(Look.button("Continue", "primary", dark))
 	cont.name = "Continue"
-	Look.button_pic(cont, "icon_play")
 	cont.custom_minimum_size = Vector2(360, 50)
 	cont.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
 	cont.pressed.connect(func(): Sfx.play("click"); continue_pressed.emit())
 	wrap.add_child(cont)
 	# Start steps back to a plain button under Continue
 	Look.style_button(start, "", dark)
+	Look.big_letters(start)
 	if continue_look == 0:
 		start.text = "New game"
 	else:
@@ -297,8 +297,8 @@ func _new_game() -> void:
 	ask.name = "NewGameAsk"
 	ask.add_theme_constant_override("separation", 12)
 	ask.add_child(Look.label("Start over? Your saved run will be lost.", Look.body(false), 15, pal.muted))
-	var over := Look.button("Start over", "primary", dark)
-	var keep := Look.button("Keep my save", "", dark)
+	var over := Look.big_letters(Look.button("Start over", "primary", dark))
+	var keep := Look.big_letters(Look.button("Keep my save", "", dark))
 	over.name = "StartOver"; keep.name = "KeepSave"
 	for b in [over, keep]:
 		b.custom_minimum_size = Vector2(360, 50)
@@ -378,7 +378,7 @@ func show_choice(kicker: String, title: String, body: String, options: Array) ->
 	col.add_theme_constant_override("separation", 12)
 	var first: Button = null
 	for o in options:
-		var b := Look.button(o.label, "primary" if o.get("primary", false) else "", dark)
+		var b := Look.big_letters(Look.button(o.label, "primary" if o.get("primary", false) else "", dark))
 		b.name = String(o.label).replace(" ", "")
 		b.custom_minimum_size = Vector2(360, 50)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

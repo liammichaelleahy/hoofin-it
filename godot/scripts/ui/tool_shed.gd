@@ -100,8 +100,8 @@ func _rule() -> Control:
 func _price(line: String, nxt: Dictionary) -> Button:
 	var afford: bool = Game.coins >= nxt.price
 	var b := Look.button(Game.money(nxt.price), "primary" if afford else "")
-	Look.button_pic(b, "icon_coin")
-	b.custom_minimum_size.x = 132 if Look.painted() else 92
+	Look.big_letters(b)
+	b.custom_minimum_size.x = 140 if Look.painted() else 92
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = not afford
 	b.tooltip_text = "Buy %s for %s" % [nxt.name, Game.money(nxt.price)]
@@ -157,7 +157,9 @@ func _words(top: String, big: String, w: int) -> VBoxContainer:
 	v.custom_minimum_size.x = w
 	v.add_child(Look.label(top, Look.body(true), 13, Look.MUTED))
 	var l := Look.label(big, Look.display(false, true), 18, Look.INK)
-	if Look.width(big, Look.display(false, true), 18) > w: l = Look.label(big, Look.body(true), 13, Look.INK)     # a long name in small letters
+	if Look.width(big, Look.display(false, true), 18) > w:          # a long name goes on two lines
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_constant_override("line_spacing", -8)
 	v.add_child(l)
 	return v
 

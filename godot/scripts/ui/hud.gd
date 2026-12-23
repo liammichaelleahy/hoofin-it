@@ -256,6 +256,7 @@ func refresh() -> void:
 	coins_v.text = Game.money(Game.coins)
 	_update_shed_dot()
 	for c in demo_only: c.visible = Game.mode == "demo"
+	stats.visible = not (Look.painted() and Game.scene == "ending")     # the shop is open: no more counting, and it sat under the speech bubbles
 	day_v.text = "Day %d" % Game.day
 	if Game.scene == "barn":
 		time_v.text = Game.clock_text()
@@ -472,6 +473,7 @@ func _animate_floats(dt: float) -> void:
 		l.size = Vector2.ZERO
 		l.position = (f.at - l.size * 0.5 + Vector2(0, rise)).round()
 		l.modulate.a = k / 0.12 if k < 0.12 else 1.0 - (k - 0.12) / 0.88
+		if Look.painted(): l.modulate.a = minf(1.0, minf(k / 0.06, (1.0 - k) / 0.3))     # it holds, then goes
 		if f.t > 1.5:
 			l.queue_free()
 			floaters.remove_at(i)
@@ -606,6 +608,8 @@ func _layout() -> void:
 	var floor_y := h - PAD.y - (level_card.size.y + 10.0 if level_card.visible else 0.0)
 	hollis.position = Vector2(PAD.x, floor_y - hollis.size.y + 8.0 * (1.0 - hollis_show))
 	hint_box.position = Vector2((w - hint_box.size.x) * 0.5, h - 86.0 - hint_box.size.y)
+	if hollis_show > 0.0:                    # step aside for Hollis, if his line is a long one
+		hint_box.position.x = maxf(hint_box.position.x, hollis.position.x + hollis.size.x + 14.0)
 	# whole points only, so no pixel straddles two of the screen's
 	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box, level_card]:
 		c.position = c.position.round()
