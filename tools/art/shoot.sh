@@ -1,9 +1,10 @@
 #!/bin/zsh
 # shoot.sh <project root> <out dir> <name> <flags...>
+# ENGINE="--resolution 1280x720" before it sets the window size.
 # Runs one self-test with its own HOME (so its own user:// folder: safe in parallel, never touches the real save).
 R=$1; O=$2; N=$3; shift 3
 H=$O/$N/home; mkdir -p $H; t0=$SECONDS
-HOME=$H /Applications/Godot.app/Contents/MacOS/Godot --path $R/godot -- "$@" > $O/$N/log.txt 2>&1 &
+HOME=$H /Applications/Godot.app/Contents/MacOS/Godot --path $R/godot ${=ENGINE} -- "$@" > $O/$N/log.txt 2>&1 &
 P=$!
 while kill -0 $P 2>/dev/null; do sleep 0.5
   # a crashed test never quits by itself: stop 5 s after a script error, or at the limit

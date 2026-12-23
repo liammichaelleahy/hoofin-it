@@ -333,19 +333,20 @@ func set_actions(list: Array) -> void:
 			pulse_buttons.append(glow)
 		if a.label == "Tool shed":
 			# the dot on its top-right corner: something in the shed you can afford (Liam, Dec 9)
-			shed_dot = Control.new()
-			shed_dot.name = "ShedDot"
-			shed_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			shed_dot.anchor_left = 1.0; shed_dot.anchor_right = 1.0     # pinned to the button's top-right corner
-			shed_dot.offset_left = -10; shed_dot.offset_right = 6
-			shed_dot.offset_top = -6; shed_dot.offset_bottom = 10
-			shed_dot.draw.connect(func():
+			var dot := Control.new()          # its own name here, so an old one being cleared away never paints the new one
+			shed_dot = dot
+			dot.name = "ShedDot"
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dot.anchor_left = 1.0; dot.anchor_right = 1.0     # pinned to the button's top-right corner
+			dot.offset_left = -10; dot.offset_right = 6
+			dot.offset_top = -6; dot.offset_bottom = 10
+			dot.draw.connect(func():
 				if Look.painted():
-					shed_dot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-					shed_dot.draw_texture(Look.art("icon_dot"), Vector2(-2, 2.0 * roundf(sin(Time.get_ticks_msec() / 260.0)) * 0.5 - 2))     # it bobs
+					dot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					dot.draw_texture(Look.art("icon_dot"), Vector2(-2, 2.0 * roundf(sin(Time.get_ticks_msec() / 260.0)) * 0.5 - 2))     # it bobs
 					return
-				shed_dot.draw_circle(Vector2(8, 8), 8.0, Look.PAPER)     # a paper rim so it reads on the button's edge
-				shed_dot.draw_circle(Vector2(8, 8), 6.0, Look.RUST))
+				dot.draw_circle(Vector2(8, 8), 8.0, Look.PAPER)     # a paper rim so it reads on the button's edge
+				dot.draw_circle(Vector2(8, 8), 6.0, Look.RUST))
 			b.add_child(shed_dot)
 		actions_box.add_child(b)
 	_update_shed_dot()
