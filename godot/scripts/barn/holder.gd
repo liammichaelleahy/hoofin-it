@@ -23,17 +23,19 @@ const Shapes := preload("res://scripts/barn/shapes.gd")
 const Tex := preload("res://scripts/barn/tex.gd")
 const HoofScript := preload("res://scripts/hoof.gd")
 
-const LOOKS := ["A · floating", "B · farrier's knees", "C · hoof stand", "D · iron tripod", "E · farrier's legs (Blender)"]
-const LEGS_GLB := "res://models/farrier_legs.glb"
+const LOOKS := ["A · floating", "B · farrier's knees", "C · hoof stand", "D · iron tripod", "E · farrier's legs", "F · cast-iron stand"]
+const LEGS_GLB := "res://models/farrier_legs_painted.glb"
+const STAND_GLB := "res://models/hoof_stand.glb"
+const Pix := preload("res://scripts/look/pix.gd")
 const KNIFE_GLB := "res://models/hoof_knife.glb"
 const GLB_SCALE := 6.25        # the models are in metres at real size; 1 hoof unit is 16 cm
 const LEGS_HW := 0.389         # the half width the legs were built to grip (the horse's hoof, wall included)
-const LETTERS := "abcde"
+const LETTERS := "abcdef"
 const REST_ROT := Vector3(0.22, -0.12, PI)  # how barn.gd turns the hoof (hoof.gd TURN puts the heels up)
 const FLOOR_Y := -1.05                      # the barn floor's height (barn_set.gd _room)
 const SOLE_Z := 0.276                       # how far the sole sits out from the back of the wall (hoof.gd z0)
 
-static var look := 0           # which version shows; kept when you leave the barn and come back
+static var look := 5           # F, the cast-iron stand; which version shows; kept when you leave the barn and come back
 
 var barn: Node3D
 var built_for := []           # [look, hoof size, cloven] the parts were last built for
@@ -89,6 +91,7 @@ func _rebuild() -> void:
 		2: _build_stand(s)
 		3: _build_tripod(s)
 		4: _build_legs_blender()
+		5: _build_stand_painted(s)
 
 
 ## How wide the hoof is and how far its toe reaches, from its real outline (one claw or two),
@@ -147,28 +150,14 @@ func _build_knees(s: float) -> void:
 ## The Blender model (blender/farrier_legs/): each leg (leg_r on the hoof's +X, leg_l on -X) is its own
 ## piece, swung out from its hip so the panels grip a bigger hoof (Liam wanted the thighs to meet at a
 ## crotch, so the hips stay put and the seat of the jeans, seat_c, doesn't move). The
-## game paints it: the textured leather and denim from B, a paler knee pad and pocket, cream stitches,
-## the game's steel on the buckles, and the game's hoof knife in the pocket
+## picture on it is painted by blender/farrier_legs/painted.py; the game's hoof knife goes in the pocket
 func _build_legs_blender() -> void:
 	if not ResourceLoader.exists(LEGS_GLB): return
 	var n: Node3D = load(LEGS_GLB).instantiate()
 	n.name = "FarrierLegs"
 	n.basis = Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)).scaled(Vector3.ONE * GLB_SCALE)
 	parts.add_child(n)
-	var mats := {
-		"apron": Shapes.mat(Color.WHITE, 0.8, 0.0, _leather_tex(Color("553521")), Vector2(3, 3)),
-		"thigh_strap": Shapes.mat(Color.WHITE, 0.8, 0.0, _leather_tex(Color("3e2618")), Vector2(1, 1)),
-		"knee_pad": Shapes.mat(Color.WHITE, 0.85, 0.0, _leather_tex(Color("634029")), Vector2(2, 2)),
-		"knife_pocket": Shapes.mat(Color.WHITE, 0.85, 0.0, _leather_tex(Color("6e4a2c")), Vector2(1, 1)),
-		"stitching": Shapes.mat(Color("a8885e"), 0.9),
-		"jeans": Shapes.mat(Color("4a5a78"), 0.95, 0.0, _denim_tex(), Vector2(4, 4)),
-		"seat": Shapes.mat(Color("4a5a78"), 0.95, 0.0, _denim_tex(), Vector2(4, 4)),
-		"buckle": Shapes.steel(Color("9aa0a6")),
-	}
-	mats.apron.vertex_color_use_as_albedo = true       # the shading painted in Blender (shade_apron)
-	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		var key: String = mi.name.left(mi.name.length() - 2)
-		if mats.has(key): mi.material_override = mats[key]
+	Pix.paint_model(n, 9.0, {"rough": 0.9})
 	var grow := hw - LEGS_HW
 	for side in ["r", "l"]:
 		var leg := n.find_child("leg_" + side, true, false) as Node3D
@@ -184,7 +173,33 @@ func _build_legs_blender() -> void:
 			leg.basis = turn * leg.basis
 	var sock := n.find_child("knife_socket_l", true, false) as Node3D
 	if sock and ResourceLoader.exists(KNIFE_GLB):
-		sock.add_child(load(KNIFE_GLB).instantiate())
+		var knife: Node3D = load(KNIFE_GLB).instantiate()
+		Pix.paint_model(knife, 6.0)
+		sock.add_child(knife)
+
+
+# ---------- F: the painted cast-iron stand ----------
+
+## blender/hoof_stand/, after Liam's photo of a Clydesdale's hoof on one (clyde_held_up_shod.png): a steel
+## cradle with leather grips, sized to the hoof, on a post that slides in a worn green column. The column
+## stands straight down from the cradle to its foot on the floor
+func _build_stand_painted(s: float) -> void:
+	if not ResourceLoader.exists(STAND_GLB): return
+	var n: Node3D = load(STAND_GLB).instantiate()
+	n.name = "HoofStand"
+	parts.add_child(n)
+	Pix.paint_model(n, 9.0, {"rough": 0.7, "spec": 0.4})
+	var cm := 1.0 / 16.0
+	var turn := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)).scaled(Vector3.ONE * GLB_SCALE)
+	var k := Vector3(hw / LEGS_HW, maxf(hw / LEGS_HW, toe / 0.395), s)      # the cradle grows with the hoof
+	var cradle := n.find_child("cradle", true, false) as Node3D
+	cradle.transform = Transform3D(Basis.from_scale(k) * turn, Vector3.ZERO)
+	var down := basis_inv() * Vector3.DOWN
+	var joint := Vector3(0, 9.6 * k.y, 1.8 * k.z) * cm
+	var x := down.cross(Vector3.BACK).normalized()
+	var up_right := Basis(x, down, x.cross(down))           # the column's own +Y runs down to the floor
+	(n.find_child("column", true, false) as Node3D).transform = Transform3D(up_right * turn, joint)
+	(n.find_child("foot", true, false) as Node3D).transform = Transform3D(up_right * turn, _to_floor(joint))
 
 
 # ---------- C: the modern hoof stand ----------
