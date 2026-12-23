@@ -22,10 +22,11 @@ const TweensScript = preload("res://scripts/kitchen/tweens.gd")
 const ScooperScript = preload("res://scripts/kitchen/scooper.gd")
 const PersonScript = preload("res://scripts/ending/person.gd")
 const UIScript = preload("res://scripts/ending/ending_ui.gd")
-const PeopleLooks = preload("res://scripts/ending/person_looks.gd")   # looks A/B/C of the people (P key)
+const PeopleLooks = preload("res://scripts/ending/person_looks.gd")   # looks A to D of the people (P key)
 
 const SHOP_X := 0.0
 const FZ := -2.4                 # the street front wall
+const STEP := 0.19               # the kid's step stool in front of the counter: how high it is
 const SHOW_OPENING_CARD := false  # Game.start_ending() already shows "<shop> / Opening day" before loading this scene
 
 @onready var cam: Camera3D = $Camera3D
@@ -224,6 +225,7 @@ func _build_shop() -> void:
 	for col in [Color8(255, 226, 150), Color8(255, 180, 200), Color8(180, 230, 255)]:
 		glow_tex.append(KT.glow(col, 64))
 
+	_add(Geo.mesh(Geo.box(0.46, STEP, 0.34), Geo.lam(Color("b0622f"))), Vector3(0.2, STEP / 2, -0.77))
 	# the family
 	kid = _person({"h": 1.32, "kid": true, "skin": Color("e8b48f"), "shirt": Color("f2c94c"), "pants": Color("4f7fa8"), "denim": true, "shorts": true, "shortSleeve": true, "hair": Color("5a3520"), "hairStyle": "mop",
 		"top": {"collar": "crew", "cone": true}, "iris": Color("4a7a9a"), "brow": Color("4a2a18"), "lip": Color("b4645a"), "lipFill": Color("d08a7a"), "blush": 0.45, "shoe": Color("f4efe6"), "sole": Color("ffffff"), "stripeShoe": Color("c0473a")})
@@ -235,6 +237,7 @@ func _build_shop() -> void:
 	for s in spots:
 		s[0].visible = false
 		people.append(s[0])
+	PeopleLooks.introduce(self)
 
 func _person(o: Dictionary) -> PersonScript:
 	var p := PersonScript.new()
@@ -303,12 +306,13 @@ func _family_enters() -> void:
 				p.position.z = q.z,
 				func():
 					p.walk = 0
-					p.position.y = 0))
+					# the kid hops up on the step stool, to see over the counter
+					if p == kid: tw.tween(0.38, func(k: float):
+						p.floor_y = STEP * smoothstep(0.1, 0.75, k)
+						p.base = sin(k * PI) * 0.12, func(): p.base = 0.0)))
 	tw.later(3.1, func():
 		tw.tween(0.5, func(k: float): shop_door.rotation.y = -1.3 * (1 - k))
-		# a hand held out low for the cone, elbow bent (Liam, Dec 13: a straight arm held up read as a salute)
-		kid.arms[1].rotation.x = -0.7
-		kid.arms[1].get_meta("elbow").rotation.x = -0.7
+		tw.tween(0.4, func(k: float): kid.strike("ask", Geo.ease_out(k)))
 		ui.bubble(kid, "Hi! Can I get a " + KT.flavor_name() + " cone, please?", 0.32)
 		state = "shopOrder")
 
@@ -410,28 +414,18 @@ func _serve_cone() -> void:
 ## The kid hops and cheers, sparkles fly, the family grins (demo: kidHappy)
 func _kid_happy() -> void:
 	ui.clear_bubbles()
-	# the kid hugs the cone up by their face, elbow bent, and hops (Liam, Dec 13: no straight arm up)
-	var arm: Node3D = kid.arms[1]
-	var el: Node3D = arm.get_meta("elbow")
-	var a0 := arm.rotation.x; var e0 := el.rotation.x
-	var hand := kid.hand(1)
-	var q0 := hand.global_basis.get_rotation_quaternion()
-	# the fist: knuckles stacked up and down so the fingers wrap a standing cone, pointing out at you
-	var q1 := Basis(Vector3.UP, Vector3(1, 0, 0), Vector3(0, 0, -1)).get_rotation_quaternion()
-	var z0 := arm.rotation.z
 	# how thick the cone is at each finger: it widens 0.3 per unit up from 0.015 at its middle, and sits
 	# 0.012 above the middle of the grip; finger f is (f - 1.5) * 0.017 * scale above the grip
 	var radii := []
 	for f in 4: radii.append(maxf(0.004, 0.015 + 0.3 * ((f - 1.5) * 0.017 * kid.s_ - 0.012)))
+	# the kid hugs the cone up by their face and hops
+	var c0: float = cone.global_basis.get_scale().x
 	tw.tween(0.4, func(k: float):
 		var e := Geo.ease_out(k)
-		arm.rotation.x = a0 + (-1.1 - a0) * e
-		arm.rotation.z = z0 + (-0.25 - z0) * e
-		el.rotation.x = e0 + (-1.3 - e0) * e
-		hand.global_basis = Basis(q0.slerp(q1, e))
+		kid.strike("hold", e)
 		kid.grip(1, e, radii)
-		cone.global_basis = Basis()                                   # upright, scoop on top
-		cone.global_position = hand.to_global(kid.grip_point()) + Vector3(0, 0.012, 0))
+		cone.global_basis = Basis.from_scale(Vector3.ONE * lerpf(c0, kid.cone_size(), e))      # upright, scoop on top
+		cone.global_position = kid.cone_spot())
 	for t in [0.0, 0.45]:
 		tw.later(t, func():
 			tw.tween(0.4, func(k: float): kid.base = sin(k * PI) * 0.18, func(): kid.base = 0.0))
@@ -530,7 +524,10 @@ func _process(delta: float) -> void:
 	var dt := minf(0.05, delta)
 	tw.step(dt)
 	PeopleLooks.tick(self)
-	for p in people: p.animate(dt)
+	PeopleLooks.glance(self)
+	for p in [kid, mom, dad]: p.animate(dt)       # (the kid first: mom's hand follows the kid's shoulder)
+	if kid.painted and cone.get_parent() == kid.hand(1) and kid.pose_name == "hold":
+		cone.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * kid.cone_size()), kid.cone_spot())
 	if state != "shopIntro":
 		cur_pos = cur_pos.lerp(cam_pos, minf(1.0, dt * 3))
 		cur_look = cur_look.lerp(cam_look, minf(1.0, dt * 3))
