@@ -22,7 +22,7 @@ const HOOK_AT := Vector3(1.78, 1.5, -1.4)           # what it swings from
 const KEY_FROM := Vector3(-1.2, 1.5, 2.0)           # the sun comes from here: over your left shoulder (an open barn door)
 const WINDOW_AT := Vector3(1.7, 0.8, -3.55)         # the middle of the window
 const WINDOW_SIZE := Vector2(0.84, 0.88)
-const BEAM_DIR := Vector3(-0.42, -1.85, 1.35)       # the way the light falls in through it
+const BEAM_DIR := Vector3(-0.8, -1.85, 1.35)       # the way the light falls in through it
 
 var lantern_light: OmniLight3D
 var glow_mat: StandardMaterial3D
@@ -77,7 +77,7 @@ func _environment() -> void:
 	# a thin violet haze: things further off get paler and calmer, which is what makes the room feel deep
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color("8d7f8e")
+	env.fog_light_color = Color("807386")
 	env.fog_density = 1.0
 	env.fog_depth_begin = 3.4
 	env.fog_depth_end = 13.0
@@ -113,7 +113,7 @@ func _lights() -> void:
 	rim_light.light_cull_mask = 1                          # not the floor and walls (they're on layer 2)
 	window_light = SpotLight3D.new()
 	window_light.light_color = Color("fff3c9")
-	window_light.light_energy = 9.0
+	window_light.light_energy = 5.0
 	window_light.spot_range = 9.0
 	window_light.spot_angle = 16.0
 	window_light.spot_attenuation = 0.4
@@ -226,12 +226,12 @@ const BEAM_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 void fragment() {
-	float side = smoothstep(0.0, 0.16, UV.x) * smoothstep(1.0, 0.84, UV.x);
-	float along = smoothstep(0.0, 0.06, UV.y) * pow(1.0 - UV.y, 0.8);
+	float side = smoothstep(0.0, 0.3, UV.x) * smoothstep(1.0, 0.7, UV.x);
+	float along = smoothstep(0.0, 0.22, UV.y) * pow(1.0 - UV.y, 0.8);
 	float bar = 1.0 - 0.55 * (1.0 - smoothstep(0.02, 0.07, abs(UV.x - 0.5)));          // the window's upright bar
 	float s = 0.75 + 0.25 * sin(UV.x * 23.0 + UV2.x * 2.1 + TIME * 0.21) * sin(UV.x * 11.0 - TIME * 0.13 + UV2.x);
 	ALBEDO = vec3(1.0, 0.93, 0.72);
-	ALPHA = 0.10 * side * along * bar * s;
+	ALPHA = 0.17 * side * along * bar * s;
 }
 """
 

@@ -33,7 +33,7 @@ wx0, wx1 = S["window"]["x"]; wz0, wz1 = S["window"]["z"]; cas = S["window"]["cas
 sx0, sx1 = S["stall"]["x"]; sz1 = S["stall"]["z"][1]; TOP = 262
 KNOTS = [(-296, 22, 5), (-262, 118, 4.5), (-138, 8, 5.5), (-108, 110, 4), (-20, -40, 5), (66, 96, 5), (92, -52, 4.5), (108, 22, 3.5), (236, -30, 5), (-160, -30, 4), (176, -48, 5), (430, 20, 5)]
 wall_glow = [((wx0 + wx1) / 2, WY, (wz0 + wz1) / 2, 120, 0.16)]
-wall_m = B.mat("wall", "wall_cool", base=0.44, ao=(11, 0.75), edge=(1.6, 0.16), light=0.08, wood="Z", wood_amt=0.30, blotch=(0.012, 0.22), cracks=0.8, knots=KNOTS, glow=wall_glow, low=(FZ, 75, 0.2))
+wall_m = B.mat("wall", "wall_cool", base=0.39, ao=(11, 0.75), edge=(1.6, 0.16), light=0.08, wood="Z", wood_amt=0.40, blotch=(0.012, 0.18), cracks=0.8, knots=KNOTS, glow=wall_glow, low=(FZ, 75, 0.2))
 gap_m = B.mat("stall", base=0.12, ao=(10, 0.2), edge=(1, 0), light=0.0, blotch=(0.02, 0.05), name="gap")
 
 x, i = -424.0, 0
@@ -57,7 +57,7 @@ while x < 640:
             if x < sx1 < x1: xa = sx1
         chip = "bottom" if i in (3, 11, 19, 24) and a < -50 else None
         ob = B.plank("board%d%s" % (i, "ab"[len(room) % 2]), xa, xb, a, b, WY - rng.uniform(0, 1.6), 3.2, wall_m, rng, chip=chip, lean=rng.uniform(-0.5, 0.5))
-        room.append(B.tint(ob, 0.5 + rng.uniform(-0.085, 0.085), rng.choice([0, 0.1, 0.3, 0.6, 0.9])))
+        room.append(B.tint(ob, 0.5 + rng.uniform(-0.06, 0.06), rng.choice([0, 0.1, 0.3, 0.6, 0.9])))
     x = x1 + g; i += 1
 
 def quad(name, pts, m):
@@ -84,10 +84,10 @@ post_m = B.mat("post", "post_cool", base=0.47, ao=(16, 0.6), edge=(2.6, 0.34), l
 beam_m = B.mat("post", "post_cool", base=0.44, ao=(18, 0.6), edge=(2.6, 0.36), light=0.12, wood="X", wood_amt=0.42, blotch=(0.015, 0.2), cracks=0.7)
 trim_m = B.mat("post", "post_cool", base=0.56, ao=(9, 0.7), edge=(1.6, 0.35), light=0.14, wood="Z", wood_amt=0.32, cracks=0.4)
 trimx_m = B.mat("post", "post_cool", base=0.58, ao=(9, 0.7), edge=(1.6, 0.35), light=0.16, wood="X", wood_amt=0.32, cracks=0.4)
-iron_m = B.mat("wall_cool", base=0.22, ao=(5, 0.5), edge=(1.0, 0.5), light=0.2, blotch=(0.1, 0.15), name="ironmong")
+iron_m = B.mat("wall_cool", base=0.16, ao=(5, 0.5), edge=(1.0, 0.5), light=0.2, blotch=(0.1, 0.15), name="ironmong")
 
 # rails the boards are nailed to, posts, the beam and its braces
-for a, b in ((-424, S["posts"]["x"][0] - 12), (S["posts"]["x"][0] + 12, wx0 - cas - 1), (wx1 + cas + 1, sx0 - 2), (sx1 + 12, 640)):
+for a, b in ((-424, S["posts"]["x"][0] - 12), (S["posts"]["x"][0] + 12, wx0 - cas + 2), (wx1 + cas - 2, sx0 - 2), (sx1 + 12, 640)):
     room.append(B.tint(B.beam("rail%d" % a, (a, WY - 4.6, 20), (b, WY - 4.6, 20), 5, 13, rail_m, 1.1, cuts=max(1, int((b - a) / 90)), rng=rng, wob=0.35), 0.5, 0.35))
 ps, py = S["posts"]["size"], S["posts"]["y"]
 bz, bs = S["beam"]["z"], S["beam"]["size"]
@@ -103,13 +103,14 @@ for k, (px, s) in enumerate(((S["posts"]["x"][0], 1), (S["posts"]["x"][0], -1), 
 
 # nail heads: two per board on each rail line
 nails = []
+nail_m = B.mat("wall_cool", base=0.10, ao=(5, 0.3), edge=(1, 0), light=0.05, blotch=(0.1, 0.05), name="nails")
 for ob in [o for o in room if o.name.startswith("board")]:
     xs = [v.co.x / P.CM for v in ob.data.vertices]; zs = [v.co.z / P.CM for v in ob.data.vertices]
     ys = min(v.co.y for v in ob.data.vertices) / P.CM
     for nz in (128, -88):
         if min(zs) + 6 < nz < max(zs) - 6 and max(xs) - min(xs) > 14:
             for nx in (min(xs) + 6, max(xs) - 6):
-                nails.append(P.lathe("nail", [(-0.7, 0.9), (0.6, 1.5)], iron_m, 5, "Y", (nx + rng.uniform(-1, 1), ys + 0.2, nz + rng.uniform(-1.5, 1.5)), caps=("fan", None)))
+                nails.append(P.lathe("nail", [(-0.7, 0.9), (0.6, 1.5)], nail_m, 5, "Y", (nx + rng.uniform(-1, 1), ys + 0.2, nz + rng.uniform(-1.5, 1.5)), caps=("fan", None)))
 room += nails
 
 # the window: a deep frame, a thick sill, one upright and one cross bar
@@ -128,7 +129,7 @@ for k, (a, b) in enumerate((((wx0 - 1, wz0), (wx0 - 1, wz1)), ((wx1 + 1, wz0), (
     slab("reveal%d" % k, (a[0], WY + 6, a[1] - 2), (b[0], WY + 6, b[1] + 2), 16, 3, trim_m, 0.4, 0.44, 0.4)
 
 # the stall: a half door, and the dim stall behind it
-stall_m = B.mat("stall", base=0.50, ao=(20, 0.7), edge=(1.6, 0.2), light=0.05, wood="X", wood_amt=0.3, cracks=0.4, low=(FZ, 90, 0.2))
+stall_m = B.mat("stall", base=0.22, ao=(20, 0.7), edge=(1.6, 0.2), light=0.05, wood="X", wood_amt=0.3, cracks=0.4, low=(FZ, 90, 0.2))
 z = FZ
 while z < 190:
     h = rng.choice([24, 28, 33])
@@ -193,7 +194,7 @@ if "floor" in WANT:
         mp = T.node("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1, FSIZE / (FY1 - FY0), 1)
         T.link(T.coord.outputs["UV"], mp.inputs[0]); T.link(mp.outputs[0], im.inputs[0])
         return T.math("ADD", v, T.math("SUBTRACT", im.outputs[0], 0.5))
-    floor.data.materials.append(B.mat("floor", base=0.585, ao=(34, 0.75), edge=(1, 0), light=0.0, blotch=(0.008, 0.10), extra=lay))
+    floor.data.materials.append(B.mat("floor", base=0.55, ao=(34, 0.75), edge=(1, 0), light=0.0, blotch=(0.008, 0.10), extra=lay))
 B.tint(floor)
 
 # =============================================================== things standing in it
@@ -203,7 +204,7 @@ def add(ob, tone=0.5, hue=0.0):
     props.append(B.tint(ob, tone, hue)); return ob
 
 # --- hay bales: swollen between two tight bands of twine
-bale_m = B.mat("bale", "bale_green", base=0.43, ao=(13, 0.6), edge=(5, 0.08), light=0.13, wood="Z", wood_amt=0.22, blotch=(0.03, 0.22), tile=(straw_long, 105, 0.66))
+bale_m = B.mat("bale", "bale_green", base=0.32, ao=(13, 0.6), edge=(5, 0.08), light=0.13, wood="Z", wood_amt=0.22, blotch=(0.03, 0.22), tile=(straw_long, 105, 0.66))
 twine_m = B.mat("post", base=0.34, ao=(4, 0.5), edge=(0.6, 0.3), light=0.25, blotch=(0.2, 0.2))
 L, D, H = S["bale_size"]
 def bale(name, at, turn, seed):
@@ -237,7 +238,7 @@ for k, b in enumerate(S["bales"]):
 
 # --- the galvanised bucket, with a stiff brush and a rag in it
 bk = S["bucket"]; bx, by, bz0 = bk["at"]; R1, R0, HH = bk["top_r"], bk["bottom_r"], bk["height"]
-galv = B.mat("galv", base=0.50, ao=(9, 0.55), edge=(1.4, 0.4), light=0.26, blotch=(0.09, 0.30), low=(FZ, 14, 0.18))
+galv = B.mat("galv", base=0.40, ao=(9, 0.55), edge=(1.4, 0.4), light=0.26, blotch=(0.09, 0.30), low=(FZ, 14, 0.18))
 rad = lambda q: R0 + (R1 - R0) * q
 prof = [(0, 3), (0, R0 - 1), (1.5, R0 + 0.6), (3, R0 + 0.6), (3.6, rad(.1))]
 for q in (0.34, 0.68):
@@ -253,9 +254,13 @@ handle_m = B.mat("post", base=0.62, ao=(8, .6), edge=(.9, .3), light=.2, wood="Z
 bristle_m = B.mat("bale", base=0.52, ao=(6, .6), edge=(.8, .2), light=.2, wood="Z", wood_amt=.6)
 def turned(ob, at, rot): return add(B.move(ob, at=at, rot=rot))
 turned(P.sweep("brushh", [(0, 0, -20), (0, 0, 0), (0.6, 0, 18), (0, 0, 34), (0, 0, 40)], [(1.6, 1.4), (1.7, 1.5), (2.1, 1.7), (2.5, 1.9), (1.8, 1.4)], handle_m, 6, up=(0, 1, 0)), (bx + 7, by + 2, bz0 + HH), (8, 24, 0))
-turned(P.sweep("pickh", [(0, 0, -20), (0, 0, 6), (0, 0, 22), (0, 0, 26)], [(1.5, 1.3), (1.9, 1.6), (2.3, 1.9), (1.4, 1.2)], B.mat("P" if False else "enamel", base=.55, ao=(8, .6), edge=(.9, .4), light=.2), 6, up=(0, 1, 0)), (bx - 6, by + 6, bz0 + HH), (4, -16, 0))
+turned(P.sweep("pickh", [(0, 0, -20), (0, 0, 6), (0, 0, 22), (0, 0, 26)], [(1.5, 1.3), (1.9, 1.6), (2.3, 1.9), (1.4, 1.2)], B.mat("enamel", base=.55, ao=(8, .6), edge=(.9, .4), light=.2), 6, up=(0, 1, 0)), (bx - 6, by + 6, bz0 + HH), (4, -16, 0))
 # a rag hung over the bucket's rim
-rag_m = P.paint("red", kind="cloth", size=14, scale=0.12, base=0.55, light=0.2)
+def check(T, v, pos):                                 # a woven check: pale lines both ways
+    a = T.math("GREATER_THAN", T.math("SINE", T.math("MULTIPLY", pos.outputs[0], 2 * math.pi / (6.5 * P.CM))), 0.45)
+    b = T.math("GREATER_THAN", T.math("SINE", T.math("MULTIPLY", pos.outputs[2], 2 * math.pi / (6.5 * P.CM))), 0.45)
+    return T.math("ADD", v, T.math("MULTIPLY", T.math("ADD", a, b), 0.15))
+rag_m = B.mat("denim", base=0.50, ao=(6, .5), edge=(1, .15), light=.2, blotch=(.08, .15), extra=check)
 bm = bmesh.new(); rows = []
 for j, (dy, dz, wd) in enumerate(((5, -6, 7), (2.0, 0.4, 8.5), (-2.4, 1.2, 9), (-4.2, -5, 9.5), (-4.0, -13, 10.5), (-3.4, -21, 9.5))):
     rows.append([bm.verts.new((wd * (k / 4 - 0.5) * 2, -R1 + dy - 0.8 + (1.4 if k % 2 else -0.6) * (j / 5) + 0.02 * (wd * (k / 2 - 1)) ** 2, HH + dz - (3.5 if k in (1, 4) and j == 5 else 0))) for k in range(5)])
@@ -281,7 +286,7 @@ add(P.loft("stump", [lump(-2, 1.16), lump(6, 1.05), lump(26, .98), lump(sh - 2.5
 add(P.loft("stumptop", [lump(sh, .95), lump(sh + .4, .8)], top_m, (None, "flat")))
 band = [lump(sh - 13, 1.03), lump(sh - 13, 1.07), lump(sh - 8, 1.07), lump(sh - 8, 1.03)]
 add(P.loft("stumpband", band, iron_m, (None, None), sharp=28), 0.62)
-steel_m = B.mat("galv", "wall_cool", base=0.30, ao=(8, .6), edge=(1.6, .75), light=.30, blotch=(.08, .22))
+steel_m = B.mat("galv", "wall_cool", base=0.22, ao=(8, .6), edge=(1.6, .75), light=.30, blotch=(.08, .22))
 def rr(z, hx, hy, cx=0, c=2.0):
     p = [(hx, hy - c), (hx - c, hy), (-hx + c, hy), (-hx, hy - c), (-hx, -hy + c), (-hx + c, -hy), (hx - c, -hy), (hx, -hy + c)]
     return [(cx + a, b, z) for a, b in p]
@@ -313,8 +318,12 @@ add(B.move(shoe("shoe2", 11, shoe_m, thick=2.2, wide=4.4), at=(ax - 27, ay - 15,
 
 # --- a sack of oats against the stall door
 sk = S["sack"]; kx, ky, kz = sk["at"]; sh2 = sk["height"]
-sack_m = B.mat("burlap", base=0.52, ao=(12, .6), edge=(2.5, .2), light=.22, blotch=(.05, .3), low=(FZ, 20, .15))
-def stripe(T, v, pos): return v
+def stripe(T, v, pos):                                # two dark printed bands round it, and a coarse weave
+    for z, w in ((36, 2.0), (30.5, 0.9)):
+        k = T.math("LESS_THAN", T.math("ABSOLUTE", T.math("SUBTRACT", pos.outputs[2], (kz + z) * P.CM)), w * P.CM)
+        v = T.math("SUBTRACT", v, T.math("MULTIPLY", k, 0.26))
+    return T.math("ADD", v, T.math("MULTIPLY", T.noise(0.3, 0.0), 0.22))
+sack_m = B.mat("burlap", base=0.42, ao=(12, .6), edge=(2.5, .2), light=.18, blotch=(.05, .3), low=(FZ, 20, .15), extra=stripe)
 prof = [(0, 21, 15), (3, 25, 18), (14, 27, 20), (28, 25.5, 18.5), (40, 23, 16), (49, 18, 11), (54, 10, 6), (56.5, 8, 5), (60, 12, 7.5), (sh2, 15, 8)]
 rings = []
 for k, (z, hw, hd) in enumerate(prof):
@@ -323,8 +332,6 @@ for k, (z, hw, hd) in enumerate(prof):
 add(P.loft("Sack", rings, sack_m, ("flat", "fan"), sharp=32))
 tie = [(kx + 2.4 + 9.4 * math.cos(a), ky + 3.4 + 6.2 * math.sin(a), kz + 55.5) for a in np.linspace(0, 2 * math.pi, 9)[:-1]]
 add(P.loft("sacktie", [P.ring(p, Vector(tie[(k + 1) % 8]) - Vector(tie[k - 1]), 1.3, 1.6, 4) for k, p in enumerate(tie)], twine_m, closed=True), .7)
-# its printed badge: a red band with a pale horseshoe-ish oval, painted right onto a patch that follows the cloth
-badge_m = B.mat("wall_warm", base=.5, ao=(6, .3), edge=(1, 0), light=.15)
 
 # --- the shelf with the farrier's tins, a jar and a body brush
 sfx0, sfx1 = S["shelf"]["x"]; sfz = S["shelf"]["z"]
@@ -336,8 +343,6 @@ def tin(name, x, r2, h, m, lid, tone=.5):
     c = (x, WY - 13, sfz + 2)
     add(P.lathe(name, [(0, r2 - .5), (.8, r2), (h - 4, r2), (h - 3.6, r2 + .5), (h - .5, r2 + .5), (h, r2 - .4)], m, 10, "Z", c, sharp=30), tone)
     if lid: add(P.lathe(name + "lid", [(h - 3.8, r2 + .8), (h - .2, r2 + .8), (h + .5, r2 - .2)], lid, 10, "Z", c, sharp=30), tone)
-def label(colour, z0, z1):                            # a paper label round a tin, between two heights
-    pass
 def band_paint(ramp, ramp_label, z0, z1, base=.5, lab=.7):
     m = B.mat(ramp, ramp_label, base=base, ao=(6, .5), edge=(1, .45), light=.28, blotch=(.12, .15))
     nt = m.node_tree; T = P._Tree.__new__(P._Tree); T.t = nt; T.coord = None
@@ -378,7 +383,7 @@ for k in (-1.5, -.5, .5, 1.5):
 # --- an apple and a carrot waiting on the window sill
 sz = wz0 + .4
 add(P.lathe("apple", [(0, 1.5), (.6, 3.2), (3, 4.6), (5.5, 4.8), (7.6, 3.6), (8, 1.8), (7.2, .4)], P.paint("red", size=8, scale=.2, base=.55, light=.3), 8, "Z", (wx1 - 10, WY - 13, sz), sharp=60), .5)
-add(P.sweep("carrot", [(wx1 - 36, WY - 15, sz + 2.4), (wx1 - 30, WY - 15.4, sz + 2.4), (wx1 - 20, WY - 16.5, sz + 2), (wx1 - 16, WY - 17, sz + 1)], [(1.4, 1.4), (2.6, 2.4), (1.7, 1.6), (.4, .4)], P.paint("rust", size=6, scale=.2, base=.68, light=.25, ramp_colors=["#4a1f2a", "#8f3a24", "#cf5f22", "#f08a30", "#ffb458", "#ffdc94"]), 7), .5)
+add(P.sweep("carrot", [(wx1 - 36, WY - 15, sz + 3), (wx1 - 30, WY - 15.4, sz + 3), (wx1 - 20, WY - 16.5, sz + 2), (wx1 - 16, WY - 17, sz + 1)], [(1.8, 1.8), (3.3, 3.1), (2.2, 2.1), (.5, .5)], P.paint("rust", size=6, scale=.2, base=.42, light=.25, edge=.1, ramp_colors=["#4a1f2a", "#8f3a24", "#cf5f22", "#f08a30", "#ffb458", "#ffdc94"]), 7), .5)
 print("PROPS built %.1fs" % (time.time() - T0))
 
 # =============================================================== the lantern (hangs from its own hook, which is its origin)
@@ -447,7 +452,6 @@ if True:
                     (-60, 190, 5), (40, 230, 5), (-110, 170, 5), (255, 175, 6), (-280, 140, 6), (20, 300, 5), (75, 290, 5)):
         tuft(x, y, n, 9, .28)
     for x in (sfx0 + 22, sfx1 - 20): stalk((x, WY - 24, sfz + 2.4), (sr2.uniform(-1, 1), -.5, -.8), 12)
-    for x in (-330, -120, 40, 300): stalk((x, py - 17, bz - bs / 2 + 3), (sr2.uniform(-.6, .6), -.2, -1), 16)
 me = bpy.data.meshes.new("Straw")
 me.from_pydata([tuple(v * P.CM) for v in bits_v], [], bits_f)
 uvd = me.uv_layers.new(name="UVMap").data

@@ -17,10 +17,10 @@ RAMPS = dict(P.RAMPS, **{
     "wall":      ["#261b30", "#42313f", "#61494f", "#7e6462", "#9c8278", "#c0a998"],
     "wall_cool": ["#221d35", "#3b3448", "#57505f", "#746c78", "#948b90", "#b9b0ac"],
     "wall_warm": ["#2b1a2b", "#4d3038", "#704a43", "#906654", "#ae866a", "#cfae8a"],
-    "post":      ["#28192a", "#4b2f30", "#734b36", "#9c6e42", "#c39657", "#e6c480"],
+    "post":      ["#28192a", "#49302f", "#6d4b38", "#936c47", "#ba925d", "#dfc188"],
     "post_cool": ["#251a30", "#453140", "#6a4d4b", "#8c6a58", "#ae8d70", "#d3b894"],
-    "floor":     ["#4a333c", "#765746", "#a07c50", "#c6a262", "#dfc381", "#f1e0ab"],
-    "bale":      ["#4c2f3a", "#7a5138", "#a97b40", "#cda253", "#e5c67c", "#f6e6b0"],
+    "floor":     ["#4a3642", "#74594d", "#9b7e5d", "#bda171", "#d6c08f", "#ebdeb6"],
+    "bale":      ["#4c303c", "#79543d", "#a57e47", "#c9a45b", "#e2c783", "#f5e7b6"],
     "bale_green": ["#43343c", "#6f5b3e", "#99854a", "#bda960", "#d9ca88", "#f0e6b8"],
     "galv":      ["#2c3350", "#4d5a78", "#76869f", "#a2b2c2", "#ccd8dd", "#f8faf2"],
     "burlap":    ["#3f2b3a", "#6b4e47", "#987655", "#bf9c6c", "#dcc08d", "#f3e2b6"],
@@ -82,8 +82,9 @@ def mat(ramp, ramp2=None, base=0.5, ao=(14, 0.6), edge=(2.5, 0.25), light=0.12, 
     pos = T.node("ShaderNodeSeparateXYZ"); T.link(geo.outputs["Position"], pos.inputs[0])
     if wood:
         st = AX[wood]
-        g = T.noise(0.16, 2.0, st, 0.6, 0.8)
-        g = T.math("ADD", g, T.math("MULTIPLY", T.noise(0.42, 1.0, tuple(s * (0.4 if s < 1 else 1) for s in st)), 0.6))
+        g = T.noise(0.10, 2.0, st, 0.6, 0.8)
+        # fine streaks about one big pixel wide: the lines you actually see as wood grain
+        g = T.math("ADD", g, T.math("MULTIPLY", T.noise(0.24, 0.0, tuple(s * (0.22 if s < 1 else 1) for s in st)), 1.1))
         v = T.math("ADD", v, T.math("MULTIPLY", g, wood_amt))
         if cracks:
             c = T.noise(0.13, 1.0, tuple(s * (0.25 if s < 1 else 1) for s in st), 0.4)
