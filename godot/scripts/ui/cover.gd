@@ -18,6 +18,7 @@ signal start_pressed              # Start: the full game
 signal demo_pressed               # Play demo: today's version, unchanged
 signal kitchen_pressed
 signal ending_pressed
+signal viewer_pressed            # the scene viewer (ui/scene_viewer.gd)
 signal again_pressed
 
 var dark := true
@@ -195,7 +196,13 @@ func show_title() -> void:
 		h1.add_theme_constant_override("line_spacing", -8)
 		column.add_child(h1)
 	sign_col.add_child(_para("You've always wanted an ice cream shop.%sClean hooves, save up, open it." % ("\n" if Look.painted() else " ")))
-	# Your shop's name
+	# the name belongs to a run, so it's asked for when one starts: here when there's no save, and in
+	# New game's question when there is (Liam, Dec 26: a name box over Continue made no sense)
+	if not Game.has_save(): sign_col.add_child(_name_box())
+	sign_col.add_child(_title_buttons())
+
+## "Your shop's name" and its box
+func _name_box() -> Control:
 	var field := VBoxContainer.new()
 	field.add_theme_constant_override("separation", 6)
 	field.add_child(Look.label("Your shop's name", Look.body(true), 15, pal.ink))
@@ -226,8 +233,7 @@ func show_title() -> void:
 	name_field.add_theme_stylebox_override("focus", Look.focus_box())
 	name_field.text_submitted.connect(func(_t): _new_game())
 	field.add_child(name_field)
-	sign_col.add_child(field)
-	sign_col.add_child(_title_buttons())
+	return field
 
 ## The title's buttons, in the look being tried (see title_look)
 func _title_buttons() -> Control:
@@ -290,8 +296,8 @@ func _add_continue(wrap: VBoxContainer, save: Dictionary, start: Button) -> void
 
 ## Start / New game. With a save, ask first: starting over replaces the save on day 1.
 func _new_game() -> void:
-	_take_name()
 	if not Game.has_save():
+		_take_name()
 		start_pressed.emit()
 		return
 	if not is_instance_valid(title_btns) or title_btns.has_node("NewGameAsk"): return
@@ -300,6 +306,7 @@ func _new_game() -> void:
 	ask.name = "NewGameAsk"
 	ask.add_theme_constant_override("separation", 12)
 	ask.add_child(Look.label("Start over? Your saved run will be lost.", Look.body(false), 15, pal.muted))
+	ask.add_child(_name_box())
 	var over := Look.big_letters(Look.button("Start over", "primary", dark))
 	var keep := Look.big_letters(Look.button("Keep my save", "", dark))
 	over.name = "StartOver"; keep.name = "KeepSave"
@@ -307,12 +314,8 @@ func _new_game() -> void:
 		b.custom_minimum_size = Vector2(360, 54 if Look.painted() else 50)
 		b.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
 		ask.add_child(b)
-	over.pressed.connect(func(): Sfx.play("click"); start_pressed.emit())
-	keep.pressed.connect(func():
-		Sfx.play("click")
-		var typed := name_field.text
-		show_title()
-		name_field.text = typed)
+	over.pressed.connect(func(): Sfx.play("click"); _take_name(); start_pressed.emit())
+	keep.pressed.connect(func(): Sfx.play("click"); show_title())
 	title_btns.add_child(ask)
 	keep.grab_focus.call_deferred()      # Enter keeps the save, the safe choice
 
@@ -335,13 +338,17 @@ func _testing_row() -> HBoxContainer:
 	var lab := Look.label("Testing", Look.body(false), 13, pal.muted)
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(lab)
+	var view := Look.button("Scene viewer", "mini", dark)
+	view.name = "SceneViewer"
+	view.pressed.connect(func(): Sfx.play("click"); viewer_pressed.emit())
+	row.add_child(view)
 	for b in _testing_buttons("mini"): row.add_child(b)
 	return row
 
 ## Keys 1, 2, 3 switch the title's button look (testing)
 func _unhandled_key_input(e: InputEvent) -> void:
-	if not (showing and name_field != null and e is InputEventKey and e.pressed): return
-	if name_field.has_focus(): return
+	if not (showing and again == show_title and e is InputEventKey and e.pressed): return
+	if name_field and name_field.has_focus(): return
 	var k: int = e.keycode - KEY_1
 	var c: int = e.keycode - KEY_4
 	if c >= 0 and c < CONTINUE_LOOKS.size() and c != continue_look:
@@ -350,14 +357,15 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		title_look = k
 	else:
 		return
-	var typed := name_field.text
-	show_title()
-	name_field.text = typed
+	kit_changed()          # draws the title again, keeping what's been typed
 	get_viewport().set_input_as_handled()
 
-## The shop's name from the field: spaces tidied, at most 22 letters (demo: takeName)
+## The shop's name from the field: spaces tidied, at most 22 letters (demo: takeName).
+## With no field showing (there's a save), the demo and the test shortcuts use the saved shop's name.
 func _take_name() -> void:
-	if name_field == null: return
+	if name_field == null:
+		Game.brand = str(Game.read_save().get("brand", "Prairie Creamery"))
+		return
 	var v := name_field.text.strip_edges()
 	var re := RegEx.create_from_string("\\s+")
 	v = re.sub(v, " ", true).left(22)

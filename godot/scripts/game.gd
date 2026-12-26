@@ -36,6 +36,7 @@ signal tool_shed_toggled(open: bool)
 
 # ---------- the run ----------
 var coins := 40
+var viewing := false           # the scene viewer is open (ui/scene_viewer.gd): nothing saves, animals stay put
 var fresh := true              # nothing earned or spent yet this run, so the mode sets the starting money
 var today := 0                 # earned today
 var hooves := 0                # hooves done today
@@ -196,6 +197,7 @@ func guarantee_by(k: int, d := -1) -> int:
 ## The index of the animal that comes in next: after every hoof in the full game (Liam, Dec 9: each
 ## hoof its own animal), after all four feet in the demo
 func pick_next_animal() -> int:
+	if viewing: return horse                      # the scene viewer: the same animal again
 	if mode != "full":
 		return (horse + 1) % ANIMALS.size()       # the demo: they take turns
 	var ladder := day_ladder()
@@ -268,7 +270,7 @@ func _testing() -> bool:
 func day_talk(force := false) -> void:
 	if mode != "full" or not ("DAY_TALKS" in rules): return
 	if talk_day == day and not force: return
-	if not force and _testing(): return                  # the barn self-tests run without him (the moment stops the barn)
+	if not force and (viewing or _testing()): return                  # the barn self-tests run without him (the moment stops the barn)
 	var talks: Array = rules.DAY_TALKS
 	if day < 1 or day > talks.size(): return
 	talk_day = day
@@ -405,14 +407,24 @@ func tick_clock(dt: float, hoof_done: bool) -> void:
 ## Show the full-screen day card: it fades in, `mid` runs once it covers the screen, then it
 ## holds for `hold` seconds and fades out (demo: cover(html, ms, mid))
 var _card_busy := false
+var _card_no := 0
 func cover(kicker: String, title: String, body: String, hold: float, mid: Callable = Callable()) -> void:
 	if _card_busy: return          # a second click while a card is up doesn't run it twice
 	_card_busy = true
 	card_shown.emit(kicker, title, body)
+	_card_no += 1
+	var n := _card_no
 	await get_tree().create_timer(0.6).timeout
+	if n != _card_no: return       # called off (drop_card)
 	if mid.is_valid(): mid.call()
 	_card_busy = false
 	await get_tree().create_timer(hold).timeout
+	if n == _card_no: card_hidden.emit()
+
+## Call off a card that's on its way (the scene viewer jumping somewhere else)
+func drop_card() -> void:
+	_card_no += 1
+	_card_busy = false
 	card_hidden.emit()
 
 # ---------- the pint's mix-ins (full game) ----------
@@ -645,7 +657,7 @@ func _ready() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 
 func autosave() -> void:
-	if mode != "full": return
+	if mode != "full" or viewing: return
 	var data := {
 		"version": SAVE_VERSION, "day": day, "coins": coins, "today": today, "hooves": hooves, "brand": brand, "flavor": flavor,
 		"animal": animal().id, "foot": foot, "up": up, "tools": tools,

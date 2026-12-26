@@ -313,6 +313,7 @@ func _kid_happy() -> void:
 
 ## "The end" (demo: endCard)
 func _end_card() -> void:
+	if Game.viewing: return      # the scene viewer has its own button for the card
 	ui.clear_bubbles()
 	state = "end"
 	Game.show_end_card()   # the front end's end card, with Play again (back to the intro)

@@ -365,6 +365,7 @@ func _draw_figure() -> void:
 		say(SAY_STARS)
 		tw.later(4.5, hush)
 		tw.later(5.2, func():
+			if Game.viewing: return      # the scene viewer has its own button for the card
 			state = "end"
 			Game.olympus_card_shown.emit()))
 

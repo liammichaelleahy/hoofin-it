@@ -73,13 +73,17 @@ func _ready() -> void:
 	main.pause.close()
 
 	# --- New game with a save asks first; Keep my save brings the title back ---
+	main.hud.modulate.a = 0.0          # as the golden nail's moment leaves it on the way to Olympus
 	main.to_main_menu(false)
+	_check(main.hud.modulate.a == 1.0, "a new run gets its money and level cards back")
 	await _wait(0.3)
 	var ng: Button = main.cover.column.find_child("Start", true, false)
 	_check(ng != null and ng.text == "New game", "with a save, Start reads New game")
+	_check(main.cover.name_field == null, "with a save: no name box on the title")
 	ng.pressed.emit()
 	await _wait(0.2)
 	_check(main.cover.column.find_child("NewGameAsk", true, false) != null and Game.scene == "cover", "New game asks first")
+	_check(main.cover.name_field != null, "New game asks for the shop's name")
 	await _shot("new_game_ask")
 	main.cover.column.find_child("KeepSave", true, false).pressed.emit()
 	await _wait(0.2)
@@ -87,8 +91,10 @@ func _ready() -> void:
 	# ... and Start over really starts over (day 1 replaces the save)
 	main.cover.column.find_child("Start", true, false).pressed.emit()
 	await _wait(0.2)
+	main.cover.name_field.text = " Moonpie  Dairy "
 	main.cover.column.find_child("StartOver", true, false).pressed.emit()
 	await _wait(1.0)
+	_check(Game.brand == "Moonpie Dairy", "Start over takes the new name: '%s'" % Game.brand)
 	_check(Game.scene == "barn" and Game.day == 1 and int(Game.read_save().get("day", 0)) == 1, "Start over: a fresh run on day 1, saved")
 
 	# --- the demo never saves ---
@@ -96,6 +102,7 @@ func _ready() -> void:
 	main.to_main_menu(false)
 	await _wait(0.3)
 	_check(main.cover.column.find_child("Continue", true, false) == null, "no save: no Continue")
+	_check(main.cover.name_field != null, "no save: the name box is on the title")
 	main.cover.column.find_child("PlayDemo", true, false).pressed.emit()
 	await _wait(1.0)
 	_check(Game.scene == "barn" and Game.mode == "demo" and not Game.has_save(), "the demo doesn't save")

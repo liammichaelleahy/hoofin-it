@@ -10,6 +10,7 @@ extends Node
 ## The game starts with the Lagan Studios intro and the title screen. For testing:
 ##   -- --scene=kitchen   jump straight into a scene (any other flag also skips the intro and title)
 ##   -- --test-ui         run the front-end self-test (scripts/ui/ui_test.gd)
+##   -- --viewer          open the scene viewer straight away (--test-viewer=... runs its self-test)
 ##   -- --light / --dark  force the title screen's light or dark look
 
 const LOW_RES_HEIGHT := 1080.0
@@ -23,8 +24,9 @@ const UnlockScript := preload("res://scripts/ui/unlock.gd")
 const DayTalkScript := preload("res://scripts/ui/day_talk.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
+const ViewerScript := preload("res://scripts/ui/scene_viewer.gd")
 const FontSwitchScript := preload("res://scripts/ui/font_switch.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet", "--paper", "--ui-gallery"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet", "--paper", "--ui-gallery", "--viewer"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -40,6 +42,7 @@ var cover: Control
 var fader: ColorRect             # the full game's plain fade between scenes (Liam, Dec 5: no day cards)
 var fade_target := 0.0
 var intro: Control = null
+var viewer: CanvasLayer = null   # the scene viewer, while it's open
 var offered_home := false       # the glowing Head home has been offered for this shift
 
 
@@ -73,7 +76,10 @@ func _ready() -> void:
 				Game.enter_ending()
 			_: _goto(direct)
 	else:
-		show_title(true)
+		var straight := false
+		for a in OS.get_cmdline_user_args(): straight = straight or a == "--viewer" or a.begins_with("--test-viewer=")
+		show_title(not straight)
+		if straight: open_viewer()
 	if "--test-tug" in OS.get_cmdline_user_args():
 		var tt := Node.new()
 		tt.set_script(load("res://scripts/test_tug.gd"))
@@ -119,7 +125,7 @@ func _direct_scene() -> String:
 	var direct := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--scene="): return a.trim_prefix("--scene=")
-		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=") or a.begins_with("--pixels=")): direct = "barn"
+		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=") or a.begins_with("--pixels=") or a.begins_with("--test-viewer=")): direct = "barn"
 	return direct
 
 ## The front end's own sounds, made in code like the demo's (demo: sfx.coin, sfx.click)
@@ -228,6 +234,7 @@ void fragment() {
 	cover.demo_pressed.connect(_on_demo)
 	cover.kitchen_pressed.connect(_on_kitchen)
 	cover.ending_pressed.connect(_on_ending)
+	cover.viewer_pressed.connect(open_viewer)
 	cover.again_pressed.connect(func(): to_main_menu(true))
 	ui.add_child(cover)
 	fader = ColorRect.new()
@@ -274,6 +281,7 @@ func show_title(with_intro: bool) -> void:
 	for c in world.get_children(): c.queue_free()
 	Game.scene = "cover"
 	hud.set_actions([])
+	hud.modulate.a = 1.0            # the golden nail's moment hides it, and Olympus never brought it back
 	cover.show_title()
 	cover.snap(true)
 	if with_intro:
@@ -309,8 +317,16 @@ func _on_ending() -> void:
 ## Back to the title with a fresh run (demo: toMainMenu reloads the page; Play again shows the intro too)
 func to_main_menu(with_intro: bool) -> void:
 	Game.close_tool_shed()
+	if is_instance_valid(viewer): viewer.leave()
 	Game.reset_run()
 	show_title(with_intro)
+
+## The scene viewer: look at any scene, day, animal or tool without playing to it
+func open_viewer() -> void:
+	if is_instance_valid(viewer): return
+	viewer = ViewerScript.new()
+	viewer.main = self
+	add_child(viewer)
 
 ## Pause (demo: openPause): not over the intro or the title
 func open_pause() -> void:
@@ -375,7 +391,7 @@ func _fade(show: bool) -> void:
 
 func _process(dt: float) -> void:
 	fader.color.a = move_toward(fader.color.a, fade_target, dt / 0.5)
-	hud.visible = not (Game.scene in ["cover", "olympus"])      # Olympus has no money or cards on screen
+	hud.visible = not (Game.scene in ["cover", "olympus"]) and not (is_instance_valid(viewer) and not viewer.show_hud)      # Olympus has no money or cards on screen
 	fx.visible = Game.scene != "cover"
 	Game.tick_clock(minf(dt, 0.05), _hoof_done())
 	# the barn finished its last hoof after the bell: offer the way home (demo: endShift)
