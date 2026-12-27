@@ -12,7 +12,7 @@ extends Node3D
 const Painted = preload("res://scripts/ending/person_painted.gd")
 
 var painted: Painted      # the model, and the code that moves it
-var pose_name := "stand"  # "stand", "ask" (a hand out for the cone) or "hold" (the cone up by the face)
+var pose_name := "stand"  # "stand", "ask" (reaching for the cone) or "hold" (the cone up by the face)
 var pose_k := 1.0         # how far into that pose, 0..1
 
 var arms := []            # the two shoulder joints (each has meta "hand" and "elbow")

@@ -72,16 +72,24 @@ def rod(a, b, r, tag, n=6, **kw):
     return add(H.limb("rod%d" % len(obs), [a, b], (r, r), tag, n=n, up=up, **dict(METAL, **kw)))
 
 
+def part(name, n, at):
+    """Make the last n things added one part that the game can move by itself; at: the point it turns about"""
+    o = H.join(name, obs[-n:])
+    del obs[-n:]
+    return (o, at)
+
+
 def finish(name, px, fn, light=(-0.3, -0.5, 0.85), keep=()):
-    """Join everything but the `keep` parts, paint, write the file"""
+    """Join everything but the `keep` parts (from part(): each with its turning point), paint, write the file"""
+    turn = {o.name: at for o, at in keep}
+    keep = [o for o, _ in keep]
     rest = [o for o in obs if o not in keep]
     whole = H.join(name, rest)
     allp = [whole] + list(keep)
     m = H.paint_all(allp, name, px, fn, light=light, samples=16)
     H.put_material(allp, m)
     for o in keep:
-        if o.name == "door":
-            H.pivot(o, (42, 240, 0))
+        H.pivot(o, turn[o.name])
     H.export("shop_" + name)
     obs.clear()
 
@@ -239,9 +247,11 @@ def front():
         [bx(*q, "frame", 0.8, **SMALL) for q in ((x - w / 2 - 3, x - w / 2 + 1, Y0 - 5, Y0 + 1, z - h / 2 - 3, z + h / 2 + 3), (x + w / 2 - 1, x + w / 2 + 3, Y0 - 5, Y0 + 1, z - h / 2 - 3, z + h / 2 + 3),
                                                  (x - w / 2 - 3, x + w / 2 + 3, Y0 - 5, Y0 + 1, z - h / 2 - 3, z - h / 2 + 1), (x - w / 2 - 3, x + w / 2 + 3, Y0 - 5, Y0 + 1, z + h / 2 - 1, z + h / 2 + 3))]
     fr(192, 165, 44, 36)
+    pony_pic = part("pony", 5, (192, Y0 - 1, 192))
     add(H.slab("plaque", [(-15, -17), (-15, 13), (-9, 19), (9, 19), (15, 13), (15, -17), (0, -23)], 2.5, "plaque", at=(253, Y0 - 1.5, 160), bevel=0.8, **SMALL))
     sh = [(248 + 5 - 9 * math.sin(math.radians(a)), Y0 - 4, 160 - 9.5 * math.cos(math.radians(a))) for a in range(-150, 151, 30)]
     add(H.limb("shoe", sh, [(2.0, 1.0)] * len(sh), "steel", n=4, turn=0, p=5, up=(0, 1, 0), **METAL))
+    lucky = part("lucky", 1, (253, Y0 - 4, 160))
     # the door: hangs from its hinge at x = 42, so the game can swing it
     d = []
     D = lambda *a, **k: d.append(bx(*a, **k))
@@ -298,7 +308,7 @@ def front():
         for i, r in enumerate((RED, YEL, MINT, PINK)):
             S.ramp(S.is_("flag%d" % i), r, dv=0.1)
         pony(S, S.is_("picture"), 192, 165)
-    finish("front", 2048, paint, light=(-0.25, 0.35, 0.9), keep=[door])
+    finish("front", 2048, paint, light=(-0.25, 0.35, 0.9), keep=((door, (42, 240, 0)), pony_pic, lucky))
 
 
 def pony(S, m, cx, cz):
@@ -717,8 +727,20 @@ def props():
     # --- the till, an old brass one: drawer, sloping keys, a window for the price, a crank
     x, y = 90.0, -7.0
     bx(x - 20, x + 20, y - 17, y + 15, T, T + 10, "tillwood", 1.2, **SMALL)
-    bx(x - 16.5, x + 16.5, y - 18.2, y - 16, T + 1.8, T + 8.2, "brassd", 0.7, **METAL)
-    add(H.blob("k", 1.6, "steel", at=(x, y - 19, T + 5), **METAL))
+    # its drawer, painted while it's open (15 cm out) so its inside gets light; the game pushes it shut
+    q, n0 = y - 15, len(obs)
+    bx(x - 16.5, x + 16.5, q - 18.2, q - 16, T + 1.8, T + 8.2, "brassd", 0.7, **METAL)
+    add(H.blob("k", 1.6, "steel", at=(x, q - 19, T + 5), **METAL))
+    bx(x - 15.5, x + 15.5, q - 16.2, q + 6, T + 2.2, T + 3, "tillwood", 0.0, **SMALL)
+    for dx in (-15.5, -5.2, 5.2, 14.7):
+        bx(x + dx, x + dx + 0.8, q - 16.2, q + 6, T + 2.6, T + 7.2, "tillwood", 0.0, **SMALL)
+    bx(x - 15.5, x + 15.5, q + 5.2, q + 6, T + 2.6, T + 7.2, "tillwood", 0.0, **SMALL)
+    for i, (dx, h) in enumerate(((-10, 2.6), (0.2, 1.7))):
+        bx(x + dx - 3.6, x + dx + 3.6, q - 14.4, q - 1.5, T + 3, T + 3 + h, "bill", 0.3, **SMALL)
+        bx(x + dx - 3.7, x + dx + 3.7, q - 8.8, q - 7.2, T + 3, T + 3.3 + h, "key", 0.0, **SMALL)
+    for i in range(12):
+        add(H.lathe("c", [(1.3, 0), (1.3, 0.5)], "coin" if i % 3 else "steel", n=8, at=(x + 7.8 + (i % 3) * 2.5 + (i // 3 % 2) * 0.7, q - 13.5 + (i // 3) * 3.6, T + 3 + (i * 7 % 5) * 0.28), rot=((i * 37) % 21 - 10, (i * 53) % 25 - 12, 0), **SMALL))
+    drawer = part("drawer", len(obs) - n0, (x, y - 1.5, T + 5))
     side = [(-16, 0), (-16, 5), (-3, 14), (-1, 24), (4, 29), (11, 29), (14, 24), (14, 0)]
     add(H.slab("till", side, 34, "brass", plane="YZ", at=(x, y, T + 10), bevel=1.2, **dict(METAL, size=6)))
     for sx in (-1, 1):
@@ -738,21 +760,35 @@ def props():
     rod((x + 18, y + 2, T + 20), (x + 23, y + 2, T + 20), 1.0, "steel")
     rod((x + 22.4, y + 2, T + 20), (x + 22.4, y - 7, T + 26), 0.9, "steel")
     add(H.blob("grip", 2.2, "keyr", at=(x + 24.5, y - 7.6, T + 26.4), **SMALL))
+    crank = part("crank", 3, (x + 20, y + 2, T + 20))
     # --- a stack of waffle cones in a striped holder
     x, y = 45.0, -12.0
     add(H.lathe("cup", [(6.4, 0), (7.0, 1), (6.4, 12.5), (7.2, 13.5), (6.4, 13.6), (5.4, 6)], "holder", n=12, at=(x, y, T), **SMALL))
     for i in range(4):
-        add(H.lathe("cone", [(1.4, 0), (5.6, 13.5), (6.0, 13.8), (6.0, 15.6), (5.0, 15.6), (1.0, 4)], "waffle", n=10, at=(x + (i % 2) * 0.3, y, T + 2.6 + i * 3.3), **SMALL))
+        add(H.lathe("cone", [(1.4, 0), (5.6, 13.5), (6.0, 13.8), (6.0, 15.6), (5.0, 15.6), (1.0, 4)], "waffle", n=10, at=(x + (i % 2) * 0.3, y, T + 2.6 + i * 3.3 + (30 if i == 3 else 0)), **SMALL))      # (the top one is painted 30 cm up, in the light; the game sets it down)
+        if i == 2:
+            cones = part("cones", 4, (x, y, T))
+    top_cone = part("top_cone", 1, (x, y, T + 42.5))
     # --- sprinkle jars
+    jars = []
     for i, (jx, jy, r, h, tg) in enumerate(((-12.0, 6.0, 4.6, 12.0, "sprinkle"), (-3.0, 12.0, 4.2, 10.5, "cherry"))):
         add(H.lathe("jar", [(r * 0.92, 0), (r, 1), (r, h * 0.86), (r * 0.82, h)], tg, n=10, at=(jx, jy, T), **SMALL))
         add(H.lathe("lid", [(r * 0.96, 0), (r * 0.96, 2), (r * 0.5, 3), (0.9, 3.2), (1.5, 4.4), (0.8, 5.4)], "steel", n=10, at=(jx, jy, T + h), **METAL))
+        jars.append(part("jar_" + tg, 2, (jx, jy, T)))
     # --- a tip jar, a brass bell and napkins
     add(H.lathe("tips", [(4.4, 0), (5.0, 1.2), (5.0, 10), (4.4, 12), (4.8, 12.8), (4.0, 12.8), (4.0, 9)], "tips", n=10, at=(66.5, 14, T), **SMALL))
+    tips = part("tips", 1, (66.5, 14, T))
+    add(H.lathe("c", [(1.7, 0), (1.7, 0.6)], "coin", n=10, at=(66.5, 14, T + 26), rot=(80, 0, 20), **SMALL))      # drops in when you click the jar
+    tip_coin = part("tip_coin", 1, (66.5, 14, T + 26))
     add(H.lathe("bellb", [(4.6, 0), (4.6, 1.2), (3.6, 1.6)], "tillwood", n=12, at=(24, -14, T), **SMALL))
-    add(H.lathe("bell", [(4.0, 1.6), (3.8, 3.2), (2.6, 4.8), (0.9, 5.4), (0.8, 6.4), (1.3, 6.6), (0.8, 7.4)], "brass", n=12, at=(24, -14, T), **METAL))
+    add(H.lathe("bell", [(4.0, 1.6), (3.8, 3.2), (2.6, 4.8), (0.9, 5.4)], "brass", n=12, at=(24, -14, T), **METAL))
+    bell = part("bell", 1, (24, -14, T + 1.6))
+    add(H.lathe("plunger", [(0.8, 4.6), (0.8, 6.4), (1.3, 6.6), (0.8, 7.4)], "brass", n=12, at=(24, -14, T), **METAL))
+    plunger = part("plunger", 1, (24, -14, T + 5))
     bx(60, 72, -18, -9, T, T + 2, "steel", 0.4, **METAL)
     bx(60.8, 71.2, -16.4, -10.6, T + 1, T + 9.5, "napkin", 0.5, **SMALL)
+    bx(61, 71, -13.7, -13.4, T + 12, T + 21, "napkin", 0.0, **SMALL)      # one to pull out
+    napkin = part("napkin", 1, (66, -13.5, T + 12))
     for yy in (-17.4, -9.6):
         bx(60, 72, yy - 0.5, yy + 0.5, T + 1, T + 7.4, "steel", 0.3, **METAL)
     # --- the step stool
@@ -790,13 +826,15 @@ def props():
         c = S.is_("cherry")
         S.ramp(c, RED, dv=(H.noise2(S.x / 1.6, S.z / 1.6, 5) - 0.5) * 0.5 - 0.02)
         S.ramp(S.is_("napkin"), CREAM, dv=0.02)
+        S.ramp(S.is_("coin"), "gold", dv=0.0)
+        S.ramp(S.is_("bill"), LEAF, dv=0.08)
         t = S.is_("tips")
         S.ramp(t, SKYB, dv=0.12)
         S.ramp(t & (S.z < T + 5.5), "gold", dv=(H.noise2(S.x / 1.3, S.z / 1.3, 8) - 0.5) * 0.5)
         S.ramp(t & (np.abs(S.z - T - 8) < 1.8), CREAM, dv=0.1)
         for m, ax, ay in ((j, -12, 6), (c, -3, 12), (t, 66.5, 14)):      # a bright streak: these are glass
             S.flat(m & (np.abs(S.x - ax + 2.2) < 0.7) & (S.y < ay), "#ffffff", 0.6)
-    finish("props", 1024, paint, light=(-0.2, -0.45, 0.9))
+    finish("props", 1024, paint, light=(-0.2, -0.45, 0.9), keep=[drawer, crank, cones, top_cone, *jars, tips, tip_coin, bell, plunger, napkin])
 
 
 def cone():

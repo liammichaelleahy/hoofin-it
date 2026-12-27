@@ -45,8 +45,8 @@ Most of these only appear on Day 1, on the first hoof.
 | Bell, mid-hoof | That's the bell. Finish the one you're on. | Bell. Finish that one. |
 | Bell, between hooves | That's the bell. Go on home. | (keep) |
 | Pressed Head home | Quittin' time. Go on home. | Quittin' time. |
-| Ending, opening day | Big day, partner. Go on and serve your first customer. | Big day, partner. |
-| Ending, after the cone | Knew you had it in you. Proud of you, partner. | Proud of you, partner. |
+| Ending, opening day | Big day, partner. Go on and serve your first customer. | (cut Dec 27: he isn't in the shop) |
+| Ending, after the cone | Knew you had it in you. Proud of you, partner. | (cut Dec 27: he isn't in the shop) |
 
 Hollis also has lines for the kitchen, but he's quiet at home now, so they never show:
 "Freezer's where the magic is. Go on.", "Upgrades on the door, supper on the shelf.",

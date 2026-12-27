@@ -350,7 +350,6 @@ func _placeholder(name: String) -> Node:
 		(func(): Game.actions.emit(Game.night_actions())).call_deferred()
 	elif name == "ending":
 		(func():
-			Game.say("ending")
 			await get_tree().create_timer(3.0).timeout
 			if Game.scene == "ending": Game.show_end_card()).call_deferred()
 	return c

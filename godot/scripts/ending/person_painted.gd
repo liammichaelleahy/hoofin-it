@@ -31,8 +31,9 @@ const WAYS := {
 		"l": {"w": Vector3(0.185, 0.93, 0.065), "f": Vector3(-0.22, -1, 0.05), "t": Vector3(-0.6, 0.1, 1), "e": Vector3(1, 0, -0.5)}},
 }
 const SIZE := 1.02           # how tall everyone is, against their models
-## The kid's left hand held out for the cone, palm up; then closed round it, up by the cheek
-const ASK := {"w": Vector3(0.20, 0.905, 0.17), "f": Vector3(-0.15, 0.35, 1), "t": Vector3(1, 0.1, 0.1), "e": Vector3(1, -0.8, 0)}
+const FIST_SHADE := Color(0.88, 0.77, 0.79)
+## The kid's left hand reaching out for the cone, thumb up, so it can come down beside the palm; then closed round it, up by the cheek
+const ASK := {"w": Vector3(0.215, 0.865, 0.235), "f": Vector3(-0.35, 0.0, 1), "t": Vector3(0, 1, 0), "e": Vector3(1, -0.8, -0.1)}
 const HOLD := {"w": Vector3(0.235, 0.865, 0.13), "f": Vector3(-0.45, 0.0, 1), "t": Vector3(0, 1, 0), "e": Vector3(1, -0.7, -0.2)}
 
 var p: Node3D                   # the person (person.gd)
@@ -44,6 +45,7 @@ var rest := {}                  # where each part sits when nothing is bent
 var face_mat: ShaderMaterial
 var hand_mesh: Mesh = null      # the open hand's shape and paint, kept while the fist shows
 var hand_paint: Material = null
+var fist_paint: ShaderMaterial  # the fist's own paint (tinted, see animate)
 var fist := 0.0                 # 1 = the left hand is closed round the cone
 var friend: RefCounted = null   # mom: the kid, whose shoulder her hand goes on
 var look_at = null              # a point in the room to look at (Vector3), or null
@@ -71,7 +73,10 @@ func build(person: Node3D, name: String) -> void:
 			"levels": 16.0 if is_face else 12.0, "of": who if is_face else "body"})
 		if is_face: face_mat = n.get_surface_override_material(0)
 	part.head.scale = Vector3.ONE * float(way.head)
-	if part.has("fist_l"): part.fist_l.visible = false
+	if part.has("fist_l"):
+		part.fist_l.visible = false
+		fist_paint = part.fist_l.get_surface_override_material(0).duplicate()
+		part.fist_l.set_surface_override_material(0, fist_paint)
 	for side in ["r", "l"]:
 		p.legs.append(part["thigh_" + side])
 		var arm: Node3D = part["upper_" + side]
@@ -104,6 +109,10 @@ func close_fist(k: float) -> void:
 ## Every frame
 func animate(dt: float) -> void:
 	t += dt
+	# the fist is painted lighter than the open hand (it's right for up by the cheek), so as it closes it starts
+	# in the open hand's shade and brightens on the way up
+	if fist_paint != null:
+		fist_paint.set_shader_parameter("tint", FIST_SHADE.lerp(Color.WHITE, p.pose_k if p.pose_name == "hold" else 0.0))
 	var moved := Vector3.ZERO
 	if last != Vector3.INF: moved = p.position - last
 	moved.y = 0

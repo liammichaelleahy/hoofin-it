@@ -937,6 +937,7 @@ func _pint_labels() -> void:
 func _test_spoon() -> void:
 	var pick := 4
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--seed="): pick = int(a.get_slice("=", 1))
+	if "--all-in" in OS.get_cmdline_user_args(): Game.mix = {"swirl": 3, "crunch": 1 + pick % 3, "special": 1 + pick / 3 % 3}      # with chunks to keep out of
 	seed(pick)                                     # --seed=5 and so on: other scoops
 	await _wait(0.3)
 	open_freezer(); await _wait(1.5)
@@ -965,7 +966,7 @@ func _test_spoon() -> void:
 			for v in verts:
 				var w := t * v
 				var r := Vector2(w.x, w.z).length()
-				if r < ice.r_edge(w.y): deep = maxf(deep, ice.height_at(w.x, w.z) - w.y)
+				if r < ice.r_edge(w.y): deep = maxf(deep, ice.top_at(w.x, w.z) - w.y)
 				elif w.y < 0.15: deep = maxf(deep, minf(r - ice.r_edge(w.y), 0.15 - w.y))
 				if deep > was: was = deep; where = v
 			if deep > 0.010: print("  clip %.1f mm: stroke %d step %d, bowl %s, steep %.2f, under it %.3f, at the spoon's %s" % [deep * 1000, n, q, scooper._at, scooper._pitch, ice.height_at(scooper._at.x, scooper._at.z), where])

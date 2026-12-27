@@ -48,6 +48,7 @@ var gz := PackedFloat32Array()
 var used := PackedByteArray()      # 1 if the point is part of the surface
 var vol0 := 0.0                    # how much ice there was (sum of heights)
 var vol := 0.0                     # how much is left
+var over := PackedFloat32Array()   # how high the mix-ins still in the ice reach over each grid point (-9 = none), for the spoon
 var blobs := []                    # the mix-ins in the ice (node: its model)
 var seeds := [0.0, 0.0]
 var active := false                # a scoop is happening
@@ -117,6 +118,7 @@ func make_ice() -> void:
 	if Game.mix.crunch > 0: _add_pieces(CRUNCH_KIND[Game.mix.crunch - 1], [5, 4, 4], 0.029, 0.034)
 	if Game.mix.special > 0: _add_pieces(SPECIAL_KIND[Game.mix.special - 1], [4, 4, 4], 0.025, 0.030)
 	_map_blobs()
+	_map_tops()
 	vol0 = 0.0
 	for k in IM * IM:
 		h[k] = ITOP + sin(gx[k] * 40 + seeds[0]) * cos(gz[k] * 36 + seeds[1]) * 0.005 - Vector2(gx[k], gz[k]).length() * 0.02
@@ -285,6 +287,47 @@ func _below(p: Vector3) -> bool:
 	return p.y <= height_at(p.x, p.z)
 
 ## The surface height at (x, z), blended between grid points
+## Work out how high each mix-in reaches over each grid point, from its model's real shape
+func _map_tops() -> void:
+	var step := 2 * R / (IM - 1)
+	for b in blobs:
+		var tops := {}
+		b.tops = tops
+		if b.node == null: continue
+		var f: PackedVector3Array = b.node.mesh.get_faces()
+		var tr: Transform3D = b.node.transform
+		for t in range(0, f.size(), 3):
+			var p := tr * f[t]; var q := tr * f[t + 1]; var s := tr * f[t + 2]
+			var det := (q.z - s.z) * (p.x - s.x) + (s.x - q.x) * (p.z - s.z)
+			for v in [p, q, s]:                      # its corners, then every grid point under it
+				var k := clampi(roundi((v.z + R) / step), 0, IM - 1) * IM + clampi(roundi((v.x + R) / step), 0, IM - 1)
+				tops[k] = maxf(tops.get(k, -9.0), v.y)
+			if absf(det) < 1e-9: continue
+			for j in range(maxi(0, ceili((minf(p.z, minf(q.z, s.z)) + R) / step)), mini(IM - 1, floori((maxf(p.z, maxf(q.z, s.z)) + R) / step)) + 1):
+				for i in range(maxi(0, ceili((minf(p.x, minf(q.x, s.x)) + R) / step)), mini(IM - 1, floori((maxf(p.x, maxf(q.x, s.x)) + R) / step)) + 1):
+					var x := i * step - R; var z := j * step - R
+					var a := ((q.z - s.z) * (x - s.x) + (s.x - q.x) * (z - s.z)) / det
+					var c := ((s.z - p.z) * (x - s.x) + (p.x - s.x) * (z - s.z)) / det
+					if a < 0.0 or c < 0.0 or a + c > 1.0: continue
+					tops[j * IM + i] = maxf(tops.get(j * IM + i, -9.0), a * p.y + c * q.y + (1 - a - c) * s.y)
+	_stack_tops()
+
+func _stack_tops() -> void:
+	over.resize(IM * IM)
+	over.fill(-9.0)
+	for b in blobs:
+		if b.found: continue
+		for k in b.tops: over[k] = maxf(over[k], b.tops[k])
+
+## The top of whatever is at (x, z): the ice, or a mix-in standing out of it
+func top_at(x: float, z: float) -> float:
+	var fi := clampf((x + R) / (2 * R) * (IM - 1), 0, IM - 1.001)
+	var fj := clampf((z + R) / (2 * R) * (IM - 1), 0, IM - 1.001)
+	var i := int(fi); var j := int(fj); var u := fi - i; var v := fj - j
+	var k := j * IM + i
+	var ice := lerpf(lerpf(h[k], h[k + 1], u), lerpf(h[k + IM], h[k + IM + 1], u), v)
+	return maxf(ice, maxf(maxf(over[k], over[k + 1]), maxf(over[k + IM], over[k + IM + 1])))
+
 func height_at(x: float, z: float) -> float:
 	var fi := clampf((x + R) / (2 * R) * (IM - 1), 0, IM - 1.001)
 	var fj := clampf((z + R) / (2 * R) * (IM - 1), 0, IM - 1.001)
@@ -342,6 +385,7 @@ func scoop_to(x: float, z: float) -> Dictionary:
 			b.found = true
 			b.node.visible = false
 			found.append(b.kind)
+		if found.size() > 0: _stack_tops()
 	return {"removed": rem, "found": found}
 
 ## How full the spoon is, 0 to 1

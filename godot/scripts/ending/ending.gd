@@ -2,8 +2,8 @@ extends Node3D
 ## The ending: opening day at your own ice cream shop. The camera glides down the street to the
 ## shopfront with your shop's name on the sign, the door bell rings and swings open, and it goes
 ## inside behind the counter. A family comes in; the kid asks for a cone of your flavour. Click the
-## tub, scoop a spoonful, and it goes on a cone and into the kid's hand. They cheer, Hollis is
-## proud, and "The end".
+## tub, scoop a spoonful, and it goes on a cone and into the kid's hand. They cheer, and "The end".
+## (Hollis isn't part of it: Liam, Dec 27.)
 ##
 ## Ported from the demo's ending section: buildShop, startEnding, enterShop, familyEnters, grabTub,
 ## serveCone, kidHappy, endCard, updateShop and kitchenCam("counter"). The people are in person.gd,
@@ -23,6 +23,7 @@ const ScooperScript = preload("res://scripts/kitchen/scooper.gd")
 const PersonScript = preload("res://scripts/ending/person.gd")
 const ShopSet = preload("res://scripts/ending/shop_set.gd")            # the painted shop: models, lettering, lights
 const UIScript = preload("res://scripts/ending/ending_ui.gd")
+const ToysScript = preload("res://scripts/ending/shop_toys.gd")       # the till, the bell and the rest, to play with
 const PeopleLooks = preload("res://scripts/ending/person_looks.gd")   # who they look at, and their picture sheet
 
 const SHOP_X := 0.0
@@ -31,12 +32,15 @@ const DOOR_OPEN := 1.78           # how far the door swings in: past straight, s
 const STEP := 0.19               # the kid's step stool in front of the counter: how high it is
 const SHOW_OPENING_CARD := false  # Game.start_ending() already shows "<shop> / Opening day" before loading this scene
 
+const PLAY := ["shopWait", "shopOrder", "served"]      # when the things on the counter can be played with
+
 @onready var cam: Camera3D = $Camera3D
 
 var painter: PainterScript
 var tw: TweensScript
 var scooper: ScooperScript
 var ui: UIScript
+var toys: ToysScript
 var state := "shopIntro"
 
 var shop: Node3D                 # the shop (everything but the tub and the camera)
@@ -74,6 +78,8 @@ func _ready() -> void:
 	Game.hint.emit("")
 	if SHOW_OPENING_CARD: ui.show_cover(KT.brand_name(), "Opening day")
 	_build_shop()
+	toys = ToysScript.new(); add_child(toys)
+	toys.setup(self)
 	scooper = ScooperScript.new(); add_child(scooper)
 	scooper.setup(cam, ice)
 	scooper.scooped.connect(_serve_cone)
@@ -164,6 +170,7 @@ func _enter_shop() -> void:
 	tw.later(1.4, func():
 		Sfx.play("k_bell")
 		tw.tween(0.6, func(k: float): shop_door.rotation.y = -DOOR_OPEN * Geo.ease_out(k)))
+	tw.later(4.3, func(): tw.tween(0.7, func(k: float): shop_door.rotation.y = -DOOR_OPEN * (1 - Geo.ease_in_out(k))))      # it shuts behind you
 	tw.tween(5.2, func(k: float):
 		var e := Geo.ease_in_out(k)
 		cur_pos = catmull_rom(path, e)
@@ -171,44 +178,71 @@ func _enter_shop() -> void:
 		func():
 			_counter_cam()
 			state = "shopWait"
-			Game.say("ending")
 			_family_enters())
 
-## The family walks in one after another; the kid raises a hand and asks for a cone (demo: familyEnters)
+## The family comes along the pavement from out of sight, round the wall and in at the door (it opens as the kid
+## gets there), one after another (demo: familyEnters; Liam, Dec 27: they used to pop up in the doorway)
 func _family_enters() -> void:
-	Sfx.play("k_bell")
-	shop_door.rotation.y = -DOOR_OPEN
+	var last_in := 0.0
 	for i in spots.size():
 		var p: PersonScript = spots[i][0]
-		# up the middle of the doorway, well past the end of the open door, then over to their spot (Liam,
-		# Dec 13 and 26: they walked through the door)
-		var path := [Vector3(1.0, 0, -2.95 - i * 0.62), Vector3(1.0, 0, FZ + 1.2), spots[i][1]]
-		var l1: float = path[0].distance_to(path[1]); var l2: float = path[1].distance_to(path[2])
-		var dur := (l1 + l2) / 1.25
-		p.visible = true
-		p.position = path[0]
-		p.walk = 3
-		tw.later(i * 0.35, func():
+		# behind the wall to the right of the door, along the pavement, up the middle of the doorway, well past
+		# the end of the open door, then over to their spot
+		var way := _rounded([Vector3(2.9, 0, -3.35), Vector3(1.75, 0, -3.35), Vector3(1.02, 0, -2.85), Vector3(1.0, 0, FZ + 1.2), spots[i][1]])
+		var whole: float = way[-1].w
+		var dur := whole / 1.35
+		var wait := i * 0.75
+		last_in = maxf(last_in, wait + dur)
+		p.position = Vector3(way[0].x, 0, way[0].z)
+		tw.later(maxf(wait, 0.01), func():
+			p.visible = true
+			p.walk = 3
 			tw.tween(dur, func(k: float):
-				var d := (l1 + l2) * lerpf(k, Geo.ease_in_out(k), 0.5)
-				var q: Vector3 = path[0].lerp(path[1], minf(1.0, d / l1)) if d < l1 else path[1].lerp(path[2], (d - l1) / l2)
+				var d := whole * lerpf(k, 1.0 - (1.0 - k) * (1.0 - k), 0.3)
+				var q := _along_way(way, d)
 				p.position.x = q.x
 				p.position.z = q.z
 				# the kid's last step is a hop up on the step stool, to see over the counter
 				if p == kid:
-					p.floor_y = STEP * smoothstep(0.80, 0.92, k)
-					p.base = sin(clampf((k - 0.78) / 0.2, 0.0, 1.0) * PI) * 0.12,
+					var hop := clampf((0.50 - (whole - d)) / 0.42, 0.0, 1.0)
+					p.floor_y = STEP * smoothstep(0.3, 0.75, hop)
+					p.base = sin(hop * PI) * 0.12,
 				func(): p.walk = 0))
-	tw.later(3.55, func():
+	tw.later(1.0, func():
+		Sfx.play("k_bell")
+		tw.tween(0.5, func(k: float): shop_door.rotation.y = -DOOR_OPEN * Geo.ease_out(k)))
+	tw.later(last_in + 0.1, func():
 		tw.tween(0.5, func(k: float): shop_door.rotation.y = -DOOR_OPEN * (1 - k))
-		tw.tween(0.4, func(k: float): kid.strike("ask", Geo.ease_out(k)))
 		ui.bubble(kid, "One scoop of that one, please!", 0.32)
+		# two little bounces on their toes (Liam, Dec 27: no more hand up in the air)
+		for t in [0.15, 0.5]:
+			tw.later(t, func(): tw.tween(0.3, func(k: float): kid.base = sin(k * PI) * 0.045, func(): kid.base = 0.0))
 		state = "shopOrder")
+
+## A smooth line through some points on the floor: Vector4(x, y, z, metres walked so far)
+static func _rounded(pts: Array) -> Array:
+	var out := []
+	var far := 0.0
+	for i in 121:
+		var q := catmull_rom(pts, i / 120.0)
+		if i > 0: far += q.distance_to(Vector3(out[-1].x, out[-1].y, out[-1].z))
+		out.append(Vector4(q.x, q.y, q.z, far))
+	return out
+
+static func _along_way(way: Array, d: float) -> Vector3:
+	for i in range(1, way.size()):
+		if way[i].w >= d:
+			var a: Vector4 = way[i - 1]; var b: Vector4 = way[i]
+			var m := a.lerp(b, clampf((d - a.w) / maxf(1e-5, b.w - a.w), 0.0, 1.0))
+			return Vector3(m.x, m.y, m.z)
+	return Vector3(way[-1].x, way[-1].y, way[-1].z)
 
 ## Pick up the tub and hold it tipped toward you (demo: grabTub)
 func grab_tub() -> void:
 	if state != "shopOrder": return
 	state = "toTub"
+	toys.leave()
+	ui.drop(kid)
 	Game.hint.emit("")
 	Sfx.play("k_pop")
 	tub.reparent(cam, true)
@@ -271,12 +305,17 @@ func _serve_cone() -> void:
 				var hand := kid.hand(1)
 				cone.reparent(self, true)
 				var c0 := cone.position; var q0 := cone.quaternion
-				tw.tween(1.0, func(k2: float):
-					var e2 := Geo.ease_in_out(k2)
-					var hp := hand.global_position + Vector3(0, 0.02, 0.06)
-					cone.position = c0.lerp(hp, e2) + Vector3(0, sin(k2 * PI) * 0.12, 0)
-					cone.quaternion = q0.slerp(Quaternion.IDENTITY, e2),
+				# the kid reaches out; it comes to just above the hand, then straight down beside the palm, and the
+				# fingers close round it (Liam, Dec 27: it went through the hand)
+				tw.tween(0.5, func(k2: float): kid.strike("ask", Geo.ease_in_out(k2)))
+				tw.tween(1.35, func(k2: float):
+					var over := smoothstep(0.0, 0.70, k2); var low := smoothstep(0.66, 0.97, k2)
+					var spot := kid.cone_spot()
+					cone.position = c0.lerp(spot + Vector3(0, 0.17, 0), over) + Vector3(0, sin(over * PI) * 0.12, 0) - Vector3(0, 0.17 * low, 0)
+					cone.basis = Basis(q0.slerp(Quaternion.IDENTITY, over)).scaled(Vector3.ONE * lerpf(1.0, kid.cone_size(), over))
+					kid.grip(smoothstep(0.90, 1.0, k2)),
 					func():
+						kid.grip(1.0)
 						cone.reparent(hand, true)
 						_kid_happy())))
 
@@ -298,15 +337,9 @@ func _dress_cone() -> void:
 
 ## The kid hops and cheers, sparkles fly, the family grins (demo: kidHappy)
 func _kid_happy() -> void:
-	ui.clear_bubbles()
-	# the kid hugs the cone up by their face and hops
-	var c0: float = cone.global_basis.get_scale().x
-	tw.tween(0.4, func(k: float):
-		var e := Geo.ease_out(k)
-		kid.strike("hold", e)
-		kid.grip(e)
-		cone.global_basis = Basis.from_scale(Vector3.ONE * lerpf(c0, kid.cone_size(), e))      # upright, scoop on top
-		cone.global_position = kid.cone_spot())
+	# the kid hugs the cone up by their face and hops (_process keeps it in the hand)
+	kid.strike("hold", 0.0)
+	tw.tween(0.4, func(k: float): kid.strike("hold", Geo.ease_out(k)))
 	for t in [0.0, 0.45]:
 		tw.later(t, func():
 			tw.tween(0.4, func(k: float): kid.base = sin(k * PI) * 0.18, func(): kid.base = 0.0))
@@ -315,20 +348,26 @@ func _kid_happy() -> void:
 		mom.set_mood("grin")
 		dad.set_mood("grin"))
 	var top := kid.to_global(Vector3(0, kid.head_top, 0))
-	for i in 26:
-		var sp := _sprite(glow_tex[i % 3], 0.12)
-		add_child(sp)
-		sp.global_position = top
-		sparkles.append({"sprite": sp, "t": 0.0, "v": Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 1.4), randf_range(-0.4, 0.6))})
+	for i in 26: sparkle(top)
 	Sfx.play("k_cheer")
 	ui.bubble(kid, "Whoa. This is really good.", 0.32)
-	tw.later(1.3, func(): ui.bubble(mom, "Good luck today. We’ll be back.", 0.25, true))
-	tw.later(2.6, func(): Game.say("proud"))
-	tw.later(6.2, _end_card)
+	# one at a time, so each bubble sits over whoever's talking (Liam, Dec 27: two at once pushed each other aside)
+	tw.later(2.5, func(): ui.drop(kid))
+	tw.later(2.8, func(): ui.bubble(mom, "Good luck today. We’ll be back.", 0.25, true))
+	tw.later(6.6, _end_card)
+
+func sparkle(from: Vector3, big := 1.0) -> void:
+	var sp := _sprite(glow_tex[randi() % 3], 0.12)
+	add_child(sp)
+	sp.global_position = from
+	sparkles.append({"sprite": sp, "t": 0.0, "v": Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 1.4), randf_range(-0.4, 0.6)) * big})
 
 ## "The end" (demo: endCard)
 func _end_card() -> void:
 	if Game.viewing: return      # the scene viewer has its own button for the card
+	if toys.quiet() < 3.0:       # you're playing with the till: it can wait
+		tw.later(0.5, _end_card)
+		return
 	ui.clear_bubbles()
 	state = "end"
 	Game.show_end_card()   # the front end's end card, with Play again (back to the intro)
@@ -391,6 +430,7 @@ static func catmull_rom(pts: Array, t: float) -> Vector3:
 func _process(delta: float) -> void:
 	var dt := minf(0.05, delta)
 	tw.step(dt)
+	toys.step(dt)
 	PeopleLooks.glance(self)
 	for p in [kid, mom, dad]: p.animate(dt)       # (the kid first: mom's hand follows the kid's shoulder)
 	if cone.get_parent() == kid.hand(1) and kid.pose_name == "hold":
@@ -420,7 +460,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			down = true
-			if state == "shopOrder":
+			if state in PLAY and toys.click(e.position): pass
+			elif state == "shopOrder":
 				if _hit_tub(e.position): grab_tub()
 			elif state == "scoop":
 				scooper.move(e.position, true, true)
@@ -431,8 +472,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if state == "scoop":
 			scooper.move(e.position, false, down)
 			Input.set_default_cursor_shape(Input.CURSOR_CROSS if scooper.spoon.visible else Input.CURSOR_ARROW)
-		elif state == "shopOrder":
-			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if _hit_tub(e.position) else Input.CURSOR_ARROW)
+		elif state in PLAY:
+			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if toys.hover(e.position) or state == "shopOrder" and _hit_tub(e.position) else Input.CURSOR_ARROW)
 
 ## Is the mouse over the tub?
 func _hit_tub(pos: Vector2) -> bool:
@@ -487,12 +528,15 @@ func _self_test() -> void:
 	await _wait(1.5)
 	await _shot("3_inside")
 	while state != "shopWait": await get_tree().process_frame
-	for f in 6:
+	for f in 9:
 		await _wait(0.5)
 		await _shot("3_walk%d" % f)
 	while state != "shopOrder": await get_tree().process_frame
 	await _wait(0.6)
 	await _shot("4_order")
+	if not "--handoff" in OS.get_cmdline_user_args():            # (--handoff: straight on to the scoop and the cone)
+		var bad: int = await toys.check(_shot)
+		print("TOYS %d failed" % bad)
 	var tp := cam.unproject_position(tub.global_position)
 	_mouse(tp, true); _mouse(tp, false)
 	await _wait(0.45)
@@ -509,18 +553,29 @@ func _self_test() -> void:
 	_mouse(sp, false)
 	await _wait(0.3)
 	await _shot("6_cone")
-	await _wait(1.6)
+	while cone.get_parent() == cam: await get_tree().process_frame
+	# the handoff, close up
+	var keep := [cur_pos, cur_look]
+	Engine.time_scale = 0.3                       # (slowed down, so the pictures are close together)
+	for f in 12:
+		await _wait(0.72 if f == 0 else 0.055)
+		cur_pos = kid.cone_spot() + Vector3(-0.12, 0.16, 0.42); cur_look = kid.cone_spot() + Vector3(0, 0.05, 0)
+		_place_cam()
+		await _shot("6_hand%d" % f)
+	Engine.time_scale = 1.0
+	cur_pos = keep[0]; cur_look = keep[1]
+	await _wait(0.8)
 	await _shot("7_happy")
-	await _wait(2.5)
+	await _wait(2.9)
 	await _shot("8_mom")
 	# a close look at the kid's hand round the cone, then back
-	var keep := [cur_pos, cur_look]
+	keep = [cur_pos, cur_look]
 	var cp := cone.global_position
 	cur_pos = cp + Vector3(0.02, 0.06, 0.16); cur_look = cp
 	_place_cam()
 	await _shot("10_hand")
 	cur_pos = keep[0]; cur_look = keep[1]
 	_place_cam()
-	await _wait(4.0)
+	await _wait(4.4)
 	await _shot("9_end")
 	get_tree().quit()

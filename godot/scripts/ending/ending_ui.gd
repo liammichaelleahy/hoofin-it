@@ -13,7 +13,7 @@ const MUTED := Color("6b5a4e")
 const RUST := Color("a9472a")
 const BUBBLE := Color("fffaf0")
 
-var bubbles := []          # {root, panel, person, dy, age}
+var bubbles := []          # {root, panel, person, dy, age, out (fading out: seconds so far, or -1)}
 var cover: ColorRect
 
 ## The little triangle under a bubble, pointing at the speaker
@@ -67,40 +67,42 @@ func bubble(person: Node3D, text: String, dy := 0.25, small := false) -> void:
 	var tail := _Tail.new()
 	root.add_child(tail)
 	root.modulate.a = 0.0
-	bubbles.append({"root": root, "panel": panel, "person": person, "dy": dy, "age": 0.0})
+	bubbles.append({"root": root, "panel": panel, "person": person, "dy": dy, "age": 0.0, "out": -1.0})
 
 ## Remove all the bubbles (demo: clearBubbles)
 func clear_bubbles() -> void:
 	for b in bubbles: b.root.queue_free()
 	bubbles = []
 
-## Keep each bubble over its speaker's head; they pop in over a third of a second
+## Fade out what someone's saying
+func drop(person: Node3D) -> void:
+	for b in bubbles: if b.person == person and b.out < 0.0: b.out = 0.0
+
+## Keep each bubble centred over its speaker's head; they pop in over a third of a second
 func update_bubbles(cam: Camera3D, dt: float) -> void:
-	for b in bubbles:
+	for b in bubbles.duplicate():
 		b.age += dt
 		var k := minf(1.0, b.age / 0.35)
+		if b.out >= 0.0:
+			b.out += dt
+			if b.out >= 0.25:
+				b.root.queue_free()
+				bubbles.erase(b)
+				continue
 		var person: Node3D = b.person
 		var wp := person.to_global(Vector3(0, person.head_top + b.dy, 0))
 		var behind := cam.is_position_behind(wp)
 		b.root.visible = not behind
 		var sp := cam.unproject_position(wp)
 		var panel: PanelContainer = b.panel
-		b.root.position = sp + Vector2(0, 8 * (1 - k))
-		panel.position = Vector2(-panel.size.x / 2, -panel.size.y - 9)
-		# keep the whole bubble on the screen: below the coins and the Menu button's row, and off the sides
+		# keep the whole bubble on the screen. If it has to move over, its little tail still points at whoever's talking
 		var scr := get_viewport().get_visible_rect().size
-		b.root.position.y = maxf(b.root.position.y, panel.size.y + 9 + 12)
-		b.root.position.x = clampf(b.root.position.x, panel.size.x / 2 + 12, maxf(panel.size.x / 2 + 12, scr.x - panel.size.x / 2 - 12))
-		b.root.modulate.a = k
+		b.root.position = Vector2(sp.x, maxf(sp.y + 8 * (1 - k), panel.size.y + 9 + 12))
+		var half := panel.size.x / 2
+		var mid := clampf(sp.x, half + 12, maxf(half + 12, scr.x - half - 12))
+		panel.position = Vector2(mid - sp.x - half, -panel.size.y - 9)
+		b.root.modulate.a = k * (1.0 - clampf(b.out / 0.25, 0.0, 1.0))
 		if Look.painted(): b.root.position = b.root.position.round(); panel.position = panel.position.round()
-	# two bubbles that would overlap slide apart sideways, the left speaker's to the left
-	if bubbles.size() == 2:
-		var l: Dictionary = bubbles[0]; var r: Dictionary = bubbles[1]
-		if l.root.position.x > r.root.position.x: var swap := l; l = r; r = swap
-		var over: float = l.root.position.x + l.panel.size.x / 2 + 10 - (r.root.position.x - r.panel.size.x / 2)
-		if over > 0.0:
-			l.root.position.x -= over / 2
-			r.root.position.x += over / 2
 
 
 # ---------- the full-screen cards ----------

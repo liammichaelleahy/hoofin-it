@@ -13,10 +13,15 @@ static func glance(e: Node) -> void:
 	var you: Vector3 = e.cam.global_position
 	var face: Vector3 = e.kid.global_position + Vector3(0, 1.0, 0)
 	var s := Time.get_ticks_msec() * 0.001
-	e.kid.painted.look_at = you if e.state != "served" else (e.cone.global_position if fposmod(s, 5.0) < 2.4 else you)
+	e.kid.painted.look_at = you
+	if e.state == "served": e.kid.painted.look_at = e.cone.global_position if e.kid.pose_name != "hold" or fposmod(s, 5.0) < 2.4 else you
+	elif e.state == "shopOrder" and fposmod(s, 4.0) < 1.8: e.kid.painted.look_at = e.tub.global_position      # that one!
 	# the grown-ups look at you, and down at the kid now and then
 	e.mom.painted.look_at = face if fposmod(s, 9.0) < 3.0 or (e.state == "served" and fposmod(s, 6.0) < 3.0) else you
 	e.dad.painted.look_at = face if fposmod(s + 4.0, 11.0) < 2.6 else you
+	# everyone looks when you ring something
+	if e.toys.look_here != null:
+		for p in [e.kid, e.mom, e.dad]: p.painted.look_at = e.toys.look_here
 
 
 # ---------- the picture sheet ----------

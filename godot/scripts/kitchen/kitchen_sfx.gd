@@ -11,6 +11,20 @@ extends RefCounted
 
 static func bake_all() -> void:
 	if Sfx._baked.has("k_cheer"): return       # already baked earlier this run
+	# the shop's things to play with
+	_bake("k_ding", 1.0, func():
+		tone(2349, 0.95, "sine", 0.12); tone(4710, 0.5, "sine", 0.04); tone(6480, 0.2, "sine", 0.025); noise("highpass", 5000, 0.7, 0.05, 0.02))
+	_bake("k_ratchet", 0.35, func():
+		for i in 6: noise("bandpass", 1900 + i * 130, 3, 0.16, 0.025, i * 0.042, 0.002))
+	_bake("k_chaching", 1.0, func():
+		noise("lowpass", 500, 1, 0.22, 0.08); tone(1976, 0.5, "sine", 0.09); tone(2637, 0.85, "sine", 0.10, 0, 0.09); tone(5274, 0.4, "sine", 0.03, 0, 0.09)
+		for i in 7: noise("bandpass", randf_range(4200, 7000), 6, 0.10, 0.04, 0.14 + i * 0.045 + randf() * 0.02, 0.002))
+	_bake("k_rattle", 0.5, func():
+		for i in 14: noise("bandpass", randf_range(3000, 5600), 3, 0.10, 0.022, i * 0.032 + randf() * 0.012, 0.002))
+	_bake("k_clink", 0.4, func():
+		tone(3520, 0.3, "sine", 0.07); tone(5587, 0.18, "sine", 0.05); tone(4186, 0.2, "sine", 0.04, 0, 0.07); noise("highpass", 5000, 0.7, 0.06, 0.02))
+	_bake("k_paper", 0.3, func():
+		noise("highpass", 2600, 0.7, 0.09, 0.09); noise("bandpass", 4200, 1.2, 0.08, 0.14, 0.09))
 	_bake("k_scoop", 0.2, func(): noise("lowpass", randf_range(500, 900), 0.7, 0.12, 0.12))
 	_bake("k_thud", 0.25, func():
 		noise("lowpass", 260, 1, 0.3, 0.18); tone(110, 0.12, "sine", 0.12, 60))

@@ -218,10 +218,9 @@ var _lesson_until := 0           # when the lesson that's up has had its time
 func say(key: String) -> void:
 	if scene == "kitchen" and not ending: return      # the evening is yours: no commentary at home
 	if talking: return                                  # his start-of-day talk comes first
-	if not key in ["ending", "proud"]:                  # (opening day's)
-		if viewing or taught.has("say_" + key): return
-		if not _lessons.is_empty() or Time.get_ticks_msec() < _lesson_until: return     # not over a lesson; next time, then
-		taught["say_" + key] = true
+	if viewing or taught.has("say_" + key): return
+	if not _lessons.is_empty() or Time.get_ticks_msec() < _lesson_until: return     # not over a lesson; next time, then
+	taught["say_" + key] = true
 	say_hold_ms = SAY_SHOWN_MS
 	said.emit(key)
 

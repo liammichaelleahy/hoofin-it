@@ -190,7 +190,7 @@ const CRUNCH_SOLE := [1, 2, 3]
 
 # everything Old Hollis says while you work (his start-of-day talks are below)
 # (Each is said once a run, the first time it happens: Liam, Dec 26, "he doesn't need to talk unless there's a new
-# thing". "ending" and "proud" belong to opening day.)
+# thing". He isn't in the shop on opening day: Liam, Dec 27.)
 const LINES := {
 	"find": "Horses carry half the county in their feet.",
 	"rare": "That ain't dirt. That's history.",
@@ -199,8 +199,6 @@ const LINES := {
 	"pink": "Easy, that sole's thin.",
 	"frog": "Mind the frog.",
 	"hurt": "Whoa! That comes out of your pay.",
-	"ending": "Big day, partner.",
-	"proud": "Proud of you, partner.",
 }
 
 # What Hollis teaches, once a run each, the first time you meet it (Game.teach; Liam, Dec 26: "more tutorial and

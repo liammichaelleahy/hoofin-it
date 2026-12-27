@@ -121,7 +121,7 @@ func _turned(yaw: float, pitch: float, roll: float) -> Basis:
 func _blocked(p: Vector3) -> bool:
 	var r := Vector2(p.x, p.z).length()
 	if r > ice.r_edge(p.y) - 0.005: return p.y < RIM
-	return p.y < ice.height_at(p.x, p.z) + 0.002
+	return p.y < ice.top_at(p.x, p.z) + 0.002
 
 ## Ease toward the spot under the mouse, then make room: in from the carton, up off the ice, and steeper till
 ## the handle clears them both
@@ -156,7 +156,7 @@ func _pose(dt: float) -> void:
 			var shove := Vector2.ZERO
 			for q in _bowl:
 				var p := b * q
-				if ice.height_at(at.x + p.x, at.z + p.z) - p.y > y + 0.012: shove -= Vector2(p.x, p.z)
+				if ice.top_at(at.x + p.x, at.z + p.z) - p.y > y + 0.012: shove -= Vector2(p.x, p.z)
 			if shove.length() > 0.001:
 				shove = shove.normalized() * 0.005
 				at.x += shove.x; at.z += shove.y
@@ -164,7 +164,7 @@ func _pose(dt: float) -> void:
 			var low := -1.0
 			for q in _bowl:                        # up off the ice
 				var p := b * q
-				low = maxf(low, ice.height_at(at.x + p.x, at.z + p.z) - BITE - p.y)
+				low = maxf(low, ice.top_at(at.x + p.x, at.z + p.z) - BITE - p.y)
 			y = maxf(low, minf(y, low + 0.05))
 			if not moved: break
 		var hit := false

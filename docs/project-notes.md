@@ -50,6 +50,14 @@ Working notes for Hoofin' It: where things live, how changes get made, what's se
   - **Carrots** (`barn/carrots.gd`, `blender/carrots`): a pail on the left shelf. Click it to take one, hold it out to the left, and the animal leans in and eats it. No pay or bonus, no limit. The centaur and satyr stay out of sight. Test: `-- --day=2 --hoof=cow --carrot-test`.
   - **The logo is cream on barn red** (Liam, Dec 27, from seven colour versions; drawn by `tools/art/logo.py`). The others were deleted; git history has them (commit `54a6689`).
   - Approved in the review doc and taken out of it: tools staying in hand, picks pressing in, the rag, all six kitchen changes, the flat shop tubs, the flavour's label, the family.
+- **The shop on opening day, from Liam's list (Dec 27):**
+  - The family walks in along the pavement from out of sight, instead of popping up in the doorway. The kid no longer holds a hand up while ordering; they reach out only when the cone is coming, and it comes down beside the palm before the fingers close.
+  - The spoon rests on the mix-in chunks instead of sinking through them, here and in the kitchen (`ice.top_at()`).
+  - Speech bubbles come one at a time, centred over whoever is talking.
+  - **Things to play with** (`ending/shop_toys.gd`): the till, bell, two jars, tip jar, cones, napkins, pony picture and lucky horseshoe. The end card waits while you're playing with them.
+  - **Hollis isn't in the shop at all** (Liam: "he doesn't need to be part of it"). His two lines there are gone.
+  - **Still to talk through:** the family's lines (Liam: they "still need work"; left as they are for now).
+  - Self-test: `--scene=ending --test-ending --all-in` (add `--handoff` to skip the toys and go straight to the cone).
 - **A shorter game: about 2 and a half hours (Liam, Dec 26: play-testers take longer than planned).** Goals are $50, $500, $3,000, $10,500 and $28,000 (days 2 to 5 were $500, $3,500, $17,500 and $60,000), and the last day's tools cost half ($15,400 in all, was $30,600), so they can still all be bought about halfway through it. The balancing test puts the days at about 5, 21, 32, 41 and 45 minutes, 140 to 151 minutes in all with the evenings, depending on the mix-ins. **Its hoof times are still guesses:** real times from the testers would make it much better.
 - **Liam's review of the art overhaul (Dec 26).** They approved it (merged into `main`) with fixes, which are on the branch `review-fixes`, built but waiting for Liam's play-test. The notes, ticked off, and what is still to pick: `docs/art-review-dec26.md`. What's new:
   - **Tools:** they stay in your hand wherever the mouse goes, picks cut where the blade is rounded and press in while you hold, and powered tools reach only as far as their disc. The Silver shears became a Silver rasp, and the Steam nailer sits between the Sledge and the Twin nailer. Steam, lightning, embers and glitter: `look/magic.gd`.
