@@ -21,11 +21,12 @@ const WIDE := 328.0                # the panel's width
 const SEED := 1234                 # the same mud every time
 const PLACES := [["barn", "Barn"], ["kitchen", "Kitchen"], ["ending", "Shop"], ["olympus", "Olympus"], ["cards", "Title and cards"], ["finds", "Finds"]]
 const STEPS := [["shoe", "Old shoe"], ["muddy", "Muddy"], ["half", "Half clean"], ["rag", "Rag"], ["trim", "Trimming"], ["nail", "New shoe"], ["done", "Finished"], ["golden", "Golden nail"]]
+const OLD_OLYMPUS := [["rise", "Rising up"], ["anvil", "At the anvil"], ["stars", "The stars"], ["end", "The end"]]      # the first version of that ending
 const LAST_DAY := 5
 const MOMENTS := {
 	"kitchen": [["room", "The room"], ["plain", "First night's freezer"], ["vanilla", "First night's plain pint"], ["open", "Freezer open"], ["hold", "Pint in hand"], ["lid", "Lid off"], ["half", "Half eaten"], ["bin", "Into the bin"]],
 	"ending": [["street", "From the street"], ["family", "Family walks in"], ["order", "Kid's order"], ["scoop", "Scooping"], ["happy", "Happy kid"], ["end", "The end"]],
-	"olympus": [["rise", "Rising up"], ["anvil", "At the anvil"], ["stars", "The stars"], ["end", "The end"]],
+	"olympus": [["rise", "Rising up"], ["table", "Table of tools"], ["oldstars", "Old stars"], ["dust", "Stardust"], ["belt", "Asteroid belt"], ["nails", "Hammering stars"], ["stars", "The stars"], ["end", "The end"]],
 	"cards": [["title", "Title"], ["opening", "Opening day"], ["end", "Shop ending"], ["olympus", "Olympus ending"]],
 	"finds": [["0", "Farm"], ["1", "Wild"], ["2", "Myth"]],
 }
@@ -36,7 +37,7 @@ var place := "barn"
 var day := 1
 var animal := "quarter"
 var step := "muddy"
-var moment := {"kitchen": "room", "ending": "order", "olympus": "anvil", "cards": "title", "finds": "0"}
+var moment := {"kitchen": "room", "ending": "order", "olympus": "table", "cards": "title", "finds": "0"}
 var tools := {"pick": 0, "trim": 0, "hammer": 0}
 var mix := {"swirl": 1, "crunch": 0, "special": 1}
 var earlier := false               # list the earlier days' animals too
@@ -162,6 +163,13 @@ func render() -> void:
 			_row("Time of day", [[false, "Day"], [true, "Night"]], main.cover.dark, func(v): main.cover.dark = v; go())
 			_note("Night only changes the title. The buttons here are just for looking at.")
 		"finds": _row("Finds from", MOMENTS.finds, moment.finds, _set_moment)
+		"olympus":
+			_row("Version", [[false, "New"], [true, "Old"]], Game.olympus_old, func(v):
+				Game.olympus_old = v
+				if not moment.olympus in ["rise", "stars", "end"]: moment.olympus = "anvil" if v else "table"
+				go())
+			_row("Moment", OLD_OLYMPUS if Game.olympus_old else MOMENTS.olympus, moment.olympus, _set_moment)
+			if not Game.olympus_old: _note("You can play it from any of these.")
 		_: _row("Moment", MOMENTS[place], moment[place], _set_moment)
 	_rule()
 	if place in ["barn", "kitchen", "ending"]:
@@ -539,11 +547,18 @@ func _go_olympus(_me: int) -> void:
 	var s := scene()
 	var m: String = moment.olympus
 	if m == "rise": return                         # this one plays
-	_ahead(s, 15.0, func(): return s.state == "set")
-	_ahead(s, 1.2)
-	if m == "anvil": return
-	for i in s.HITS:
-		s.strike(); _ahead(s, 0.6)
+	if Game.olympus_old:
+		_ahead(s, 15.0, func(): return s.state == "set")
+		_ahead(s, 1.2)
+		if m == "anvil": return
+		for i in s.HITS:
+			s.strike(); _ahead(s, 0.6)
+	else:
+		for what in ["table", "oldstars", "dust", "belt", "nails"]:
+			_ahead(s, 15.0, func(): return s.state == what)
+			_ahead(s, 1.0)
+			if m == what: return
+			s.finish_step()
 	_ahead(s, 25.0, func(): return s.lines != null)
 	_ahead(s, 1.8)
 	if m == "end":
@@ -733,7 +748,7 @@ func _test_scenes() -> void:
 			var s := scene()
 			var state: String = s.state if s and "state" in s else ""
 			var want: String = {"kitchen open": "open", "kitchen plain": "open", "kitchen vanilla": "scoop", "kitchen hold": "lid", "kitchen lid": "scoop", "kitchen half": "scoop", "kitchen bin": "finishing",
-				"ending family": "shopWait", "ending order": "shopOrder", "ending scoop": "scoop", "ending happy": "served", "olympus anvil": "set", "olympus stars": "sky"}.get(p + " " + m[0], state)
+				"ending family": "shopWait", "ending order": "shopOrder", "ending scoop": "scoop", "ending happy": "served", "olympus table": "table", "olympus oldstars": "oldstars", "olympus dust": "dust", "olympus belt": "belt", "olympus nails": "nails", "olympus stars": "sky"}.get(p + " " + m[0], state)
 			_check(state == want, "%s, %s: %s (%d ms)" % [p, m[0], state, took])
 
 func _find_chip(words: String) -> Button:

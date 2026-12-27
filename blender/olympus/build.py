@@ -1,6 +1,6 @@
 """The Olympus ending's temple, anvil, golden shoe, hammer and clouds, in the painted-pixel style (Dec 23, 2026).
 
-    ONLY=<group> Blender -b --factory-startup --python blender/olympus/build.py      (groups: temple anvil clouds)
+    ONLY=<group> Blender -b --factory-startup --python blender/olympus/build.py      (groups: temple anvil clouds table sky)
 
 Writes godot/models/olympus_<group>.glb. Game units are metres here (the temple is 6 m across), so everything
 is in cm; Blender's -Y faces the camera. The places are scripts/ending/olympus.gd's own: the floor at 60, the
@@ -167,6 +167,83 @@ def anvil():
     return [body, shoe, P.join("hammer", ho)], 1024
 
 
+def table():
+    """The marble table the divine tools wait on (the new Olympus, Dec 27): a long slab on two scrolled legs, a gold
+    edge, and a blue cloth with gold hems down the middle. Its top is at 100."""
+    cloth = P.paint("teal", kind="cloth", ramp_colors=["#141c4a", "#1f3474", "#31559c", "#4a7cc0", "#7fb0dc", "#c8e6f2"], size=6, base=0.5, light=0.14)
+    o = [P.box("slab", (150, 62, 7), marble, at=(0, 0, 95.5), bevel=1.6),
+         P.box("edge", (146, 58, 3.4), gold, at=(0, 0, 90.6), bevel=0.8),
+         P.box("apron", (136, 50, 9), marble2, at=(0, 0, 84.6), bevel=1.0)]
+    for x in (-52, 52):
+        o.append(P.box("plinth", (30, 48, 7), marble, at=(x, 0, 63), bevel=1.4))
+        o.append(P.box("leg", (18, 38, 16), marble, at=(x, 0, 73.4), bevel=1.6))
+        for y in (-20, 20):
+            o.append(P.sweep("scroll", [(x - 11, y, 77), (x + 11, y, 77)], (5, 5), marble, sides=10, up=(0, 0, 1)))
+            for sx in (-1, 1):
+                o.append(P.sweep("eye", [(x + sx * 10.6, y, 77), (x + sx * 12, y, 77)], (2, 2), gold, sides=8, up=(0, 0, 1)))
+    sun = [(math.cos(math.pi * i / 10) * (7 if i % 2 else 4), 84.8 + math.sin(math.pi * i / 10) * (4.2 if i % 2 else 2.4)) for i in range(20)]
+    o.append(P.prism("sunburst", sun, 1.4, gold, plane="XZ", at=(0, -25.4, 0)))
+    # the cloth: over the top and down the front, with a gold hem and tassels
+    top = [(-61, 31.8, 88), (-61, 31.8, 99.0), (-61, 30.5, 100), (-61, 0, 100), (-61, -30.5, 100), (-61, -31.9, 99.0), (-61, -32.2, 88), (-61, -32.6, 80)]
+    ring = lambda x, d: [(x, y, z) for _, y, z in top] + [(x, y * (1 + d / 33), z + (d if i in (2, 3, 4) else 0)) for i, (_, y, z) in reversed(list(enumerate(top)))]
+    o.append(P.loft("cloth", [ring(x, 0.5) for x in (-61, -20, 20, 61)], cloth, caps=("flat", "flat"), sharp=30))
+    for x in (-58.5, 58.5):
+        o.append(P.loft("hem", [ring(x + q, 0.75) for q in (-1.1, 1.1)], gold, caps=("flat", "flat"), sharp=30))
+    o.append(P.box("fringe", (122, 1.0, 2.2), gold, at=(0, -33.1, 80), bevel=0.3))
+    for i in range(16):
+        x = -58 + 116 * i / 15
+        o.append(P.lathe("tassel", [(75.2, 0.9), (76.0, 1.1), (78.4, 0.7), (79.4, 0.9)], gold, sides=6, axis="Z", centre=(x, -33.1, 0)))
+    return [P.join("table", o)], 1024
+
+
+def star(name, r, r2, deep, mat, n=5, back=0.4):
+    """A faceted star facing -Y... built facing +Z: a peak in the middle, a sharp edge all round, a flatter back"""
+    bm = bmesh.new()
+    rim = [bm.verts.new((math.sin(math.pi * i / n) * (r2 if i % 2 else r), math.cos(math.pi * i / n) * (r2 if i % 2 else r), 0)) for i in range(2 * n)]
+    a, b = bm.verts.new((0, 0, deep)), bm.verts.new((0, 0, -deep * back))
+    for i in range(2 * n):
+        j = (i + 1) % (2 * n)
+        bm.faces.new((rim[j], rim[i], a)); bm.faces.new((rim[i], rim[j], b))
+    return P.make(bm, name, mat, sharp=1)
+
+
+def sky():
+    """What's in the night sky (the new Olympus): a golden star nail (its head, and a shank 10 long that the game
+    shortens as it's driven in), a burnt-out old star on its bent stub, and three asteroids. All face +Z."""
+    sg = P.paint("gold", size=3, base=0.50, edge=0.35, light=0.26)
+    nailm = P.paint("gold", size=1.2, base=0.42, edge=0.3, light=0.2, name="shank_gold")
+    old = P.paint("stone", ramp_colors=["#241c3c", "#3c3158", "#5c4c78", "#83709a", "#b09ab8", "#dcc8d4"], size=4, base=0.42, light=0.3, grain=0.5, edge=0.5, scale=0.5)
+    ember = P.paint("rust", kind="plain", ramp_colors=["#3a1430", "#6c2038", "#a83a34", "#d8623a", "#f09a56", "#fcd49a"], size=2, base=0.45, light=0.2)
+    iron = P.paint("iron", size=1.4, base=0.5)
+    rock = P.paint("stone", ramp_colors=["#241c38", "#43345a", "#6a527a", "#957a96", "#c4a8ac", "#f0dcc8"], size=6, base=0.5, light=0.32, crease=0.8, grain=0.4, scale=0.4)
+    out = [P.join("star_head", [star("s", 6.4, 2.9, 2.2, sg)]),
+           P.join("star_shank", [P.sweep("k", [(0, 0, 0), (0, 0, 7), (0, 0, 10)], [(0.25, 0.25), (0.95, 0.95), (1.05, 1.05)], nailm, sides=6, up=(0, 1, 0))])]
+    q = star("o", 5.4, 2.7, 2.0, old)
+    for v in q.data.vertices:                                      # chipped and lopsided
+        v.co.x *= random.uniform(0.82, 1.1); v.co.y *= random.uniform(0.82, 1.1)
+    o = [q, P.sweep("stub", [(0, 0, -0.4), (0.3, 0.2, -4), (1.4, 0.8, -8)], [(0.9, 0.9), (0.8, 0.8), (0.3, 0.3)], iron, sides=6, up=(0, 1, 0))]
+    for a, l in ((0.5, 3.0), (2.6, 2.4), (4.4, 2.8)):              # cracks with the last of its fire in them
+        d = Vector((math.cos(a), math.sin(a), 0))
+        o.append(P.sweep("crack", [d * 0.3 + Vector((0, 0, 2.1)), d * l * 0.6 + Vector((0.3, 0, 1.35)), d * l + Vector((0, 0, 0.8))], [(0.3, 0.3), (0.42, 0.3), (0.1, 0.1)], ember, sides=5))
+    out.append(P.join("old_star", o))
+    for k in range(3):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=6)
+        st = Vector((random.uniform(0.95, 1.3), random.uniform(0.75, 1.0), random.uniform(0.75, 0.95)))
+        dents = [(Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-0.2, 1))).normalized(), random.uniform(0.35, 0.6)) for _ in range(6)]
+        lumps = [(Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-1, 1))).normalized(), random.uniform(0.7, 1.1)) for _ in range(4)]
+        for v in bm.verts:
+            n = v.co.normalized(); f = 1.0
+            for d, w in lumps:
+                f += 0.16 * max(0, 1 - n.angle(d) / w)
+            for d, w in dents:                                     # craters, each with a raised lip
+                t = n.angle(d) / w
+                f += -0.17 * (1 - t * t) if t < 1 else 0.05 * max(0, 1 - (t - 1) / 0.35)
+            v.co = Vector((v.co.x * st.x, v.co.y * st.y, v.co.z * st.z)) * f
+        out.append(P.join("rock_%s" % "abc"[k], [P.make(bm, "rock", rock, sharp=28)]))
+    return out, 512
+
+
 def clouds():
     ramp = ["#a893cc", "#cdaed2", "#ecc4ca", "#fadcc6", "#fff0de", "#fffdf6"]
     m = P.paint("marble", kind="plain", ramp_colors=ramp, size=70, base=0.47, edge=0.0, crease=0.42, light=0.42, grain=0.08, scale=0.02)
@@ -219,12 +296,12 @@ def clouds():
     return out, 1024
 
 
-obs, px = {"temple": temple, "anvil": anvil, "clouds": clouds}[ONLY]()
+obs, px = {"temple": temple, "anvil": anvil, "clouds": clouds, "table": table, "sky": sky}[ONLY]()
 P.report(obs)
 for i, q in enumerate(obs):              # lift them apart while they're painted
     q.location = Vector((i * 6.0, 0, 0))
 bpy.context.view_layer.update()
-m = P.paint_group(obs, "olympus", px, (0.2, -0.45, 0.85), samples=10, tag=ONLY)
+m = P.paint_group(obs, "olympus", px, (-0.35, 0.45, 0.8) if ONLY == "sky" else (0.2, -0.45, 0.85), samples=10, tag=ONLY)
 for q in obs:
     q.location = (0, 0, 0)
 P.use_paint(obs, m)

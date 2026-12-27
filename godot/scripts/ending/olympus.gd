@@ -1,6 +1,7 @@
 extends Node3D
-## The Olympus ending (designed by Claude while Liam was away, Dec 13: every choice here is a
-## stand-in for him to change). You chose to join the gods. From a white flash you rise up through
+## The first Olympus ending, kept to compare; olympus_sky.gd is the new one and builds on this.
+## (Designed by Claude while Liam was away, Dec 13: every choice here is a
+## stand-in for Liam to change.) You chose to join the gods. From a white flash you rise up through
 ## the clouds at sunrise to a round marble temple on the cloud tops. On a marble anvil inside, the
 ## golden nail stands over a golden horseshoe, and the voice from the heavens asks you to set it.
 ## Three clicks hammer it home; the shoe lights up and rises into the sky as night falls, and

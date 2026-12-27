@@ -50,6 +50,12 @@ Working notes for Hoofin' It: where things live, how changes get made, what's se
   - **Carrots** (`barn/carrots.gd`, `blender/carrots`): a pail on the left shelf. Click it to take one, hold it out to the left, and the animal leans in and eats it. No pay or bonus, no limit. The centaur and satyr stay out of sight. Test: `-- --day=2 --hoof=cow --carrot-test`.
   - **The logo is cream on barn red** (Liam, Dec 27, from seven colour versions; drawn by `tools/art/logo.py`). The others were deleted; git history has them (commit `54a6689`).
   - Approved in the review doc and taken out of it: tools staying in hand, picks pressing in, the rag, all six kitchen changes, the flat shop tubs, the flavour's label, the family.
+- **Olympus, rebuilt (Dec 27, waiting for Liam's play-test):** from Liam's idea of hammering your constellation into the sky with the barn's own steps. `ending/olympus_sky.gd` (it builds on the first version, `olympus.gd`), models `blender/olympus/` groups `table` and `sky`.
+  - You take a trident, golden pincers, the Hammer of Hephaestus and your golden nail from a marble table. Night falls. On a hoof-shaped patch of sky you pull seven burnt-out stars, scrape off the stardust, drag out an asteroid belt, then the golden nail bursts into eight star nails, one for each hole of a horseshoe. Two blows each: half in, then home, and it lights and joins its neighbours. The shoe fills with gold and the camera pulls back to show it over the temple.
+  - Fixes Liam's notes on the first one: a nail for every hole, nails that aren't too big, a hammer that hits from above, and nails that sink in.
+  - **Claude's choices, Liam's to change:** the tools, the horseshoe as the constellation, the hoof-shaped patch, two blows a star, how far you drag, and all the words.
+  - **Old or new:** the scene viewer's Olympus page has a Version row (`Game.olympus_old`; `--old-olympus`). Delete `olympus.gd`'s own steps, `scenes/olympus.tscn` and the old anvil if Liam keeps the new one.
+  - Self-test: `--scene=olympus --test-olympus`; the barn's `--day=5 --golden-test` runs on into it.
 - **The shop on opening day, from Liam's list (Dec 27):**
   - The family walks in along the pavement from out of sight, instead of popping up in the doorway. The kid no longer holds a hand up while ordering; they reach out only when the cone is coming, and it comes down beside the palm before the fingers close.
   - The spoon rests on the mix-in chunks instead of sinking through them, here and in the kitchen (`ice.top_at()`).

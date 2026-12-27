@@ -62,7 +62,7 @@ sit, popups. The other pixel styles, holders, menu styles and fonts can go.
 - Mud: more consistent layers. One-piece hooves: how the frog looks, where the nail clippings end.
 - The old shoe looks "a bit much".
 - The barn building up between days, and more to interact with in it.
-- Olympus: hammering a constellation into the sky with the barn's own steps (pull the old stars,
+- (Built Dec 27, see project-notes.md; waiting for Liam's play-test.) Olympus: hammering a constellation into the sky with the barn's own steps (pull the old stars,
   scrape off stardust, pull out an asteroid belt, hammer in new stars), taking divine tools from the
   table first. What's wrong today: one nail for five holes, too big, struck from below, never sinks.
 - The logo and the tool shed: Liam may come back to these.
