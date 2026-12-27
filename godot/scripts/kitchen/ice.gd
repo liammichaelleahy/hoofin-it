@@ -3,7 +3,8 @@ extends MeshInstance3D
 ##
 ## It's a grid of 112 x 112 heights seen from above. Scooping lowers the heights under the spoon.
 ## Colours come from the 3D spot that's showing, so the fudge ribbon, caramel and the mix-ins
-## (cookie dough, honeycomb, marshmallow horseshoes) change as you dig down. You eat it in three
+## change as you dig down; the mix-ins are
+## real little models half sunk in it, that come away on the spoon. You eat it in three
 ## layers: one scoop only goes down to the next layer's floor.
 ##
 ## Ported from the demo's buildIce, iceColor, iceVert, makeIce, cutAt and scoopTo.
@@ -23,20 +24,21 @@ const FLOORS := [ITOP - (ITOP - IBOT) / 3.0, ITOP - 2.0 * (ITOP - IBOT) / 3.0, I
 
 # colours (demo: ICOL)
 const COL := {
-	"carton": Color("e6dcc6"), "honeyEdge": Color("8a4a0e"), "honeyCell": Color("f6b844"), "marsh": Color("f7f1e8"),
-	"marshPink": Color("f2c2cf"), "chipDark": Color("2a140a"), "doughLight": Color("ecc68a"), "van": Color("fdf0d2"),
-	"vanDeep": Color("eccb8e"), "fleck": Color("8d6a4a"), "fudgeEdge": Color("7a4a30"), "caramelEdge": Color("e6b163"),
-	"fudge": Color("4a2418"), "caramel": Color("c9762a"), "bean": Color("2e1a0f"), "chip": Color("2a140a"),
-	"dough": Color("d6a562"), "honey": Color("e6a634"),
-	# the full game's mix-ins (Liam, Dec 13)
+	"carton": Color("e6dcc6"), "van": Color("fdf0d2"), "vanDeep": Color("eccb8e"), "fleck": Color("8d6a4a"), "chip": Color("2a140a"),
+	"fudge": Color("4a2418"), "fudgeEdge": Color("7a4a30"), "caramel": Color("c9762a"), "caramelEdge": Color("e6b163"),
+	# the full game's swirls (Liam, Dec 13)
 	"choc": Color("3f1e10"), "saltCaramel": Color("b06a22"), "salt": Color("fbf6ec"),
-	"brittle": Color("d99a3c"), "peanut": Color("ecd29c"), "toffee": Color("a8622a"), "toffeeEdge": Color("6e3a14"),
-	"mallow": Color("fbf7ef"), "brownie": Color("3a2114"), "brownieCrumb": Color("5a3620"),
 }
-# the ribbon for each swirl level, and the chunks for each crunch and special level (full game)
+# the ribbon for each swirl level, and the pieces for each crunch and special level (full game)
 const SWIRL_COL := ["choc", "caramel", "saltCaramel"]
 const CRUNCH_KIND := ["brittle", "honey", "toffee"]
 const SPECIAL_KIND := ["dough", "mallow", "brownie"]
+## The model for each kind of mix-in (blender/kitchen's "mixins"); two of them come in white and pink
+const PIECE := {"brittle": ["mix_brittle"], "honey": ["mix_honey"], "toffee": ["mix_toffee"], "dough": ["mix_dough"],
+	"mallow": ["mix_mallow", "mix_mallow2"], "brownie": ["mix_brownie"], "marsh": ["mix_marsh", "mix_marsh2"]}
+## Thin ones, modelled standing up: they're laid over, tipped a little, so you see their faces
+const THIN := ["brittle", "honey", "toffee", "marsh"]
+const Pix = preload("res://scripts/look/pix.gd")
 ## Soft mix-ins squish on the spoon; the rest crunch (scooper.gd)
 const SOFT := ["marsh", "dough", "mallow", "brownie"]
 
@@ -46,7 +48,7 @@ var gz := PackedFloat32Array()
 var used := PackedByteArray()      # 1 if the point is part of the surface
 var vol0 := 0.0                    # how much ice there was (sum of heights)
 var vol := 0.0                     # how much is left
-var blobs := []                    # chocolate chips and mix-ins hidden in the ice
+var blobs := []                    # chocolate chips and mix-ins in the ice (node: its model, or null for a chip)
 var seeds := [0.0, 0.0]
 var active := false                # a scoop is happening
 var contact := 0.0                 # height where the spoon went in
@@ -56,6 +58,7 @@ var last = null                    # last spoon spot [x, z]
 var cell_a := 0.0                  # area of one grid square
 var done := false
 
+var _kit: Node3D                   # the mix-ins' models, kept to copy from
 var _pos := PackedVector3Array()
 var _uv := PackedVector2Array()    # each point's own column and row (the shader looks its colour up by them)
 var _look := PackedByteArray()     # each point's colour, r g b a: the ice's picture, one pixel a point
@@ -107,16 +110,18 @@ func _process(_dt: float) -> void:
 ## Fill the pint: a fresh, slightly wavy surface with new chips and mix-ins (demo: makeIce)
 func make_ice() -> void:
 	seeds = [randf_range(0, 6), randf_range(0, 6)]
+	for b in blobs:
+		if b.node: b.node.queue_free()
 	blobs = []
 	if Game.mode == "full":
 		# a plain vanilla bean pint, plus the newest mix-in of each line you've added (Liam, Dec 13)
-		if Game.mix.crunch > 0: _add_blobs(CRUNCH_KIND[Game.mix.crunch - 1], 13, 0.024, 0.032)
-		if Game.mix.special > 0: _add_blobs(SPECIAL_KIND[Game.mix.special - 1], 13, 0.024, 0.032)
+		if Game.mix.crunch > 0: _add_pieces(CRUNCH_KIND[Game.mix.crunch - 1], [5, 4, 4], 0.029, 0.034)
+		if Game.mix.special > 0: _add_pieces(SPECIAL_KIND[Game.mix.special - 1], [4, 4, 4], 0.025, 0.030)
 	else:
-		_add_blobs("chip", 26, 0.008, 0.012)
-		if Game.up.get("dough", false): _add_blobs("dough", 9, 0.026, 0.034)
-		if Game.up.get("honey", false): _add_blobs("honey", 7, 0.026, 0.032)
-		if Game.up.get("marsh", false): _add_blobs("marsh", 7, 0.022, 0.028)
+		_add_chips(26)
+		if Game.up.get("dough", false): _add_pieces("dough", [3, 3, 3], 0.026, 0.032)
+		if Game.up.get("honey", false): _add_pieces("honey", [3, 2, 2], 0.028, 0.032)
+		if Game.up.get("marsh", false): _add_pieces("marsh", [3, 2, 2], 0.024, 0.029)
 	_map_blobs()
 	vol0 = 0.0
 	for k in IM * IM:
@@ -127,11 +132,52 @@ func make_ice() -> void:
 	vol = vol0; done = false; active = false
 	flush()
 
-func _add_blobs(kind: String, n: int, r0: float, r1: float) -> void:
+## Chocolate chips: small enough to be spots in the ice's own picture
+func _add_chips(n: int) -> void:
 	for i in n:
 		var a := randf_range(0, TAU); var r := sqrt(randf()) * 0.11
-		blobs.append({"kind": kind, "x": cos(a) * r, "z": sin(a) * r, "y": randf_range(IBOT + 0.03, ITOP - 0.015),
-			"r": randf_range(r0, r1), "rot": randf_range(0, TAU), "pink": randf() < 0.5, "found": false})
+		blobs.append({"kind": "chip", "x": cos(a) * r, "z": sin(a) * r, "y": randf_range(IBOT + 0.03, ITOP - 0.015),
+			"r": randf_range(0.008, 0.012), "found": false, "node": null})
+
+## Real pieces, half sunk in the ice (Liam, Dec 26: "they should feel like real items in the mix"). counts: how
+## many poke out of the top when you lift the lid, and out of the floor of the first and second scoops' layers.
+func _add_pieces(kind: String, counts: Array, r0: float, r1: float) -> void:
+	for layer in 3:
+		var y0: float = [ITOP, FLOORS[0], FLOORS[1]][layer]
+		for i in counts[layer]:
+			var r := randf_range(r0, r1)
+			# the roomiest of a few random spots, so they don't sit in each other
+			var best := Vector2.ZERO; var room := -1.0
+			for t in 24:
+				var a := randf_range(0, TAU)
+				var q := Vector2(cos(a), sin(a)) * sqrt(randf()) * (minf(0.139, r_edge(y0 - r) - 0.004) - r * 1.12)
+				var gap := 1.0
+				for b in blobs:
+					if b.node and absf(b.y - y0) < 0.04: gap = minf(gap, q.distance_to(Vector2(b.x, b.z)) - b.r)
+				if gap > room: room = gap; best = q
+			var thin: bool = kind in THIN
+			var up := randf_range(-0.05, 0.22) if thin else randf_range(-0.05, 0.3)       # how much of it stands clear
+			var b := {"kind": kind, "x": best.x, "z": best.y, "y": y0 - best.length() * 0.02 + r * up, "r": r, "found": false}
+			b.node = piece(kind)
+			add_child(b.node)
+			var tip := randf_range(0.18, 0.62)
+			var turn := Basis(Vector3.UP, randf_range(0, TAU))
+			b.node.basis = (turn * (Basis(Vector3.RIGHT, -PI / 2 + tip) * Basis(Vector3.BACK, randf_range(-PI, PI)) if thin \
+				else Basis(Vector3.RIGHT, tip))).scaled(Vector3.ONE * r / 0.030)
+			b.node.position = Vector3(b.x, b.y, b.z)
+			blobs.append(b)
+
+## A new copy of a mix-in's model, about 6 cm across
+func piece(kind: String) -> MeshInstance3D:
+	if _kit == null:
+		_kit = load("res://models/kitchen_mixins.glb").instantiate()
+		Pix.paint_model(_kit, 4.6, {"rough": 0.5, "spec": 0.45})
+	var n: MeshInstance3D = _kit.find_child(PIECE[kind].pick_random(), true, false).duplicate()
+	n.owner = null
+	return n
+
+func _exit_tree() -> void:
+	if _kit: _kit.free(); _kit = null
 
 ## Note which mix-ins could show in each square of an 8 x 8 map of the pint
 func _map_blobs() -> void:
@@ -172,68 +218,21 @@ func ice_color(x: float, y: float, z: float) -> Color:
 		if fd < 0.30: c = COL.fudgeEdge if fd > 0.21 else (COL.fudge.lightened(0.09) if fd < 0.07 else COL.fudge)
 		var ca := absf(sin(x * 26 + z * 9 - y * 30 + seeds[1] + wob)) if Game.up.get("caramel", false) else 1.0
 		if ca < 0.28: c = COL.caramelEdge if ca > 0.19 else (COL.caramel.lightened(0.14) if ca < 0.06 else COL.caramel)
+	var shade := 1.0
 	for bl in _near[clampi(int((z + R) / (2 * R) * 8), 0, 7) * 8 + clampi(int((x + R) / (2 * R) * 8), 0, 7)]:
 		var dx: float = x - bl.x; var dy: float = y - bl.y; var dz: float = z - bl.z; var r: float = bl.r
-		if absf(dx) > r * 1.3 or absf(dz) > r * 1.3 or absf(dy) > r * 1.3: continue
-		var cr := cos(bl.rot); var sr := sin(bl.rot)
-		var lx := dx * cr - dz * sr; var lz := dx * sr + dz * cr
-		if bl.kind == "honey":
-			# a blocky shard with a honeycomb cell pattern on every face
-			if maxf(maxf(absf(lx), absf(dy) * 1.25), absf(lz)) < r * 0.8:
-				var hx := lx / 0.0105
-				var hz := lz / 0.0105 + fmod(floorf(hx), 2.0) * 0.5
-				var fx := hx - floorf(hx); var fz := hz - floorf(hz)
-				c = COL.honeyEdge if (fx < 0.22 or fz < 0.22 or absf(dy) > r * 0.62 or maxf(absf(lx), absf(lz)) > r * 0.66) else COL.honeyCell
-				_bump = _dome(dx, dz, r)
-				break
-		elif bl.kind == "marsh":
-			# a little marshmallow horseshoe lying flat
-			var ring := Vector2(lx, lz).length(); var ang := atan2(lz, lx)
-			if absf(ring - r * 0.7) < r * 0.32 and absf(dy) < r * 0.35 and absf(ang) > 0.65:
-				c = COL.marshPink if bl.pink else COL.marsh
-				_bump = _dome(dx, dz, r)
-				break
-		elif bl.kind == "brittle":
-			# a thin flat shard of brittle with pale peanuts in it
-			if maxf(absf(lx) * 0.8, absf(lz)) < r * 0.85 and absf(dy) < r * 0.35:
-				var nut := hash3(roundf(lx * 160), roundf(dy * 160), roundf(lz * 160)) < 0.3
-				c = COL.peanut if nut else COL.brittle
-				_bump = _dome(dx, dz, r)
-				break
-		elif bl.kind == "toffee":
-			# a little toffee horseshoe lying flat, darker at its edges
-			var tr := Vector2(lx, lz).length(); var ta := atan2(lz, lx)
-			var off := absf(tr - r * 0.7)
-			if off < r * 0.3 and absf(dy) < r * 0.35 and absf(ta) > 0.7:
-				c = COL.toffeeEdge if (off > r * 0.2 or absf(dy) > r * 0.25) else COL.toffee
-				_bump = _dome(dx, dz, r)
-				break
-		elif bl.kind == "mallow":
-			# a mini marshmallow: a soft little cylinder, white or pink
-			if Vector2(lx, lz).length() < r * 0.6 and absf(dy) < r * 0.55:
-				c = COL.marshPink if bl.pink else COL.mallow
-				_bump = _dome(dx, dz, r)
-				break
-		elif bl.kind == "brownie":
-			# a fudgy brownie cube with darker and lighter crumbs
-			if maxf(maxf(absf(lx), absf(lz)), absf(dy)) < r * 0.7:
-				var cr2 := hash3(roundf(x * 260), roundf(y * 260), roundf(z * 260))
-				c = COL.chipDark if cr2 < 0.15 else (COL.brownieCrumb if cr2 < 0.35 else COL.brownie)
-				_bump = _dome(dx, dz, r)
-				break
-		elif bl.kind == "dough":
-			var lump: float = r * (0.85 + 0.2 * sin(lx * 400 + bl.rot * 3) * cos(lz * 380))
-			if dx * dx + dy * dy * 1.6 + dz * dz < lump * lump:
-				var hh := hash3(roundf(x * 230), roundf(y * 230), roundf(z * 230))
-				c = COL.chipDark if hh < 0.07 else (COL.doughLight if hh < 0.4 else COL.dough)
-				_bump = _dome(dx, dz, r)
-				break
+		if bl.node:
+			# the ice dips into shadow where a piece goes in
+			if not bl.found and absf(dy) < r * 1.2:
+				var q := Vector2(dx, dz).length() / r
+				if bl.kind in ["toffee", "marsh"]: q = maxf(q, 1.25 - q)       # (a horseshoe has a hole in it)
+				shade = minf(shade, lerpf(0.72, 1.0, smoothstep(0.75, 1.2, q)))
 		elif dx * dx + dy * dy * 1.7 + dz * dz < r * r:
-			c = COL[bl.kind]
+			c = COL.chip
 			_bump = _dome(dx, dz, r)
 			break
 	if c == van and hash3(x, y, z) < 0.005: c = COL.fleck      # a vanilla bean fleck
-	return c
+	return Color(c.r * shade, c.g * shade * (0.9 + 0.1 * shade), c.b * shade * (0.8 + 0.2 * shade))
 
 ## A mix-in's rounded top: 1 over its middle, falling away at its edge
 static func _dome(dx: float, dz: float, r: float) -> float:
@@ -365,18 +364,26 @@ func scoop_to(x: float, z: float) -> Dictionary:
 		vol -= rem
 		scoop_vol += rem * cell_a
 		for b in blobs:
-			if b.found or b.kind == "chip": continue
-			if Vector2(b.x - x, b.z - z).length() < SCOOP_R * 0.8 and b.y > maxf(floor_y, contact - SCOOP_D):
-				b.found = true
-				found.append(b.kind)
+			# a piece comes away once the ice is dug from under it
+			if b.found or b.node == null or height_at(b.x, b.z) > b.y - b.r * 0.3: continue
+			b.found = true
+			b.node.visible = false
+			found.append(b.kind)
 	return {"removed": rem, "found": found}
 
-## Size of the ball of ice on the spoon
-func ball_radius() -> float:
-	return pow(scoop_vol * 3.0 / (4.0 * PI), 1.0 / 3.0) * 0.85
+## How full the spoon is, 0 to 1
+func fullness() -> float:
+	return clampf(scoop_vol / SCOOP_CAP, 0.0, 1.0)
+
+## The colour of the swirl running through the ice, or null for none (for the ice cream on the spoon)
+func swirl_colour():
+	if Game.mode == "full": return COL[SWIRL_COL[Game.mix.swirl - 1]] if Game.mix.swirl > 0 else null
+	return COL.fudge
 
 ## The last smears melt off the bottom: t goes 0 -> 1 (demo: finishPint's tween)
 func melt(start: PackedFloat32Array, t: float) -> void:
+	for b in blobs:
+		if b.node and not b.found: b.node.position.y = lerpf(b.y, IBOT - b.r * 1.5, t)
 	for k in IM * IM:
 		if not used[k]: continue
 		h[k] = start[k] + (IBOT - start[k]) * t

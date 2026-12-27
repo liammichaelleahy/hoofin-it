@@ -68,6 +68,7 @@ func _ready() -> void:
 	ui = UIScript.new(); add_child(ui)
 	KitchenSfx.bake_all()
 	Game.scene = "ending"
+	if "--all-in" in OS.get_cmdline_user_args(): Game.mix = {"swirl": 3, "crunch": 3, "special": 3}      # self-test: the longest flavour
 	Game.actions.emit([])
 	Game.hint.emit("")
 	if SHOW_OPENING_CARD: ui.show_cover(KT.brand_name(), "Opening day")
@@ -207,7 +208,7 @@ func _family_enters() -> void:
 	tw.later(3.1, func():
 		tw.tween(0.5, func(k: float): shop_door.rotation.y = -1.3 * (1 - k))
 		tw.tween(0.4, func(k: float): kid.strike("ask", Geo.ease_out(k)))
-		ui.bubble(kid, "Hi! Can I get a " + KT.flavor_name() + " cone, please?", 0.32)
+		ui.bubble(kid, "One scoop of that one, please!", 0.32)
 		state = "shopOrder")
 
 ## Pick up the tub and hold it tipped toward you (demo: grabTub)
@@ -222,13 +223,19 @@ func grab_tub() -> void:
 	var to_p := Vector3(0, -0.055, -(d + 0.12))
 	var to_q := Geo.quat(PI / 2 - 0.24, 0, 0)
 	cam_light.light_energy = 0.7
-	tw.tween(0.9, func(k: float):
-		var e := Geo.ease_in_out(k)
-		tub.position = from_p.lerp(to_p, e)
+	# straight up out of its hole first, then over to you (Liam, Dec 26: it went through the counter)
+	var up := _lift_in_cam()
+	tw.tween(1.15, func(k: float):
+		var a := smoothstep(0.0, 0.45, k); var e := smoothstep(0.36, 1.0, k)
+		tub.position = (from_p + up * a).lerp(to_p, e)
 		tub.quaternion = from_q.slerp(to_q, e),
 		func():
 			state = "scoop"
 			scooper.enabled = true)
+
+## A tub's height straight up, as the camera sees it
+func _lift_in_cam() -> Vector3:
+	return cam.global_basis.inverse() * Vector3(0, 0.36, 0)
 
 ## The spoonful goes on a cone, the tub goes back in the case, and the cone goes to the kid (demo: serveCone)
 func _serve_cone() -> void:
@@ -237,9 +244,9 @@ func _serve_cone() -> void:
 	Game.hint.emit("")
 	scooper.spoon.visible = false
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
-	var ball: MeshInstance3D = scooper.ball
-	# the scoop on the cone takes the colour of what you dug up
-	(cone_scoop.get_active_material(0) as ShaderMaterial).set_shader_parameter("tint", scooper.ball_mat.albedo_color)
+	var heap: Node3D = scooper.lift_heap()
+	var ball: MeshInstance3D = heap.get_child(0)
+	_dress_cone()
 	cone.visible = true
 	cone.position = Vector3(0.02, -0.17, -0.55)
 	cone.rotation = Vector3(0.25, 0, 0)
@@ -247,20 +254,22 @@ func _serve_cone() -> void:
 	# the tub goes back in the case
 	tub.reparent(self, true)
 	var tp0 := tub.position; var tq0 := tub.quaternion
-	tw.tween(0.8, func(k: float):
-		var e := Geo.ease_in_out(k)
-		tub.position = tp0.lerp(tub_home, e)
+	tw.tween(1.1, func(k: float):
+		var a := smoothstep(0.55, 1.0, k); var e := smoothstep(0.0, 0.62, k)
+		tub.position = tp0.lerp(tub_home + Vector3(0, 0.36 * (1 - a), 0), e)
 		tub.quaternion = tq0.slerp(Quaternion.IDENTITY, e),
 		func(): cam_light.light_energy = 0.0)
 	# the scoop drops onto the cone
-	var b0 := ball.position; var s0 := ball.scale.x
+	var b0 := heap.position; var q0h := heap.quaternion; var z0 := heap.scale; var s0 := ball.scale
 	var b1 := cone.position + Vector3(0, 0.055, 0)
 	tw.tween(0.55, func(k: float):
 		var e := Geo.ease_in_out(k)
-		ball.position = b0.lerp(b1, e) + Vector3(0, sin(k * PI) * 0.05, 0)
-		ball.scale = Vector3.ONE * (s0 + (0.034 - s0) * e),
+		heap.position = b0.lerp(b1, e) + Vector3(0, sin(k * PI) * 0.05, 0)
+		heap.quaternion = q0h.slerp(Quaternion.IDENTITY, e)
+		heap.scale = z0.lerp(Vector3.ONE * 0.9, e)
+		ball.scale = s0.lerp(Vector3.ONE * 0.036, e),
 		func():
-			ball.visible = false
+			heap.queue_free()
 			cone_scoop.visible = true
 			Sfx.play("k_munch")
 			# hand it over
@@ -276,6 +285,22 @@ func _serve_cone() -> void:
 					func():
 						cone.reparent(hand, true)
 						_kid_happy())))
+
+## The scoop on the cone shows your flavour: its swirl's colour, and bits of the mix-ins stuck in it
+func _dress_cone() -> void:
+	var sw = ice.swirl_colour()
+	var m := (cone_scoop.get_active_material(0) as ShaderMaterial).duplicate() as ShaderMaterial
+	m.set_shader_parameter("tint", scooper.PLAIN if sw == null else scooper.PLAIN.lerp(sw, 0.22))
+	cone_scoop.set_surface_override_material(0, m)
+	var kinds := []
+	for b in ice.blobs:
+		if b.node and not b.kind in kinds: kinds.append(b.kind)
+	for i in 5 if kinds.size() > 0 else 0:
+		var n: MeshInstance3D = ice.piece(kinds[i % kinds.size()])
+		cone_scoop.add_child(n)
+		var out := Vector3([-0.55, 0.45, 0.0, -0.2, 0.8][i], [0.35, 0.55, 0.05, 0.95, -0.1][i], [0.75, 0.7, 1.0, 0.35, 0.6][i]).normalized()
+		n.position = Vector3(0, 0.062, 0) + out * 0.031
+		n.basis = Basis(Quaternion(Vector3.BACK, out)) * Basis.from_euler(Vector3(0.3, 0.2 * i, 1.3 * i)).scaled(Vector3.ONE * 0.36)
 
 ## The kid hops and cheers, sparkles fly, the family grins (demo: kidHappy)
 func _kid_happy() -> void:
@@ -306,8 +331,8 @@ func _kid_happy() -> void:
 		sp.global_position = top
 		sparkles.append({"sprite": sp, "t": 0.0, "v": Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 1.4), randf_range(-0.4, 0.6))})
 	Sfx.play("k_cheer")
-	ui.bubble(kid, "Thank you!! It’s the best one!", 0.32)
-	tw.later(1.3, func(): ui.bubble(mom, "Opening day? Congratulations. We’ll be back.", 0.25, true))
+	ui.bubble(kid, "Whoa. This is really good.", 0.32)
+	tw.later(1.3, func(): ui.bubble(mom, "Good luck today. We’ll be back.", 0.25, true))
 	tw.later(2.6, func(): Game.say("proud"))
 	tw.later(6.2, _end_card)
 
@@ -452,7 +477,7 @@ func _hit_tub(pos: Vector2) -> bool:
 
 
 # =====================================================================
-#   self-test:  -- --scene=ending --test-ending
+#   self-test:  -- --scene=ending --test-ending   (with --full --all-in: every mix-in in it)
 #   Watches the walk in, clicks the tub, scoops one spoonful, and watches the cone go to the kid,
 #   saving pictures to user://ending_*.png
 # =====================================================================
@@ -479,6 +504,7 @@ func _mouse(pos: Vector2, pressed = null) -> void:
 	_unhandled_input(ev)
 
 func _self_test() -> void:
+	if "--all-in" in OS.get_cmdline_user_args(): print("FLAVOR ", KT.flavor_name())
 	await _shot("0_card")
 	await _wait(2.1)
 	await _shot("1_shopfront")
@@ -493,7 +519,9 @@ func _self_test() -> void:
 	await _shot("4_order")
 	var tp := cam.unproject_position(tub.global_position)
 	_mouse(tp, true); _mouse(tp, false)
-	await _wait(1.2)
+	await _wait(0.45)
+	await _shot("5_lift")
+	await _wait(1.1)
 	await _shot("5_tub")
 	var lp := Vector3(0.0, ice.height_at(0, 0), 0.0)
 	var sp := cam.unproject_position(ice.global_transform * lp)

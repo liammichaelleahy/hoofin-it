@@ -68,11 +68,10 @@ var finds_found := {}          # find key ("ring") -> how many pulled out this r
 # recipes (mix-ins) owned, bought at the freezer; some change the barn's pay and luck
 var up := {"dough": false, "caramel": false, "honey": false, "marsh": false}
 # the full game's pint mix-ins (Liam, Dec 13): level in each line (0-3), points left to spend, the
-# day whose pint has already given its points, and which look the choice uses (kitchen keys 1, 2, 3)
+# day whose pint has already given its points
 var mix := {"swirl": 0, "crunch": 0, "special": 0}
 var mix_points := 0
 var pint_day := 0
-var mix_look := 0
 # tool tier owned in each line (index into TOOLS[line].tiers), bought in the tool shed
 var tools := {"pick": 0, "trim": 0, "hard": 0, "hammer": 0}
 

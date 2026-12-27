@@ -72,6 +72,8 @@ var base_q := Quaternion.IDENTITY
 var spin_a := 0.0
 var spin_v := 0.0
 
+var intro_left := -1.0           # seconds left of the first look at the plain pint (below 0: not on)
+
 # the mouse
 var down := false
 var start_pos := Vector2.ZERO
@@ -110,6 +112,7 @@ func _ready() -> void:
 	visible = true
 	if "--test-kitchen" in OS.get_cmdline_user_args(): _self_test()
 	if "--test-mix" in OS.get_cmdline_user_args(): _test_mix()
+	if "--pint-labels" in OS.get_cmdline_user_args(): _pint_labels()
 	if "--pint-looks" in OS.get_cmdline_user_args(): _pint_looks()
 
 func _exit_tree() -> void:
@@ -234,7 +237,7 @@ func _build_freezer() -> void:
 		bins.append({"group": bg, "tex": lt, "upg": u, "items": items})
 	_refresh_bins()
 
-## The full game's three mix-in bins on the door (look A): a card each, and a few of the goods
+## The full game's three mix-in bins on the door: a card each, and a few of the goods
 func _build_mix_bins() -> void:
 	for i in Game.MIX_LINES.size():
 		var line: Dictionary = Game.MIX_LINES[i]
@@ -280,7 +283,7 @@ func _build_pint() -> void:
 	lid_tex = painter.paint(512, 512, Tex.lid_top)
 	var stripe := _pic(64, 32, Tex.stripe, Vector2(40, 14), {"uv": Vector2(16, 1), "rough": 0.6})
 	var top := Pix.mat(lid_tex, 224, {"rough": 0.6, "spec": 0.3, "levels": 14.0})
-	_add(Geo.mesh(Geo.cyl(0.1575, 0.1595, 0.036, 32), [stripe, top, cardboard]), Vector3(0, 0.012, 0), lid)
+	_add(Geo.mesh(Geo.cyl(0.1575, 0.1595, 0.036, 32), [stripe, top, cardboard]), Vector3(0, 0.012, 0), lid).rotation.y = PI / 2      # (its lettering reads upright in your hand)
 	_add(Geo.mesh(Geo.torus(0.1555, 0.0045, 8, 32), cardboard), Vector3(0, 0.0305, 0), lid).rotation.x = PI / 2     # the lid's rolled rim
 	ice = IceScript.new()
 	pint.add_child(ice)
@@ -386,7 +389,6 @@ func _refresh_bins() -> void:
 		for b in bins:
 			var line: Dictionary = b.line
 			painter.paint(256, 96, func(c): Tex.mix_label(c, line), b.tex)
-			b.group.visible = Game.mix_look == 0
 			for j in 3: b.items[j].visible = j >= Game.mix[line.id]      # used ones went into the pint
 		_refresh_pint()
 		if ice and (state == "open" or state == "lid"): ice.make_ice()
@@ -400,6 +402,11 @@ func _refresh_bins() -> void:
 func _refresh_pint() -> void:
 	painter.paint(1024, 512, Tex.pint_label, lab_tex)
 	painter.paint(512, 512, Tex.lid_top, lid_tex)
+
+
+func set_label(n: int) -> void:
+	Tex.label_look = n
+	_refresh_pint()
 
 
 # =====================================================================
@@ -422,10 +429,65 @@ func open_freezer() -> void:
 		cur_pos = from.lerp(to_p, Geo.ease_in_out(k))
 		cur_look = from_l.lerp(to_l, Geo.ease_in_out(k)),
 		func():
-			state = "open"
-			if picker: picker.set_open(true))
+			if first_look(): intro()
+			else: _shelves())
 	for i in mist.size(): _spawn_mist(i, true)
+	if not first_look(): Game.actions.emit([{"label": "Go to bed", "fn": Game.go_to_bed}])
+
+## The freezer is yours: pick mix-ins, or take the pint
+func _shelves() -> void:
+	state = "open"
+	if picker: picker.set_open(true)
 	Game.actions.emit([{"label": "Go to bed", "fn": Game.go_to_bed}])
+
+## The first night, before anything's in it: time to meet the plain pint
+func first_look() -> bool:
+	if not full or Game.viewing or Game.day != 1 or Game.mix.values().max() > 0: return false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--test-mix") or a.begins_with("--pint-looks"): return false
+	return true
+
+## The plain vanilla pint comes out, the lid lifts so you can see in, and it goes back on its shelf (Liam,
+## Dec 26: "so you can see the basic vanilla pint before you upgrade, because that looks good!"). A click hurries it.
+func intro() -> void:
+	state = "intro"
+	Game.actions.emit([])
+	Sfx.play("k_pop")
+	pint.reparent(cam, true)
+	var p0 := pint.position; var q0 := pint.quaternion
+	var near := 1.0 / minf(1.0, _aspect() * 1.1)
+	var p1 := Vector3(0, -0.02, -1.0 * near); var q1 := Geo.quat(PI / 2 - 0.42, 0, 0)
+	var l0 := lid.position; var l1 := Vector3(0.36, 0.19, -0.10)
+	tw.tween(0.9, func(k: float):
+		var e := Geo.ease_in_out(k)
+		pint.position = p0.lerp(p1, e); pint.quaternion = q0.slerp(q1, e)
+		cam_light.light_energy = 0.9 * e,
+		func():
+			Sfx.play("k_pop")
+			Game.hint.emit("Plain vanilla bean. What could it use?")
+			tw.tween(0.45, func(k: float):
+				var e := Geo.ease_out(k)
+				lid.position = l0.lerp(l1, e) + Vector3(0, sin(k * PI) * 0.06, 0)
+				lid.rotation.z = -0.5 * e,
+				func(): intro_left = 2.4))
+
+## ... and back it goes
+func _intro_back() -> void:
+	intro_left = -1.0
+	Game.hint.emit("")
+	var l0 := Vector3(0, 0.15, 0); var l1 := lid.position
+	tw.tween(0.35, func(k: float):
+		var e := Geo.ease_in_out(k)
+		lid.position = l1.lerp(l0, e); lid.rotation.z = -0.5 * (1 - e),
+		func():
+			Sfx.play("k_pop")
+			pint.reparent(freezer, true)
+			var p0 := pint.position; var q0 := pint.quaternion
+			tw.tween(0.7, func(k: float):
+				var e := Geo.ease_in_out(k)
+				pint.position = p0.lerp(home_pos, e); pint.quaternion = q0.slerp(home_quat, e)
+				cam_light.light_energy = 0.9 * (1 - e),
+				_shelves))
 
 ## Buy recipe i from its bin (demo: buy)
 func buy(i: int) -> void:
@@ -501,14 +563,8 @@ func pop_lid() -> void:
 
 ## A spoonful came out: eat it (demo: endScoop)
 func _on_scooped() -> void:
-	var b: MeshInstance3D = scooper.ball
-	var p0 := b.position; var s0 := b.scale.x
 	Sfx.play("k_munch")
-	tw.tween(0.5, func(k: float):
-		var e := Geo.ease_in_out(k)
-		b.position = Vector3(p0.x * (1 - e), p0.y + (-0.2 - p0.y) * e, p0.z + (-0.22 - p0.z) * e)
-		b.scale = Vector3.ONE * s0 * (1 - e * 0.95),
-		func(): b.visible = false)
+	scooper.eat(tw)
 	if not ice.done and ice.vol / ice.vol0 < 0.025: _finish_pint()
 
 ## The last 2.5% melts away; the pint is done (demo: finishPint)
@@ -539,7 +595,7 @@ func _dispose_pint() -> void:
 	var spin := 0.0; var bd := -2.0
 	var a := 0.0
 	while a < TAU:
-		var v := pq * Vector3(1, 0, 0).rotated(Vector3.UP, a)
+		var v := pq * Vector3(0, 0, -1).rotated(Vector3.UP, a)
 		var dd := v.dot(cam_up)
 		if dd > bd: bd = dd; spin = a
 		a += PI / 48
@@ -645,8 +701,9 @@ func _process(delta: float) -> void:
 		cur_pos = cur_pos.lerp(cam_pos, minf(1.0, dt * 3))
 		cur_look = cur_look.lerp(cam_look, minf(1.0, dt * 3))
 	_place_cam()
-	if state == "open":
-		pint.rotation.y = -0.35 + sin(time * 1.6) * 0.05      # the pint sways a little, as if the cold air moves it
+	if intro_left >= 0.0:
+		intro_left -= dt
+		if intro_left < 0.0: _intro_back()
 	if state == "lid":
 		if not down:
 			spin_a += spin_v
@@ -660,10 +717,10 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible: return
-	# keys 1, 2, 3 flip between the looks for spending the pint's points (full game)
-	if picker and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_1, KEY_2, KEY_3]:
-		picker.set_look(e.keycode - KEY_1)
-		_refresh_bins()
+	# keys 1 to 4 flip between the pint's looks (Liam, Dec 26: to pick from)
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_1 and e.keycode < KEY_1 + Tex.LABELS.size():
+		set_label(e.keycode - KEY_1)
+		Game.toast.emit("Pint %d: %s" % [Tex.label_look + 1, Tex.LABELS[Tex.label_look]])
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed: _press(e.position)
@@ -683,6 +740,8 @@ func _press(pos: Vector2) -> void:
 		var what := _hit_open(pos)
 		if what == "pint": grab_pint()
 		elif what.begins_with("bin"): buy(int(what.substr(3)))
+	elif state == "intro":
+		if intro_left > 0.0: intro_left = 0.0
 	elif state == "scoop":
 		scooper.move(pos, true, true)
 
@@ -855,28 +914,58 @@ func _self_test() -> void:
 
 
 ## Self-test: -- --full --scene=kitchen --test-mix
-## Opens the freezer and shoots each look for spending the pint's points, before and after
-## spending, to user://kitchen_mix_<look>_<n>.png
+## Opens the freezer and spends points on the bins, with a picture before and after,
+## to user://kitchen_mix_<n>.png
 func _test_mix() -> void:
 	await _wait(0.5)
 	_press_button("Open the freezer")
 	await _wait(1.6)
 	print("POINTS ", Game.mix_points, " MIX ", Game.mix)
-	for look in 3:
-		Game.mix = {"swirl": 0, "crunch": 0, "special": 0}; Game.mix_points = 3
-		picker.set_look(look); _refresh_bins()
-		await _wait(0.4)
-		await _shot("mix_%d_0" % look)
-		if look == 0:
-			for i in [0, 0, 2]:
-				var p := cam.unproject_position(bins[i].group.global_position)
-				_click(p, true); _click(p, false)
-				await _wait(0.3)
-		else:
-			Game.spend_mix("swirl"); Game.spend_mix("special")
-		await _wait(0.6)
-		await _shot("mix_%d_1" % look)
-		print("LOOK ", look, " POINTS ", Game.mix_points, " MIX ", Game.mix, " FLAVOR ", Tex.flavor_name())
+	Game.mix = {"swirl": 0, "crunch": 0, "special": 0}; Game.mix_points = 3
+	_refresh_bins()
+	await _wait(0.4)
+	await _shot("mix_0")
+	for i in [0, 0, 2]:
+		var p := cam.unproject_position(bins[i].group.global_position)
+		_click(p, true); _click(p, false)
+		await _wait(0.3)
+	await _wait(0.6)
+	await _shot("mix_1")
+	print("POINTS ", Game.mix_points, " MIX ", Game.mix, " FLAVOR ", Tex.flavor_name())
+	print("MIX " + ("ok" if Game.mix_points == 1 and Game.mix.swirl + Game.mix.special == 2 else "FAILED"))
+	get_tree().quit()
+
+
+## Self-test: -- --full --scene=kitchen --pint-labels
+## Every pint label, plain and with everything in it, in your hand and from above, to user://kitchen_label_<n>_<mix>.png;
+## then the first night's look at the plain pint, to user://kitchen_intro.png
+func _pint_labels() -> void:
+	await _wait(0.4)
+	open_freezer()
+	await _wait(1.5)
+	if state == "intro":
+		await _wait(1.6)
+		await _shot("intro")
+		var c := get_viewport().get_visible_rect().size / 2
+		_click(c, true); _click(c, false)
+		await _wait(1.4)
+	print("INTRO " + ("ok" if state == "open" and pint.position.distance_to(home_pos) < 0.001 else "FAILED " + state))
+	await _shot("shelf")
+	grab_pint()
+	await _wait(1.1)
+	for lv in [0, 3]:
+		Game.mix = {"swirl": lv, "crunch": lv, "special": lv}
+		for n in Tex.LABELS.size():
+			set_label(n)
+			base_q = Geo.quat(0.22, 0, 0)
+			await _wait(0.15)
+			await _shot("label_%d_%d" % [n + 1, lv])
+	for n in Tex.LABELS.size():
+		set_label(n)
+		base_q = Geo.quat(1.2, 0, 0)
+		await _wait(0.15)
+		await _shot("lid_%d" % (n + 1))
+	set_label(0)
 	get_tree().quit()
 
 
@@ -892,10 +981,13 @@ func _pint_looks() -> void:
 	await _wait(1.2)
 	pop_lid()
 	await _wait(1.3)
+	scooper.scooped.disconnect(_on_scooped)        # (keep each spoonful on the spoon, to look at)
 	for lv in [1, 2, 3]:
 		Game.mix = {"swirl": lv, "crunch": lv, "special": lv}
 		ice.make_ice()
 		_refresh_pint()
+		await _wait(0.2)
+		await _shot("pint_%d_top" % lv)
 		for n in 4:
 			var a := TAU * n / 4.0
 			var lp := Vector3(cos(a) * 0.06, ice.height_at(cos(a) * 0.06, sin(a) * 0.06), sin(a) * 0.06)
@@ -906,4 +998,10 @@ func _pint_looks() -> void:
 		await _wait(0.3)
 		await _shot("pint_%d" % lv)
 		print("PINT ", lv, " ", Tex.flavor_name())
+		var at := cam.unproject_position(ice.global_transform * Vector3(0.02, ice.height_at(0.02, 0.0), 0.0))
+		scooper.move(at, true, true)
+		for q in 12: scooper.move(at + Vector2(-q * 2, q) * _px(), false, ice.active)
+		ice.active = false
+		ice.flush()
+		await _shot("pint_%d_spoon" % lv)
 	get_tree().quit()

@@ -659,29 +659,30 @@ def counter():
     bx(x0, x1, hy + 17.2, 28, z0, z1, "case", **dict(TRIM, size=5))
     for a in ((x0 - 1.5, x1 + 1.5, -29.5, -27.5), (x0 - 1.5, x1 + 1.5, 27.5, 29.5), (x0 - 1.5, x0 + 0.5, -29, 29), (x1 - 0.5, x1 + 1.5, -29, 29)):
         bx(a[0], a[1], a[2], a[3], 91.5, 99.0, "steel", 0.7, **METAL)
-    # the other tubs: scooped, heaped ice cream
+    # the other tubs: full and level like yours, smoothed over with a paddle (Liam, Dec 26: flat, no extra scoops)
     rng = np.random.RandomState(3)
     for cx, tg in zip(holes[:3], ("choc", "straw", "mint")):
-        add(H.lathe("ice", [(14.6, 0), (14.4, 3.0), (12.4, 5.6), (6.5, 7.0)], tg, n=14, at=(cx, hy, 94), flat=True, **dict(LEAFY, size=6, grain=0.12, light=0.25)))
-        scoops = ((-6.0, 3.6, 6.4, 5.4), (5.4, 4.6, 6.2, 5.8), (0.4, -5.6, 6.6, 5.0), (0.2, 1.4, 6.2, 11.0))
-        for k, (dx, dy, r, up) in enumerate(scoops):
-            at = (cx + dx, hy + dy, 96.0 + up)
-            add(H.blob("scoop", r, tg, at=at, rough=0.03, seed=k + int(cx) % 7, sub=2, flat=False, sharp=14, stretch=(1, 1, 0.92), **dict(LEAFY, size=5, grain=0.14, light=0.36, crease=0.8)))
-            for q in range(7):                           # the ragged skirt a scoop leaves round its foot
-                t = q / 7 * 6.283 + k
-                add(H.blob("skirt", r * rng.uniform(0.24, 0.34), tg, at=(at[0] + math.cos(t) * r * 0.88, at[1] + math.sin(t) * r * 0.88, at[2] - r * 0.42), sub=1, rough=0.2, seed=q, stretch=(1, 1, 0.7), **dict(LEAFY, size=3, grain=0.1, light=0.3)))
-        for k in range(12 if tg != "straw" else 9):
-            # stuck on one of the scoops, on its upper half
-            dx, dy, r, up = scoops[k % 4]
-            d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(0.35, 1.0))).normalized()
-            add(H.box("bit", (2.0, 1.3, 1.2), "bit_" + tg, at=(cx + dx + d.x * r, hy + dy + d.y * r, 96.0 + up + d.z * r * 0.92), rot=(rng.uniform(-40, 40), rng.uniform(-40, 40), rng.uniform(0, 180)), **SMALL))
+        add(H.lathe("tubrim", [(14.95, -2.2), (16.0, -2.0), (16.3, -1.0), (16.0, 0.0), (15.0, 0.2), (14.5, -0.2), (14.3, -2.0)], "tubrim", n=28, at=(cx, hy, 101.4), caps=(False, False), **SMALL))
+        rings, n = [], 28
+        for r in (14.5, 12.4, 10.0, 7.6, 5.2, 2.8, 0.8):          # a shallow wave runs round in a spiral
+            ring = []
+            for k in range(n):
+                a = 2 * math.pi * k / n
+                dz = 0.0 if r > 14 else 0.34 * math.sin(a + r * 0.85 + cx) + 0.2 * math.sin(3 * a - r * 0.5)
+                ring.append((cx + math.cos(a) * r, hy + math.sin(a) * r, 99.7 + (14.5 - r) * 0.04 + dz))
+            rings.append(ring)
+        add(H.tube("ice", rings, tg, caps=(False, True), sharp=60, **dict(LEAFY, size=6, grain=0.12, light=0.3)))
+        for k in range(15 if tg != "straw" else 11):               # bits half sunk in it
+            a, r = rng.uniform(0, 6.283), 12.6 * math.sqrt(rng.uniform(0.02, 1))
+            add(H.box("bit", (2.0, 1.4, 1.2), "bit_" + tg, at=(cx + math.cos(a) * r, hy + math.sin(a) * r, 100.1), rot=(rng.uniform(-30, 30), rng.uniform(-30, 30), rng.uniform(0, 180)), **SMALL))
     # the glass's frame: posts, a rail along the top (the panes themselves are made in the game)
     for x in (-166, -94.5, -23):
         add(H.limb("post", [(x, 28.5, 97), (x, 29.0, 118), (x, 25.0, 130)], (1.2, 1.2), "steel", n=6, up=(0, 1, 0), **METAL))
     rod((-168, 25, 130.5), (-21, 25, 130.5), 1.5, "steel")
     # little stands for the flavour cards, on your side of the case
-    for cx in holes:
+    for cx in holes[:3]:
         bx(cx - 13.5, cx + 13.5, -31.6, -29.2, 90.6, 99.4, "card", 0.5, **SMALL)
+    bx(hx - 17, hx + 17, -31.6, -29.2, 89.6, 103.4, "card", 0.5, **SMALL)          # yours is bigger
 
     def paint(S):
         S.ramp(S.is_("body"), PINK, dv=-0.05)
@@ -695,9 +696,10 @@ def counter():
         S.ramp(S.is_("brass"), "brass", dv=0.08)
         S.ramp(S.is_("card"), MAROON, dv=-0.18)
         swirl = (H.noise2(S.x / 5, S.y / 1.6 + S.z / 2.2, 4) - 0.5) * 0.18
-        S.ramp(S.is_("choc"), CHOC, dv=swirl + 0.10)
-        S.ramp(S.is_("straw"), STRAW, dv=swirl + 0.04)
-        S.ramp(S.is_("mint"), MINTICE, dv=swirl + 0.04)
+        S.ramp(S.is_("tubrim"), MAROON, dv=-0.16)
+        S.ramp(S.is_("choc"), CHOC, dv=swirl - 0.02)
+        S.ramp(S.is_("straw"), STRAW, dv=swirl - 0.24)
+        S.ramp(S.is_("mint"), MINTICE, dv=swirl - 0.24)
         S.ramp(S.is_("bit_choc"), CHOC, dv=0.35)
         S.ramp(S.is_("bit_straw"), RED, dv=0.05)
         S.ramp(S.is_("bit_mint"), CHOC, dv=-0.05)

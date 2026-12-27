@@ -23,21 +23,40 @@ static func brand_name() -> String:
 
 ## The flavour, from the recipes you've bought (demo: flavorName)
 static func flavor_name() -> String:
+	var mix := mix_names()
+	if mix.is_empty(): return "Vanilla Bean"
+	if mix.size() == 1: return "Vanilla " + mix[0]
+	return ", ".join(mix.slice(0, -1)) + " & " + mix[-1]
+
+## The flavour, a line for each mix-in: long names read better stacked (Liam, Dec 26: "when you have maxed
+## out things on the pint, the label text looks funny")
+static func flavor_lines() -> Array:
+	var mix := mix_names()
+	if mix.is_empty(): return ["Vanilla Bean"]
+	if mix.size() == 1: return ["Vanilla", mix[0]]
+	mix[-1] = "& " + mix[-1]
+	return mix
+
+static func mix_names() -> Array:
 	var mix := []
 	if Game.mode == "full":
 		for line in Game.MIX_LINES:
 			var lv: int = Game.mix[line.id]
 			if lv > 0: mix.append(String(line.levels[lv - 1].name).capitalize())
-		if mix.is_empty(): return "Vanilla Bean"
-		if mix.size() == 1: return "Vanilla " + mix[0]
-		return ", ".join(mix.slice(0, -1)) + " & " + mix[-1]
+		return mix
 	if Game.up.get("dough", false): mix.append("Cookie Dough")
 	if Game.up.get("caramel", false): mix.append("Caramel")
 	if Game.up.get("honey", false): mix.append("Honeycomb")
 	if Game.up.get("marsh", false): mix.append("Marshmallow")
-	if mix.is_empty(): return "Vanilla Bean"
-	if mix.size() == 1: return "Vanilla " + mix[0]
-	return ", ".join(mix.slice(0, -1)) + " & " + mix[-1]
+	return mix
+
+## The flavour's lines, centred round (cx, cy) in one size that fits them all in a max_w x max_h space
+static func flavor_block(c: CanvasItem, cx: float, cy: float, max_w: float, max_h: float, size: int, col: Color, f: Font = D.PLAIN) -> void:
+	var lines := flavor_lines()
+	var s := mini(size, int(max_h / lines.size() / 1.0))
+	for l in lines: s = mini(s, D.fit_size(f, l, max_w, s, 8))
+	for i in lines.size():
+		D.text(c, f, s, lines[i], cx, cy + (i - (lines.size() - 1) / 2.0) * s * 1.0 + s * 0.34, col)
 
 static func pint_title() -> String:
 	return brand_name() + " · " + flavor_name()
@@ -180,6 +199,62 @@ static func stripe(c: CanvasItem) -> void:
 ## over prairie hills with windmills, the shop's name on a red ribbon, the flavour below. Only about a third
 ## of it faces you, so the words keep to the middle; the hills run all the way round.
 static func pint_label(c: CanvasItem) -> void:
+	[_label_classic, _label_stripes, _label_colour, _label_farm][label_look].call(c)
+
+## The pint's looks, to flip between with 1 to 4 while the freezer is open (Liam, Dec 26: not a fan of the
+## detailed farm picture, preferred the plainer style it had before)
+const LABELS := ["Classic red band", "Stripes", "Flavor color", "Farm picture"]
+static var label_look := 0
+
+## 1, the pint's first label, in crisp pixels: cream paper, a red line of hills and a broad red band
+static func _label_classic(c: CanvasItem) -> void:
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	D.rect(c, 0, 0, 512, 256, Color("fbeccb"))
+	for r in 4:                                   # the hills run all the way round
+		var x := r * 128.0
+		c.draw_polyline(PackedVector2Array([Vector2(x, 37), Vector2(x + 24, 37), Vector2(x + 44, 21), Vector2(x + 58, 31), Vector2(x + 76, 15), Vector2(x + 102, 37), Vector2(x + 129, 37)]), Color("a82a30"), 4)
+	D.rect(c, 0, 52, 512, 106, Color("a82a30"))
+	D.rect(c, 0, 52, 512, 4, Color("7a1a2c")); D.rect(c, 0, 154, 512, 4, Color("7a1a2c"))
+	D.stack_text(c, brand_name().to_upper(), 256, 96, 158, 36, 15, D.POSTER, Color("fff3d6"), 2, 0.98)
+	D.text(c, SMALL, 10, "ICE CREAM", 256, 147, Color("f4c65a"))
+	flavor_block(c, 256, 199, 152, 66, 28, Color("3a1d24"))
+	c.draw_set_transform(Vector2.ZERO)
+
+## 2, an ice cream parlour's: the awning's stripes round the top and the foot, big red letters on cream
+static func _label_stripes(c: CanvasItem) -> void:
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	D.rect(c, 0, 0, 512, 256, Color("fbeccb"))
+	for i in 32:
+		var col := Color("c33a34") if i % 2 else Color("fff3d6")
+		D.rect(c, i * 16, 0, 16, 34, col); D.dot(c, i * 16 + 8, 34, 8, col)
+		D.rect(c, i * 16, 236, 16, 20, col)
+	D.rect(c, 0, 233, 512, 3, Color("a82a30"))
+	D.stack_text(c, brand_name().to_upper(), 256, 86, 162, 36, 15, D.POSTER, Color("a82a30"), 2, 0.98)
+	D.rect(c, 196, 126, 120, 3, Color("e0b04a"))
+	flavor_block(c, 256, 180, 158, 84, 30, Color("3a1d24"))
+	c.draw_set_transform(Vector2.ZERO)
+
+## 3, a different colour for each swirl, with everything on one cream oval
+static func _label_colour(c: CanvasItem) -> void:
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	var col := swirl_paint()
+	D.rect(c, 0, 0, 512, 256, col)
+	D.rect(c, 0, 0, 512, 12, col.darkened(0.22)); D.rect(c, 0, 244, 512, 12, col.darkened(0.22))
+	for x in [0, 256]:
+		D.ellipse(c, x, 128, 97, 109, col.darkened(0.3)); D.ellipse(c, x, 128, 93, 105, Color("fbeccb"))
+		D.ellipse(c, 512 + x, 128, 97, 109, col.darkened(0.3)); D.ellipse(c, 512 + x, 128, 93, 105, Color("fbeccb"))
+	D.stack_text(c, brand_name().to_upper(), 256, 84, 142, 31, 13, D.POSTER, Color("a82a30"), 2, 0.98)
+	D.rect(c, 206, 120, 100, 3, col)
+	flavor_block(c, 256, 166, 146, 72, 26, Color("3a1d24"))
+	c.draw_set_transform(Vector2.ZERO)
+
+## The colour that goes with the swirl: a warm yellow for plain vanilla
+static func swirl_paint() -> Color:
+	if Game.mode != "full": return Color("e8b64c")
+	return [Color("e8b64c"), Color("6b3a28"), Color("c9742c"), Color("3f7f86")][Game.mix.swirl]
+
+## 4, the art overhaul's: a farm at sunset all the way round (Dec 23)
+static func _label_farm(c: CanvasItem) -> void:
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	D.lin_grad(c, Rect2(0, 0, 512, 100), Vector2(0, 14), Vector2(0, 84), [[0.0, Color("6fc0c0")], [0.55, Color("f7dc9c")], [1.0, Color("f9b36a")]])
 	for r in [[34, Color("fbd98a")], [26, Color("fff0b0")], [19, Color("fffbe0")]]: D.dot(c, 256, 66, r[0], r[1])
@@ -208,7 +283,7 @@ static func pint_label(c: CanvasItem) -> void:
 	D.rect(c, 0, 164, 512, 92, Color("fbeccb"))                   # the flavour, on cream
 	D.rect(c, 0, 240, 512, 16, Color("a82a30")); D.rect(c, 0, 237, 512, 3, Color("f4c65a"))
 	D.text(c, SMALL, 10, "ICE CREAM", 256, 180, Color("a82a30"))
-	D.stack_text(c, flavor_name(), 256, 209, 150, 28, 14, D.PLAIN, Color("3a1d24"), 3, 1.0)
+	flavor_block(c, 256, 211, 150, 52, 28, Color("3a1d24"))
 	for x in [40, 128, 384, 472]: _cone(c, x, 200, 1.0)
 	c.draw_set_transform(Vector2.ZERO)
 
@@ -231,17 +306,22 @@ static func lid_top(c: CanvasItem) -> void:
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var m := Vector2(128, 128)
 	D.rect(c, 0, 0, 256, 256, Color("fbeccb"))
-	for i in 24:                               # a ring of stripes round the edge, like the awning
-		var a0 := i * TAU / 24; var a1 := a0 + TAU / 24; var am := (a0 + a1) / 2
-		var col := Color("c33a34") if i % 2 else Color("fff3d6")
-		D.poly(c, PackedVector2Array([m + Vector2.from_angle(a0) * 130, m + Vector2.from_angle(a1) * 130, m + Vector2.from_angle(a1) * 104, m + Vector2.from_angle(a0) * 104]), col)
-		D.dot(c, 128 + cos(am) * 104, 128 + sin(am) * 104, 13.4, col)
-	D.dot(c, 128, 128, 88, Color("e0b04a")); D.dot(c, 128, 128, 85, Color("fbeccb"))
-	D.text(c, SMALL, 10, "ICE CREAM", 128, 72, Color("a82a30"))
-	D.stack_text(c, brand_name().to_upper(), 128, 104, 140, 26, 11, D.POSTER, Color("a82a30"), 2, 0.92)
-	D.rect(c, 78, 132, 100, 2, Color("e0b04a"))
-	D.stack_text(c, flavor_name(), 128, 156, 126, 24, 12, D.PLAIN, Color("3a1d24"), 3, 1.0)
-	_cone(c, 128, 188, 0.62)
+	match label_look:
+		0:                                         # two red rings, like the first lid
+			D.ring(c, 128, 128, 112, Color("a82a30"), 14); D.ring(c, 128, 128, 97, Color("a82a30"), 3)
+		2:                                         # the swirl's colour round a cream middle
+			D.dot(c, 128, 128, 130, swirl_paint()); D.dot(c, 128, 128, 98, swirl_paint().darkened(0.3)); D.dot(c, 128, 128, 94, Color("fbeccb"))
+		_:                                         # stripes round the edge, like the awning
+			for i in 24:
+				var a0 := i * TAU / 24; var a1 := a0 + TAU / 24; var am := (a0 + a1) / 2
+				var col := Color("c33a34") if i % 2 else Color("fff3d6")
+				D.poly(c, PackedVector2Array([m + Vector2.from_angle(a0) * 130, m + Vector2.from_angle(a1) * 130, m + Vector2.from_angle(a1) * 104, m + Vector2.from_angle(a0) * 104]), col)
+				D.dot(c, 128 + cos(am) * 104, 128 + sin(am) * 104, 13.4, col)
+			D.dot(c, 128, 128, 88, Color("e0b04a")); D.dot(c, 128, 128, 85, Color("fbeccb"))
+	D.text(c, SMALL, 10, "ICE CREAM", 128, 70, Color("a82a30"))
+	D.stack_text(c, brand_name().to_upper(), 128, 98, 142, 27, 11, D.POSTER, Color("a82a30"), 2, 0.92)
+	D.rect(c, 78, 124, 100, 2, Color("e0b04a"))
+	flavor_block(c, 128, 159, 138, 62, 24, Color("3a1d24"))
 	c.draw_set_transform(Vector2.ZERO)
 
 # the painted-pixel look's cards (Dec 23): the same letters and 2-point pixels as the menus

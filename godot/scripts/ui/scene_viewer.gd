@@ -17,13 +17,14 @@ const Holder := preload("res://scripts/barn/holder.gd")
 const HoofScript := preload("res://scripts/hoof.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
 const PersonScript := preload("res://scripts/ending/person.gd")
+const KTex := preload("res://scripts/kitchen/kitchen_textures.gd")
 
 const WIDE := 328.0                # the panel's width
 const SEED := 1234                 # the same mud every time
 const PLACES := [["barn", "Barn"], ["kitchen", "Kitchen"], ["ending", "Shop"], ["olympus", "Olympus"], ["cards", "Title and cards"], ["finds", "Finds"]]
 const STEPS := [["shoe", "Old shoe"], ["muddy", "Muddy"], ["half", "Half clean"], ["rag", "Rag"], ["trim", "Trimming"], ["nail", "New shoe"], ["done", "Finished"], ["golden", "Golden nail"]]
 const MOMENTS := {
-	"kitchen": [["room", "The room"], ["open", "Freezer open"], ["hold", "Pint in hand"], ["lid", "Lid off"], ["half", "Half eaten"], ["bin", "Into the bin"]],
+	"kitchen": [["room", "The room"], ["vanilla", "First night's plain pint"], ["open", "Freezer open"], ["hold", "Pint in hand"], ["lid", "Lid off"], ["half", "Half eaten"], ["bin", "Into the bin"]],
 	"ending": [["street", "From the street"], ["family", "Family walks in"], ["order", "Kid's order"], ["scoop", "Scooping"], ["happy", "Happy kid"], ["end", "The end"]],
 	"olympus": [["rise", "Rising up"], ["anvil", "At the anvil"], ["stars", "The stars"], ["end", "The end"]],
 	"cards": [["title", "Title"], ["opening", "Opening day"], ["evening", "Evening (demo)"], ["morning", "Morning (demo)"], ["end", "Shop ending"], ["olympus", "Olympus ending"]],
@@ -198,6 +199,12 @@ func _rows_barn() -> void:
 func _rows_kitchen() -> void:
 	_row("Moment", MOMENTS.kitchen, moment.kitchen, _set_moment)
 	_row("Freezer", [[false, "Full game"], [true, "Demo"]], demo_freezer, func(v): demo_freezer = v; go())
+	var labels := []
+	for i in KTex.LABELS.size(): labels.append([i, KTex.LABELS[i]])
+	_row("Pint label (keys 1 to 4)", labels, KTex.label_look, func(v):
+		if Game.scene == "kitchen": scene().set_label(v)
+		KTex.label_look = v
+		render())
 	_rows_flavour()
 
 func _rows_flavour() -> void:
@@ -491,6 +498,11 @@ func _go_kitchen(me: int) -> void:
 	if m == "room": return
 	k.open_freezer(); _ahead(k, 3.0)
 	if m == "open": return
+	if m == "vanilla":
+		if demo_freezer: return
+		Game.mix = {"swirl": 0, "crunch": 0, "special": 0}
+		k.picker.set_open(false); k.ice.make_ice(); k._refresh_pint(); k.intro()
+		return
 	k.grab_pint(); _ahead(k, 2.0)
 	if m == "hold": return
 	k.pop_lid(); _ahead(k, 2.0)

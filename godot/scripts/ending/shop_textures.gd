@@ -38,7 +38,8 @@ static func menu(c: CanvasItem) -> void:
 	D.speckle(c, 512, 640, 500, [Color.WHITE], 2, 5, .015, .04)          # old chalk dust
 	D.text(c, D.POSTER, 66, "Flavors", 256, 108, Color("f6eadb"))
 	D.line(c, 90, 136, 422, 136, Color("e9c46a"), 4)
-	var rows := [[KT.flavor_name(), "$5"], ["Chocolate", "$4"], ["Strawberry", "$4"], ["Mint Chip", "$4"]]
+	var own := KT.flavor_name() if KT.mix_names().size() < 3 else "The works"
+	var rows := [[own, "$5"], ["Chocolate", "$4"], ["Strawberry", "$4"], ["Mint Chip", "$4"]]
 	var dots := [Color("fbe6b0"), Color("8a5638"), Color("f4a2b0"), Color("a8e0c4")]
 	for i in rows.size():
 		var col := Color("f7cf70") if i == 0 else Color("f6eadb")
@@ -49,11 +50,17 @@ static func menu(c: CanvasItem) -> void:
 		D.text(c, D.PLAIN, 72, rows[i][1], 472, y, col, "right")
 	D.text(c, D.PLAIN, 56, "Cone or cup", 256, 596, Color("c9a96e"))
 
-## 256x72: the little card naming the flavour in front of its tub; yours has a gold edge
-static func flavor_card(c: CanvasItem, fl: String, yours: bool) -> void:
+## 256x72: the little card naming the flavour in front of its tub
+static func flavor_card(c: CanvasItem, fl: String) -> void:
 	D.rect(c, 0, 0, 256, 72, Color("fbf1df"))
-	D.stroke_rect(c, 4, 4, 248, 64, Color("e0a83e") if yours else Color("7a2e2e"), 5)
+	D.stroke_rect(c, 4, 4, 248, 64, Color("7a2e2e"), 5)
 	D.text(c, D.POSTER, D.fit_size(D.POSTER, fl, 222, 32, 14), fl, 128, 48, Color("7a2e2e"))
+
+## 512x192: your flavour's card, bigger and gold-edged, a line for each mix-in
+static func your_card(c: CanvasItem) -> void:
+	D.rect(c, 0, 0, 512, 192, Color("fbf1df"))
+	D.stroke_rect(c, 7, 7, 498, 178, Color("e0a83e"), 10)
+	KT.flavor_block(c, 256, 96, 460, 158, 72, Color("7a2e2e"), D.POSTER if KT.flavor_lines().size() < 3 else D.PLAIN)
 
 
 # ---------- people ----------

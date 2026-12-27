@@ -39,7 +39,8 @@ static func _lettering(e) -> void:
 	var names := ["Chocolate", "Strawberry", "Mint Chip", KT.flavor_name()]
 	for i in 4:
 		var x: float = [-1.5, -1.14, -0.78, -0.42][i]
-		_words(e, 0.25, 0.07, Vector2i(256, 72), ST.flavor_card.bind(names[i], i == 3), Vector3(x, 0.95, 0.3175), Vector3.ZERO)
+		if i < 3: _words(e, 0.25, 0.07, Vector2i(256, 72), ST.flavor_card.bind(names[i]), Vector3(x, 0.95, 0.3175), Vector3.ZERO)
+		else: _words(e, 0.32, 0.12, Vector2i(512, 192), ST.your_card, Vector3(x, 0.965, 0.3175), Vector3.ZERO)      # yours is bigger: long flavours take three lines
 
 static func _pane(e, w: float, h: float, pos: Vector3, turn: Vector3, opts := {}, parent: Node = null) -> void:
 	var m := ShaderMaterial.new()
@@ -118,7 +119,7 @@ static func _sky(e) -> void:
 ## Your flavour's tub, and the ice in it (the ice itself is kitchen/ice.gd)
 static func tub(e) -> Node3D:
 	var t: Node3D = Geo.group(e)
-	t.add_child(Pix.model("res://models/shop_tub.glb", PER_CM.tub))
+	t.add_child(Pix.model("res://models/shop_tub.glb", PER_CM.tub, {"two_sided": true}))      # (both sides: you look into it past the ice)
 	return t
 
 ## The cone you hand over: returns [the cone, its scoop]

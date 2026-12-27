@@ -1,8 +1,8 @@
 """Everything solid in the kitchen, in the painted-pixel style (Dec 23, 2026).
 
-    tools/art/build.sh kitchen cabinets counter freezer door goods things    (or just the groups you changed)
+    tools/art/build.sh kitchen cabinets counter freezer door goods mixins things    (or just the groups you changed)
 
-Writes godot/models/kitchen_<group>.glb (cabinets, counter, freezer, door, goods, things). Sizes and places are the ones the kitchen always had (scripts/kitchen/kitchen.gd),
+Writes godot/models/kitchen_<group>.glb (cabinets, counter, freezer, door, goods, mixins, things). Sizes and places are the ones the kitchen always had (scripts/kitchen/kitchen.gd),
 so nothing you click has moved. Real size in cm; the room's own places, with Godot's (x, y, z) in metres turned
 into Blender's by g(). These are built round their own origins, because they move or are used more than once:
   door (its hinge), trash_lid (its hinge), bin, spoon (its bowl; handle along +Y), every good_* and food_*
@@ -287,6 +287,67 @@ for i in range(6):
         o.append(P.box("cube", (3.5, 4.4, 1.6), ice_m, at=(-11 + i * 4.4, -2.7 + j * 5.4, 3.8), bevel=0.4))
 small.append(P.join("food_ice", o))
 groups["goods"] = (small, 1024)
+
+# ---------- the mix-ins inside the pint: real pieces that stick out of the ice (Liam, Dec 26) ----------
+# each is about 6 cm across round its own middle; scripts/kitchen/ice.gd places, tilts and resizes them
+gold = P.paint("brass", kind="plain", ramp_colors=["#5a200f", "#94420f", "#cf7a1d", "#eda53a", "#fbcf6a", "#fff0b8"], size=1.6, base=0.40, edge=0.35, crease=0.8, light=0.26)
+toff = P.paint("brass", kind="plain", ramp_colors=["#2e0f10", "#5a2212", "#8c4216", "#bb6a22", "#e39a42", "#ffd890"], size=1.6, base=0.30, edge=0.4, crease=0.8, light=0.26)
+hole = P.paint("wood_dark", kind="plain", ramp_colors=["#1c080c", "#2e0f10", "#45190f", "#5a2212", "#6c2c14", "#7d3a1c"], size=1.2, base=0.35)
+fudge = P.paint("wood_dark", kind="plain", ramp_colors=["#160a10", "#2b1416", "#43221c", "#5f3524", "#84503a", "#b57e5c"], size=1.1, base=0.46, edge=0.5, crease=0.6, light=0.34, grain=0.4)
+crust = P.paint("wood_dark", kind="plain", ramp_colors=["#2b1416", "#43221c", "#5f3524", "#7d4a31", "#9c6644", "#c49368"], size=1.0, base=0.44, edge=0.3, light=0.22, grain=0.3)
+puff = P.paint("cream", kind="plain", ramp_colors=["#8d7f92", "#b9a9b0", "#dccfca", "#f3e9df", "#fdf8f0", "#ffffff"], size=2, base=0.70, light=0.3)
+puffp = P.paint("pink", kind="plain", ramp_colors=["#8a4a6a", "#bb7390", "#e29ab0", "#f5bfca", "#fcdcdf", "#fff2f0"], size=2, base=0.62, light=0.32)
+mix = []
+# peanut brittle: a snapped flat shard with whole peanuts standing proud on both faces
+o = [P.prism("s", [(-3.2, -2.6), (0.4, -3.3), (3.4, -1.2), (2.4, 1.0), (3.0, 2.8), (-0.6, 3.4), (-2.0, 1.9), (-3.6, 1.2)], 1.3, gold, plane="XZ", bevel=0.3)]
+for x, z, s in ((-1.7, -0.9, 1), (1.3, -1.6, 1), (1.4, 1.5, 1), (-0.7, 1.6, 1), (0.1, -0.1, -1), (-2.0, 0.4, -1), (1.8, -0.4, -1), (0.6, 2.2, -1)):
+    for dx in (-0.42, 0.42):
+        o.append(lump("n", 0.72, nut, 0.08, (1.05, 0.9, 0.95), 1, at=(x + dx, -0.62 * s, z + dx * 0.5)))
+mix.append(P.join("mix_brittle", o))
+# honeycomb: a broken corner of comb, seven deep cells
+o = []
+for q in range(-1, 2):
+    for r in range(-1, 2):
+        if (q, r) in ((1, 1),):
+            continue
+        x, z, dd = (q + r / 2) * 2.2, r * 1.92, random.uniform(-0.45, 0.45)
+        o.append(P.lathe("cell", [(1.5 + dd, 1.24), (-1.5 + dd, 1.24), (-1.5 + dd, 0.84), (-0.3 + dd, 0.72)], honey, sides=6, axis="Y", centre=(x, 0, z)))
+        o.append(P.lathe("back", [(1.52 + dd, 1.24), (1.5 + dd, 0.84), (0.5 + dd, 0.7)], honey, sides=6, axis="Y", centre=(x, 0, z)))
+mix.append(P.join("mix_honey", o))
+# horseshoe toffee: a little horseshoe with its nail holes
+hs = [(math.sin(a) * 2.7, 0, -math.cos(a) * 3.0 + 0.5) for a in [math.radians(-146 + 292 * k / 16) for k in range(17)]]
+o = [P.sweep("shoe", hs, [(1.0 + 0.14 * math.sin(math.pi * k / 16), 0.62) for k in range(17)], toff, sides=6, up=(0, 1, 0))]
+for k in (3, 5, 7, 9, 11, 13):
+    for s in (-1, 1):
+        o.append(P.box("hole", (0.5, 0.2, 0.5), hole, at=(hs[k][0], 0.60 * s, hs[k][2])))
+mix.append(P.join("mix_toffee", o))
+# cookie dough: a rough ball of it with chocolate chips
+o = [lump("d", 2.7, dough, 0.10)]
+for k in range(11):
+    a, b = k * 2.4, math.acos(1 - 2 * (k + 0.5) / 11)
+    n = Vector((math.sin(b) * math.cos(a), math.sin(b) * math.sin(a), math.cos(b)))
+    o.append(lump("c", 0.72, chip, 0.2, n=1, at=n * 2.45))
+mix.append(P.join("mix_dough", o))
+for nm, mt in (("mix_mallow", puff), ("mix_mallow2", puffp)):
+    mix.append(P.join(nm, [P.lathe("m", [(-2.1, 1.2), (-2.0, 1.75), (-1.5, 2.05), (0, 2.15), (1.5, 2.05), (2.0, 1.75), (2.1, 1.2)], mt, sides=12, axis="Z")]))
+# mud pie brownie: a cut square, fudgy sides and a paler crackled top
+bm = bmesh.new()
+bmesh.ops.create_cube(bm, size=4.2)
+bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+for v in bm.verts:
+    v.co += Vector([random.uniform(-0.16, 0.16) for _ in range(3)])
+    v.co.z *= 0.8
+o = [P.make(bm, "b", fudge, sharp=12)]
+# the top crust, cracked across one corner and lifting a little
+for out, z in (([(-2.15, -2.1), (0.7, -2.2), (0.2, -0.9), (0.9, 0.2), (0.3, 1.0), (0.8, 2.15), (-2.1, 2.1)], 1.72), ([(0.9, -2.15), (2.2, -2.1), (2.1, 0.1), (1.1, 0.1), (0.45, -0.9)], 1.82), ([(1.15, 0.35), (2.15, 0.35), (2.2, 2.1), (1.0, 2.2), (0.55, 1.05)], 1.68)):
+    o.append(P.prism("top", out, 0.45, crust, plane="XY", at=(0, 0, z), bevel=0.12))
+for k in range(6):
+    o.append(lump("w", 0.6, crust, 0.3, n=1, at=(random.choice((-2.05, 2.05)), random.uniform(-1.5, 1.5), random.uniform(-1.1, 0.9))))
+mix.append(P.join("mix_brownie", o))
+# the demo's marshmallow horseshoes, white and pink
+for nm, mt in (("mix_marsh", puff), ("mix_marsh2", puffp)):
+    mix.append(P.join(nm, [P.sweep("m", [(math.sin(a) * 2.2, 0, -math.cos(a) * 2.4 + 0.3) for a in [math.radians(-138 + 276 * k / 10) for k in range(11)]], (1.15, 1.0), mt, sides=8, up=(0, 1, 0))]))
+groups["mixins"] = (mix, 1024)
 
 # ---------- the pedal bin, the lamp and the spoon ----------
 b = [P.lathe("can", [(3.0, 14.2), (4.2, 14.6), (44, 16.0), (46.5, 16.6), (48.4, 16.6), (48.4, 15.4), (30, 14.8), (6, 13.6)], steel, sides=16, axis="Z", caps=(None, "flat"), sharp=30),
