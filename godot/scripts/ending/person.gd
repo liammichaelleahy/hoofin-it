@@ -21,7 +21,7 @@ const PainterScript = preload("res://scripts/kitchen/painter.gd")
 const LowPoly = preload("res://scripts/ending/person_lowpoly.gd")
 const Painted = preload("res://scripts/ending/person_painted.gd")
 
-static var look := "d"    # which look build() makes: "a" (the first people), "b", "c" or "d" (painted)
+static var look := "e"    # which look build() makes: "e" (natural), "f" (in between), "d" (cartoon), or the old "a", "b", "c"
 
 var painted: Painted = null   # look D's own code (null in the other looks)
 var pose_name := "stand"  # "stand", "ask" (a hand out for the cone) or "hold" (the cone up by the face)
@@ -66,7 +66,7 @@ func build(o: Dictionary, painter: PainterScript) -> void:
 	rotation_order = EULER_ORDER_XYZ
 	desc = o
 	built_look = look
-	if look == "d":
+	if look in ["d", "e", "f"]:
 		painted = Painted.new()
 		painted.build(self, o)
 		blink_t = randf_range(1, 4)

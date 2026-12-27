@@ -3,6 +3,10 @@
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 \
         --python blender/family_people/build.py -- kid mom dad        (or just the ones you want)
 
+LOOK=natural (or LOOK=between) in front of that makes the other two versions, family_<name>_natural.glb and
+family_<name>_between.glb: narrower heads, small eyes, longer noses and quieter mouths (Liam, Dec 26: "they look a bit
+too cartoonish"). REAL below says how far a version goes, 0 = the cartoon one, 1 = all the way.
+
 Everything about a person is in their own function near the bottom (kid(), mom(), dad()): sizes in cm, the
 hair chunks, and the painting. The shared pieces (head, hands, shoes, arms) are above.
 
@@ -24,6 +28,30 @@ from mathutils import Vector
 
 import handpaint as H
 import paint as P
+
+LOOK = os.environ.get("LOOK", "")
+REAL = {"": 0.0, "between": 0.5, "natural": 1.0}[LOOK]
+
+
+def real(a, b):
+    """A number for the version being made: a in the cartoon one, b in the natural one"""
+    if isinstance(a, tuple):
+        return tuple(real(x, y) for x, y in zip(a, b))
+    return a + (b - a) * REAL
+
+
+def real_col(a, b):
+    return b if REAL >= 1 else a
+
+
+def slim(obs, kx, ky, y0=0.0):
+    """Narrow a finished head: the hair, ears and nose come with it"""
+    kx, ky = real(1.0, kx), real(1.0, ky)
+    for ob in obs:
+        for v in ob.data.vertices:
+            v.co.x *= kx
+            v.co.y = y0 * H.CM + (v.co.y - y0 * H.CM) * ky
+
 
 FACE_PX = 288          # the face picture: 288 pixels round the head, and three faces of 96 pixels tall
 FACE_PER_CM = 2.7      # face pixels per cm (the bodies use about 1.3)
@@ -245,15 +273,15 @@ def _eye(S, front, d, sd, mode, skin):
     gx, gz = d.get("look", (0.0, 0.0))
     ix, iz = cx - sd * rx * 0.08 + gx, ez + rz * 0.02 + gz
     ir = d["iris_r"]
-    iris = white & oval(S, ix, iz, ir, ir * 1.22, 2.2)
+    iris = white & oval(S, ix, iz, ir, ir * real(1.22, 1.05), 2.2)
     c = d["iris"]
     S.flat(iris, c[1])
     S.flat(iris & (S.z < iz - ir * 0.25), c[2])
     S.flat(iris & (S.z < iz - ir * 0.72), c[3])
-    S.flat(iris & ~oval(S, ix, iz, ir - 0.38, ir * 1.22 - 0.38, 2.2), c[0])
+    S.flat(iris & ~oval(S, ix, iz, ir - real(0.38, 0.22), ir * real(1.22, 1.05) - real(0.38, 0.22), 2.2), c[0])
     S.flat(white & oval(S, ix, iz + ir * 0.1, ir * 0.5, ir * 0.68, 2.2), "#1a0f1c")
     hx, hz = ix - ir * 0.42, iz + ir * 0.5
-    S.flat(white & (np.abs(S.x - hx) < 0.58) & (np.abs(S.z - hz) < 0.62), "#ffffff")
+    S.flat(white & (np.abs(S.x - hx) < real(0.58, 0.24)) & (np.abs(S.z - hz) < real(0.62, 0.26)), "#ffffff")
     # lids: a thick dark line on top, a soft one underneath, a crease above
     e = front & (np.abs(u) < 1.03)
     tl = ez + rz * (lid * np.sqrt(np.clip(1 - np.abs(np.clip(u, -1, 1)) ** 2.6, 0, 1)) + tilt * u)
@@ -283,7 +311,7 @@ def _mouth(S, front, d, mode, skin):
     if mode != "grin":
         a, b = d.get("smile", (0.7, 1.1))      # how far each corner turns up
         S.flat(front & curve(S, [(x0 - w, z + a), (x0, z - 0.35), (x0 + w, z + b)], 0.45, 0.62, 0.55), line)
-        S.flat(front & (np.hypot(S.x - (x0 + w * 1.06), S.z - z - b - 0.1) < 0.42), line, 0.8)     # the dimple at the corner
+        S.flat(front & (np.hypot(S.x - (x0 + w * 1.06), S.z - z - b - 0.1) < 0.42), line, real(0.8, 0.0))     # the dimple at the corner
         if d.get("lips"):
             under = np.interp(S.x, [x0 - w, x0, x0 + w], [z + a, z - 0.35, z + b])
             S.flat(front & curve(S, [(x0 - w * 0.62, z - 0.1), (x0, z - 1.0), (x0 + w * 0.62, z + 0.1)], 0.6, 1.15, 0.6) & (S.z < under), lip)
@@ -304,9 +332,9 @@ def _mouth(S, front, d, mode, skin):
         S.flat(m & (S.z > top - dp * 0.36) & (np.abs(S.x - x0) < 0.2), "#5a1a2a")
     S.flat(m & (np.hypot((S.x - x0) / (W * 0.6), (S.z - (z + 0.9 - dp)) / (dp * 0.42)) < 1), "#d9596a")
     edge = front & (np.abs(u) < 1.05) & ~m & (((np.abs(S.z - top) < 0.42)) | (np.abs(S.z - bot) < 0.45)) & (S.z > bot - 0.45)
-    S.flat(edge, line)
+    S.flat(edge, line, real(1.0, 0.75))
     for sd in (-1, 1):
-        S.flat(front & (np.hypot(S.x - x0 - sd * W * 1.04, S.z - z - 1.25) < 0.5), line, 0.85)
+        S.flat(front & (np.hypot(S.x - x0 - sd * W * 1.04, S.z - z - 1.25) < 0.5), line, real(0.85, 0.0))
 
 
 # ---------- bodies ----------
@@ -429,7 +457,7 @@ def finish(name, hd, face, fd, skin, body_obs, tree, fn, px=1024):
         else:
             H.pivot(ob, at, by.get(par))
             by[ob.name] = ob
-    H.export("family_" + name)
+    H.export("family_" + name + ("_" + LOOK if LOOK else ""))
 
 
 # =====================================================================
@@ -466,8 +494,9 @@ def kid():
     L(150, 34, 70, 36.0, 7.0, 2.2, out=2.6, tip=0.8, bend=0.0, end=0.5)
     L(-160, 36, -168, 25, 6.4, 2.6, out=3.4, tip=6.5)
     L(150, 36, 146, 27, 5.6, 2.4, out=3.6, tip=6.0)
-    head_parts = hair + [ear("ear_l", hd, 1, 12.6, 3.9), ear("ear_r", hd, -1, 12.6, 3.9), nose(hd, 10.7, 3.5, 3.2, 1.6)]
+    head_parts = hair + [ear("ear_l", hd, 1, 12.6, 3.9), ear("ear_r", hd, -1, 12.6, 3.9), nose(hd, real(10.7, 10.4), real(3.5, 3.9), real(3.2, 4.6), real(1.6, 2.0))]
     head = H.join("head", head_parts)
+    slim([face, head], 0.80, 0.88)
     # --- body
     rows = [[40.0, 15.6, 12.6, 11.4, 0], [43.0, 16.2, 14.0, 11.8, 0], [49.0, 16.2, 14.8, 11.2, 0], [56.0, 15.2, 13.6, 10.4, 0], [63.0, 14.2, 11.2, 10.0, 0],
             [70.0, 14.2, 9.8, 9.6, 0], [75.0, 12.8, 8.4, 8.8, 0.2], [78.6, 9.0, 6.8, 7.4, 0.6], [80.2, 6.6, 5.6, 6.4, 0.8]]
@@ -528,11 +557,11 @@ def kid():
         S.ramp(S.is_("sock") & (np.abs(S.z - 13.4) < 0.7), CHECK, dv=0.05)
         sneaker(S, 7.8, CHECK)
 
-    fd = {"eye": (6.3, 15.2, 3.2, 4.0), "iris_r": 2.6, "iris": ["#1d3048", "#2b5a80", "#4688ae", "#8ccbd6"], "lash": "#2d1622", "lash_w": 1.05,
-          "lid": 0.72, "tilt": 0.05, "look": (0.0, 0.25), "brow": (20.7, 1.5, 0.8, -0.3), "brow_up": (-0.2, 0.8), "brow_col": HAIR_KID,
-          "mouth": (0.3, 6.0, 2.9), "smile": (0.9, 1.7), "mouth_col": ("#7c2c36", "#d77a6a"), "grin_deep": 4.6, "gap": True,
-          "blush": 0.8, "blush_col": "#f0705a", "socket": 0.0,
-          "freckles": [(-6.6, 10.0), (-8.2, 9.5), (-5.1, 9.2), (6.4, 9.9), (8.0, 9.4), (5.0, 9.2)]}
+    fd = {"eye": real((6.3, 15.2, 3.2, 4.0), (5.0, 15.6, 2.15, 1.75)), "iris_r": real(2.6, 1.25), "iris": ["#1d3048", "#2b5a80", "#4688ae", "#8ccbd6"], "lash": "#2d1622", "lash_w": real(1.05, 0.6),
+          "lid": real(0.72, 0.78), "tilt": 0.05, "look": real((0.0, 0.25), (0.0, 0.1)), "brow": real((20.7, 1.5, 0.8, -0.3), (19.0, 0.95, 0.5, -0.35)), "brow_up": real((-0.2, 0.8), (0.0, 0.2)), "brow_col": HAIR_KID,
+          "mouth": real((0.3, 6.0, 2.9), (0.1, 5.9, 2.5)), "smile": real((0.9, 1.7), (0.45, 0.65)), "mouth_col": real_col(("#7c2c36", "#d77a6a"), ("#8a4038", "#c9705e")), "grin_deep": real(4.6, 2.7), "gap": True,
+          "grin_eyes": "arc" if REAL == 0 else "open", "blush": real(0.8, 0.35), "blush_col": "#f0705a", "socket": real(0.0, 0.4),
+          "freckles": [(-6.6, 10.0), (-8.2, 9.5), (-5.1, 9.2), (6.4, 9.9), (8.0, 9.4), (5.0, 9.2)] if REAL < 1 else []}
     finish("kid", hd, face, fd, SKIN_KID, allb, tree, paint)
 
 
@@ -636,10 +665,11 @@ def mom():
     L(40, 29, 104, 9.0, 5.2, 2.2, out=2.2, tip=0.4, end=0.4)
     L(20, 30, -120, 14.0, 7.0, 2.2, out=1.8, tip=0.8, end=0.5)
     L(24, 30, 150, 14.0, 7.0, 2.2, out=1.8, tip=0.8, end=0.5)
-    parts = hair + [ear("ear_l", hd, 1, 10.2, 2.9), nose(hd, 8.0, 2.9, 3.4, 1.6)]
+    parts = hair + [ear("ear_l", hd, 1, 10.2, 2.9), nose(hd, real(8.0, 7.9), real(2.9, 3.5), real(3.4, 5.0), real(1.6, 2.3))]
     e = hd.point(92, 6.6, 1.0)
     parts.append(H.box("earring", (1.0, 1.6, 2.2), "gold", at=(e.x + 0.3, e.y, e.z), bevel=0.4, size=1.0))
     head = H.join("head", parts)
+    slim([face, head], 0.82, 0.90)
     rows = [[82.0, 17.6, 12.0, 13.2, 0.4], [86.0, 18.2, 12.6, 14.0, 0.4], [92.0, 16.8, 11.6, 13.0, 0.3], [99.0, 13.4, 9.8, 9.8, 0], [104.5, 12.0, 9.2, 8.6, 0], [110.0, 13.2, 11.0, 9.0, 0],
             [115.5, 14.8, 13.2, 9.4, 0], [120.5, 15.2, 11.0, 9.4, 0], [125.0, 14.0, 8.4, 8.8, 0.2], [128.6, 9.8, 6.4, 7.4, 0.6], [131.0, 5.8, 5.0, 5.8, 1.0]]
     T = torso_fn(rows)
@@ -687,10 +717,10 @@ def mom():
         S.ramp(S.is_("shoe"), "leather")
         S.ramp(S.is_("sole"), "wood_dark", dv=-0.1)
 
-    fd = {"eye": (5.0, 12.3, 2.65, 2.95), "iris_r": 1.95, "iris": ["#2a1218", "#5a2c1e", "#8a4c28", "#c08444"], "lash": "#1c0e1a", "lash_w": 1.0, "lashes": True,
-          "lid": 0.66, "tilt": 0.16, "look": (0.1, 0.15), "brow": (17.3, 1.15, 0.9, 0.1), "brow_up": (0.4, -0.1), "brow_col": HAIR_MOM,
-          "mouth": (0.1, 5.0, 2.4), "smile": (0.9, 1.3), "mouth_col": ("#6a1f34", "#c0505a"), "lips": True, "grin_deep": 2.9, "grin_eyes": "open",
-          "blush": 0.45, "blush_col": "#c85a50", "socket": 0.35}
+    fd = {"eye": real((5.0, 12.3, 2.65, 2.95), (4.3, 13.1, 2.0, 1.45)), "iris_r": real(1.95, 1.08), "iris": ["#2a1218", "#5a2c1e", "#8a4c28", "#c08444"], "lash": "#1c0e1a", "lash_w": real(1.0, 0.62), "lashes": REAL < 1,
+          "lid": real(0.66, 0.76), "tilt": real(0.16, 0.10), "look": real((0.1, 0.15), (0.0, 0.1)), "brow": real((17.3, 1.15, 0.9, 0.1), (16.3, 0.75, 0.6, -0.15)), "brow_up": real((0.4, -0.1), (0.1, 0.0)), "brow_col": HAIR_MOM,
+          "mouth": real((0.1, 5.0, 2.4), (0.0, 4.7, 2.35)), "smile": real((0.9, 1.3), (0.4, 0.55)), "mouth_col": real_col(("#6a1f34", "#c0505a"), ("#6a2f34", "#a9564e")), "lips": True, "grin_deep": real(2.9, 2.1), "grin_eyes": "open",
+          "blush": real(0.45, 0.2), "blush_col": "#c85a50", "socket": real(0.35, 0.5)}
     finish("mom", hd, face, fd, SKIN_MOM, allb, tree, paint)
     HAIR.update(rough_hair)
 
@@ -724,8 +754,9 @@ def dad():
     tuft(-6.8, -10.0, 3.8, -1.4, -8.8)
     L(150, 32, 175, 21, 7.0, 2.0, out=2.4, tip=2.0)
     L(-150, 32, -170, 21, 7.0, 2.0, out=2.4, tip=2.0)
-    parts = hair + [ear("ear_l", hd, 1, 11.4, 3.3), ear("ear_r", hd, -1, 11.4, 3.3), nose(hd, 8.4, 3.9, 4.8, 2.4)]
+    parts = hair + [ear("ear_l", hd, 1, 11.4, 3.3), ear("ear_r", hd, -1, 11.4, 3.3), nose(hd, real(8.4, 8.4), real(3.9, 4.3), real(4.8, 5.8), real(2.4, 2.9))]
     head = H.join("head", parts)
+    slim([face, head], 0.86, 0.92)
     rows = [[94.0, 15.8, 10.8, 11.0, 0], [98.0, 16.6, 12.0, 11.4, 0], [104.0, 17.2, 12.8, 11.6, 0], [113.0, 19.2, 13.0, 12.2, 0], [122.0, 21.6, 13.4, 12.8, 0], [130.0, 22.4, 12.2, 12.6, 0],
             [136.0, 20.6, 9.8, 11.2, 0.4], [140.6, 14.0, 7.8, 9.2, 0.8], [143.6, 8.0, 6.4, 7.4, 1.2]]
     T = torso_fn(rows)
@@ -753,7 +784,7 @@ def dad():
          lambda sd, r: [H.tube("u", [r(108.4, 5.6, 5.9), r(116, 6.2, 6.6), r(125, 6.6, 7.4, -0.2), r(132, 6.2, 7.4, -0.8), r(136.6, 4.6, 6.0, -2.0), r(139.0, 2.4, 3.4, -4.0)], "sleeve", caps=(False, True), **dict(CLOTH, size=5.0, crease=0.3)),
                         H.tube("roll", [r(107.6, 4.9, 5.1), r(106.8, 6.5, 6.8), r(111.6, 6.8, 7.1), r(112.2, 6.0, 6.3)], "roll", caps=(True, False), **dict(CLOTH, size=3.0)),
                         H.tube("el", [r(103.6, 3.9, 4.1), r(107, 4.8, 5.0), r(110, 4.8, 5.0)], "skin", size=4.0, **SKINP)],
-         lambda sd, r: [H.tube("e", [r(81.6, 3.2, 3.8), r(85.4, 3.5, 4.0), r(97.0, 5.1, 5.4, 0.1), r(103.0, 5.2, 5.5, 0.1), r(107.4, 4.7, 4.9), r(110.4, 3.4, 3.6)], "skin", size=4.0, **SKINP)], 1.24)
+         lambda sd, r: [H.tube("e", [r(81.6, 3.2, 3.8), r(85.4, 3.5, 4.0), r(97.0, 5.1, 5.4, 0.1), r(103.0, 5.2, 5.5, 0.1), r(107.4, 4.7, 4.9), r(110.4, 3.4, 3.6)], "skin", size=4.0, **SKINP)], real(1.24, 1.12))
     tree += [(head, (0, 0.8, 147.0), "body"), (face, (0, 0.8, 147.0), "head"), ("head_top", (0, 0, 181), "head")]
     allb.append(head)
 
@@ -783,10 +814,10 @@ def dad():
         S.flat(S.is_("boot") & (np.abs(np.abs(S.x) - 9.0) < 2.7) & (S.y < -0.4) & (S.y > -9) & ((S.y % 2.8) < 1.0), "#e6c89a")
         S.ramp(S.is_("sole"), "wood_dark", dv=-0.12)
 
-    fd = {"eye": (5.2, 13.6, 2.4, 2.6), "iris_r": 1.75, "iris": ["#1d3326", "#3d6a3e", "#5f9450", "#a6cb72"], "lash": "#2c1822", "lash_w": 0.95,
-          "lid": 0.66, "tilt": -0.04, "look": (-0.1, 0.1), "brow": (18.2, 1.85, 0.8, -0.3), "brow_up": (0.0, 0.8), "brow_col": ["#5a3426", "#7a4a2c", "#a06a38"],
-          "mouth": (0.2, 4.6, 3.1), "smile": (0.8, 1.5), "mouth_col": ("#7a3034", "#c87a66"), "grin_deep": 3.4,
-          "blush": 0.35, "blush_col": "#e0705a", "socket": 0.3, "stubble": 6.4, "stubble_col": "#8a5a4a"}
+    fd = {"eye": real((5.2, 13.6, 2.4, 2.6), (4.7, 14.4, 1.95, 1.3)), "iris_r": real(1.75, 1.0), "iris": ["#1d3326", "#3d6a3e", "#5f9450", "#a6cb72"], "lash": "#2c1822", "lash_w": real(0.95, 0.6),
+          "lid": real(0.66, 0.72), "tilt": -0.04, "look": real((-0.1, 0.1), (0.0, 0.05)), "brow": real((18.2, 1.85, 0.8, -0.3), (17.2, 1.2, 0.45, -0.4)), "brow_up": real((0.0, 0.8), (0.0, 0.15)), "brow_col": ["#5a3426", "#7a4a2c", "#a06a38"],
+          "mouth": real((0.2, 4.6, 3.1), (0.1, 4.7, 2.8)), "smile": real((0.8, 1.5), (0.35, 0.5)), "mouth_col": real_col(("#7a3034", "#c87a66"), ("#7d4238", "#b8705a")), "grin_deep": real(3.4, 2.3), "grin_eyes": "arc" if REAL == 0 else "open",
+          "blush": real(0.35, 0.15), "blush_col": "#e0705a", "socket": real(0.3, 0.5), "stubble": real(6.4, 7.4), "stubble_col": "#8a5a4a"}
     finish("dad", hd, face, fd, SKIN_DAD, allb, tree, paint)
 
 

@@ -27,6 +27,7 @@ const PeopleLooks = preload("res://scripts/ending/person_looks.gd")   # looks A 
 
 const SHOP_X := 0.0
 const FZ := -2.4                 # the street front wall
+const DOOR_OPEN := 1.78           # how far the door swings in: past straight, so nobody brushes it
 const STEP := 0.19               # the kid's step stool in front of the counter: how high it is
 const SHOW_OPENING_CARD := false  # Game.start_ending() already shows "<shop> / Opening day" before loading this scene
 
@@ -168,7 +169,7 @@ func _enter_shop() -> void:
 	shop_door.rotation.y = 0
 	tw.later(1.4, func():
 		Sfx.play("k_bell")
-		tw.tween(0.6, func(k: float): shop_door.rotation.y = -1.3 * Geo.ease_out(k)))
+		tw.tween(0.6, func(k: float): shop_door.rotation.y = -DOOR_OPEN * Geo.ease_out(k)))
 	tw.tween(5.2, func(k: float):
 		var e := Geo.ease_in_out(k)
 		cur_pos = catmull_rom(path, e)
@@ -182,31 +183,30 @@ func _enter_shop() -> void:
 ## The family walks in one after another; the kid raises a hand and asks for a cone (demo: familyEnters)
 func _family_enters() -> void:
 	Sfx.play("k_bell")
-	shop_door.rotation.y = -1.3
-	var start_p := Vector3(0.9, 0, -2.9)
+	shop_door.rotation.y = -DOOR_OPEN
 	for i in spots.size():
 		var p: PersonScript = spots[i][0]
-		var to: Vector3 = spots[i][1]
-		var from := start_p + Vector3(0, 0, -i * 0.5)
+		# up the middle of the doorway, well past the end of the open door, then over to their spot (Liam,
+		# Dec 13 and 26: they walked through the door)
+		var path := [Vector3(1.0, 0, -2.95 - i * 0.62), Vector3(1.0, 0, FZ + 1.2), spots[i][1]]
+		var l1: float = path[0].distance_to(path[1]); var l2: float = path[1].distance_to(path[2])
+		var dur := (l1 + l2) / 1.25
 		p.visible = true
-		p.position = from
+		p.position = path[0]
 		p.walk = 3
-		# straight in past the open door first, then over to their spot (Liam, Dec 13: cutting
-		# across diagonally walked them through the door and each other)
-		var inside := Vector3(0.95, 0, FZ + 1.05)
-		tw.later(i * 0.6, func():
-			tw.tween(2.2, func(k: float):
-				var e := Geo.ease_in_out(k)
-				var q: Vector3 = from.lerp(inside, e * 2) if e < 0.5 else inside.lerp(to, e * 2 - 1)
+		tw.later(i * 0.35, func():
+			tw.tween(dur, func(k: float):
+				var d := (l1 + l2) * lerpf(k, Geo.ease_in_out(k), 0.5)
+				var q: Vector3 = path[0].lerp(path[1], minf(1.0, d / l1)) if d < l1 else path[1].lerp(path[2], (d - l1) / l2)
 				p.position.x = q.x
 				p.position.z = q.z
 				# the kid's last step is a hop up on the step stool, to see over the counter
 				if p == kid:
-					p.floor_y = STEP * smoothstep(0.62, 0.74, k)
-					p.base = sin(clampf((k - 0.6) / 0.2, 0.0, 1.0) * PI) * 0.12,
+					p.floor_y = STEP * smoothstep(0.80, 0.92, k)
+					p.base = sin(clampf((k - 0.78) / 0.2, 0.0, 1.0) * PI) * 0.12,
 				func(): p.walk = 0))
-	tw.later(3.1, func():
-		tw.tween(0.5, func(k: float): shop_door.rotation.y = -1.3 * (1 - k))
+	tw.later(3.55, func():
+		tw.tween(0.5, func(k: float): shop_door.rotation.y = -DOOR_OPEN * (1 - k))
 		tw.tween(0.4, func(k: float): kid.strike("ask", Geo.ease_out(k)))
 		ui.bubble(kid, "One scoop of that one, please!", 0.32)
 		state = "shopOrder")
@@ -512,10 +512,12 @@ func _self_test() -> void:
 	await _shot("2_door")
 	await _wait(1.5)
 	await _shot("3_inside")
-	for f in 4:
-		await _wait(0.9)
+	while state != "shopWait": await get_tree().process_frame
+	for f in 6:
+		await _wait(0.5)
 		await _shot("3_walk%d" % f)
-	await _wait(0.4)
+	while state != "shopOrder": await get_tree().process_frame
+	await _wait(0.6)
 	await _shot("4_order")
 	var tp := cam.unproject_position(tub.global_position)
 	_mouse(tp, true); _mouse(tp, false)

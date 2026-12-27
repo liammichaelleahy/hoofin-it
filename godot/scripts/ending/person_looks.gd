@@ -2,15 +2,15 @@ extends RefCounted
 ## Switching the ending's people between looks A, B, C and D (person.gd, person_lowpoly.gd, person_painted.gd), and a
 ## picture sheet to compare them. ending.gd calls in here with a few one-line hooks.
 ##
-##   -- --people=b        start the ending with look B (d = painted, the default)
-##   P in the ending      the next look (D -> A -> B -> C -> D); the people are rebuilt where they stand,
+##   -- --people=f        start the ending with look F (e = natural, the default; f = in between; d = the cartoon ones)
+##   P in the ending      the next look (E -> F -> D -> C -> B -> A); the people are rebuilt where they stand,
 ##                        in the same pose. While someone is moving (walking in, hopping, taking the
 ##                        cone) the switch waits until they stop.
 ##   -- --scene=ending --people-shots      pictures of every look from a few angles, then quits
 ##                        (user://people_shot_<look>_<view>.png)
 
 const PersonScript = preload("res://scripts/ending/person.gd")
-const LOOKS := ["a", "b", "c", "d"]
+const LOOKS := ["e", "f", "d", "c", "b", "a"]
 
 static var pending := ""          # a look waiting to be switched to
 static var _swap_tested := false

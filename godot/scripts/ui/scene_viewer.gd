@@ -30,7 +30,7 @@ const MOMENTS := {
 	"cards": [["title", "Title"], ["opening", "Opening day"], ["evening", "Evening (demo)"], ["morning", "Morning (demo)"], ["end", "Shop ending"], ["olympus", "Olympus ending"]],
 	"finds": [["0", "Farm"], ["1", "Wild"], ["2", "Myth"]],
 }
-const PEOPLE := [["d", "Painted"], ["c", "Low-poly"], ["b", "B"], ["a", "A"]]
+const PEOPLE := [["e", "Natural"], ["f", "In between"], ["d", "Cartoon"], ["c", "Low-poly"], ["b", "B"], ["a", "A"]]
 const LEGS := [[3, "Painted"], [2, "Old, detailed"], [1, "Oldest"]]
 
 var main: Node
