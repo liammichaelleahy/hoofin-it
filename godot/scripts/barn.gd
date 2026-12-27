@@ -25,6 +25,7 @@ const ToolLayer := preload("res://scripts/barn/tool_layer.gd")
 const Tools := preload("res://scripts/shoes/tools.gd")
 const Mud := preload("res://scripts/barn/mud.gd")
 const TweezersScript := preload("res://scripts/barn/tweezers.gd")
+const CarrotsScript := preload("res://scripts/barn/carrots.gd")
 const StuckScript := preload("res://scripts/barn/stuck.gd")
 const BarnSounds := preload("res://scripts/barn/barn_sounds.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
@@ -68,6 +69,7 @@ var chunk_last = null
 
 var debris := []             # bits of mud flying off: {node, vel, spin, life}
 var layer_mats := {}
+var carrots: Node3D         # the pail of carrots on the shelf (barn/carrots.gd)
 var tweezers: Node          # the extraction tool (barn/tweezers.gd), full game
 var magic: Node3D            # steam, lightning, embers and glitter off the tools (look/magic.gd)
 var stuck: Node             # stones wedged in the mud (barn/stuck.gd), full game
@@ -105,6 +107,10 @@ func _ready() -> void:
 	magic.name = "Magic"
 	magic.barn = self
 	add_child(magic)
+	carrots = CarrotsScript.new()
+	carrots.name = "Carrots"
+	carrots.barn = self
+	add_child(carrots)
 	tweezers = TweezersScript.new()
 	tweezers.name = "Tweezers"
 	tweezers.barn = self
@@ -129,6 +135,7 @@ func _ready() -> void:
 	if "--moose-test" in OS.get_cmdline_user_args(): _moose_test()
 	if "--finds-gallery" in OS.get_cmdline_user_args(): _finds_gallery()
 	if "--golden-test" in OS.get_cmdline_user_args(): _golden_test()
+	if "--carrot-test" in OS.get_cmdline_user_args(): carrots.run_test()
 	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
 
 
@@ -156,6 +163,7 @@ func new_hoof() -> void:
 	finds.bury()
 	if stuck: stuck.place()
 	if tweezers: tweezers.reset()
+	if carrots: carrots.new_animal()
 	done = false
 	wiped = false
 	down = false
@@ -169,6 +177,8 @@ func _start_phase(name: String) -> void:
 	if name != "wipe": pick.visible = false     # the rag takes the pick's place, so it needs to know where it was
 	if name == "pick":
 		Game.hint.emit("Drag slowly to scrape" if Game.day == 1 and Game.hooves < 1 else "")
+		Game.teach("step_mud")
+		stuck.explain()
 	else:
 		phases[name].begin()
 	_in_hand()
@@ -330,9 +340,12 @@ func layer_mat(layer: String, on_top := false) -> Material:
 # ---------- mouse ----------
 
 func _unhandled_input(e: InputEvent) -> void:
-	if Game.paused: return
+	if Game.paused:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed: _drop_all()
+		return
 	if not (e is InputEventMouseButton or e is InputEventMouseMotion): return
 	mouse_at = e.position
+	if carrots.on_input(e): return           # a carrot from the pail, for whoever's hoof this is
 	if tweezers.on_input(e): return          # the tweezers have it (full game)
 	if phase != "pick":
 		phases[phase].on_input(e)
@@ -356,6 +369,14 @@ func _unhandled_input(e: InputEvent) -> void:
 			_rag_if_ready()
 	elif e is InputEventMouseMotion:
 		_move(e.position)
+
+## The button came up while the game was stopped (a menu, or Hollis talking): nothing is held any more.
+## Without this the barn thought you were still scraping, and the tweezers never came out (Dec 26).
+func _drop_all() -> void:
+	down = false
+	last_uv = null
+	for ph in phases.values(): if "down" in ph: ph.down = false
+	if tweezers.grip != null: tweezers._let_go()
 
 ## A click that's a tap: on a barnacle, or on ice (the reindeer: crack it, then work it loose; the ice
 ## chisel and the steam plow don't need to). Returns true if that's all this click does.

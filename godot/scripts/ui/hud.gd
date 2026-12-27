@@ -241,7 +241,7 @@ func set_actions(list: Array) -> void:
 	for a in list:
 		var kind := "primary" if a.get("primary", false) else ""
 		var b := Look.button(a.label, kind)
-		var picture: String = {"Tool shed": "icon_tools", "Head home": "icon_home", "Open the freezer": "icon_pint"}.get(a.label, "")
+		var picture: String = {"Tool shed": "icon_tools", "Head home": "icon_home"}.get(a.label, "")
 		if picture != "": Look.button_pic(b, picture)
 		b.focus_mode = Control.FOCUS_NONE
 		var fn: Callable = a.fn
@@ -496,7 +496,7 @@ func goal_frac() -> float:
 ## The goal bar shows in the barn
 func _update_goal(dt: float) -> void:
 	goal_row.visible = Game.scene == "barn"
-	goal_bar_v.text = "%s / %s" % [Game.money(mini(Game.today, Game.day_goal)), Game.money(Game.day_goal)]
+	goal_bar_v.text = "%s / %s today" % [Game.money(mini(Game.today, Game.day_goal)), Game.money(Game.day_goal)]
 	goal_shown = lerpf(goal_shown, goal_frac(), minf(1.0, dt * 8.0))
 	if goal_row.visible: goal_bar.queue_redraw()
 

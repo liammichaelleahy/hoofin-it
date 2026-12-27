@@ -39,6 +39,15 @@ func _run() -> void:
 	main.intro.skip()
 	await _wait(0.7)
 	await _shot("title")
+	if "--logos" in OS.get_cmdline_user_args():       # the logo's colours, to compare: -- --test-ui --logos --light
+		for n in main.cover.LOGOS.size():
+			main.cover.logo_look = n
+			main.cover.show_title()
+			await _wait(0.15)
+			await _shot("logo_%d" % n)
+		print("UI TEST DONE")
+		get_tree().quit()
+		return
 	# the title's button looks being tried (keys 1, 2, 3)
 	for k in main.cover.TITLE_LOOKS.size():
 		main.cover.title_look = k
@@ -102,6 +111,12 @@ func _run() -> void:
 	Game.leveled.disconnect(on_up)
 	Game.animals_met[breed] = met_before
 
+	# day 1 has no tool shed (nothing you could buy yet); from day 2 it's there, glowing until the first visit (Dec 26)
+	_check(hud.action_button("Tool shed") == null, "day 1: no Tool shed button")
+	Game.day = 2
+	Game.offer_home(false)
+	await _wait(0.1)
+	_check(hud.action_button("Tool shed") != null and hud.pulse_buttons.size() == 1, "day 2: the Tool shed button glows")
 	# the dot on the Tool shed button: only when you can afford something there (Liam, Dec 9)
 	var dot: Control = hud.action_button("Tool shed").find_child("ShedDot", true, false)
 	Game.coins = 0
@@ -116,12 +131,22 @@ func _run() -> void:
 	# the tool shed: buy the wide pick
 	_press(hud.action_button("Tool shed"), "Tool shed")
 	await _wait(0.6)
+	_check(main.shed.lesson == 1 and main.shed.guide.visible and "loop knife" in main.shed.guide_line.text, "the first visit: Hollis shows you round (%s)" % main.shed.guide_line.text)
 	await _shot("shed")
 	_press(main.shed.buy_button("pick"), "buy pick")
 	await _wait(0.2)
 	_check(Game.tools.pick == 1 and Game.coins == 400 - Game.TOOLS.pick.tiers[1].price, "bought the wide pick ($%d left)" % Game.coins)
+	_check(main.shed.lesson == 2 and "goal" in main.shed.guide_line.text and Game.taught.has("shed"), "then that spending doesn't touch the goal (%s)" % main.shed.guide_line.text)
 	await _shot("shed_bought")
 	Game.close_tool_shed()
+	await _wait(0.2)
+	_check(hud.pulse_buttons.is_empty(), "and the button stops glowing")
+	Game.open_tool_shed()
+	_check(main.shed.lesson == 0 and not main.shed.guide.visible, "the second visit: just the shed")
+	Game.close_tool_shed()
+	Game.day = 1
+	Game.offer_home(false)
+	await _wait(0.1)
 
 	# the pause menu, and its are-you-sure step
 	main.open_pause()

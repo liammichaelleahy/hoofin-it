@@ -1,7 +1,8 @@
 extends Node
 ## Things buried in the mud: junk, finds and rare finds (see Game.FINDS).
 ## At most one is hidden in the thickest mud of each hoof (where a "finds" material is on top; barn/mud.gd). When only the last layer is left over
-## one it shows through and glints. Once bare it sits there glinting ("exposed") until you pull it out with the tweezers (barn/tweezers.gd).
+## one it shows and glints, and from then on ("exposed") you can pull it out with the tweezers (barn/tweezers.gd). It used to need the
+## very last crumb under it gone too, so one that looked bare wouldn't budge (a play-tester's bottle cap, Dec 26).
 ## Finish the hoof without pulling it and it's lost, with its money (lose_all; Liam, Dec 1).
 ## Ported from the demo: rollFind, findMesh, the burying part of setupMud, updateFinds, popFind,
 ## updatePopping.
@@ -75,12 +76,12 @@ func _process(dt: float) -> void:
 		var shows: int = 2 if f.kind == "goldnail" else 1
 		f.mesh.visible = L <= shows
 		f.glint_mat.albedo_color.a = 0.55 + sin(time * 1000.0 / 180.0) * 0.35 if L <= shows else 0.0
-		if L == 0:
+		if L <= 1:
 			if not f.exposed:                  # it waits for the tweezers
 				f.exposed = true
 				f.glint.mesh = _quad(0.2)
 				Sfx.play("ding", 0.35)
-				if Game.first_pull(): Game.hint.emit(_tweezers_hint())     # only until your first pull (Liam)
+				if Game.teach("find") or Game.first_pull(): Game.hint.emit(_tweezers_hint())     # Hollis explains once; the tip shows until your first pull (Liam)
 	_update_popping(dt)
 
 ## The hoof is finished: whatever wasn't pulled out is lost

@@ -171,7 +171,7 @@ Still open: each later day's goal; what happens to the evening and morning cards
 
 Play runs in shifts on a clock (9 AM to 5 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
 
-1. Open the freezer. The inside of the door holds the upgrade bins.
+1. Click the freezer to open it. The inside of the door holds the upgrade bins.
 2. Tap the pint. It slides to center screen, label forward. Drag sideways to turn it and see the whole carton. Long shop names and flavor names stack onto extra lines rather than shrinking, and the carton carries no other text.
 3. Drag up on the lid to pop it off. The pint tips toward you so you can see down into it.
 4. Eat it in a handful of big scoops: press, drag, lift. The pint eats in three layers: a scoop only digs down one layer from where the spoon goes in, leaving a flat shelf, so you work down through the top, the middle, and the bottom. Where you reach the bottom, the empty carton shows through. Once only the last crumbs are left (about 2.5% of the pint), the rest melts away and the pint is done, so you get to scoop nearly all of it yourself.
@@ -230,7 +230,7 @@ An original folksy old-cowboy mentor who talks the player through the game. He i
 - **Voice:** short, dry one-liners, e.g. "That ain't dirt, son, that's history." / "Clydesdale. Bring a shovel." / on cookie dough: "Man after my own heart."
 - **Role:** runs the tutorial, then speaks less as you level up. He reacts to rare finds and mix-in choices, drops lore about horses he's known, and hints at rare items.
 
-Hollis speaks sparingly. Big moments (the first-day intro, a gouge, a rare find, the end of a shift) always get a line. Tips like "slow down" or "mind the frog" come once a day at most, and everything else waits behind a cooldown. His speech bubble fades after a few seconds so it never sits over the hoof.
+Hollis teaches, then hushes (Liam, Dec 26): he explains each new thing the first time it comes up, and after that he only speaks when something is new. His speech bubble fades after a few seconds so it never sits over the hoof.
 
 ## The ending: opening day
 
@@ -284,6 +284,8 @@ Buying everything fits in a full run, with money to spare. The shop isn't bought
 ## Ideas for later
 
 - **Art on the back of the pint:** the carton's back should have its own art (not built yet), so turning the pint in your hand rewards a look.
+
+- **Mending boo-boos** (Liam, Dec 26; for later): when you hurt an animal, you have to fix up the sore spot, so there's more reason to be careful. How it works isn't designed yet.
 
 **After the ending (ideas, not built):**
 

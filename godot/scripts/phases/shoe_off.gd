@@ -108,7 +108,7 @@ func begin() -> void:
 	_wire()
 	_setup_old_shoe()
 	active = true
-	var first: bool = Game.day == 1 and Game.hooves < 1       # how-to hints on the run's first hoof only
+	var first := Game.teach("step_shoe")       # Hollis explains, and the tip shows, on the run's first shoe only
 	if look == 1: Game.hint.emit("Tug each nail loose" if first else "")
 	else: Game.hint.emit("Peel the shoe off from a glowing heel" if first else "")
 

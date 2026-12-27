@@ -47,6 +47,8 @@ var lid: Node3D
 var ice: IceScript
 var lab_tex: ImageTexture        # the label around the pint
 var lid_tex: ImageTexture        # the top of the lid
+var ajar := 0.0                  # 0..1: the shut door, open a crack under the mouse
+var over_freezer := false
 var fz_light: OmniLight3D        # the light inside the freezer
 var cam_light: OmniLight3D       # a soft light near your face when you hold the pint
 var ceil_light: OmniLight3D      # the ceiling light
@@ -85,7 +87,7 @@ func _ready() -> void:
 	KitchenSfx.bake_all()
 	Game.actions.connect(_remember_actions)
 	for a in OS.get_cmdline_user_args():
-		if a in ["--test-kitchen", "--test-mix", "--pint-labels", "--pint-looks"]: Game.day = 2      # a night with mix-ins
+		if a in ["--test-kitchen", "--test-mix", "--pint-labels", "--pint-looks", "--test-spoon"]: Game.day = 2      # a night with mix-ins
 	_build_room()
 	_build_freezer()
 	_build_pint()
@@ -107,6 +109,7 @@ func _ready() -> void:
 	if painter.busy(): await painter.flushed
 	visible = true
 	if "--test-kitchen" in OS.get_cmdline_user_args(): _self_test()
+	if "--test-spoon" in OS.get_cmdline_user_args(): _test_spoon()
 	if "--test-plain" in OS.get_cmdline_user_args(): _test_plain()
 	if "--test-mix" in OS.get_cmdline_user_args(): _test_mix()
 	if "--pint-labels" in OS.get_cmdline_user_args(): _pint_labels()
@@ -128,7 +131,8 @@ func _enter() -> void:
 	Game.hint.emit("")
 	Game.give_pint_points()
 	# (the demo also set the progress card to the pint, but kept it hidden at home: no pint meter)
-	Game.actions.emit([{"label": "Open the freezer", "fn": open_freezer, "primary": true}] + _bed())
+	Game.actions.emit(_bed())                    # no button for the freezer: you click the freezer itself (Liam, Dec 26)
+	if Game.plain_night(): Game.hint.emit("Click the freezer to open it")
 	Game.changed.emit()
 
 
@@ -388,11 +392,12 @@ func open_freezer() -> void:
 	Sfx.play("k_door")
 	Game.hint.emit("")
 	var from := cur_pos; var from_l := cur_look
+	var from_a := door.rotation.y
 	kitchen_cam("open")
 	var to_p := cam_pos; var to_l := cam_look
 	tw.tween(1.15, func(k: float):
 		var e := Geo.ease_out(k)
-		door.rotation.y = -2.5 * e
+		door.rotation.y = lerpf(from_a, -2.5, e)
 		fz_light.light_energy = 0.7 * e
 		cur_pos = from.lerp(to_p, Geo.ease_in_out(k))
 		cur_look = from_l.lerp(to_l, Geo.ease_in_out(k)),
@@ -608,6 +613,9 @@ func _process(delta: float) -> void:
 		cur_pos = cur_pos.lerp(cam_pos, minf(1.0, dt * 3))
 		cur_look = cur_look.lerp(cam_look, minf(1.0, dt * 3))
 	_place_cam()
+	if state == "closed":                        # the door comes open a crack under your mouse, so you can tell it opens
+		ajar = move_toward(ajar, 1.0 if over_freezer else 0.0, dt * 6.0)
+		door.rotation.y = -0.09 * Geo.ease_out(ajar)
 	if state == "lid":
 		if not down:
 			spin_a += spin_v
@@ -668,7 +676,8 @@ func _move(pos: Vector2) -> void:
 	elif state == "open":
 		_cursor(_hit_open(pos) != "")
 	elif state == "closed":
-		_cursor(_hit_freezer(pos) >= 0)
+		over_freezer = _hit_freezer(pos) >= 0
+		_cursor(over_freezer)
 	else:
 		_cursor(false)
 
@@ -741,6 +750,13 @@ func _drag(pos: Vector2) -> void:
 	ev.position = pos
 	_unhandled_input(ev)
 
+## Click the middle of the freezer door
+func _click_freezer() -> void:
+	var at := cam.unproject_position(freezer.global_transform * Vector3(0, H / 2, 0.03))
+	_drag(at)
+	if not over_freezer: print("FAIL the freezer isn't under the mouse")
+	_click(at, true); _click(at, false)
+
 func _press_button(label_start: String) -> void:
 	for a in last_actions:
 		if String(a.label).begins_with(label_start):
@@ -753,7 +769,7 @@ func _self_test() -> void:
 	print("ACTIONS ", last_actions.map(func(x): return x.label))
 	await _wait(0.5)
 	await _shot("1_closed")
-	_press_button("Open the freezer")
+	_click_freezer()
 	await _wait(1.6)
 	await _shot("2_open")
 	# a point on each of the three bins
@@ -819,7 +835,7 @@ func _self_test() -> void:
 ## to user://kitchen_mix_<n>.png
 func _test_mix() -> void:
 	await _wait(0.5)
-	_press_button("Open the freezer")
+	_click_freezer()
 	await _wait(1.6)
 	print("POINTS ", Game.mix_points, " MIX ", Game.mix)
 	Game.mix = {"swirl": 0, "crunch": 0, "special": 0}; Game.mix_points = 3
@@ -848,8 +864,8 @@ func _test_plain() -> void:
 	var labels := func() -> Array: return last_actions.map(func(x): return x.label)
 	await _wait(0.5)
 	check.call(Game.day == 1 and Game.plain_night() and Game.mix_points == 0, "the first night: a plain pint, no points")
-	check.call(labels.call() == ["Open the freezer"], "only the freezer to open (%s)" % str(labels.call()))
-	_press_button("Open the freezer")
+	check.call(labels.call() == [], "no buttons, just the freezer to click (%s)" % str(labels.call()))
+	_click_freezer()
 	await _wait(1.8)
 	await _shot("plain_1_open")
 	check.call(state == "open" and labels.call() == [], "freezer open, no Go to bed")
@@ -915,13 +931,65 @@ func _pint_labels() -> void:
 	get_tree().quit()
 
 
+## Self-test: -- --scene=kitchen --test-spoon
+## Eats the pint in strokes this way and that, and checks every point of the spoon against the ice and the
+## carton as it goes: none may be more than a sliver inside. Pictures go to user://kitchen_spoon_<n>.png
+func _test_spoon() -> void:
+	var pick := 4
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--seed="): pick = int(a.get_slice("=", 1))
+	seed(pick)                                     # --seed=5 and so on: other scoops
+	await _wait(0.3)
+	open_freezer(); await _wait(1.5)
+	grab_pint(); await _wait(1.1)
+	pop_lid(); await _wait(1.2)
+	var mesh: Node3D = scooper.spoon.get_child(0)
+	var verts: PackedVector3Array = mesh.mesh.get_faces()
+	var worst := 0.0; var frames := 0; var bad := 0; var yaws := []; var shots := 0
+	for n in 34:
+		if state != "scoop": break
+		# from the highest ice, a stroke in some direction
+		var best := 0; var top := -1.0
+		for k in ice.IM * ice.IM:
+			if ice.used[k] and ice.h[k] > top and Vector2(ice.gx[k], ice.gz[k]).length() < 0.12: top = ice.h[k]; best = k
+		var way := Vector2.from_angle(n * 2.4 + pick)
+		var p0 := Vector2(ice.gx[best], ice.gz[best])
+		for q in 16:
+			var p := (p0 + way * q * 0.009).limit_length(0.125)
+			var spot: Vector2 = cam.unproject_position(ice.global_transform * Vector3(p.x, ice.height_at(p.x, p.y), p.y))
+			if q == 0: _click(spot, true)
+			else: _drag(spot)
+			await get_tree().process_frame
+			if not scooper.spoon.visible or state != "scoop": break
+			var t: Transform3D = ice.global_transform.affine_inverse() * mesh.global_transform
+			var deep := 0.0; var was := 0.0; var where := Vector3.ZERO
+			for v in verts:
+				var w := t * v
+				var r := Vector2(w.x, w.z).length()
+				if r < ice.r_edge(w.y): deep = maxf(deep, ice.height_at(w.x, w.z) - w.y)
+				elif w.y < 0.15: deep = maxf(deep, minf(r - ice.r_edge(w.y), 0.15 - w.y))
+				if deep > was: was = deep; where = v
+			if deep > 0.010: print("  clip %.1f mm: stroke %d step %d, bowl %s, steep %.2f, under it %.3f, at the spoon's %s" % [deep * 1000, n, q, scooper._at, scooper._pitch, ice.height_at(scooper._at.x, scooper._at.z), where])
+			frames += 1; worst = maxf(worst, deep)
+			if deep > 0.010: bad += 1
+			yaws.append(rad_to_deg(scooper._yaw))
+			if q in [1, 4, 8] and n % 9 == 0:
+				shots += 1
+				if DisplayServer.get_name() != "headless": await _shot("spoon_%d" % shots)
+		_release()
+		await _wait(0.1)
+	yaws.sort()
+	print("SPOON %d frames, deepest %.1f mm in, %d frames over 10 mm; handle turned from %.0f to %.0f degrees; %.0f%% left" % [frames, worst * 1000, bad, yaws[0], yaws[-1], 100 * ice.vol / ice.vol0])
+	print("SPOON slowest pose %.1f ms, %d points" % [scooper.slowest / 1000.0, scooper._bowl.size()])
+	print("SPOON TEST DONE, %d failed" % (1 if bad > 0 or frames < 100 else 0))
+	get_tree().quit()
+
 ## Self-test: -- --full --scene=kitchen --pint-looks
 ## Opens the pint and shows it with every line at level 1, then 2, then 3, digging a few spoonfuls
 ## to show the mix-ins inside, to user://kitchen_pint_<level>.png
 func _pint_looks() -> void:
 	await _wait(0.5)
 	Game.mix = {"swirl": 1, "crunch": 1, "special": 1}
-	_press_button("Open the freezer")
+	_click_freezer()
 	await _wait(1.6)
 	grab_pint()
 	await _wait(1.2)

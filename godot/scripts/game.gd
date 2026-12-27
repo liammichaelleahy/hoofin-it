@@ -15,7 +15,7 @@ extends Node
 # ---------- talking between parts of the game ----------
 # Anyone can emit these; the HUD (front end) listens and shows them.
 signal changed                                   # coins/day/tools/etc. changed: refresh the HUD
-signal said(key: String)                         # Old Hollis says LINES[key] (use Game.say(key), which applies the once-a-day rules)
+signal said(key: String)                         # Old Hollis says LINES[key] (use Game.say(key), which says each once a run)
 signal talk_started(lines: Array)                # Hollis's start-of-day talk (ui/day_talk.gd shows it)
 signal hint(text: String)                        # small instruction at the bottom ("" hides it); day 1 only
 signal toast(text: String)                       # short notice. A FINDS key ("ring") shows the find card with its icon and value
@@ -46,7 +46,6 @@ var muted := false
 var ending := false            # opening day has started
 var shed_open := false         # the tool shed is showing
 var finds_today: Array[String] = []
-var said_today := {}           # Hollis lines already said today
 var talk_day := 0              # the day Hollis last gave his start-of-day talk
 var talking := false           # ... and he's giving it now (his other lines wait)
 var talk_style := "moment"     # how it shows: "moment" (the barn stops, big in the middle; Liam picked it, Dec 13) or "card" (his corner card, kept to compare)
@@ -185,7 +184,9 @@ func pick_next_animal() -> int:
 	# the guarantee: a new animal not met by its set hoof comes next
 	for k in range(1, ladder.size()):
 		var i: int = ladder[k][0]
-		if not animals_met.has(ANIMALS[i].breed) and hooves >= guarantee_by(k):
+		if animals_met.has(ANIMALS[i].breed): continue
+		var by_level: Array = rules.MEET_BY_LEVEL.get(ANIMALS[i].id, [])
+		if hooves >= guarantee_by(k) or (not by_level.is_empty() and level(by_level[0]) + 1 >= by_level[1]):
 			return i
 	if randf() < horse_share(): return animal_index(rules.HORSES[randi() % rules.HORSES.size()])
 	var shares := arrival_shares(hooves, ladder.size())
@@ -204,37 +205,52 @@ func tool_tier(line: String) -> Dictionary:
 
 
 # ---------- Old Hollis ----------
-# (his lines are in the rule set: LINES above)
-# He speaks on milestones, not every action: some lines at most once a day, the rest wait
-# 12 seconds after his last line, except the important ones (demo: SAY_ONCE, SAY_ALWAYS)
-const SAY_ONCE := ["trim", "fast", "find"]
-const SAY_ALWAYS := ["ending", "proud", "hurt", "rare", "clyde", "buy"]
-const SAY_GAP_MS := 12000
-const SAY_SHOWN_MS := 4500       # how long his card stays up (the HUD hides it after this)
-var _last_line := ""
-var _last_say_ms := -1000000
+# (his words are in the rule set: LINES, LESSONS and SHED_LESSON in data/full.gd)
+# He teaches each new thing once a run, says each of his few remarks once a run, and is quiet otherwise (Liam,
+# Dec 26: "more tutorial and less constant presence").
+const SAY_SHOWN_MS := 4500       # how long a remark stays up (the HUD hides his card after this)
+var taught := {}                 # what he has taught or said this run (saved): lesson keys, and "say_" + line keys
+var _lessons: Array[String] = [] # lessons waiting for him to be free
+var _lesson_now := ""
+var _lesson_until := 0           # when the lesson that's up has had its time
 
-## Hollis says a line, if the rules allow (demo: say)
+## Hollis makes a remark, the first time only
 func say(key: String) -> void:
 	if scene == "kitchen" and not ending: return      # the evening is yours: no commentary at home
 	if talking: return                                  # his start-of-day talk comes first
-	if key in SAY_ONCE:
-		if said_today.has(key): return
-		said_today[key] = true
-	var now := Time.get_ticks_msec()
-	if not (key in SAY_ALWAYS) and now - _last_say_ms < SAY_GAP_MS: return
-	var text: String = LINES.get(key, key)
-	# don't repeat the line that's still showing
-	if text == _last_line and now - _last_say_ms < SAY_SHOWN_MS: return
-	_last_line = text
-	_last_say_ms = now
+	if not key in ["ending", "proud"]:                  # (opening day's)
+		if viewing or taught.has("say_" + key): return
+		if not _lessons.is_empty() or Time.get_ticks_msec() < _lesson_until: return     # not over a lesson; next time, then
+		taught["say_" + key] = true
 	say_hold_ms = SAY_SHOWN_MS
 	said.emit(key)
 
+## Something new has come up: Hollis explains it (LESSONS), once a run. Returns true if he hadn't yet.
+func teach(key: String) -> bool:
+	if viewing or taught.has(key): return false
+	taught[key] = true
+	if key.begins_with("step_"): _lessons.assign(_lessons.filter(func(k): return not k.begins_with("step_")))
+	_lessons.append(key)
+	return true
+
+## Lessons come one at a time, once his talk is over and nothing's paused. A new step of the hoof cuts the last one short.
+func _process(_dt: float) -> void:
+	if _lessons.is_empty() or scene != "barn" or talking or paused: return
+	var now := Time.get_ticks_msec()
+	if now < _lesson_until and not (_lesson_now.begins_with("step_") and _lessons[0].begins_with("step_")): return
+	_lesson_now = _lessons.pop_front()
+	var text: String = rules.LESSONS[_lesson_now]
+	var hold := 2500 + text.length() * 60
+	_lesson_until = now + hold
+	say_text(text, hold)
+
+## The first visit to the tool shed is still to come: its button glows from day 2 on, and Hollis shows you round
+## inside (ui/tool_shed.gd). It's taught once you've bought something.
+func shed_lesson() -> bool:
+	return day >= 2 and not viewing and not taught.has("shed")
+
 ## Hollis says this exact text, with his card up for hold_ms (his start-of-day talk)
 func say_text(text: String, hold_ms: int) -> void:
-	_last_line = text
-	_last_say_ms = Time.get_ticks_msec()
 	say_hold_ms = hold_ms
 	said.emit(text)
 
@@ -346,7 +362,8 @@ func goto(name: String) -> void:
 ## The barn's buttons (demo: barnActions, offerHome). urgent: Head home pulses.
 ## Head home is only there once today's goal is earned (and never on day 1, which ends by itself).
 func barn_actions(urgent := false) -> Array:
-	var list: Array = [{"label": "Tool shed", "fn": open_tool_shed}]
+	var list: Array = []
+	if day >= 2 or viewing: list.append({"label": "Tool shed", "fn": open_tool_shed, "pulse": shed_lesson()})     # day 1 has nothing you could buy (Dec 26)
 	if goal_reached() and not golden_day() and not short_day():     # the last day ends with the golden nail
 		list.append({"label": "Head home", "fn": go_home, "primary": true, "pulse": urgent})
 	return list
@@ -497,7 +514,7 @@ func start_day() -> void:
 	if act() != was:                    # a new act: its tool shed starts over at the bottom (Liam, Dec 5)
 		for k in tools: tools[k] = 0
 		tools_changed.emit()
-	finds_today.clear(); today = 0; hooves = 0; said_today = {}
+	finds_today.clear(); today = 0; hooves = 0; _lessons.clear()
 	changed.emit()
 
 ## Into the barn for the day (demo: enterBarn). The barn scene does its own hoof,
@@ -534,14 +551,14 @@ func reset_run() -> void:
 	coins = rules.START_COINS; practice = false; today = 0; hooves = 0; day = 1
 	hooves_total = 0; animals_met = {}; finds_found = {}
 	paused = false; ending = false; shed_open = false
-	finds_today.clear(); said_today = {}; horse = 0; flavor = 0
+	finds_today.clear(); horse = 0; flavor = 0
 	talk_day = 0; talking = false
 	brand = "Prairie Creamery"
 	for k in tools: tools[k] = 0
 	for k in mix: mix[k] = 0
 	mix_points = 0; pint_day = 0
 	golden_found = false
-	_last_line = ""; _last_say_ms = -1000000
+	taught = {}; _lessons.clear(); _lesson_until = 0
 	scene = "cover"
 	changed.emit()
 
@@ -582,7 +599,9 @@ func buy_tool(line: String) -> bool:
 	coins -= nxt.price
 	tools[line] += 1
 	Sfx.play("coin")
-	say("buy")
+	if shed_lesson():                   # that was his lesson: the button stops glowing
+		taught["shed"] = true
+		offer_home(goal_reached())
 	tools_changed.emit()
 	changed.emit()
 	return true
@@ -607,7 +626,7 @@ func autosave() -> void:
 		"version": SAVE_VERSION, "day": day, "coins": coins, "today": today, "hooves": hooves, "brand": brand, "flavor": flavor,
 		"animal": animal().id, "tools": tools,
 		"mix": mix, "mix_points": mix_points, "pint_day": pint_day,
-		"hooves_total": hooves_total, "animals_met": animals_met, "finds_found": finds_found,
+		"taught": taught, "hooves_total": hooves_total, "animals_met": animals_met, "finds_found": finds_found,
 	}
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f == null:
@@ -649,6 +668,10 @@ func load_game() -> bool:
 	for k in d.animals_met: animals_met[k] = int(d.animals_met[k])
 	finds_found = {}
 	for k in d.finds_found: finds_found[k] = int(d.finds_found[k])
+	taught = d.get("taught", {})
+	if not d.has("taught") and hooves_total > 0:       # a save from before the lessons: you know the basics
+		for k in ["step_shoe", "step_mud", "step_rag", "step_wall", "step_nails", "find", "stone"]: taught[k] = true
+		if tools.values().max() > 0: taught["shed"] = true
 	changed.emit()
 	return true
 

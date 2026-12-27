@@ -178,7 +178,7 @@ func _rows_barn() -> void:
 		var list := []
 		for i in Game.TOOLS[line].tiers.size(): list.append([i, Game.TOOLS[line].tiers[i].name])
 		_row(Game.TOOLS[line].title, list, tools[line], func(v): set_tool(line, v))
-	var popups := [["shed", "Tool shed"], ["arrive", "New animal"], ["talk", "Hollis's talk"], ["says", "Hollis's card"], ["find", "Find card"], ["pause", "Pause menu"]]
+	var popups := [["shed", "Tool shed"], ["lesson", "First shed visit"], ["arrive", "New animal"], ["talk", "Hollis's talk"], ["says", "Hollis's card"], ["find", "Find card"], ["pause", "Pause menu"]]
 	_row("Menus and popups", popups, null, popup)
 
 func _rows_kitchen() -> void:
@@ -621,6 +621,7 @@ func _follow() -> void:
 
 ## A menu or popup over the barn
 var _find_n := 0
+var _says_n := 0
 func popup(which: String) -> void:
 	_clear_over()
 	if which in ["says", "find"] and not show_hud:
@@ -630,7 +631,13 @@ func popup(which: String) -> void:
 		"shed": Game.open_tool_shed()
 		"arrive": Game.animal_arrived.emit(Game.horse, Vector3.ZERO)
 		"talk": Game.day_talk(true)
-		"says": Game.say_text(Game.LINES[["buy", "proud", "hurt", "rare"].pick_random()], 6000)
+		"lesson":
+			Game.open_tool_shed()
+			main.shed.show_lesson()
+		"says":
+			var words: Array = Game.rules.LESSONS.values()
+			Game.say_text(words[_says_n % words.size()], 6000)          # each of his lessons in turn
+			_says_n += 1
 		"find":
 			var kinds := []
 			for tier in Game.rules.FIND_TIERS[Game.act() - 1]: kinds.append_array(tier)
@@ -747,7 +754,7 @@ func _test_rest() -> void:
 	var first := hash(scene().hoof.layers)
 	go()
 	_check(hash(scene().hoof.layers) == first, "the same mud every time")
-	for p in ["shed", "arrive", "talk", "says", "find", "pause"]:
+	for p in ["shed", "lesson", "arrive", "talk", "says", "find", "pause"]:
 		popup(p)
 		await get_tree().create_timer(1.2).timeout
 		await _shot("popup_" + p)

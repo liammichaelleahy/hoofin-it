@@ -137,7 +137,8 @@ func vert(n: int) -> void:
 	var P := [Vector3(I.x, I.y, hh), Vector3(O.x, O.y, hh), Vector3(O.x, O.y, hh), Vector3(O.x, O.y, BOT), Vector3(I.x, I.y, hh), Vector3(I.x, I.y, BOT)]
 	var top: Array
 	if bulb[n]: top = [C_SIDE, C_SIDE]
-	elif cut[n]: top = [C_CUT_IN, C_CUT_OUT]
+	elif cut[n] and not needs_cut(n): top = [C_CUT_IN, C_CUT_OUT]
+	elif cut[n]: top = [old_hi.lerp(C_CUT_OUT, 0.35), old.lerp(C_CUT_OUT, 0.2)]     # filed, but not down yet: only pale once it's done (Liam, Dec 26)
 	else: top = [old_hi if jt > 1.02 else old, old]
 	var C := [top[0], top[1], C_SIDE, C_SIDE, C_SIDE_HI, C_SIDE]
 	for v in 6:
@@ -210,6 +211,22 @@ func file(pts: Array, frac: float, near := TOL) -> float:
 	if removed > 0: flush()
 	return removed
 
+## The odd sliver left standing beside a stroke goes with it: runs of up to `most` points still up, with wall
+## that's down on both sides, within reach of the points just filed (Liam, Dec 26: a touch more forgiving).
+func tidy(pts: Array, most := 4) -> float:
+	var removed := 0.0
+	var seen := {}
+	for p in pts:
+		for m in range(-most, most + 1):
+			var q := nb(p, m)
+			if seen.has(q) or not needs_cut(q): continue
+			var a := q; var b := q; var n := 1
+			while n <= most and needs_cut(nb(a, -1)): a = nb(a, -1); n += 1
+			while n <= most and needs_cut(nb(b, 1)): b = nb(b, 1); n += 1
+			seen[q] = true
+			if n <= most: removed += bite(q, 0)
+	return removed
+
 ## Signed steps from a to b round their loop (0 if they're on different claws)
 func steps_signed(a: int, b: int) -> int:
 	if loop_of[a] != loop_of[b]: return 0
@@ -226,9 +243,13 @@ func even() -> float:
 
 
 ## Leftover bits pulse gold after a few idle seconds, so a sliver can't hide (demo: glowLeftovers).
-## idle = seconds since the last bite; t = the running time.
+## idle = seconds since the last bite; t = the running time. Once most of the wall is down they glow almost
+## straight away, and brighter (Liam, Dec 26: "it can be hard to see what's left").
+const NEARLY := 0.75
 func glow_leftovers(idle: float, t: float) -> void:
-	if idle < 3.0:
+	var late := even() >= NEARLY
+	var hold := 0.35 if late else 3.0
+	if idle < hold:
 		if glowing:
 			glowing = false
 			for r in M:
@@ -236,8 +257,8 @@ func glow_leftovers(idle: float, t: float) -> void:
 			flush()
 		return
 	glowing = true
-	var fade := minf(1.0, (idle - 3.0) / 0.6)
-	var f := fade * (0.5 + 0.5 * sin(t * 5.0))
+	var fade := minf(1.0, (idle - hold) / 0.6)
+	var f := fade * ((0.95 + 0.35 * sin(t * 5.0)) if late else (0.5 + 0.5 * sin(t * 5.0)))
 	var any := false
 	for n in M:
 		if not needs_cut(n): continue

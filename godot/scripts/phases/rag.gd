@@ -56,7 +56,7 @@ func begin() -> void:
 	pick.visible = false
 	pop = 0.0
 	Sfx.play("rag", 0.35, 1.0, false, 0.0, 0.3)
-	if Game.day == 1 and Game.hooves < 1: Game.hint.emit("Scrub off the rest")
+	if Game.teach("step_rag"): Game.hint.emit("Scrub off the rest")
 
 func hide_rag() -> void:
 	if rag: rag.visible = false

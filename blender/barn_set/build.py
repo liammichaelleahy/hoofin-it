@@ -333,7 +333,7 @@ add(P.loft("Sack", rings, sack_m, ("flat", "fan"), sharp=32))
 tie = [(kx + 2.4 + 9.4 * math.cos(a), ky + 3.4 + 6.2 * math.sin(a), kz + 55.5) for a in np.linspace(0, 2 * math.pi, 9)[:-1]]
 add(P.loft("sacktie", [P.ring(p, Vector(tie[(k + 1) % 8]) - Vector(tie[k - 1]), 1.3, 1.6, 4) for k, p in enumerate(tie)], twine_m, closed=True), .7)
 
-# --- the shelf with the farrier's tins, a jar and a body brush
+# --- the shelf with the farrier's tins
 sfx0, sfx1 = S["shelf"]["x"]; sfz = S["shelf"]["z"]
 shelf_m = B.mat("post", "post_cool", base=0.55, ao=(9, .7), edge=(1.3, .35), light=.18, wood="X", wood_amt=.36, cracks=.5)
 add(B.beam("Shelf", (sfx0, WY - 13, sfz), (sfx1, WY - 13, sfz), 24, 4.4, shelf_m, 1.0, cuts=2, rng=rng, wob=.3), .52)
@@ -355,9 +355,7 @@ def band_paint(ramp, ramp_label, z0, z1, base=.5, lab=.7):
 tz = sfz + 2
 tin("tinred", sfx0 + 13, 8.5, 21, band_paint("red", "cream", tz + 5, tz + 13), B.mat("galv", base=.5, ao=(4, .4), edge=(.8, .4), light=.3))
 tin("tinteal", sfx0 + 31, 6.5, 14, band_paint("enamel", "cream", tz + 3.5, tz + 8), None, .55)
-tin("tingold", sfx0 + 47, 7.5, 9.5, B.mat("gold", base=.5, ao=(4, .5), edge=(.8, .4), light=.3), None, .47)
-add(B.move(P.box("bodybrush", (15, 8, 4), handle_m, bevel=1.4), at=(sfx1 - 6, WY - 14, sfz + 9), rot=(0, -4, 12)), .5)
-add(B.move(P.box("bodybristle", (13.4, 6.6, 5), bristle_m, bevel=.6), at=(sfx1 - 6, WY - 14, sfz + 4.6), rot=(0, -4, 12)), .42)
+# (the pail of carrots stands on the rest of the shelf: its own model, so you can take one, blender/carrots)
 
 # --- a lead rope coiled on a peg on the left post, with a red halter
 rope_m = B.mat("rope", base=.56, ao=(5, .6), edge=(1.2, .25), light=.2, blotch=(.25, .5))

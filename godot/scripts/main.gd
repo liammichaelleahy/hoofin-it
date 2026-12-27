@@ -26,7 +26,7 @@ const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
 const ViewerScript := preload("res://scripts/ui/scene_viewer.gd")
 const FontSwitchScript := preload("res://scripts/ui/font_switch.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--test-messes", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--ui-gallery", "--viewer"]
+const OWN_FLAGS := ["--test-ui", "--logos", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--test-messes", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--ui-gallery", "--viewer"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI

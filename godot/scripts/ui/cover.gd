@@ -21,6 +21,10 @@ signal viewer_pressed            # the scene viewer (ui/scene_viewer.gd)
 signal again_pressed
 
 var dark := true
+## The logo's colours, to pick from (Liam, Dec 26): C on the title screen flips them.
+## Drawn by tools/art/logo.py (VERSIONS); the first is the one in use.
+static var logo_look := 0
+const LOGOS := ["Gold on red", "Cream on barn red", "Barn red, gold shoes", "Strawberry and vanilla", "Lantern teal", "Saddle leather", "Neapolitan"]
 var pal: Dictionary
 var column: VBoxContainer         # the content, centred on the screen
 var center: CenterContainer
@@ -186,7 +190,7 @@ func show_title() -> void:
 	again = show_title
 	if Look.painted():
 		center.anchor_right = 0.505             # the left half; the barn and the horse have the right
-		var logo := Look.pic("logo")
+		var logo := Look.pic("logo" + ("_%d" % logo_look if logo_look else ""))
 		logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		column.add_child(logo)
 		_sign("", "red", "night" if dark else "day", 430)
@@ -345,6 +349,11 @@ func _testing_row() -> HBoxContainer:
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not (showing and again == show_title and e is InputEventKey and e.pressed): return
 	if name_field and name_field.has_focus(): return
+	if e.keycode == KEY_C:
+		logo_look = (logo_look + 1) % LOGOS.size()
+		show_title()
+		get_viewport().set_input_as_handled()
+		return
 	var k: int = e.keycode - KEY_1
 	var c: int = e.keycode - KEY_4
 	if c >= 0 and c < CONTINUE_LOOKS.size() and c != continue_look:

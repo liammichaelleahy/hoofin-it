@@ -38,6 +38,17 @@ func _ready() -> void:
 	for n in 200: seen[A[Game.pick_next_animal()].id] = true
 	_check(seen.keys() == ["quarter"], "at the start of day 2 only the Quarter Horse comes (%s)" % str(seen.keys()))
 
+	# the pony comes in at the latest when the Quarter Horse's card says Lv 3 (Liam, Dec 26): 7 hooves in all
+	var latest := 0
+	for r in 2000:
+		Game.animals_met = {"Quarter Horse": 4}
+		Game.hooves = 0
+		while true:
+			Game.count_hoof("Quarter Horse")
+			if A[Game.pick_next_animal()].id == "pony" or Game.hooves > 40: break
+		latest = maxi(latest, Game.level("Quarter Horse") + 1)
+	_check(latest <= 3, "day 2: the pony is in by the time the Quarter Horse is Lv 3 (latest: Lv %d)" % latest)
+
 	# 2,000 pretend days of 40 hooves (10 animals): when does each one first come?
 	_simulate(2, 40, "Quarter Horse")
 	# day 3: a third of what comes in is horses (Dec 26); of the rest the donkey's the basic step, and goat,

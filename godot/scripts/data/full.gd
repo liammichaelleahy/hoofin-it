@@ -22,8 +22,11 @@ const DAY_GOALS := [50, 500, 3000, 10500, 28000]
 const DAY_ANIMALS := [["quarter"], ["pony", "clyde"], ["donkey", "goat", "cow", "ox"], ["reindeer", "bison", "buffalo", "moose"], ["centaur", "satyr", "pegasus", "hippocampus", "unicorn", "minotaur"]]
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order, past the one the day starts on (Liam, Dec 9: closer than the old loose guarantee). Before that
-# it's chance.
-const GUARANTEE_BY := [[], [12, 24], [12, 18, 24], [12, 20, 26, 32], [12, 20, 24, 28, 32, 36]]
+# it's chance. (Day 2's Clydesdale came by hoof 24 until Dec 26: too long a wait after the pony.)
+const GUARANTEE_BY := [[], [12, 16], [12, 18, 24], [12, 20, 26, 32], [12, 20, 24, 28, 32, 36]]
+# ... or as soon as another animal reaches a level, as its card shows it: the pony comes in right after the hoof
+# that takes the Quarter Horse to Lv 3 (Liam, Dec 26: a play-tester was at Lv 4 with no pony, and stopped).
+const MEET_BY_LEVEL := {"pony": ["Quarter Horse", 3]}
 # Horses keep coming (Liam, Dec 26): this share of each day's arrivals, until day 5, when the mythical
 # animals take over. To keep them worth doing they gain levels overnight (HORSE_LEVELS: how many they've
 # gained by each day), and each of a horse's levels is worth more (HORSE_LEVEL_PAY).
@@ -186,6 +189,8 @@ const SWIRL_PAY := [0.6, 1.2, 1.8]
 const CRUNCH_SOLE := [1, 2, 3]
 
 # everything Old Hollis says while you work (his start-of-day talks are below)
+# (Each is said once a run, the first time it happens: Liam, Dec 26, "he doesn't need to talk unless there's a new
+# thing". "ending" and "proud" belong to opening day.)
 const LINES := {
 	"find": "Horses carry half the county in their feet.",
 	"rare": "That ain't dirt. That's history.",
@@ -194,11 +199,31 @@ const LINES := {
 	"pink": "Easy, that sole's thin.",
 	"frog": "Mind the frog.",
 	"hurt": "Whoa! That comes out of your pay.",
-	"trim": "Take that wall down even.",
-	"buy": "Man after my own heart.",
 	"ending": "Big day, partner.",
 	"proud": "Proud of you, partner.",
 }
+
+# What Hollis teaches, once a run each, the first time you meet it (Game.teach; Liam, Dec 26: "more tutorial and
+# less constant presence"). The words are Claude's stand-ins for Liam to rewrite. "step_" ones are the first
+# hoof's steps, one after another: a new step's lesson takes over from the last one's.
+const LESSONS := {
+	"step_shoe": "Old shoe comes off first. Grab it where a heel's glowing and peel it back.",
+	"step_mud": "Now the mud. Drag slow and steady, and ease up when you see clean sole. Dig too deep and it hurts.",
+	"step_rag": "The rag gets the last of it. Give it a good scrub.",
+	"step_wall": "That ragged rim's overgrown. Clip it all the way round till it's even.",
+	"step_nails": "Now a new shoe. Tap each glowing spot till its nail's all the way in.",
+	"find": "See that shine? Something's buried in there. Grab it and drag it out. What you find, you keep.",
+	"stone": "There's a rock wedged in. You can't clean under it, so grab it and drag it out.",
+	"weed": "Pond weed's tangled in the muck. Grab each strand and drag it out.",
+	"arrow": "Broken arrows. Pull each one straight out along its shaft.",
+	"mushroom": "That moss grows back while its mushrooms are in. Pluck them first.",
+	"barnacle": "Barnacles. Tap them with the pick to knock them off.",
+	"rasp": "That's a rasp. Hold it down and file back and forth. Whatever glows still needs a pass.",
+	"electric": "Hold it down and glide around the wall. It does the hard part.",
+}
+# ... and in the tool shed, the first time you open it (ui/tool_shed.gd). %s is the next pick.
+const SHED_LESSON := ["What you've got is on the left. What you could have is on the right, and the button's the price. Start with the %s.",
+	"That's the one. And don't fret about spending. Your goal counts what you earn today, so buying tools never sets it back."]
 
 # Hollis's talk at the start of each day (Liam's story sketch, Dec 13). The words are Claude's stand-ins
 # for Liam to rewrite. Day 1: welcome and the stakes; day 2: the rest of his horses (Dec 26); day 3: the
@@ -209,7 +234,8 @@ const DAY_TALKS := [
 		"Now, I know you won't be here forever. Soon as you've saved enough, you're off to open that ice cream shop of yours.",
 		"Till then, the hooves are yours. Let me show you how it's done."],
 	["Slept well? Yesterday was the easy one.",
-		"Today you get the rest of my horses. There's a pony, and there's a Clydesdale. You'll know which is which."],
+		"Today you get the rest of my horses. There's a pony, and there's a Clydesdale. You'll know which is which.",
+		"But first, the tool shed. You've got some money now, so go and get yourself a better knife."],
 	["Word gets around. You've done right by my horses.",
 		"So the farmhands down the road are bringing their other animals by. Donkeys, goats, even a cow or two.",
 		"A hoof's a hoof. Mostly."],

@@ -39,12 +39,17 @@ const GROW_EVERY := 0.25
 const GROW_R := 26             # how far from a mushroom the moss creeps back, in grid points
 const GROW_N := 12             # points tried each time
 const MOUND := {"arrow": 4, "mushroom": 4, "barnacle": 5}      # grid points round it that it covers
-const TIPS := {
-	"weed": "Pond weed's tangled in the muck. Grab it and drag it out",
-	"arrow": "Broken arrows! Pull each one straight out along its shaft",
-	"mushroom": "The moss grows back while its mushrooms are in. Pluck them",
-	"barnacle": "Barnacles! Tap them with the pick to knock them off"}
+const TIPS := {"stone": "Grab the rock and drag it out", "weed": "Grab the weed and drag it out",
+	"arrow": "Pull each arrow out along its shaft", "mushroom": "Pluck the mushrooms", "barnacle": "Tap the barnacles"}
 
+
+## You can get at them now (the pick's in your hand): Hollis explains each kind the first time you meet it
+func explain() -> void:
+	for s in items:
+		if s.popped or not Game.teach(s.kind): continue
+		var tip: String = TIPS[s.kind]
+		barn.later(1.2, func(): if any_left(): Game.hint.emit(tip))
+		return
 
 ## A new hoof: clear the old ones and maybe wedge a stone in
 func place(force := false) -> void:
@@ -54,9 +59,6 @@ func place(force := false) -> void:
 		for n in randi_range(what[1], what[2]):
 			if what[0] == "weed": _lay_weed(barn.hoof)
 			else: _plant(barn.hoof, what[0])
-		if Game.first_pull() and not Game.get_meta("seen_" + what[0], false):
-			Game.set_meta("seen_" + what[0], true)
-			barn.later(1.2, func(): Game.hint.emit(TIPS[what[0]]))
 		return
 	if Game.animal().get("twist", false): return
 	if not force and randf() > STONE_CHANCE: return
@@ -101,9 +103,6 @@ func _wedge(hoof: Node3D, k: int, ci: int, cj: int) -> void:
 	hoof.add_child(m)
 	items.append({"k": k, "kind": "stone", "mesh": m, "base": m.position, "rot": m.rotation.z,
 		"popped": false, "stuck": true, "need": STONE_NEED, "cells": cells, "ci": ci, "cj": cj})
-	if Game.first_pull() and not Game.get_meta("seen_stone", false):
-		Game.set_meta("seen_stone", true)
-		barn.later(1.2, func(): Game.hint.emit("A stone's wedged in. Grab it and drag it out"))
 
 ## Full-depth mud at these grid points, which can't be cleaned until the thing on top is out
 func _bury_under(hoof: Node3D, cells: Array) -> void:

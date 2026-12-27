@@ -66,7 +66,7 @@ func reset() -> void:
 ## (demo: startShoeOn)
 func begin() -> void:
 	_wire()
-	Game.hint.emit("")
+	Game.hint.emit("Tap each glowing spot" if Game.teach("step_nails") else "")
 	var hoof: Node3D = barn.hoof
 	for sh in shoes: sh.queue_free()
 	shoes.clear()

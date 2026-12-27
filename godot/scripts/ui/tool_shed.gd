@@ -10,6 +10,7 @@ extends Control
 
 const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
+const StitchBox := preload("res://scripts/ui/stitch_box.gd")
 
 # the tools whose picture isn't just their name with underscores
 const PICTURES := {"Hoof pick": "hoof_pick_wood", "Farrier’s hammer": "rounding_hammer", "Rounding hammer": "iron_hammer",
@@ -18,6 +19,13 @@ const PICTURES := {"Hoof pick": "hoof_pick_wood", "Farrier’s hammer": "roundin
 var menu: Dictionary
 var rows: VBoxContainer
 var purse: Label                 # how much you have, at the top (painted look)
+# the first visit (Liam, Dec 26): Hollis shows you round, with the pick's price glowing; once you've bought
+# something he explains that spending doesn't touch the day's goal
+var lesson := 0                  # 0 none, 1 what's what, 2 bought: about the goal
+var guide: PanelContainer        # his strip at the top
+var guide_face: Control
+var guide_line: Label
+var glow_on: Button              # the price button that glows
 
 
 func _ready() -> void:
@@ -51,6 +59,8 @@ func _ready() -> void:
 	close.pressed.connect(func(): Sfx.play("click"); Game.close_tool_shed())
 	head.add_child(close)
 	col.add_child(head)
+	_build_guide()
+	col.add_child(guide)
 	rows = VBoxContainer.new()
 	col.add_child(rows)
 	visible = false
@@ -59,7 +69,59 @@ func _ready() -> void:
 
 func _on_toggled(open: bool) -> void:
 	visible = open
-	if open: render()
+	lesson = 1 if open and Game.shed_lesson() else 0
+	if open:
+		render()
+		_guide_says()
+
+## Play the first visit again (the scene viewer)
+func show_lesson() -> void:
+	lesson = 1
+	render()
+	_guide_says()
+
+## Hollis's strip: his portrait and what he has to say
+func _build_guide() -> void:
+	guide = PanelContainer.new()
+	guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	guide.add_theme_stylebox_override("panel", Look.piece_box("slot", [12, 8, 14, 8]))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	guide.add_child(row)
+	guide_face = Icon.new("hollis", 44)
+	guide_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(guide_face)
+	guide_line = Look.label("", Look.speech(), 18, Look.INK)
+	guide_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guide_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(guide_line)
+
+func _guide_says() -> void:
+	guide.visible = lesson > 0
+	if lesson == 0: return
+	var first: Dictionary = Game.next_tool("pick")
+	var text: String = Game.rules.SHED_LESSON[lesson - 1]
+	if lesson == 1:
+		if first.is_empty() or Game.coins < first.price: text = text.get_slice(" Start with", 0)
+		else: text = text % String(first.name).to_lower()
+	guide_line.text = text
+	guide_face.speak(text)
+
+## Bought during his lesson: on to the part about the goal
+func _bought() -> void:
+	if lesson != 1: return
+	lesson = 2
+	render()
+	_guide_says()
+
+func _process(_dt: float) -> void:
+	if visible and is_instance_valid(glow_on): glow_on.queue_redraw()
+
+## The gold ring that steps out and back round the button to press
+func _draw_glow(b: Button) -> void:
+	var out := 2.0 + 2.0 * roundf(0.5 - 0.5 * cos(Time.get_ticks_msec() / 1000.0 * TAU))
+	StitchBox.draw_piece(b.get_canvas_item(), "focus", Vector2(-out, -out), ((b.size + Vector2(out * 2, out * 2 + 2)) / 2.0).ceil())
 
 ## Fill in the rows (demo: renderTack)
 func render() -> void:
@@ -105,7 +167,10 @@ func _price(line: String, nxt: Dictionary) -> Button:
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = not afford
 	b.tooltip_text = "Buy %s for %s" % [nxt.name, Game.money(nxt.price)]
-	b.pressed.connect(func(): Game.buy_tool(line))
+	b.pressed.connect(func(): if Game.buy_tool(line): _bought())
+	if lesson == 1 and line == "pick" and afford:
+		glow_on = b
+		b.draw.connect(_draw_glow.bind(b))
 	b.set_meta("line", line)
 	return b
 

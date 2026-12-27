@@ -37,7 +37,7 @@ var rasp: Node3D
 static var leeway := true             # false = no leeway, only for the --rasp-looks comparison
 const STROKE_MAX := 20                # points one rasp stroke can cover
 const STROKE_FILE := 0.6              # how much of what's left above the line one stroke takes off
-const CLOSE_ENOUGH := 0.007           # this near the line counts as down (exact is 0.0035)
+const CLOSE_ENOUGH := 0.010           # this near the line counts as down (exact is 0.0035; it was 0.007 till Dec 26)
 var stroke: Array = []                # the points this stroke has gone over
 var stroke_dir := 0                   # +1 / -1 round the wall, 0 = not moving yet
 var stroke_last := -1                 # the wall point the rasp was last at
@@ -127,14 +127,12 @@ func begin() -> void:
 	_wire()
 	active = true
 	hide_tools()
-	Game.say("trim")
 	if electric_on():
-		Game.hint.emit("" if Game.get_meta("seen_electric", false) else "Hold and glide around the wall")
-		Game.set_meta("seen_electric", true)
+		Game.hint.emit("Hold and glide around the wall" if Game.teach("electric") else "")
 	elif rasp_on():
-		Game.hint.emit("Hold and file back and forth along the wall")
+		Game.hint.emit("Hold and file back and forth along the wall" if Game.teach("rasp") else "")
 	else:
-		Game.hint.emit("Click along the wall to trim" if Game.day == 1 and Game.hooves < 1 else "")
+		Game.hint.emit("Click along the wall to trim" if Game.teach("step_wall") else "")
 	last_bite = Kit.now()
 	rim.glowing = false
 
@@ -249,6 +247,7 @@ func _end_stroke() -> void:
 	stroke = []; stroke_dir = 0
 	if pts.size() < 3: return
 	var removed: float = rim.file(pts, STROKE_FILE, CLOSE_ENOUGH if leeway else Rim.TOL)
+	if leeway: removed += rim.tidy(pts)
 	_rasped(pts, removed, "rasp")
 
 ## After a stroke: horn dust off the filed points, the sound, the meter

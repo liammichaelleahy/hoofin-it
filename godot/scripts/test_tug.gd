@@ -130,8 +130,60 @@ func _ready() -> void:
 	_check(barn.done and f.get("lost", false) and not f.mesh.visible, "hoof finished without pulling it: the find is lost")
 
 
+	await _showing_test()
 	print("TUG TEST DONE, %d failed" % fails)
 	get_tree().quit()
+
+## Whatever you can see you can pull (a play-tester's bottle cap wouldn't come out, Dec 26): on 60 fresh
+## hooves, clean round a find until it shows and yank it, fast; and lose the mouse button to a pause
+func _showing_test() -> void:
+	await _wait(3.0)          # the next hoof comes up by itself first
+	Game.horse = 0
+	var early := 0; var stuck_fast := 0; var showed := 0
+	for n in 60:
+		barn.new_hoof()
+		barn.stuck.clear()
+		barn.finds.bury(true)
+		if barn.finds.buried.is_empty(): continue
+		var f: Dictionary = barn.finds.buried[0]
+		var hoof: Node3D = barn.hoof
+		await get_tree().process_frame
+		if f.mesh.visible: early += 1              # showing while the old shoe's still on, when nothing can be pulled
+		barn._start_phase("pick")
+		var ci: int = f.k % hoof.N; var cj: int = f.k / hoof.N
+		for j in range(cj - 6, cj + 7):
+			for i in range(ci - 6, ci + 7):
+				var k: int = j * hoof.N + i
+				if not hoof.inside[k] or hoof.layers[k] == 0: continue
+				hoof.layers[k] = mini(hoof.layers[k], 1 if k == f.k else 0)       # bare, but for a crumb right under it
+				if hoof.layers[k] == 0: hoof.mud -= 1
+		await get_tree().process_frame
+		if not f.mesh.visible: continue
+		showed += 1
+		var sp: Vector2 = barn.cam.unproject_position(f.mesh.global_position)
+		_motion(sp); _press(sp, true)
+		for q in 4: _motion(sp + Vector2(45, -10) * (q + 1))       # a quick yank, all in one go
+		_press(sp + Vector2(180, -40), false)
+		if not f.popped: stuck_fast += 1
+	_check(showed > 40, "a find shows once it's nearly bare (%d of 60)" % showed)
+	_check(stuck_fast == 0, "every find that shows comes out with a quick yank (%d didn't)" % stuck_fast)
+	_check(early == 0, "none shows while the old shoe is still on (%d did)" % early)
+	# the button let go while the game was paused
+	barn.new_hoof(); barn.stuck.clear(); barn._start_phase("pick")
+	var g := await _bare_find()
+	var at: Vector2 = barn.cam.unproject_position(g.mesh.global_position)
+	_press(at + Vector2(200, 0), true)
+	Game.paused = true
+	_press(at + Vector2(200, 0), false)
+	Game.paused = false
+	_motion(at)
+	_check(barn.tweezers.model.visible, "the button let go during a pause: the tweezers still work")
+	_press(at, true)
+	_motion(at + Vector2(40, 0))
+	Game.paused = true
+	_press(at + Vector2(40, 0), false)
+	Game.paused = false
+	_check(barn.tweezers.grip == null, "... and a find let go during a pause isn't still held")
 
 ## Bury a find and scrape the mud off it (a shortcut): returns it
 func _bare_find() -> Dictionary:
@@ -169,6 +221,7 @@ func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
 
 func _shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
 	var path := "user://tug_%s.png" % name
 	get_viewport().get_texture().get_image().save_png(path)

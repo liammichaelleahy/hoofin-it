@@ -39,6 +39,17 @@ Working notes for Hoofin' It: where things live, how changes get made, what's se
   - **Days 2 to 5** are the old days 1 to 4: the other horses, the farm animals, the wild ones, the mythical ones. Hollis's day 2 talk is new, stand-in words by Claude.
   - **Older saves** move along by themselves (save version 2). If you quit after earning day 1's $50, Continue goes home to the pint.
   - Self-test: `-- --scene=kitchen --test-plain`.
+- **Play-testers' second round (Liam, Dec 26).** On `review-fixes`, waiting for Liam's play-test:
+  - **Stuck finds:** a find (the bottle cap) glinted while the last crumb under it still held it, so a quick tug did nothing. Now you can pull it as soon as it shows. Letting go of the mouse while a menu was up also left the tweezers dead; fixed.
+  - **Hollis teaches each new thing once, then hushes** (`LESSONS` in `data/full.gd`, `Game.teach()`): each step of the hoof, finds, stones, weed, arrows, mushrooms, barnacles, the rasp, the electric trimmer. Remembered in the save. The little hints under the hoof also show only the first time. The words are Claude's stand-ins.
+  - **The tool shed is taught on day 2** (`SHED_LESSON`): no Tool shed button on day 1, a glowing one on day 2, and inside Hollis points at the knife and says that spending doesn't touch the day's goal. The goal bar now reads "$0 / $500 today".
+  - **The pony comes by the time the Quarter Horse reaches Lv 3** (`MEET_BY_LEVEL`), and the Clydesdale by hoof 16 (it was 24). Before, the pony could take until hoof 12, about $167 in, and a tester gave up waiting.
+  - **The freezer opens by clicking it**; the button is gone. Its door opens a crack under the mouse.
+  - **The spoon finds its own angle** (`scooper.gd` `_pose`): it leans toward your hand and the way you drag, and stays out of the ice and the carton. Test: `-- --scene=kitchen --test-spoon`.
+  - **The rasp:** the wall used to turn the pale "done" colour on the first stroke, though it needs two or three. Now it stays brown until it's down, a bit more leeway (`CLOSE_ENOUGH` 0.010), slivers beside a stroke go with it, and what's left glows almost straight away once three quarters is done.
+  - **Carrots** (`barn/carrots.gd`, `blender/carrots`): a pail on the left shelf. Click it to take one, hold it out to the left, and the animal leans in and eats it. No pay or bonus, no limit. The centaur and satyr stay out of sight. Test: `-- --day=2 --hoof=cow --carrot-test`.
+  - **Logo colours to pick from:** C on the title flips seven (`cover.gd` `LOGOS`, drawn by `tools/art/logo.py`). Gold on red shows until Liam picks.
+  - Approved in the review doc and taken out of it: tools staying in hand, picks pressing in, the rag, all six kitchen changes, the flat shop tubs, the flavour's label, the family.
 - **A shorter game: about 2 and a half hours (Liam, Dec 26: play-testers take longer than planned).** Goals are $50, $500, $3,000, $10,500 and $28,000 (days 2 to 5 were $500, $3,500, $17,500 and $60,000), and the last day's tools cost half ($15,400 in all, was $30,600), so they can still all be bought about halfway through it. The balancing test puts the days at about 5, 21, 32, 41 and 45 minutes, 140 to 151 minutes in all with the evenings, depending on the mix-ins. **Its hoof times are still guesses:** real times from the testers would make it much better.
 - **Liam's review of the art overhaul (Dec 26).** They approved it (merged into `main`) with fixes, which are on the branch `review-fixes`, built but waiting for Liam's play-test. The notes, ticked off, and what is still to pick: `docs/art-review-dec26.md`. What's new:
   - **Tools:** they stay in your hand wherever the mouse goes, picks cut where the blade is rounded and press in while you hold, and powered tools reach only as far as their disc. The Silver shears became a Silver rasp, and the Steam nailer sits between the Sledge and the Twin nailer. Steam, lightning, embers and glitter: `look/magic.gd`.
@@ -128,6 +139,7 @@ Working notes for Hoofin' It: where things live, how changes get made, what's se
 
 ## Ideas parked for later
 
+- **Mending boo-boos** (Liam, Dec 26; for later, not now): when you hurt the animal you have to patch it up, which gives more reason to be careful. Still to design: what mending is (a dab of salve, a bandage?), and whether it costs time, money or both.
 - **Choosing what to level** (Liam, Dec 9, just an idea): like picking which kind of scratch-off to buy and level up in Scritchy Scratchy, some choice after you've unlocked something. Pulls against animals arriving by chance. Liam (Dec 9): no, arrivals stay random.
 - Find rarity that opens up gradually with luck upgrades; a mix-in that unlocks higher tiers of finds; upgrades for mix-ins you already own.
 - New animals as you progress: plain horses first, then goats, moose, bison, and finally human feet.

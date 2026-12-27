@@ -7,6 +7,10 @@ extends Node
 ## drag (Liam, Dec 26: the ball used to be far bigger than the spoon, like a lollipop). Mix-ins you dig
 ## up ride on the heap.
 ##
+## It finds its own angle (Liam, Dec 26: it always sat the same way, and went through the ice cream): the
+## handle leans toward your hand and the way you're dragging, it digs in steep and levels off as it fills, and
+## it never goes through the ice or the carton (_pose).
+##
 ## The scene tells it where the mouse is (move) and when the button comes up (finish). When a
 ## spoonful is done it emits `scooped`, and the scene decides what happens to it: eat() it, or put
 ## it on a cone (lift_heap()).
@@ -20,6 +24,13 @@ const PLAIN := Color("fdeecb")
 const SIZE := 1.9                                   # the spoon's size, times the real one: a big spoon for a big pint
 const FULL := Vector3(0.0215, 0.021, 0.034)         # a full heap: half its width, height and length, in the spoon's own size
 
+# points on the spoon, in its own size, to keep clear of the ice and the carton: [x, y, z], the handle along -z
+const HANDLE := [[0.008, -0.002, -0.036], [0.005, 0.007, -0.05], [0.0055, 0.011, -0.084], [0.0055, 0.016, -0.1], [0.008, 0.011, -0.13],
+	[0.0092, 0.0067, -0.156], [0.0115, 0.0059, -0.204], [0.0065, 0.0074, -0.216]]
+const HAND := Vector2(0.20, 0.34)                   # where your hand is, seen from above the pint: down and to the right
+const BITE := 0.004                                 # how far the bowl may sink into the ice
+const RIM := 0.158                                  # the top of the carton's lip
+
 var cam: Camera3D
 var ice                          # ice.gd node
 var spoon: Node3D
@@ -28,6 +39,15 @@ var ball: MeshInstance3D         # just the ice cream
 var ball_mat: StandardMaterial3D
 var enabled := false             # true while digging is allowed (state "scoop")
 var eating := false              # a spoonful is on its way to your mouth, so the empty spoon waits out of sight
+var _want := Vector3.ZERO        # the spot on the ice under the mouse, in the pint's own space
+var _way := Vector2.ZERO         # which way you're dragging, smoothed (0 to 1 long)
+var _yaw := 0.0                  # where the handle points, seen from above
+var _pitch := 0.8                # how steeply it stands
+var _at := Vector3.ZERO          # the bowl, in the pint's own space
+var _posed := false              # false: the next pose jumps straight there instead of easing
+var _bowl: PackedVector3Array    # points round the bowl
+var _shaft: PackedVector3Array   # points along the handle
+var slowest := 0                 # the longest it took to find its place (thousandths of a millisecond), for the self-test
 var _swirl = false               # the swirl colour the ball's picture was drawn with
 
 ## Make the spoon; it rides along with the camera
@@ -63,18 +83,102 @@ func _build_spoon() -> Node3D:
 	sp.get_parent().remove_child(sp); sp.owner = null
 	kit.free()
 	Pix.paint_model(sp, 3.0, {"rough": 0.4, "spec": 0.5})
-	var dir := Vector3(0.5, -0.5, 0.7).normalized()
-	# in the model the handle runs along -z and the bowl's hollow looks up (+y); the hollow faces the camera
-	var up := (Vector3(-0.25, 0.75, 1.0) - dir * Vector3(-0.25, 0.75, 1.0).dot(dir)).normalized()
-	sp.basis = Basis(up.cross(-dir), up, -dir)
-	g.add_child(sp)
+	g.add_child(sp)               # in the model the handle runs along -z and the bowl's hollow looks up (+y)
+	for i in 56:                                  # (close enough together that a thin sliver of ice can't slip between)
+		var a := TAU * i / 56.0
+		_bowl.append(Vector3(cos(a) * 0.0262, 0.0, sin(a) * 0.040) * SIZE)
+		if i % 2 == 0: _bowl.append(Vector3(cos(a) * 0.0228, -0.0045, sin(a) * 0.0345) * SIZE)      # the curve between the rim and the bottom
+		if i % 7 == 0: _bowl.append(Vector3(cos(a) * 0.016, -0.0085, sin(a) * 0.024) * SIZE)
+	_bowl.append(Vector3(0, -0.0116, 0) * SIZE)
+	var seen := {}                                 # and every corner of the bowl itself, for its underside
+	for v: Vector3 in (sp as MeshInstance3D).mesh.get_faces():
+		var k := (v * 2000.0).round()
+		if v.z < -0.030 or v.y > 0.0045 or seen.has(k): continue
+		seen[k] = true
+		_bowl.append(v * SIZE)
+	for i in HANDLE.size() - 1:
+		var a := Vector3(HANDLE[i][0], HANDLE[i][1], HANDLE[i][2]); var c := Vector3(HANDLE[i + 1][0], HANDLE[i + 1][1], HANDLE[i + 1][2])
+		for k in 3:
+			var q := a.lerp(c, k / 3.0) * SIZE
+			_shaft.append(q); _shaft.append(Vector3(-q.x, q.y, q.z))
 	heap = Node3D.new()
-	heap.basis = sp.basis
 	heap.visible = false
 	g.add_child(heap)
 	ball = Geo.mesh(Geo.lumpy(1, 14, 10), ball_mat)
 	heap.add_child(ball)
 	return g
+
+func _process(dt: float) -> void:
+	if spoon.visible and _posed and not eating: _pose(dt)
+
+## How the spoon sits for a handle angle and a steepness, in the pint's own space
+func _turned(yaw: float, pitch: float, roll: float) -> Basis:
+	var u := Vector3(cos(yaw) * cos(pitch), sin(pitch), sin(yaw) * cos(pitch))      # along the handle, up out of the pint
+	var n := (Vector3.UP - u * u.y).normalized()
+	return Basis(n.cross(-u), n, -u) * Basis(Vector3.BACK, roll)
+
+## Is this point of the spoon in the ice, or in the carton's side?
+func _blocked(p: Vector3) -> bool:
+	var r := Vector2(p.x, p.z).length()
+	if r > ice.r_edge(p.y) - 0.005: return p.y < RIM
+	return p.y < ice.height_at(p.x, p.z) + 0.002
+
+## Ease toward the spot under the mouse, then make room: in from the carton, up off the ice, and steeper till
+## the handle clears them both
+func _pose(dt: float) -> void:
+	var go := 1.0 - exp(-dt * 16.0) if _posed else 1.0
+	var digging: bool = ice.active
+	_way *= exp(-dt * 3.0)
+	var hand := (HAND - Vector2(_want.x, _want.z)).normalized() + _way * 0.75
+	_yaw = lerp_angle(_yaw, hand.angle(), go * 0.6 if _posed else 1.0)
+	var full: float = ice.fullness() if digging else 0.0
+	var t0 := Time.get_ticks_usec()
+	_pitch = lerpf(_pitch, lerpf(1.0, 0.62, full) if digging else 0.78, go * 0.5 if _posed else 1.0)
+	var roll := clampf(_way.rotated(-_yaw).y * 0.3, -0.3, 0.3)          # it tips a little into the way it's going
+	var b := _turned(_yaw, _pitch, roll)
+	var at := Vector3(lerpf(_at.x, _want.x, go), 0, lerpf(_at.z, _want.z, go))
+	# (the ice under the mouse can be a whole layer below or above where the bowl was)
+	var y := lerpf(_at.y, _want.y + 0.022, go)
+	var steep := _pitch
+	for turn in 14:
+		b = _turned(_yaw, steep, roll)
+		for pass_n in 3:
+			var moved := false
+			for q in _bowl:                        # in from the carton
+				var p := b * q
+				var flat := Vector2(at.x + p.x, at.z + p.z)
+				var out: float = flat.length() - (ice.r_edge(clampf(y + p.y, ice.WALL_BOT, ice.WALL_TOP)) - 0.012)
+				if out > 0 and y + p.y < RIM:
+					var pull := flat.normalized() * out
+					at.x -= pull.x; at.z -= pull.y
+					moved = true
+			# sideways from ice that stands well above it, so it settles into the hollow instead of floating over
+			var shove := Vector2.ZERO
+			for q in _bowl:
+				var p := b * q
+				if ice.height_at(at.x + p.x, at.z + p.z) - p.y > y + 0.012: shove -= Vector2(p.x, p.z)
+			if shove.length() > 0.001:
+				shove = shove.normalized() * 0.005
+				at.x += shove.x; at.z += shove.y
+				moved = true
+			var low := -1.0
+			for q in _bowl:                        # up off the ice
+				var p := b * q
+				low = maxf(low, ice.height_at(at.x + p.x, at.z + p.z) - BITE - p.y)
+			y = maxf(low, minf(y, low + 0.05))
+			if not moved: break
+		var hit := false
+		for q in _shaft:
+			if _blocked(Vector3(at.x, y, at.z) + b * q):
+				hit = true
+				break
+		if not hit or steep > 1.36: break
+		steep += 0.05
+	_pitch = steep
+	_at = Vector3(at.x, y, at.z)
+	_posed = true
+	slowest = maxi(slowest, Time.get_ticks_usec() - t0)
+	spoon.transform = cam.global_transform.affine_inverse() * (ice.global_transform * Transform3D(b.scaled(Vector3.ONE * SIZE), _at))
 
 func _empty() -> void:
 	heap.visible = false
@@ -105,12 +209,14 @@ func move(pos: Vector2, start: bool, down: bool) -> void:
 		if not ice.active: spoon.visible = false
 		return
 	if start: eating = false
+	if not spoon.visible: _posed = false            # it comes in where the mouse is, not from where it left
 	spoon.visible = not eating
-	# the spoon sits just in front of the spot it touches (demo: placeTool)
-	var world: Vector3 = ice.global_transform * lp
-	var local: Vector3 = cam.global_transform.affine_inverse() * world
-	local.z += 0.03
-	spoon.position = local
+	var by := Vector2(lp.x - _want.x, lp.z - _want.z)
+	_want = lp
+	if _posed and not start: _way = (_way + by * 14.0).limit_length(1.0)
+	if not _posed:
+		_way = Vector2.ZERO
+		_pose(0.0)
 	if not enabled: return
 	if start:
 		_start(lp)
@@ -157,10 +263,17 @@ func eat(tw) -> void:
 	eating = true
 	spoon.visible = false
 	var p0 := s.position
+	# up out of the pint first, then down to your mouth, so it doesn't cut through the carton
+	var over: Vector3 = p0 + cam.global_basis.inverse() * (ice.global_basis * Vector3(0, maxf(0.05, 0.26 - _at.y), 0))
+	# and it turns as it comes, handle down to your right hand, so the handle doesn't swing past your eyes
+	var q0 := s.basis.get_rotation_quaternion()
+	var u := Vector3(0.72, -0.66, -0.2).normalized()
+	var n := (Vector3(0, 0.7, 0.7) - u * Vector3(0, 0.7, 0.7).dot(u)).normalized()
+	var q1 := Basis(n.cross(-u), n, -u).get_rotation_quaternion()
 	tw.tween(0.5, func(k: float):
 		var e := Geo.ease_in_out(k)
-		s.position = p0.lerp(Vector3(0.0, -0.2, -0.16), e) + Vector3(0, sin(k * PI) * 0.03, 0)
-		s.scale = Vector3.ONE * SIZE * (1 - e * 0.35),
+		s.position = p0.lerp(over, e).lerp(over.lerp(Vector3(-0.02, -0.2, -0.2), e), e)
+		s.basis = Basis(q0.slerp(q1, smoothstep(0.0, 0.7, k))).scaled(Vector3.ONE * SIZE * (1 - e * 0.35)),
 		func():
 			s.queue_free()
 			eating = false)
