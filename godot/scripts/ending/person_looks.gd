@@ -27,7 +27,7 @@ static func glance(e: Node) -> void:
 # ---------- the picture sheet ----------
 
 static func _shot(e: Node, name: String) -> void:
-	await RenderingServer.frame_post_draw
+	await Game.drawn()
 	var img: Image = e.get_viewport().get_texture().get_image()
 	var path := "user://people_shot_%s.png" % name
 	img.save_png(path)

@@ -51,6 +51,7 @@ var sparks := []                  # {sprite, t, v}
 var cur_pos := Vector3(0, -2.5, 15)
 var cur_look := Vector3(0, -2.2, 0)
 var shake := 0.0
+var islands := true               # little temples on floating rocks, far off (the new version has none)
 var time := 0.0
 # the words and the white flash
 var layer: CanvasLayer
@@ -142,7 +143,8 @@ func _build_clouds() -> void:
 		puff.call(Vector3(rng.randf_range(-3.5, 3.5), rng.randf_range(-1.6, -0.6), rng.randf_range(6.0, 16.0)),
 			Vector3(rng.randf_range(1.2, 2.4), rng.randf_range(0.6, 1.0), rng.randf_range(1.2, 2.2)))
 	# little temples on floating rocks, far off to either side
-	for t in [[Vector3(-13, 3.4, -17), 1.5, 0.5], [Vector3(15, 5.6, -24), 2.0, -0.5], [Vector3(-27, 9.0, -36), 2.6, 0.2]]:
+	var far_off := [[Vector3(-13, 3.4, -17), 1.5, 0.5], [Vector3(15, 5.6, -24), 2.0, -0.5], [Vector3(-27, 9.0, -36), 2.6, 0.2]]
+	for t in far_off if islands else []:
 		var isle: MeshInstance3D = all.get_node("islet").duplicate()
 		_add(isle, t[0])
 		isle.scale = Vector3.ONE * t[1]; isle.rotation.y = t[2]
@@ -436,7 +438,7 @@ func _over_anvil(pos: Vector2) -> bool:
 # saving pictures to user://olympus_*.png
 
 func _shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
+	await Game.drawn()
 	get_viewport().get_texture().get_image().save_png("user://olympus_%s.png" % name)
 	print("SHOT olympus_", name, "  state=", state)
 

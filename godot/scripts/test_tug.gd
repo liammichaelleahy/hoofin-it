@@ -222,7 +222,7 @@ func _wait(s: float) -> void:
 
 func _shot(name: String) -> void:
 	if DisplayServer.get_name() == "headless": return
-	await RenderingServer.frame_post_draw
+	await Game.drawn()
 	var path := "user://tug_%s.png" % name
 	get_viewport().get_texture().get_image().save_png(path)
 	print("SHOT ", ProjectSettings.globalize_path(path))

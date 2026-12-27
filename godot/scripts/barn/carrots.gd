@@ -314,7 +314,7 @@ func run_test() -> void:
 	var wait := func(s: float): await get_tree().create_timer(s).timeout
 	var shot := func(n: String):
 		if DisplayServer.get_name() == "headless": return
-		await RenderingServer.frame_post_draw
+		await Game.drawn()
 		barn.get_viewport().get_texture().get_image().save_png("user://carrot_%s.png" % n)
 	await wait.call(1.0)
 	var money: float = Game.coins

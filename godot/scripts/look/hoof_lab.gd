@@ -55,5 +55,5 @@ func wait(t: float) -> void: await get_tree().create_timer(t).timeout
 
 func shot(id: String, what: String) -> void:
 	await wait(0.12)
-	await RenderingServer.frame_post_draw
+	await Game.drawn()
 	get_viewport().get_texture().get_image().save_png("user://lab_%s_%s.png" % [id, what])

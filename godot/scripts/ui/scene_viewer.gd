@@ -691,7 +691,7 @@ func _check(ok: bool, what: String) -> void:
 func _shot(n: String) -> void:
 	for i in 3: await get_tree().process_frame
 	if DisplayServer.get_name() == "headless": return
-	await RenderingServer.frame_post_draw
+	await Game.drawn()
 	get_viewport().get_texture().get_image().save_png("user://view_%s.png" % n)
 
 func _there() -> void:

@@ -2,13 +2,15 @@ extends "res://scripts/ending/olympus.gd"
 ## The Olympus ending, second go (Dec 27), from Liam's idea: "you hammer the constellation into the sky using the
 ## mechanics you've been using. You pop out the old stars, scrape off the stardust, pull out an asteroid belt, then
 ## hammer in the new stars. You grab your divine tools from that table beforehand."
-## The details (which tools, the hoof-shaped patch, the words, how long it takes) are Claude's stand-ins.
+## Liam's notes on it, also Dec 27: no tool names on the table, six stars like every horseshoe's six nails, the hammer
+## goes where your hand goes, one hit a nail, and it all just looks like the night sky.
+## The details (which tools, the words, how long it takes) are Claude's stand-ins.
 ## The first go is olympus.gd, which this builds on (the rise, the temple, the sky); the scene viewer flips
 ## between them (Game.olympus_old).
 ##
 ## state: rise -> table (take the four things) -> climb -> oldstars -> dust -> belt -> nails -> sky -> end
 ##
-## The work happens on a flat patch `work`, as far from the camera and as big as a hoof in the barn, so the tools
+## The work happens on a flat, see-through patch `work`, as far from the camera and as big as a hoof in the barn, so the tools
 ## look and handle the same. When it's done the patch is made ten times bigger and ten times further off (it looks
 ## the same), and the camera pulls back to show it hanging over the temple.
 
@@ -20,21 +22,22 @@ const KSfx := preload("res://scripts/kitchen/kitchen_sfx.gd")
 
 const TABLE_TOP := 1.005
 const WORK_CAM := Vector3(0, 6.0, 12.5)    # where you stand to work on the sky ...
-const PITCH := 0.24                        # ... looking up this much
+const PITCH := 0.40                        # ... looking up this much: nothing but sky
 const FAR := 1.95                          # how far off the patch is, like the hoof in the barn
-const SIZE := 1.6                          # the patch's square, in the hoof's units
-const GRID := 96                           # the dust's points each way
+const SIZE := 1.9                          # the patch's square, in the hoof's units
+const GRID := 114                          # the dust's points each way
 const SWEEP := 0.17                        # how wide the trident clears
 const ENOUGH := 0.05                       # this little left blows away by itself
 const STAR_NEED := 105.0                   # pixels of drag to pull an old star (a find in the barn takes 120)
 const BELT_NEED := 330.0                   # ... and the whole asteroid belt
-const BLOWS := 2                           # hammer blows to a star
+const NEAR := 0.055                        # how close the hammer must land, as a share of the screen's height (as in the barn)
+const DEEP := {"top": Color("080a24"), "horizon": Color("28357c"), "low": Color("0e1230")}      # the night sky
 const GROW := 10.0
 const GOLDEN := Color(1.18, 0.86, 0.36)     # the pincers' steel, turned to gold
 const NAIL_AXIS := Vector3(0.36, 0.40, 0.84)      # the star nails lean up and to the right, toward the hammer
-const NAIL_OUT := [0.17, 0.075, 0.012]     # how far a star's head stands off the sky after 0, 1, 2 blows
-const HOLES := [-26, 2, 30, 56, 124, 150, 178, 206]      # round the shoe, like the golden one's (blender/olympus)
-const OLD_AT := [Vector2(-0.33, 0.30), Vector2(0.06, 0.40), Vector2(0.37, 0.20), Vector2(-0.12, 0.07), Vector2(-0.40, -0.14), Vector2(0.22, -0.19), Vector2(-0.10, -0.44)]
+const NAIL_OUT := [0.17, 0.012]            # how far a star's head stands off the sky, before and after its one hit
+const HOLES := [-30, 10, 50, 130, 170, 210]              # round the shoe, three a side like every shoe in the barn
+const OLD_AT := [Vector2(-0.33, 0.30), Vector2(0.06, 0.40), Vector2(0.37, 0.20), Vector2(-0.12, 0.07), Vector2(-0.40, -0.14), Vector2(0.22, -0.24)]
 const ROCKS := 11
 # what the voice says (stand-ins)
 const SAY_TAKE := "Every hero here has a place among the stars. Take up your tools, and make yours."
@@ -42,11 +45,9 @@ const SAY_STEP := {"oldstars": "Pull out the old stars.", "dust": "Scrape away t
 
 var props := []                   # what's on the table: {id, name, node, at, up, taken}
 var over = null                   # the one under the mouse
-var tag: Label                    # its name
 var work: Node3D
 var patch: ShaderMaterial
 var dust := PackedFloat32Array()  # how thick the stardust is at each point, 0..1
-var land := PackedFloat32Array()  # where the patch is at all
 var dust_im: Image
 var dust_tex: ImageTexture
 var dust_first := 1.0
@@ -62,7 +63,7 @@ var down := false
 var last_p := Vector2.INF
 var old := []                     # the old stars: {node, at, rot, out}
 var belt := []                    # the asteroids: {node, u, at, size, shown, loose, off, spin}
-var nails := []                   # the star nails: {root, head, shank, at, blows, len, glow}
+var nails := []                   # the star nails: {root, head, shank, at, driven, len, glow}
 var grip = null                   # what the pincers hold: an old star, or an asteroid
 var grip_from := Vector2.ZERO
 var pull := 0.0
@@ -74,6 +75,7 @@ var next_streak := 4.0
 
 func _ready() -> void:
 	KSfx.bake_all()
+	islands = false
 	super()
 
 # ---------- the table ----------
@@ -97,14 +99,6 @@ func _prop(id: String, label: String, file: String, tr: Transform3D, tint := Col
 	add_child(n)
 	n.transform = tr
 	props.append({"id": id, "name": label, "node": n, "at": tr.origin, "up": 0.0, "taken": false})
-
-func _build_ui() -> void:
-	super()
-	tag = Look.label("", Look.body(true), 20, Color("fff3d6"))
-	Look.outline(tag)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(tag)
-	layer.move_child(tag, 0)
 
 ## Up through the clouds to the temple and in to the table
 func _rise() -> void:
@@ -182,15 +176,24 @@ static func _ahead_dir() -> Vector3:
 
 ## How far night has fallen, 0..1
 func _night(e: float) -> void:
-	for n in DAY: sky.set_shader_parameter(n, DAY[n].lerp(NIGHT[n], e))
+	for n in DAY: sky.set_shader_parameter(n, DAY[n].lerp(DEEP[n], e))
 	sky.set_shader_parameter("sun_on", 1.0 - e)
-	sky.set_shader_parameter("streaks", 1.0 - 0.9 * e)
+	sky.set_shader_parameter("streaks", 1.0 - e)
+	sky.set_shader_parameter("small_stars", e)
 	env.ambient_light_color = Color("dcd0f0").lerp(Color("6f7fe0"), e)
 	env.ambient_light_energy = 0.55 * (1 + 0.15 * e)
-	env.fog_light_color = Color("f3c895").lerp(Color("2c2850"), e)
+	env.fog_light_color = Color("f3c895").lerp(Color("1a2150"), e)
 	sun.light_color = Color("ffe2b0").lerp(Color("ffdfae"), e)
 	sun.light_energy = 1.25 * (1 - 0.45 * e)
 	for s in stars: s.a = e * s.bright
+
+## The big stars, smaller and dimmer where you'll be working so they don't get mixed up with yours
+func _build_stars() -> void:
+	super()
+	for s in stars:
+		var near: bool = s.sprite.position.normalized().angle_to(_ahead_dir()) < 0.5
+		s.sprite.scale = Vector3.ONE * (0.3 if near else 0.62)
+		if near: s.bright *= 0.6
 
 func _begin(what: String) -> void:
 	state = what
@@ -206,24 +209,19 @@ func _build_work() -> void:
 	work.position = WORK_CAM + _ahead_dir() * FAR + work.basis.y * 0.045
 	work.visible = false
 	var rng := RandomNumberGenerator.new(); rng.seed = 5
-	# the hoof's shape: a round toe at the bottom, a flatter top where the heels are
-	var noise := FastNoiseLite.new(); noise.seed = 4; noise.frequency = 0.055
-	dust.resize(GRID * GRID); land.resize(GRID * GRID)
+	# a soft bank of the Milky Way, thinning out to nothing all round, lying the way the asteroid belt does
+	var noise := FastNoiseLite.new(); noise.seed = 4; noise.frequency = 0.035
+	dust.resize(GRID * GRID)
 	dust_first = 0.0
 	for j in GRID:
 		for i in GRID:
 			var p := _spot(i, j)
-			var out: float
-			if p.y < 0.0: out = Vector2(p.x / 0.60, p.y / 0.60).length()
-			else:
-				var top := 0.565 - 0.018 * exp(-pow(p.x / 0.06, 2.0))
-				out = pow(pow(absf(p.x) / (0.60 - 0.13 * pow(p.y / 0.5, 2.0)), 6.0) + pow(p.y / top, 6.0), 1.0 / 6.0)
+			var q := (p + Vector2(0, 0.03)).rotated(0.45)
+			var out := Vector2(q.x / 0.88, q.y / 0.56).length() + noise.get_noise_2d(i, j) * 0.38
 			var k := j * GRID + i
-			var wob := noise.get_noise_2d(i, j) * 0.09
-			land[k] = clampf((1.04 - out + wob * 0.5) / 0.07, 0.0, 1.0)
-			dust[k] = clampf((1.0 - out + wob) / 0.10, 0.0, 1.0) * (0.86 + 0.5 * absf(wob))
+			dust[k] = smoothstep(1.0, 0.45, out)
 			dust_first += dust[k]
-	dust_im = Image.create(GRID, GRID, false, Image.FORMAT_RG8)
+	dust_im = Image.create(GRID, GRID, false, Image.FORMAT_R8)
 	dust_tex = ImageTexture.create_from_image(dust_im)
 	_paint_dust()
 	patch = ShaderMaterial.new()
@@ -264,7 +262,7 @@ func _build_work() -> void:
 		g.add_child(mi)
 		mi.basis = Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
 		g.visible = false
-		belt.append({"node": g, "u": u, "at": p, "size": rng.randf_range(0.85, 1.2) if big else rng.randf_range(0.22, 0.4), "big": big, "shown": -1.0, "loose": false, "off": Vector3.ZERO,
+		belt.append({"node": g, "u": u, "at": p, "under": _dust_at(p), "size": rng.randf_range(0.85, 1.2) if big else rng.randf_range(0.22, 0.4), "big": big, "shown": -1.0, "loose": false, "off": Vector3.ZERO,
 			"spin": Vector3(rng.randf_range(-6, 6), rng.randf_range(-6, 6), rng.randf_range(-6, 6))})
 	# the star nails: a head, and a shank that gets shorter as it's driven in
 	for a in HOLES:
@@ -276,7 +274,7 @@ func _build_work() -> void:
 		var shank: MeshInstance3D = make.call("star_shank", {"glow": Color(0.30, 0.19, 0.05)})
 		var head: MeshInstance3D = make.call("star_head", {"glow": Color(0.30, 0.20, 0.04)})
 		root.add_child(shank); root.add_child(head)
-		nails.append({"root": root, "head": head, "shank": shank, "at": root.position, "blows": 0, "len": NAIL_OUT[0], "glow": null, "ready": false})
+		nails.append({"root": root, "head": head, "shank": shank, "at": root.position, "w": w, "driven": false, "len": NAIL_OUT[0], "glow": null, "ready": false})
 	nails.sort_custom(func(x, y): return atan2(x.at.x, -x.at.y) < atan2(y.at.x, -y.at.y))        # from the left heel round to the right
 	for n in nails: _set_nail(n)
 	all.free()
@@ -313,10 +311,9 @@ static func _spot(i: int, j: int) -> Vector2:
 	return Vector2((i + 0.5) / GRID - 0.5, 0.5 - (j + 0.5) / GRID) * SIZE
 
 func _paint_dust() -> void:
-	var by := PackedByteArray(); by.resize(GRID * GRID * 2)
-	for k in GRID * GRID:
-		by[k * 2] = int(dust[k] * 255.0); by[k * 2 + 1] = int(land[k] * 255.0)
-	dust_im.set_data(GRID, GRID, false, Image.FORMAT_RG8, by)
+	var by := PackedByteArray(); by.resize(GRID * GRID)
+	for k in GRID * GRID: by[k] = int(dust[k] * 255.0)
+	dust_im.set_data(GRID, GRID, false, Image.FORMAT_R8, by)
 	dust_tex.update(dust_im)
 
 func _dust_at(p: Vector3) -> float:
@@ -325,12 +322,12 @@ func _dust_at(p: Vector3) -> float:
 
 # ---------- the tools ----------
 
-## Where the mouse is on the patch (its own units), or null
-func _on_work(pos: Vector2):
+## Where the mouse is on the patch (its own units), or `high` in front of it; null if it's nowhere near
+func _on_work(pos: Vector2, high := 0.0):
 	var o := work.to_local(cam.project_ray_origin(pos))
 	var d := work.global_basis.inverse() * cam.project_ray_normal(pos)
 	if d.z > -1e-4: return null
-	var p := o - d * (o.z / d.z)
+	var p := o - d * ((o.z - high) / d.z)
 	return Vector2(p.x, p.y) if absf(p.x) < 3.0 and absf(p.y) < 3.0 else null
 
 func _show_tools() -> void:
@@ -351,9 +348,10 @@ func _show_tools() -> void:
 			Kit.place_tool(pincers, cam, at)
 		"dust": Kit.place_tool(trident, cam, at)
 		"nails":
-			var n = _nail_at(mouse)       # it hangs over the head of the nail you're pointing at
-			if n != null: at = n.head.global_position
-			Kit.place_tool(hammer_tool, cam, at)
+			# it goes wherever your hand goes, clear of the nails, and comes down to the sky when you swing
+			var high := 0.17 - 0.14 * sin(minf(1.0, swing / 0.16) * PI)
+			p = _on_work(mouse, high)
+			Kit.place_tool(hammer_tool, cam, work.to_global(Vector3(p.x, p.y, high)))
 
 ## The old star or asteroid the pincers would grab here
 func _grab_at(pos: Vector2):
@@ -364,11 +362,12 @@ func _grab_at(pos: Vector2):
 		if d < bd: bd = d; best = x
 	return best
 
+## The star nail under the hammer, or null
 func _nail_at(pos: Vector2):
-	var best = null; var bd := 80.0
+	var best = null; var bd := get_viewport().get_visible_rect().size.y * NEAR
 	for n in nails:
-		if not n.ready or n.blows >= BLOWS: continue
-		var d := minf(cam.unproject_position(n.head.global_position).distance_to(pos), cam.unproject_position(n.root.global_position).distance_to(pos))
+		if not n.ready or n.driven: continue
+		var d := pos.distance_to(Geometry2D.get_closest_point_to_segment(pos, cam.unproject_position(n.head.global_position), cam.unproject_position(n.root.global_position)))
 		if d < bd: bd = d; best = n
 	return best
 
@@ -471,9 +470,9 @@ func _sweep(to: Vector2) -> void:
 		Sfx.play("grit_dust", minf(1.0, 0.4 + got * 0.01), 1.25, false, 0.0, 0.07)
 		var at := work.to_global(Vector3(to.x, to.y, 0.05))
 		for i in mini(5, 1 + int(got / 14.0)):
-			magic.bit(MagicScript.DOT, at + _any3(0.09), Vector3(randf_range(-0.7, 0.7), randf_range(0.1, 0.8), 0.2), [Color("fff3c8"), Color("d6e6f0"), Color("8fbde0"), Color("4f7fc4")].pick_random(),
+			magic.bit(MagicScript.DOT, at + _any3(0.09), Vector3(randf_range(-0.7, 0.7), randf_range(0.1, 0.8), 0.2), [Color("e8ecff"), Color("a9b6ea"), Color("7585cc"), Color("4a59a4")].pick_random(),
 				randf_range(0.012, 0.03), randf_range(0.5, 0.9), 1.6)
-		if randf() < 0.5: magic.glitter(at, Color("fff0c0"), 2, 0.10)
+		if randf() < 0.5: magic.glitter(at, Color("dfe6ff"), 2, 0.10)
 	if _dust_left() < ENOUGH: _dust_done()
 
 static func _any3(r: float) -> Vector3:
@@ -534,7 +533,7 @@ func _belt_out(v: Vector2) -> void:
 
 # ---------- 4: the new stars ----------
 
-## The golden nail from the barn turns in the middle of the clean sky, and bursts into eight star nails, one for
+## The golden nail from the barn turns in the middle of the clean sky, and bursts into six star nails, one for
 ## each hole of the horseshoe
 func _split_nail() -> void:
 	nail.get_parent().remove_child(nail); work.add_child(nail)
@@ -574,27 +573,25 @@ func _set_nail(n: Dictionary) -> void:
 	n.head.position = Vector3(0, n.len, 0)
 	n.shank.scale = Vector3(1, maxf(0.02, n.len / 0.10), 1)
 
-## One blow. The first seats a star, the second drives it home, and it lights.
+## One hit drives a star home, as the Hammer of Hephaestus does in the barn, and it lights.
 func hit(n: Dictionary) -> void:
-	if n.blows >= BLOWS: return
-	n.blows += 1
+	if n.driven: return
+	n.driven = true
 	swing = 0.16
-	var home: bool = n.blows == BLOWS
-	var from: float = n.len; var to: float = NAIL_OUT[n.blows]
 	tw.later(0.05, func():
-		Sfx.play("nail", 1.0, 0.9 + 0.12 * n.blows)
-		shake = 0.16 if home else 0.09
+		Sfx.play("nail", 1.0, 1.1)
+		shake = 0.16
 		magic.strike("Hammer of Hephaestus", n.head.global_position, hammer_tool)
 		tw.tween(0.07, func(k: float):
-			n.len = lerpf(from, to, k)
+			n.len = lerpf(NAIL_OUT[0], NAIL_OUT[1], k)
 			_set_nail(n),
-			func(): if home: _light(n)))
+			_light.bind(n)))
 
 func _light(n: Dictionary) -> void:
 	hush()
 	var lit := nails.filter(func(x): return x.glow != null).size()
 	n.shank.visible = false
-	Sfx.play("ding", 0.7, [1.0, 1.122, 1.26, 1.335, 1.498, 1.682, 1.888, 2.0][lit])
+	Sfx.play("ding", 0.7, [1.0, 1.122, 1.26, 1.498, 1.682, 2.0][lit])
 	# the head turns flat against the sky, and a star shines out of it
 	var q0: Quaternion = n.root.quaternion; var q1 := Quaternion(Vector3.UP, Vector3.BACK)
 	tw.tween(0.2, func(k: float): n.root.quaternion = q0.slerp(q1, k))
@@ -643,7 +640,7 @@ static func _spark_tex() -> Texture2D:
 		_spark_pic = ImageTexture.create_from_image(im)
 	return _spark_pic
 
-## A dotted line of light from one star to the next
+## A dotted line of light from one star to the next, round the curve of the shoe
 func _join(a: Dictionary, b: Dictionary) -> void:
 	var m := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
@@ -657,16 +654,17 @@ func _join(a: Dictionary, b: Dictionary) -> void:
 	m.mesh = im
 	work.add_child(m)
 	figure_lines.append(m)
-	var d: Vector3 = b.at - a.at
-	var n := int((d.length() - 0.13) / 0.022)
-	var u := d.normalized()
+	var turn := wrapf(b.w - a.w, -PI, PI)
+	var way: float = absf(turn) * 0.43                          # about how far it is round the curve
+	var n := int((way - 0.13) / 0.022)
 	tw.tween(0.5, func(k: float):
 		im.clear_surfaces()
 		var many := int(k * n)
 		if many < 1: return
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, mat)
 		for s in many:
-			var c: Vector3 = a.at + u * (0.065 + 0.022 * (s + 0.5)) + Vector3(0, 0, 0.02)
+			var w: float = a.w + turn * (0.065 + 0.022 * (s + 0.5)) / way
+			var c := Vector3(cos(w) * 0.40, sin(w) * 0.40 * 1.15 + 0.02, 0.02)
 			for q in [Vector3(-1, -1, 0), Vector3(1, -1, 0), Vector3(1, 1, 0), Vector3(-1, -1, 0), Vector3(1, 1, 0), Vector3(-1, 1, 0)]: im.surface_add_vertex(c + q * 0.0056)
 		im.surface_end())
 
@@ -683,13 +681,14 @@ func _finale() -> void:
 	tw.later(2.4, func():
 		work.position = WORK_CAM + (work.position - WORK_CAM) * GROW
 		work.scale = Vector3.ONE * GROW
-		var from := cur_pos; var look := cur_look
+		var from := cur_pos; var look := cur_look; var high := work.position
 		voice.anchor_top = 0.88; voice.anchor_bottom = 0.88
 		tw.tween(5.0, func(k: float):
 			var e := Geo.ease_in_out(k)
 			cur_pos = from.lerp(Vector3(0, 1.7, 27.0), e)
 			cur_look = look.lerp(Vector3(0, 7.6, 0), e)
-			patch.set_shader_parameter("clear_out", smoothstep(0.1, 0.8, k))
+			work.position = high + Vector3(0, -2.0 * e, 0)           # down to hang just over the temple
+			work.basis = Basis(Vector3.RIGHT, lerpf(PITCH, 0.2, e)).scaled(Vector3.ONE * GROW)
 			patch.set_shader_parameter("settle", smoothstep(0.25, 1.0, k)),
 			func():
 				lines = figure_lines[0]           # (the scene viewer waits for this)
@@ -706,7 +705,7 @@ func _finale() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	var dt := minf(0.05, delta)
-	# the table: the thing under the mouse lifts, and its name shows
+	# the table: the thing under the mouse lifts
 	for p in props:
 		if p.taken: continue
 		p.up = move_toward(p.up, 1.0 if over == p else 0.0, dt * 6.0)
@@ -715,11 +714,6 @@ func _process(delta: float) -> void:
 			p.node.position.y += 0.012 * sin(time * 2.0)
 			p.node.rotation.y = time * 1.1
 			nail_glow.position = p.node.position - (cam.global_basis.z * -0.02)
-	tag.visible = over != null and state == "table"
-	if tag.visible:
-		tag.text = over.name
-		tag.reset_size()
-		tag.position = (cam.unproject_position(over.at + Vector3(0, 0.05, -0.02)) - Vector2(tag.size.x / 2, tag.size.y + (74 if over.id == "nail" else 22))).round()
 	for i in range(streaks.size() - 1, -1, -1):
 		var s: Dictionary = streaks[i]
 		s.t += dt / 0.8
@@ -741,7 +735,7 @@ func _process(delta: float) -> void:
 	for r in belt:
 		if r.shown < -1.5: continue
 		if r.shown < 0.0:
-			if work.visible and state in ["dust", "wait", "belt"] and _dust_at(r.at) < 0.3: r.shown = 0.0; r.node.visible = true
+			if work.visible and (state == "belt" or (state in ["dust", "wait"] and _dust_at(r.at) < minf(0.3, r.under - 0.05))): r.shown = 0.0; r.node.visible = true
 			continue
 		r.shown = minf(1.0, r.shown + dt * 4.0)
 		r.node.scale = Vector3.ONE * r.size * Geo.ease_out(r.shown)
@@ -802,6 +796,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			if click and e.pressed:
 				var n = _nail_at(mouse)
 				if n != null: hit(n)
+				elif _on_work(mouse) != null:
+					swing = 0.16          # a miss is just a tap on the sky
+					Sfx.play("click")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_MOUSE_EXIT and grip == null: mouse = Vector2(-999, -999)      # no tool in the air when the mouse leaves
@@ -818,7 +815,7 @@ func finish_step() -> String:
 		"belt": _belt_out(Vector2(1, 0.3))
 		"nails":
 			for n in nails:
-				while n.blows < BLOWS: hit(n)
+				hit(n)
 	return was
 
 # ---------- self-test:  -- --scene=olympus --test-olympus ----------
@@ -920,17 +917,23 @@ func _self_test() -> void:
 		var n: Dictionary = nails[i]
 		var p := cam.unproject_position(n.head.global_position)
 		_send(p); await get_tree().process_frame
-		if i == 0: await _wait(0.2); await _shot("g_hit_0")
+		if i == 0:
+			await _wait(0.2); await _shot("g_hit_0")
+			# free hand: beside the nail the hammer stays under the mouse, and a tap there misses
+			var off := p + Vector2(-70, 40)
+			_send(off); await get_tree().process_frame; await get_tree().process_frame
+			bad += check.call(cam.unproject_position(hammer_tool.global_position).distance_to(off) < 12.0, "the hammer stays under the mouse")
+			_send(off, true); _send(off, false)
+			await _wait(0.3)
+			bad += check.call(not n.driven, "a tap beside a nail misses")
+			await _shot("g_miss")
+			_send(p); await get_tree().process_frame
 		_send(p, true); _send(p, false)
-		await _wait(0.3)
-		if i == 0: await _shot("g_hit_1")
-		bad += check.call(absf(n.len - NAIL_OUT[1]) < 0.001, "star %d goes half in" % (i + 1))
-		_send(cam.unproject_position(n.head.global_position), true); _send(mouse, false)
 		await _wait(0.12)
-		if i == 0: await _shot("g_hit_2")
+		if i == 0: await _shot("g_hit_1")
 		await _wait(0.3)
-		bad += check.call(n.glow != null and absf(n.len - NAIL_OUT[2]) < 0.001, "star %d goes home and lights" % (i + 1))
-		if i == 3: await _shot("g_nails_half")
+		bad += check.call(n.glow != null and absf(n.len - NAIL_OUT[1]) < 0.001, "star %d goes home in one hit and lights" % (i + 1))
+		if i == 2: await _shot("g_nails_half")
 	await _wait(0.4)
 	await _shot("h_all")
 	await _wait(2.2)

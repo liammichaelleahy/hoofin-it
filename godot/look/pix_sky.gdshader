@@ -9,8 +9,13 @@ uniform vec4 sun_col : source_color = vec4(1.0, 0.95, 0.75, 1.0);
 uniform vec3 sun_dir = vec3(0.35, 0.16, -1.0);
 uniform float sun_on = 1.0;
 uniform float streaks = 1.0;
+uniform float small_stars = 0.0;    // little stars all over, for a proper night (the new Olympus)
 
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float h2(vec2 p) {                 // evener than h() over a big sky: h() lines its stars up
+	vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
 float n1(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
@@ -39,6 +44,11 @@ void sky() {
 	float ring = 1.0 - smoothstep(0.075, 0.42, r);
 	c = mix(c, sun_col.rgb, floor(ring * 5.0 + 0.5 + dith) / 5.0 * 0.5 * sun_on);
 	if (r < 0.075) c = mix(c, sun_col.rgb * 1.15, sun_on);
+	if (small_stars > 0.0) {
+		vec2 fine = floor(vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0))) * per * 2.6);
+		float s1 = h2(fine + 900.0);
+		if (s1 > 0.9955) c += vec3(0.50, 0.56, 0.80) * small_stars * smoothstep(-0.02, 0.2, a.y) * (0.25 + 0.75 * h2(fine + 1300.0)) * (0.75 + 0.25 * sin(TIME * 1.7 + s1 * 9000.0));
+	}
 	if (a.y < 0.0) c = mix(horizon.rgb, low.rgb, clamp(-a.y * 4.0, 0.0, 1.0));
 	COLOR = c;
 }

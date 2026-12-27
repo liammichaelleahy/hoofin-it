@@ -679,3 +679,10 @@ func load_game() -> bool:
 func continue_game() -> void:
 	if not load_game(): return
 	cover("", "", "", 0.2, enter_kitchen if home_time() else enter_barn)
+
+
+## For the self-tests' pictures: wait until the frame is drawn. A window hidden behind others is never drawn by
+## itself (the test would wait for ever), so then it's drawn on the spot.
+func drawn() -> void:
+	if DisplayServer.window_can_draw(): await RenderingServer.frame_post_draw
+	else: RenderingServer.force_draw(false)

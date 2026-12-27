@@ -59,7 +59,7 @@ func _ready() -> void:
 		if i == 5:
 			RenderingServer.global_shader_parameter_set("pix_mode", 0.0)
 			for f in 4: await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		await Game.drawn()
 		var im: Image = shots[i].get_texture().get_image(); im.convert(Image.FORMAT_RGBA8)
 		sheet.blit_rect(im, Rect2i(Vector2i.ZERO, size), Vector2i(i % 3 * size.x, i / 3 * size.y))
 	sheet.save_png(o.out)

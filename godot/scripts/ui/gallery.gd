@@ -57,5 +57,5 @@ func _wait(s: float) -> void:
 
 func _shot(n: String) -> void:
 	for i in 2: await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await Game.drawn()
 	get_viewport().get_texture().get_image().save_png("user://gal_%s.png" % n)

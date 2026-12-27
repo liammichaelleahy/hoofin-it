@@ -498,7 +498,7 @@ func _hit_tub(pos: Vector2) -> bool:
 # =====================================================================
 
 func _shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
+	await Game.drawn()
 	var img := get_viewport().get_texture().get_image()
 	var path := "user://ending_%s.png" % name
 	img.save_png(path)

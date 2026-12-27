@@ -65,6 +65,6 @@ func _shoot(m: Node3D, path: String, from := Vector3(0, 0, 1)) -> void:
 	cam.size = maxf(hi.x - lo.x, hi.y - lo.y) * 1.02
 	cam.global_position += cam.global_basis * Vector3((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, 0)
 	for i in 3: await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await Game.drawn()
 	vp.get_texture().get_image().save_png(path)
 	m.free()

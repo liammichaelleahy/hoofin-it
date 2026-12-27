@@ -145,7 +145,7 @@ func _clear_mud() -> void:
 	hoof._dirty = true
 
 func _shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
+	await Game.drawn()
 	var img := get_viewport().get_texture().get_image()
 	var path := "user://shoes_%s.png" % name
 	img.save_png(path)
