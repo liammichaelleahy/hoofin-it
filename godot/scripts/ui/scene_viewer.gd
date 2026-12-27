@@ -5,7 +5,8 @@ extends CanvasLayer
 ## It runs the game's own scenes, so what you see is what the game shows. A panel on the right picks
 ## what's on. It never touches your save: while Game.viewing is on, nothing is saved.
 ## The mud is the same every time, so two looks can be compared fairly.
-##   Tab            hide or show the panel
+##   Tab            hide or show the panel (or its Hide button; the way back fades out, and returns when the
+##                  mouse goes near the right edge)
 ##   left / right   the next animal (in the barn), or the next moment (everywhere else)
 ## To add something: a new moment goes in MOMENTS and in that place's _go_... function; a new row of
 ## choices goes in _rows_... . Self-test: -- --test-viewer=1 to =5, =scenes and =rest.
@@ -46,6 +47,7 @@ var panel: PanelContainer
 var scroll: ScrollContainer
 var col: VBoxContainer
 var tab: Button                    # brings the panel back
+var tab_left := 0.0                # how much longer that button shows before it fades, so the whole scene is clear
 var blocker: Control               # over the title and cards, so their buttons don't start anything
 var finds_box: Control             # the finds' names and pictures
 var spinning: Array[Node3D] = []
@@ -72,10 +74,15 @@ func _ready() -> void:
 	all.add_theme_constant_override("separation", 8)
 	panel.add_child(all)
 	var top := HBoxContainer.new()
-	var name_l := Look.label("Scene viewer", Look.display(), 20, Look.INK)
+	var name_l := Look.label("Scenes", Look.display(), 20, Look.INK)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(name_l)
-	var close := Look.button("Close", "mini")
+	var hide_b := Look.button("Hide", "mini")
+	hide_b.name = "HidePanel"
+	hide_b.focus_mode = Control.FOCUS_NONE
+	hide_b.pressed.connect(func(): Sfx.play("click"); show_panel(false))
+	top.add_child(hide_b)
+	var close := Look.button("Exit", "mini")           # (back to the title; "Close" sounded like it shut the panel)
 	close.name = "CloseViewer"
 	close.focus_mode = Control.FOCUS_NONE
 	close.pressed.connect(func(): Sfx.play("click"); main.to_main_menu(false))
@@ -89,11 +96,11 @@ func _ready() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 4)
 	scroll.add_child(col)
-	tab = Look.button("Panel", "mini")
+	tab = Look.button("Show panel (Tab)", "mini")
 	tab.focus_mode = Control.FOCUS_NONE
 	tab.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	tab.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	tab.pressed.connect(func(): show_panel(true))
+	tab.pressed.connect(func(): Sfx.play("click"); show_panel(true))
 	tab.visible = false
 	add_child(tab)
 	get_viewport().size_changed.connect(func(): if place == "finds": go())
@@ -118,6 +125,7 @@ func leave() -> void:
 func show_panel(on: bool) -> void:
 	panel.visible = on
 	tab.visible = not on
+	tab_left = 2.5
 	_inset()
 	if place == "finds": go()
 
@@ -158,7 +166,7 @@ func render() -> void:
 	_rule()
 	if place in ["barn", "kitchen", "ending"]:
 		_row("Game's cards and buttons", [[false, "Hidden"], [true, "Showing"]], show_hud, func(v): show_hud = v; render())
-	_note("Tab hides this panel. Left and right arrows go to the %s." % ("next animal" if place == "barn" else "next one"))
+	_note("Hide (or the Tab key) clears the panel away. Left and right arrows go to the %s." % ("next animal" if place == "barn" else "next one"))
 	_note("Nothing here touches your saved game.")
 
 func _rows_barn() -> void:
@@ -602,6 +610,12 @@ func _go_finds() -> void:
 		card.position = (at + Vector2(-card.size.x / 2.0, room.y * 0.105)).round()
 
 func _process(dt: float) -> void:
+	if tab.visible:
+		var size := get_viewport().get_visible_rect().size
+		if get_viewport().get_mouse_position().x > size.x - 60.0: tab_left = maxf(tab_left, 1.0)
+		tab_left -= dt
+		tab.modulate.a = clampf(tab_left / 0.4, 0.0, 1.0)
+		tab.mouse_filter = Control.MOUSE_FILTER_STOP if tab.modulate.a > 0.1 else Control.MOUSE_FILTER_IGNORE
 	for m in spinning:
 		if is_instance_valid(m): m.rotate_y(dt * 0.9)
 	_follow()
@@ -766,7 +780,25 @@ func _test_rest() -> void:
 	_check(Game.animal().id == animal, "the same animal comes back")
 	_check(FileAccess.get_file_as_string(Game.save_path) == GUARD, "finishing a hoof doesn't touch the save")
 	show_hud = false
-	show_panel(false); await _shot("no_panel"); show_panel(true)
+	await _click(panel.find_child("HidePanel", true, false))
+	_check(not panel.visible and tab.visible, "the Hide button hides the panel")
+	await _shot("no_panel")
+	tab_left = 0.0
+	for i in 3: await get_tree().process_frame
+	_check(tab.modulate.a == 0.0 and tab.mouse_filter == Control.MOUSE_FILTER_IGNORE, "and its way back fades out")
+	await _shot("no_panel_clear")
+	show_panel(false)
+	await _click(tab)
+	_check(panel.visible, "the Show panel button brings it back")
+	for p in PLACES:                                # every kind of scene, with nothing in the way
+		place = p[0]; go(); show_panel(false)
+		await _there()
+		await get_tree().create_timer(1.0).timeout
+		tab_left = 0.0
+		await _shot("clear_" + p[0])
+		_check(main.hud.offset_right == 0.0 and not panel.visible, "all of %s shows" % p[1])
+	show_panel(true)
+	place = "barn"; go(); await _there()
 	animal = "minotaur"; day = LAST_DAY
 	next(1)
 	_check(animal == "quarter" and day == 1, "arrows go round from the last animal to the first")
@@ -795,6 +827,6 @@ func _test_rest() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_check(Game.scene == "barn" and main.world.get_child_count() == 1 and not busy, "fast changes end on the last one")
 	main.to_main_menu(false)
-	_check(not Game.viewing and main.cover.showing and Game.scene == "cover", "Close goes back to the title")
+	_check(not Game.viewing and main.cover.showing and Game.scene == "cover", "Exit goes back to the title")
 	_check(FileAccess.get_file_as_string(Game.save_path) == GUARD, "the save is still there")
 	_check(main.hud.offset_right == 0.0, "the game's cards are back in place")
