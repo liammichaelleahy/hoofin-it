@@ -39,15 +39,6 @@ func _run() -> void:
 	main.intro.skip()
 	await _wait(0.7)
 	await _shot("title")
-	if "--logos" in OS.get_cmdline_user_args():       # the logo's colours, to compare: -- --test-ui --logos --light
-		for n in main.cover.LOGOS.size():
-			main.cover.logo_look = n
-			main.cover.show_title()
-			await _wait(0.15)
-			await _shot("logo_%d" % n)
-		print("UI TEST DONE")
-		get_tree().quit()
-		return
 	# the title's button looks being tried (keys 1, 2, 3)
 	for k in main.cover.TITLE_LOOKS.size():
 		main.cover.title_look = k
