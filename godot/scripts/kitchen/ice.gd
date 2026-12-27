@@ -1,7 +1,7 @@
 extends MeshInstance3D
 ## Ice: the ice cream inside the pint (or the shop's tub), as a bumpy surface you dig into.
 ##
-## It's a grid of 72 x 72 heights seen from above. Scooping lowers the heights under the spoon.
+## It's a grid of 112 x 112 heights seen from above. Scooping lowers the heights under the spoon.
 ## Colours come from the 3D spot that's showing, so the fudge ribbon, caramel and the mix-ins
 ## (cookie dough, honeycomb, marshmallow horseshoes) change as you dig down. You eat it in three
 ## layers: one scoop only goes down to the next layer's floor.
@@ -10,7 +10,7 @@ extends MeshInstance3D
 ## Put it inside the pint (its centre is the pint's centre). The scene handles the spoon, the
 ## scoop on the spoon and the sounds; this file only does the ice.
 
-const IM := 72                    # grid points across
+const IM := 112                   # grid points across
 const R := 0.147                  # radius of the grid
 const ITOP := 0.128               # height of a full pint's surface
 const IBOT := -0.132              # the bottom
@@ -24,9 +24,10 @@ const FLOORS := [ITOP - (ITOP - IBOT) / 3.0, ITOP - 2.0 * (ITOP - IBOT) / 3.0, I
 # colours (demo: ICOL)
 const COL := {
 	"carton": Color("e6dcc6"), "honeyEdge": Color("8a4a0e"), "honeyCell": Color("f6b844"), "marsh": Color("f7f1e8"),
-	"marshPink": Color("f2c2cf"), "chipDark": Color("2a140a"), "doughLight": Color("d29f5e"), "van": Color("f7e4b6"),
-	"fudge": Color("3f1e10"), "caramel": Color("c9822e"), "bean": Color("2e1a0f"), "chip": Color("2a140a"),
-	"dough": Color("b07a3e"), "honey": Color("e6a634"),
+	"marshPink": Color("f2c2cf"), "chipDark": Color("2a140a"), "doughLight": Color("ecc68a"), "van": Color("fdf0d2"),
+	"vanDeep": Color("eccb8e"), "fleck": Color("8d6a4a"), "fudgeEdge": Color("7a4a30"), "caramelEdge": Color("e6b163"),
+	"fudge": Color("4a2418"), "caramel": Color("c9762a"), "bean": Color("2e1a0f"), "chip": Color("2a140a"),
+	"dough": Color("d6a562"), "honey": Color("e6a634"),
 	# the full game's mix-ins (Liam, Dec 13)
 	"choc": Color("3f1e10"), "saltCaramel": Color("b06a22"), "salt": Color("fbf6ec"),
 	"brittle": Color("d99a3c"), "peanut": Color("ecd29c"), "toffee": Color("a8622a"), "toffeeEdge": Color("6e3a14"),
@@ -56,24 +57,31 @@ var cell_a := 0.0                  # area of one grid square
 var done := false
 
 var _pos := PackedVector3Array()
-var _nrm := PackedVector3Array()
-var _col := PackedColorArray()
+var _uv := PackedVector2Array()    # each point's own column and row (the shader looks its colour up by them)
+var _look := PackedByteArray()     # each point's colour, r g b a: the ice's picture, one pixel a point
 var _idx := PackedInt32Array()
 var _dirty := false
+var _bump := 0.0                   # how far the mix-in at the last ice_color() spot stands proud, 0..1
+var _near := []                    # the mix-ins near each square of a coarse 8 x 8 map, so colouring is quick
+var _swirl := FastNoiseLite.new()  # soft streaks and a wobble in the ribbons
+var _grain := FastNoiseLite.new()  # the churned, icy texture
+var _mat := ShaderMaterial.new()
+var _look_img: ImageTexture
+var _height_img: ImageTexture
 
 
 ## Build the grid (demo: buildIce)
 func _ready() -> void:
 	var n := IM * IM
 	h.resize(n); gx.resize(n); gz.resize(n); used.resize(n)
-	_pos.resize(n); _nrm.resize(n); _col.resize(n)
+	_pos.resize(n); _uv.resize(n); _look.resize(n * 4); _look.fill(255)
+	_swirl.frequency = 9.0; _grain.frequency = 34.0; _grain.fractal_octaves = 2
 	for j in IM:
 		for i in IM:
 			var k := j * IM + i
 			gx[k] = -R + 2 * R * i / (IM - 1)
 			gz[k] = -R + 2 * R * j / (IM - 1)
-			_nrm[k] = Vector3.UP
-			_col[k] = COL.van
+			_uv[k] = Vector2(i, j)
 	for y in IM - 1:
 		for x in IM - 1:
 			var a := y * IM + x; var b := a + 1; var c := a + IM; var d := c + 1
@@ -86,12 +94,11 @@ func _ready() -> void:
 				used[a] = 1; used[b] = 1; used[c] = 1; used[d] = 1
 	cell_a = (2 * R / (IM - 1)) * (2 * R / (IM - 1))
 	mesh = ArrayMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 1.0
-	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	material_override = mat
+	_mat.shader = preload("res://look/ice.gdshader")
+	_mat.set_shader_parameter("points", IM)
+	_mat.set_shader_parameter("spacing", 2 * R / (IM - 1))
+	_mat.set_shader_parameter("bottom", IBOT)
+	material_override = _mat
 	make_ice()
 
 func _process(_dt: float) -> void:
@@ -110,6 +117,7 @@ func make_ice() -> void:
 		if Game.up.get("dough", false): _add_blobs("dough", 9, 0.026, 0.034)
 		if Game.up.get("honey", false): _add_blobs("honey", 7, 0.026, 0.032)
 		if Game.up.get("marsh", false): _add_blobs("marsh", 7, 0.022, 0.028)
+	_map_blobs()
 	vol0 = 0.0
 	for k in IM * IM:
 		h[k] = ITOP + sin(gx[k] * 40 + seeds[0]) * cos(gz[k] * 36 + seeds[1]) * 0.005 - Vector2(gx[k], gz[k]).length() * 0.02
@@ -125,6 +133,17 @@ func _add_blobs(kind: String, n: int, r0: float, r1: float) -> void:
 		blobs.append({"kind": kind, "x": cos(a) * r, "z": sin(a) * r, "y": randf_range(IBOT + 0.03, ITOP - 0.015),
 			"r": randf_range(r0, r1), "rot": randf_range(0, TAU), "pink": randf() < 0.5, "found": false})
 
+## Note which mix-ins could show in each square of an 8 x 8 map of the pint
+func _map_blobs() -> void:
+	_near.clear()
+	for q in 64: _near.append([])
+	var w := 2 * R / 8.0
+	for b in blobs:
+		var e: float = b.r * 1.3
+		for j in range(maxi(0, int((b.z - e + R) / w)), mini(7, int((b.z + e + R) / w)) + 1):
+			for i in range(maxi(0, int((b.x - e + R) / w)), mini(7, int((b.x + e + R) / w)) + 1):
+				_near[j * 8 + i].append(b)
+
 ## How far out the ice reaches at height y (the carton is a little wider at the top)
 func r_edge(y: float) -> float:
 	return 0.128 + (y - WALL_BOT) / (WALL_TOP - WALL_BOT) * (0.147 - 0.128) - 0.002
@@ -135,16 +154,25 @@ static func hash3(x: float, y: float, z: float) -> float:
 
 ## The colour of the ice at a 3D spot inside the pint (demo: iceColor)
 func ice_color(x: float, y: float, z: float) -> Color:
-	var c: Color = COL.van
+	var wob := _swirl.get_noise_3d(x, y, z) * 1.6
+	# vanilla with soft streaks through it, warmer in some and paler in others
+	var c: Color = COL.vanDeep.lerp(COL.van, clampf(0.72 + wob * 0.55, 0.0, 1.0))
+	var van := c
+	_bump = 0.0
 	if Game.mode == "full":
 		# the swirl line's ribbon: chocolate, caramel, or salt lick caramel with flakes of salt
-		if Game.mix.swirl > 0 and absf(sin(x * 26 + z * 9 - y * 30 + seeds[1])) < 0.12:
+		var sw := absf(sin(x * 26 + z * 9 - y * 30 + seeds[1] + wob))
+		if Game.mix.swirl > 0 and sw < 0.30:
 			c = COL[SWIRL_COL[Game.mix.swirl - 1]]
+			if sw > 0.21: c = c.lerp(COL.van, 0.3)
+			elif sw < 0.07: c = c.lightened(0.10)
 			if Game.mix.swirl == 3 and hash3(roundf(x * 300), roundf(y * 300), roundf(z * 300)) < 0.12: c = COL.salt
 	else:
-		if absf(sin(z * 30 - x * 12 + y * 24 + seeds[0])) < 0.075: c = COL.fudge
-		if Game.up.get("caramel", false) and absf(sin(x * 26 + z * 9 - y * 30 + seeds[1])) < 0.1: c = COL.caramel
-	for bl in blobs:
+		var fd := absf(sin(z * 30 - x * 12 + y * 24 + seeds[0] + wob))
+		if fd < 0.30: c = COL.fudgeEdge if fd > 0.21 else (COL.fudge.lightened(0.09) if fd < 0.07 else COL.fudge)
+		var ca := absf(sin(x * 26 + z * 9 - y * 30 + seeds[1] + wob)) if Game.up.get("caramel", false) else 1.0
+		if ca < 0.28: c = COL.caramelEdge if ca > 0.19 else (COL.caramel.lightened(0.14) if ca < 0.06 else COL.caramel)
+	for bl in _near[clampi(int((z + R) / (2 * R) * 8), 0, 7) * 8 + clampi(int((x + R) / (2 * R) * 8), 0, 7)]:
 		var dx: float = x - bl.x; var dy: float = y - bl.y; var dz: float = z - bl.z; var r: float = bl.r
 		if absf(dx) > r * 1.3 or absf(dz) > r * 1.3 or absf(dy) > r * 1.3: continue
 		var cr := cos(bl.rot); var sr := sin(bl.rot)
@@ -156,18 +184,21 @@ func ice_color(x: float, y: float, z: float) -> Color:
 				var hz := lz / 0.0105 + fmod(floorf(hx), 2.0) * 0.5
 				var fx := hx - floorf(hx); var fz := hz - floorf(hz)
 				c = COL.honeyEdge if (fx < 0.22 or fz < 0.22 or absf(dy) > r * 0.62 or maxf(absf(lx), absf(lz)) > r * 0.66) else COL.honeyCell
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "marsh":
 			# a little marshmallow horseshoe lying flat
 			var ring := Vector2(lx, lz).length(); var ang := atan2(lz, lx)
 			if absf(ring - r * 0.7) < r * 0.32 and absf(dy) < r * 0.35 and absf(ang) > 0.65:
 				c = COL.marshPink if bl.pink else COL.marsh
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "brittle":
 			# a thin flat shard of brittle with pale peanuts in it
 			if maxf(absf(lx) * 0.8, absf(lz)) < r * 0.85 and absf(dy) < r * 0.35:
 				var nut := hash3(roundf(lx * 160), roundf(dy * 160), roundf(lz * 160)) < 0.3
 				c = COL.peanut if nut else COL.brittle
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "toffee":
 			# a little toffee horseshoe lying flat, darker at its edges
@@ -175,29 +206,38 @@ func ice_color(x: float, y: float, z: float) -> Color:
 			var off := absf(tr - r * 0.7)
 			if off < r * 0.3 and absf(dy) < r * 0.35 and absf(ta) > 0.7:
 				c = COL.toffeeEdge if (off > r * 0.2 or absf(dy) > r * 0.25) else COL.toffee
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "mallow":
 			# a mini marshmallow: a soft little cylinder, white or pink
 			if Vector2(lx, lz).length() < r * 0.6 and absf(dy) < r * 0.55:
 				c = COL.marshPink if bl.pink else COL.mallow
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "brownie":
 			# a fudgy brownie cube with darker and lighter crumbs
 			if maxf(maxf(absf(lx), absf(lz)), absf(dy)) < r * 0.7:
 				var cr2 := hash3(roundf(x * 260), roundf(y * 260), roundf(z * 260))
 				c = COL.chipDark if cr2 < 0.15 else (COL.brownieCrumb if cr2 < 0.35 else COL.brownie)
+				_bump = _dome(dx, dz, r)
 				break
 		elif bl.kind == "dough":
 			var lump: float = r * (0.85 + 0.2 * sin(lx * 400 + bl.rot * 3) * cos(lz * 380))
 			if dx * dx + dy * dy * 1.6 + dz * dz < lump * lump:
 				var hh := hash3(roundf(x * 230), roundf(y * 230), roundf(z * 230))
-				c = COL.chipDark if hh < 0.2 else (COL.doughLight if hh < 0.4 else COL.dough)
+				c = COL.chipDark if hh < 0.07 else (COL.doughLight if hh < 0.4 else COL.dough)
+				_bump = _dome(dx, dz, r)
 				break
 		elif dx * dx + dy * dy * 1.7 + dz * dz < r * r:
 			c = COL[bl.kind]
+			_bump = _dome(dx, dz, r)
 			break
-	if c == COL.van and hash3(x, y, z) < 0.018: c = (COL.van + COL.bean) / 2.0     # a vanilla bean fleck
+	if c == van and hash3(x, y, z) < 0.005: c = COL.fleck      # a vanilla bean fleck
 	return c
+
+## A mix-in's rounded top: 1 over its middle, falling away at its edge
+static func _dome(dx: float, dz: float, r: float) -> float:
+	return 0.35 + 0.65 * sqrt(maxf(0.0, 1.0 - (dx * dx + dz * dz) / (r * r)))
 
 ## Place one grid point and colour it (demo: iceVert)
 func _vert(k: int) -> void:
@@ -208,26 +248,28 @@ func _vert(k: int) -> void:
 	var x := gx[k] * s; var z := gz[k] * s
 	_pos[k] = Vector3(x, y, z)
 	var c: Color = COL.carton if y <= IBOT + 0.0015 else ice_color(x, y, z)
-	var depth := (ITOP - y) / (ITOP - IBOT)
-	var shade := (1 - depth * 0.3) * (0.95 + hash3(gx[k], gz[k], 1) * 0.08)
-	if absf(y - FLOORS[0]) < 0.003 or absf(y - FLOORS[1]) < 0.003: shade *= 0.93
-	_col[k] = Color(c.r * shade, c.g * shade, c.b * shade)
+	var shade := 0.95 + _grain.get_noise_3d(x, y * 2.0, z) * 0.10
+	if absf(y - FLOORS[0]) < 0.003 or absf(y - FLOORS[1]) < 0.003: shade *= 0.95
+	_look[k * 4] = clampi(int(c.r * shade * 255.0), 0, 255)
+	_look[k * 4 + 1] = clampi(int(c.g * shade * 255.0), 0, 255)
+	_look[k * 4 + 2] = clampi(int(c.b * shade * 255.0), 0, 255)
+	_look[k * 4 + 3] = 0 if y <= IBOT + 0.0015 else int(_bump * 255.0)     # (only drawn: the ice's real height doesn't change)
 	_dirty = true
 
 ## Send the changed surface to the screen (at most once a frame)
 func flush() -> void:
 	_dirty = false
-	var step := 2 * R / (IM - 1)
-	for j in range(1, IM - 1):
-		for i in range(1, IM - 1):
-			var k := j * IM + i
-			if not used[k]: continue
-			_nrm[k] = Vector3(-(h[k + 1] - h[k - 1]) / (2 * step), 1.0, -(h[k + IM] - h[k - IM]) / (2 * step)).normalized()
+	var li := Image.create_from_data(IM, IM, false, Image.FORMAT_RGBA8, _look)
+	var hi := Image.create_from_data(IM, IM, false, Image.FORMAT_RF, h.to_byte_array())
+	if _look_img:
+		_look_img.update(li); _height_img.update(hi)
+	else:
+		_look_img = ImageTexture.create_from_image(li); _height_img = ImageTexture.create_from_image(hi)
+		_mat.set_shader_parameter("look_tex", _look_img); _mat.set_shader_parameter("height_tex", _height_img)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _pos
-	arrays[Mesh.ARRAY_NORMAL] = _nrm
-	arrays[Mesh.ARRAY_COLOR] = _col
+	arrays[Mesh.ARRAY_TEX_UV] = _uv
 	arrays[Mesh.ARRAY_INDEX] = _idx
 	var am: ArrayMesh = mesh
 	am.clear_surfaces()

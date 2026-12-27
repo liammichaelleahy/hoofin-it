@@ -136,7 +136,7 @@ func _run() -> void:
 	var big := DisplayServer.window_get_size()
 	_check(Game.is_fullscreen() and big.y > small.y, "fullscreen: %s -> %s" % [small, big])
 	_check(main.pause.full_btn.text == "Fullscreen on", "button says " + main.pause.full_btn.text)
-	_check(is_equal_approx(get_window().content_scale_factor, maxf(1.0, big.y / 720.0)), "text and cards grew (x%.2f)" % get_window().content_scale_factor)
+	_check(is_equal_approx(get_window().content_scale_factor, main.ui_scale(big.y)), "text and cards grew (x%.2f)" % get_window().content_scale_factor)
 	await _shot("pause_fullscreen")
 	_press(main.pause.full_btn, "Fullscreen again")
 	await _wait(1.5)
@@ -187,7 +187,7 @@ func _run() -> void:
 	await _shot("end_card")
 
 	# Play again: a fresh run, with the intro first (demo: reload)
-	var again: Button = main.cover.column.get_child(3)
+	var again: Button = main.cover.column.find_child("Playagain", true, false)
 	_press(again, "Play again")
 	await _wait(0.3)
 	_check(is_instance_valid(main.intro) and Game.scene == "cover" and Game.coins == Game.rules.START_COINS and Game.day == 1, "fresh run with the intro")

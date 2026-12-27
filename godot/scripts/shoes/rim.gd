@@ -13,6 +13,7 @@ extends Node3D
 ## biteAt, glowLeftovers' colors, and shoeOrder (which part of the rim the shoe covers).
 
 const Kit := preload("res://scripts/shoes/kit.gd")
+const Pix := preload("res://scripts/look/pix.gd")
 
 const M := 160            # points around the wall (demo: RIM_M)
 const TGT := 0.008        # trimmed height (RIM_TGT)
@@ -20,10 +21,13 @@ const TOL := 0.0035       # close enough to count as trimmed (RIM_TOL)
 const BOT := -0.012       # how far down the rim's sides go (RIM_BOT)
 
 # colors (demo: RIMCOL)
-const C_OLD := Color("4f3d2c")
-const C_OLD_HI := Color("6a543d")
-const C_CUT_IN := Color("eadbb9")
-const C_CUT_OUT := Color("c6a77c")
+const C_OLD := Color("7d6b59")
+const C_OLD_HI := Color("a08a6e")
+# this animal's own uncut horn: the brown above, or a shade of its HORN (hoof.gd) if it has one
+var old := C_OLD
+var old_hi := C_OLD_HI
+const C_CUT_IN := Color("fbf0d4")
+const C_CUT_OUT := Color("c9a377")
 const C_SIDE := Color("6e5034")
 const C_SIDE_HI := Color("8a6a48")
 
@@ -91,16 +95,10 @@ func build(hoof: Node3D) -> void:
 		_idx.append_array([a, b, a + 1, a + 1, b, b + 1])
 		_idx.append_array([a + 2, b + 2, a + 3, a + 3, b + 2, b + 3])
 		_idx.append_array([a + 4, a + 5, b + 4, b + 4, a + 5, b + 5])
-		# grain coordinates (the demo's grit texture had none; here it adds a faint grain)
-		var u := float(n) / M * 40.0
-		for v in 6: _uv[a + v] = Vector2(u, [0.0, 1.0, 0.0, 1.0, 0.0, 1.0][v])
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.albedo_texture = Kit.grit_tex()
-	mat.albedo_color = Color(1.12, 1.12, 1.12)    # the grit averages a little grey; lift it back to the demo's colors
-	mat.roughness = 0.92
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# its picture runs round the hoof, out and back so there's no seam, and from the inner edge out
+		var u := absf(2.0 * (n - starts[loop_of[n]]) / counts[loop_of[n]] - 1.0) * counts[loop_of[n]] / M
+		for v in 6: _uv[a + v] = Vector2(u, [0.03, 0.97, 0.97, 0.8, 0.03, 0.25][v])
+	var mat := Pix.mat(load("res://look/tex/horn.png"), Vector2(170, 12), {"vcol": true, "vcol_srgb": true, "two_sided": true, "rough": 0.9})
 	if _mi == null:
 		_mi = MeshInstance3D.new()
 		_mi.mesh = _mesh
@@ -140,7 +138,7 @@ func vert(n: int) -> void:
 	var top: Array
 	if bulb[n]: top = [C_SIDE, C_SIDE]
 	elif cut[n]: top = [C_CUT_IN, C_CUT_OUT]
-	else: top = [C_OLD_HI if jt > 1.02 else C_OLD, C_OLD]
+	else: top = [old_hi if jt > 1.02 else old, old]
 	var C := [top[0], top[1], C_SIDE, C_SIDE, C_SIDE_HI, C_SIDE]
 	for v in 6:
 		_pos[n * 6 + v] = P[v]
@@ -245,7 +243,7 @@ func glow_leftovers(idle: float, t: float) -> void:
 		if not needs_cut(n): continue
 		any = true
 		for v in 2:
-			var b: Color = C_OLD if v == 1 else (C_OLD_HI if jitter[n] > 1.02 else C_OLD)
+			var b: Color = old if v == 1 else (old_hi if jitter[n] > 1.02 else old)
 			var j := jitter[n]
 			_col[n * 6 + v] = Color(b.r * j + (1.0 - b.r * j) * 0.75 * f, b.g * j + (0.78 - b.g * j) * 0.75 * f, b.b * j + (0.35 - b.b * j) * 0.75 * f)
 	if any: flush()

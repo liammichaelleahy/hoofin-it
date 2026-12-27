@@ -10,6 +10,10 @@ const SERIF := ["Fraunces", "Georgia", "Times New Roman", "serif"]
 const SANS := ["Nunito", "Trebuchet MS", "Verdana", "sans-serif"]
 static var _fonts := {}
 
+# the painted look's letters, for signs and labels in the 3D: the same poster and plain faces as the menus
+const POSTER := preload("res://ui/fonts/AlfaSlabOne.ttf")
+const PLAIN := preload("res://ui/fonts/HoofinPlain10.ttf")
+
 ## A font like CSS "italic 600 ... Fraunces": family is SERIF or SANS
 static func font(family: Array, weight := 400, italic := false) -> Font:
 	var key := str(family[0], weight, italic)

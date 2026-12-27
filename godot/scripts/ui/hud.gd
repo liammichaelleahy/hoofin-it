@@ -10,12 +10,14 @@ extends Control
 ##   bottom middle the hint bubble (day 1 tips); top middle the toasts; numbers floating up
 ## Everything here listens to Game's signals, so other scenes never touch the HUD directly.
 
+const StitchBox := preload("res://scripts/ui/stitch_box.gd")
 const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 
 const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui padding)
 # The day's goal (Liam, Dec 5): a slim bar under your money with "$80 / $120", in place of the clock
 # (full game, barn). Liam picked it over a line of text and a filling Head home button.
+const FLOAT_BRIGHT := {"": Color("fff6df"), "gold": Color("ffd23f"), "cool": Color("7fe3ff"), "bad": Color("ff7a66")}     # the painted look's
 const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6")}
 
 signal menu_pressed
@@ -30,6 +32,7 @@ var menu_btn: Button
 var hollis: PanelContainer
 var demo_only: Array = []          # top-left bits the full game leaves out (the name, "Saved of $1,500")
 var hollis_line: Label
+var hollis_face: Control
 var meter_card: PanelContainer
 var meter_name: Label
 var meter_v: Label
@@ -94,7 +97,7 @@ func _build() -> void:
 	# top left: the game's name | Saved of $1,500 / $40  (demo: .card.stats)
 	stats = Look.card()
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
+	row.add_theme_constant_override("separation", 14)
 	stats.add_child(row)
 	var name_l := Look.label("Hoofin' It", Look.display(), 22, Look.INK)
 	name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -108,11 +111,15 @@ func _build() -> void:
 	kv.add_child(saved_of)
 	demo_only = [name_l, rule, saved_of]      # the full game shows just the money (Liam, Dec 1)
 	coins_v = Look.label("$40", Look.display(false, true), 20, Look.INK)
-	kv.add_child(coins_v)
+	var cash := HBoxContainer.new()
+	cash.add_theme_constant_override("separation", 8)
+	cash.add_child(Look.pic("icon_coin"))
+	cash.add_child(coins_v)
+	kv.add_child(cash)
 	goal_row = HBoxContainer.new()
 	goal_row.add_theme_constant_override("separation", 8)
 	goal_bar = Control.new()
-	goal_bar.custom_minimum_size = Vector2(96, 10)
+	goal_bar.custom_minimum_size = Vector2(120, 16)
 	goal_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	goal_bar.draw.connect(_draw_goal_bar)
 	goal_row.add_child(goal_bar)
@@ -123,9 +130,7 @@ func _build() -> void:
 
 	# top left, above the money: the day and the clock (Liam, Dec 5; was top right). Then the Menu button, top right
 	clock_card = Look.card()
-	var sb: StyleBox = clock_card.get_theme_stylebox("panel")      # each card has its own box, so it can be changed
-	sb.content_margin_left = 14; sb.content_margin_right = 14
-	clock_card.add_theme_stylebox_override("panel", sb)
+	clock_card.get_theme_stylebox("panel").pad([16, 8, 16, 8], [14, 8, 14, 8])      # each card has its own box, so it can be changed
 	var when := VBoxContainer.new()
 	when.add_theme_constant_override("separation", 0)
 	clock_card.add_child(when)
@@ -137,7 +142,7 @@ func _build() -> void:
 		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		when.add_child(l)
 	add_child(clock_card)
-	menu_btn = Look.button("Menu")
+	menu_btn = Look.button_pic(Look.button("Menu"), "icon_menu")
 	menu_btn.custom_minimum_size.y = 40
 	menu_btn.add_theme_font_size_override("font_size", 14)
 	menu_btn.focus_mode = Control.FOCUS_NONE
@@ -146,44 +151,48 @@ func _build() -> void:
 
 	# bottom left: Old Hollis (demo: .card.hollis), tilted a little
 	hollis = Look.card()
-	var hsb: StyleBox = hollis.get_theme_stylebox("panel")      # each card has its own box, so it can be changed
-	hsb.content_margin_left = 14; hsb.content_margin_right = 14
-	hollis.add_theme_stylebox_override("panel", hsb)
+	hollis.get_theme_stylebox("panel").pad([10, 10, 20, 12], [14, 8, 14, 8])
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", 12)
 	hollis.add_child(hrow)
 	var face := Icon.new("hollis", 44)
 	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hrow.add_child(face)
+	hollis_face = face
 	var hcol := VBoxContainer.new()
-	hcol.add_theme_constant_override("separation", 0)
+	hcol.add_theme_constant_override("separation", 4)
+	hcol.alignment = BoxContainer.ALIGNMENT_CENTER
 	hrow.add_child(hcol)
-	hcol.add_child(Look.label("Old Hollis", Look.body(true), 13, Look.INK))
-	hollis_line = Look.label(Game.LINES.intro, Look.display(), 17, Look.INK)
+	hcol.add_child(Look.plate("Old Hollis", "red", Look.body(true), 13, Look.INK))
+	hollis_line = Look.label(Game.LINES.intro, Look.speech(), 17, Look.INK)
 	hollis_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hcol.add_child(hollis_line)
-	hollis.rotation_degrees = -0.8
+	hollis.rotation_degrees = 0.0 if Look.painted() else -0.8      # (turned pixels would blur)
 	hollis.modulate.a = 0.0
 	add_child(hollis)
 
 	# bottom left, under Hollis: the animal's level card (full game; Liam, Dec 9)
 	level_card = Look.card()
-	var lsb: StyleBox = level_card.get_theme_stylebox("panel")
-	lsb.content_margin_left = 14; lsb.content_margin_right = 14
-	level_card.add_theme_stylebox_override("panel", lsb)
-	level_card.custom_minimum_size.x = 220
+	level_card.get_theme_stylebox("panel").pad([14, 8, 16, 12], [14, 8, 14, 8])
+	level_card.custom_minimum_size.x = 240
 	var lcol := VBoxContainer.new()
 	lcol.add_theme_constant_override("separation", 5)
-	level_card.add_child(lcol)
+	var lrow := HBoxContainer.new()
+	lrow.add_theme_constant_override("separation", 12)
+	level_card.add_child(lrow)
+	lrow.add_child(Look.pic("icon_shoe"))
+	lcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lrow.add_child(lcol)
 	var ltop := HBoxContainer.new()
 	lcol.add_child(ltop)
 	level_name = Look.label("", Look.body(true), 14, Look.INK)
 	level_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ltop.add_theme_constant_override("separation", 16)
 	ltop.add_child(level_name)
 	level_v = Look.label("", Look.display(false, true), 16, Look.INK)
 	ltop.add_child(level_v)
 	level_bar = Control.new()
-	level_bar.custom_minimum_size = Vector2(0, 10)
+	level_bar.custom_minimum_size = Vector2(0, 16)
 	level_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	level_bar.draw.connect(_draw_level_bar)
 	lcol.add_child(level_bar)
@@ -194,9 +203,7 @@ func _build() -> void:
 
 	# bottom right: the progress card (demo: .card.meter)
 	meter_card = Look.card()
-	var msb: StyleBox = meter_card.get_theme_stylebox("panel")      # each card has its own box, so it can be changed
-	msb.content_margin_left = 14; msb.content_margin_right = 14
-	meter_card.add_theme_stylebox_override("panel", msb)
+	meter_card.get_theme_stylebox("panel").pad([16, 8, 16, 12], [14, 8, 14, 8])
 	meter_card.custom_minimum_size.x = 260
 	var mcol := VBoxContainer.new()
 	mcol.add_theme_constant_override("separation", 4)
@@ -209,7 +216,7 @@ func _build() -> void:
 	top.add_child(meter_name)
 	top.add_child(meter_v)
 	meter_bar = Control.new()
-	meter_bar.custom_minimum_size = Vector2(0, 10)
+	meter_bar.custom_minimum_size = Vector2(0, 16)
 	meter_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	meter_bar.draw.connect(_draw_bar)
 	mcol.add_child(meter_bar)
@@ -223,14 +230,20 @@ func _build() -> void:
 
 	# the hint bubble (demo: .hint) and the toasts (demo: #toasts)
 	hint_box = PanelContainer.new()
-	var hb = Look.card_box()
+	# (painted: a dark plate with cream words, so a tip never looks like money or a button)
+	var hb := Look.card_box()
+	hb.piece = "slot_dark"
 	hb.soft = Color(0, 0, 0, 0)
 	hb.radii = [6, 6, 6, 6]
-	hb.content_margin_top = 8; hb.content_margin_bottom = 8
-	hint_box.add_theme_stylebox_override("panel", hb.done())
+	hint_box.add_theme_stylebox_override("panel", hb.pad([14, 8, 18, 8], [16, 8, 16, 8]))
 	hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hint_row := HBoxContainer.new()
+	hint_row.add_theme_constant_override("separation", 10)
+	hint_box.add_child(hint_row)
+	hint_row.add_child(Look.pic("icon_tools"))
 	hint_label = Look.label("", Look.body(true), 14, Look.INK)
-	hint_box.add_child(hint_label)
+	Look.two_tone(hint_label, Color("fff3da"), Look.INK)
+	hint_row.add_child(hint_label)
 	hint_box.modulate.a = 0.0
 	add_child(hint_box)
 
@@ -246,6 +259,7 @@ func refresh() -> void:
 	coins_v.text = Game.money(Game.coins)
 	_update_shed_dot()
 	for c in demo_only: c.visible = Game.mode == "demo"
+	stats.visible = not (Look.painted() and Game.scene == "ending")     # the shop is open: no more counting, and it sat under the speech bubbles
 	day_v.text = "Day %d" % Game.day
 	if Game.scene == "barn":
 		time_v.text = Game.clock_text()
@@ -266,8 +280,9 @@ func on_scene(name: String) -> void:
 func _on_said(key: String) -> void:
 	hollis_line.text = Game.LINES.get(key, key)
 	# wrap long lines: the card is at most 380 wide (demo: .hollis max-width)
-	var w := Look.display().get_string_size(hollis_line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-	hollis_line.custom_minimum_size.x = minf(w + 2, 320)
+	var w := Look.width(hollis_line.text, Look.speech(), 17)
+	hollis_line.custom_minimum_size.x = minf(w + 2, 296 if Look.painted() else 320)
+	hollis_face.speak(hollis_line.text)
 	hollis.size = Vector2.ZERO
 	hollis_target = 1.0
 	hollis_until = Time.get_ticks_msec() + Game.say_hold_ms
@@ -292,22 +307,8 @@ func _on_meter(_label: String, title: String, frac: float) -> void:
 	meter_frac = clampf(frac, 0.0, 1.0)
 	meter_set = true
 
-## The bar: paper-2 trough with an ink border, sage fill (demo: .bar)
 func _draw_bar() -> void:
-	var r := Rect2(Vector2.ZERO, meter_bar.size)
-	var trough := StyleBoxFlat.new()
-	trough.bg_color = Look.PAPER_2
-	trough.border_color = Look.INK
-	trough.set_border_width_all(2)
-	trough.set_corner_radius_all(5)
-	trough.draw(meter_bar.get_canvas_item(), r)
-	if meter_shown > 0.002:
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Look.SAGE
-		fill.set_corner_radius_all(3)
-		var inner := r.grow(-2)
-		inner.size.x *= meter_shown
-		fill.draw(meter_bar.get_canvas_item(), inner)
+	Look.draw_bar(meter_bar, meter_shown, "green")
 
 
 # ---------- action buttons (demo: setActions) ----------
@@ -318,6 +319,8 @@ func set_actions(list: Array) -> void:
 	for a in list:
 		var kind := "primary" if a.get("primary", false) else ""
 		var b := Look.button(a.label, kind)
+		var picture: String = {"Tool shed": "icon_tools", "Head home": "icon_home", "Open the freezer": "icon_pint"}.get(a.label, "")
+		if picture != "": Look.button_pic(b, picture)
 		b.focus_mode = Control.FOCUS_NONE
 		var fn: Callable = a.fn
 		b.pressed.connect(func(): Sfx.play("click"); fn.call())
@@ -332,15 +335,20 @@ func set_actions(list: Array) -> void:
 			pulse_buttons.append(glow)
 		if a.label == "Tool shed":
 			# the dot on its top-right corner: something in the shed you can afford (Liam, Dec 9)
-			shed_dot = Control.new()
-			shed_dot.name = "ShedDot"
-			shed_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			shed_dot.anchor_left = 1.0; shed_dot.anchor_right = 1.0     # pinned to the button's top-right corner
-			shed_dot.offset_left = -10; shed_dot.offset_right = 6
-			shed_dot.offset_top = -6; shed_dot.offset_bottom = 10
-			shed_dot.draw.connect(func():
-				shed_dot.draw_circle(Vector2(8, 8), 8.0, Look.PAPER)     # a paper rim so it reads on the button's edge
-				shed_dot.draw_circle(Vector2(8, 8), 6.0, Look.RUST))
+			var dot := Control.new()          # its own name here, so an old one being cleared away never paints the new one
+			shed_dot = dot
+			dot.name = "ShedDot"
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dot.anchor_left = 1.0; dot.anchor_right = 1.0     # pinned to the button's top-right corner
+			dot.offset_left = -10; dot.offset_right = 6
+			dot.offset_top = -6; dot.offset_bottom = 10
+			dot.draw.connect(func():
+				if Look.painted():
+					dot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					dot.draw_texture(Look.art("icon_dot"), Vector2(-2, 2.0 * roundf(sin(Time.get_ticks_msec() / 260.0)) * 0.5 - 2))     # it bobs
+					return
+				dot.draw_circle(Vector2(8, 8), 8.0, Look.PAPER)     # a paper rim so it reads on the button's edge
+				dot.draw_circle(Vector2(8, 8), 6.0, Look.RUST))
 			b.add_child(shed_dot)
 		actions_box.add_child(b)
 	_update_shed_dot()
@@ -353,6 +361,12 @@ func _update_shed_dot() -> void:
 ## The glow ring that breathes round an urgent button (demo: .btn.pulse)
 func _draw_pulse(b: Control) -> void:
 	var k := 0.5 - 0.5 * cos(Time.get_ticks_msec() / 1400.0 * TAU)    # 0 -> 1 -> 0 every 1.4 s
+	if Look.painted():
+		# the same notched gold ring as the keyboard focus, stepping out a pixel and back
+		var out := 2.0 + 2.0 * roundf(k)
+		b.self_modulate.a = 0.55 + 0.45 * roundf(k * 3.0) / 3.0
+		StitchBox.draw_piece(b.get_canvas_item(), "focus", Vector2(-out, -out), ((b.size + Vector2(out * 2, out * 2 + 2)) / 2.0).ceil())
+		return
 	var ring := StyleBoxFlat.new()
 	ring.bg_color = Color(Look.RUST, 0.6 * (1.0 - k))
 	ring.set_corner_radius_all(6 + int(8 * k))
@@ -368,32 +382,41 @@ func action_button(label: String) -> Button:
 
 # ---------- toasts (demo: toast) ----------
 
+const TIER_PLATE := {"Junk": "wood", "Small find": "teal", "Keepsake": "red", "Treasure": "gold", "From the gods": "gold"}
+
 func _on_toast(text: String) -> void:
 	var card := PanelContainer.new()
-	var box = Look.card_box()
+	var box := Look.card_box()
 	box.soft = Color(0, 0, 0, 0)
 	box.radii = [10, 10, 10, 10]
-	box.content_margin_left = 8; box.content_margin_right = 14
-	card.add_theme_stylebox_override("panel", box.done())
+	card.add_theme_stylebox_override("panel", box)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	card.add_child(row)
 	var f: Dictionary = Game.FINDS.get(text, {})
 	if f.is_empty():
-		row.add_child(Look.label(text, Look.display(false, true), 17, Look.INK))
+		box.pad([14, 8, 18, 10], [8, 8, 14, 8])
+		var picture := "icon_home" if text.begins_with("Goal reached") else ("icon_pint" if Game.scene == "kitchen" else "")
+		if picture != "": row.add_child(Look.pic(picture))
+		row.add_child(Look.label(text, Look.display(false, true), 18, Look.INK))
 	else:
-		# a find: its picture, what kind of find it is, its name and what it's worth
-		var ic := Icon.new(text, 34)
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(ic)
+		# a find: its picture in a little tray, what kind of find it is, its name and what it's worth
+		box.pad([10, 8, 18, 12], [8, 8, 14, 8])
+		var tray := PanelContainer.new()
+		tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tray.add_theme_stylebox_override("panel", Look.piece_box("slot", [8, 8, 8, 8]))
+		tray.add_child(Icon.new(text, 34))
+		tray.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(tray)
 		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 0)
-		col.add_child(Look.label(f.tier, Look.body(true), 13, Look.MUTED))
-		col.add_child(Look.label(f.n, Look.display(false, true), 17, Look.INK))
+		col.add_theme_constant_override("separation", 2)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_child(Look.plate(f.tier, TIER_PLATE.get(f.tier, "wood"), Look.body(true), 13, Look.MUTED))
+		col.add_child(Look.label(f.n, Look.display(false, true), 18, Look.INK))
 		row.add_child(col)
 		if f.v > 0:            # the golden nail has no price
-			var v := Look.label("+" + Game.money(f.v), Look.body(true), 14, Look.RUST)
+			var v := Look.label("+" + Game.money(f.v), Look.display(false, true), 18, Look.RUST)
 			v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(v)
 	card.modulate.a = 0.0
@@ -408,9 +431,10 @@ func _on_float(text: String, world_pos: Vector3, kind: String) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and not cam.is_position_behind(world_pos):
 		at = cam.unproject_position(world_pos)
-	var l := Look.label(text, Look.display(false, true), 24, FLOAT_COLORS.get(kind, FLOAT_COLORS[""]))
-	l.add_theme_color_override("font_outline_color", Look.INK)
-	l.add_theme_constant_override("outline_size", 4)
+	var hues: Dictionary = FLOAT_BRIGHT if Look.painted() else FLOAT_COLORS
+	var l := Look.label(text, Look.display(false, true), 24, hues.get(kind, hues[""]))
+	l.add_theme_color_override("font_outline_color", Color("2a1626") if Look.painted() else Look.INK)
+	l.add_theme_constant_override("outline_size", 8 if Look.painted() else 4)
 	l.add_theme_color_override("font_shadow_color", Color(Look.INK, 0.9))
 	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.add_theme_constant_override("shadow_offset_y", 2)
@@ -432,6 +456,7 @@ func _process(dt: float) -> void:
 	meter_bar.queue_redraw()
 	for b in pulse_buttons:
 		if is_instance_valid(b): b.queue_redraw()
+	if is_instance_valid(shed_dot) and shed_dot.visible: shed_dot.queue_redraw()
 	if Game.scene == "barn": refresh()
 
 	_update_goal(dt)
@@ -450,8 +475,9 @@ func _animate_floats(dt: float) -> void:
 		var l: Label = f.node
 		var rise := 8.0 - 78.0 * (1.0 - pow(1.0 - k, 3))
 		l.size = Vector2.ZERO
-		l.position = f.at - l.size * 0.5 + Vector2(0, rise)
+		l.position = (f.at - l.size * 0.5 + Vector2(0, rise)).round()
 		l.modulate.a = k / 0.12 if k < 0.12 else 1.0 - (k - 0.12) / 0.88
+		if Look.painted(): l.modulate.a = minf(1.0, minf(k / 0.06, (1.0 - k) / 0.3))     # it holds, then goes
 		if f.t > 1.5:
 			l.queue_free()
 			floaters.remove_at(i)
@@ -476,7 +502,7 @@ func _animate_toasts(dt: float) -> void:
 			var e := k / 0.1
 			c.modulate.a = e
 			dy = 10.0 * (1.0 - e)
-			c.rotation_degrees = -1.0 * (1.0 - e)
+			c.rotation_degrees = 0.0 if Look.painted() else -1.0 * (1.0 - e)
 		elif k < 0.85:
 			c.modulate.a = 1.0
 			c.rotation_degrees = 0.0
@@ -484,7 +510,7 @@ func _animate_toasts(dt: float) -> void:
 			var e := minf(1.0, (k - 0.85) / 0.15)
 			c.modulate.a = 1.0 - e
 			dy = -12.0 * e
-		c.position = Vector2((size.x - c.size.x) * 0.5, y + dy)
+		c.position = Vector2((size.x - c.size.x) * 0.5, y + dy).round()
 		y += c.size.y + 8.0
 
 # ---------- the animal's level (full game; Liam, Dec 9) ----------
@@ -518,11 +544,11 @@ func _update_level(dt: float) -> void:
 			Sfx.play("ding", 0.55, 1.3)
 			Sfx.play("ding", 0.5, 1.75, false, 0.13)
 			lv_shown_level = lv_up_level
-			level_v.add_theme_color_override("font_color", Look.GOLD)
+			level_v.add_theme_color_override("font_color", Color("8a5a00") if Look.painted() else Look.GOLD)
 		if lv_up_t >= 0.3:                            # the number pops, then settles
 			var k := minf(1.0, (lv_up_t - 0.3) / 0.45)
 			level_v.pivot_offset = level_v.size * 0.5
-			level_v.scale = Vector2.ONE * (1.0 + 0.45 * sin(k * PI))
+			if not Look.painted(): level_v.scale = Vector2.ONE * (1.0 + 0.45 * sin(k * PI))     # pixels don't stretch
 		if lv_up_t >= 1.0:                            # the bar empties and starts on the next level
 			lv_shown = 0.0
 			lv_target = Game.level_info(lv_breed).frac
@@ -536,24 +562,11 @@ func _update_level(dt: float) -> void:
 	level_v.text = "Lv %d" % (lv_shown_level + 1)
 	level_bar.queue_redraw()
 
-## The same trough as the other bars; the fill flashes gold while levelling up
+## The fill flashes gold while levelling up
 func _draw_level_bar() -> void:
-	var r := Rect2(Vector2.ZERO, level_bar.size)
-	var trough := StyleBoxFlat.new()
-	trough.bg_color = Look.PAPER_2
-	trough.border_color = Look.INK
-	trough.set_border_width_all(2)
-	trough.set_corner_radius_all(5)
-	trough.draw(level_bar.get_canvas_item(), r)
-	if lv_shown > 0.002:
-		var fill := StyleBoxFlat.new()
-		var flash := 0.0
-		if lv_up_t >= 0.2: flash = clampf(1.0 - (lv_up_t - 0.2) / 0.8, 0.0, 1.0)
-		fill.bg_color = Look.SAGE.lerp(Look.GOLD.lightened(0.25), flash)
-		fill.set_corner_radius_all(3)
-		var inner := r.grow(-2)
-		inner.size.x *= minf(lv_shown, 1.0)
-		fill.draw(level_bar.get_canvas_item(), inner)
+	var flash := 0.0
+	if lv_up_t >= 0.2: flash = clampf(1.0 - (lv_up_t - 0.2) / 0.8, 0.0, 1.0)
+	Look.draw_bar(level_bar, lv_shown, "green", flash)
 
 
 # ---------- the day's goal ----------
@@ -570,24 +583,14 @@ func _update_goal(dt: float) -> void:
 	goal_shown = lerpf(goal_shown, goal_frac(), minf(1.0, dt * 8.0))
 	if goal_row.visible: goal_bar.queue_redraw()
 
-## The same trough and sage fill as the progress bars, slimmer
 func _draw_goal_bar() -> void:
-	var r := Rect2(Vector2.ZERO, goal_bar.size)
-	var trough := StyleBoxFlat.new()
-	trough.bg_color = Look.PAPER_2
-	trough.border_color = Look.INK
-	trough.set_border_width_all(2)
-	trough.set_corner_radius_all(4)
-	trough.draw(goal_bar.get_canvas_item(), r)
-	if goal_shown > 0.002:
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Look.SAGE
-		fill.set_corner_radius_all(2)
-		var inner := r.grow(-2)
-		inner.size.x *= goal_shown
-		fill.draw(goal_bar.get_canvas_item(), inner)
+	Look.draw_bar(goal_bar, goal_shown, "gold")
 
 ## Pin each card to its corner (demo: the .ui flex rows)
+## The look was switched (F6)
+func kit_changed() -> void:
+	hollis.rotation_degrees = 0.0 if Look.painted() else -0.8
+
 func _layout() -> void:
 	var w := size.x
 	var h := size.y
@@ -609,3 +612,8 @@ func _layout() -> void:
 	var floor_y := h - PAD.y - (level_card.size.y + 10.0 if level_card.visible else 0.0)
 	hollis.position = Vector2(PAD.x, floor_y - hollis.size.y + 8.0 * (1.0 - hollis_show))
 	hint_box.position = Vector2((w - hint_box.size.x) * 0.5, h - 86.0 - hint_box.size.y)
+	if hollis_show > 0.0:                    # step aside for Hollis, if his line is a long one
+		hint_box.position.x = maxf(hint_box.position.x, hollis.position.x + hollis.size.x + 24.0)
+	# whole points only, so no pixel straddles two of the screen's
+	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box, level_card]:
+		c.position = c.position.round()

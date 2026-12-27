@@ -20,6 +20,7 @@ const PainterScript = preload("res://scripts/kitchen/painter.gd")
 const TweensScript = preload("res://scripts/kitchen/tweens.gd")
 const ScooperScript = preload("res://scripts/kitchen/scooper.gd")
 const PickerScript = preload("res://scripts/kitchen/mix_picker.gd")
+const Pix = preload("res://scripts/look/pix.gd")
 
 const BIN_Y := [0.62, 0.22, -0.18, -0.56]      # heights of the four bins on the freezer door
 const MIX_BIN_Y := [0.55, 0.08, -0.39]          # the full game's three mix-in bins (look A)
@@ -89,6 +90,7 @@ func _ready() -> void:
 	_build_pint()
 	_build_trash()
 	_build_lights()
+	_free_kits()
 	scooper = ScooperScript.new(); add_child(scooper)
 	scooper.setup(cam, ice)
 	scooper.scooped.connect(_on_scooped)
@@ -145,84 +147,80 @@ func _add(node: Node3D, pos: Vector3, parent: Node = null) -> Node3D:
 func _box(w: float, h: float, d: float, pos: Vector3, mats, parent: Node = null) -> MeshInstance3D:
 	return _add(Geo.mesh(Geo.box(w, h, d), mats), pos, parent)
 
+## One part of the kitchen's Blender models (blender/kitchen/build.py; kitchen_<file>.glb), in painted pixels
+var _kits := {}
+func _part(file: String, part: String, parent: Node = null, pos := Vector3.ZERO, per_cm := 1.5, opts := {}) -> Node3D:
+	if not _kits.has(file): _kits[file] = load("res://models/kitchen_%s.glb" % file).instantiate()
+	var src: Node3D = _kits[file].find_child(part, true, false)
+	if src == null and _kits[file].name == part: src = _kits[file]
+	var n: Node3D = src.duplicate()
+	n.transform = Transform3D.IDENTITY
+	n.rotation_order = EULER_ORDER_XYZ
+	Pix.paint_model(n, per_cm, {"rough": 0.8, "spec": 0.25, "dither": 0.35, "levels": 13.0}.merged(opts, true))
+	return _add(n, pos, parent)
+
+func _free_kits() -> void:
+	for k in _kits.values(): k.free()
+	_kits.clear()
+
+## A painted picture in big pixels: px is how many pixels across and down one whole picture
+func _pic(w: int, h: int, fn: Callable, px: Vector2, opts := {}) -> ShaderMaterial:
+	return Pix.mat(painter.paint(w, h, fn), px, {"rough": 0.95, "spec": 0.1, "dither": 0.35, "levels": 13.0}.merged(opts, true))
+
 func _build_room() -> void:
-	var floor_tex := painter.paint(256, 256, Tex.tile)
-	var fl := _add(Geo.mesh(Geo.plane(10, 8), Geo.lam(Color.WHITE, floor_tex, Vector2(8, 6.4))), Vector3.ZERO)
+	# the floor and wall keep their sizes; one tile is 31 cm, one strip of wallpaper 1.67 m
+	var fl := _add(Geo.mesh(Geo.plane(10, 8), _pic(256, 256, Tex.tile, Vector2(176, 176), {"uv": Vector2(8, 6.4), "rough": 0.5, "spec": 0.4})), Vector3.ZERO)
 	fl.rotation.x = -PI / 2
-	var wall_tex := painter.paint(256, 256, Tex.paper_wall)
-	_add(Geo.mesh(Geo.plane(10, 4), Geo.lam(Color.WHITE, wall_tex, Vector2(6, 2.4))), Vector3(0, 2, -0.84))
-	var cab := Geo.lam(Color.WHITE, painter.paint(256, 256, Tex.cabinet))
-	var side := Geo.lam(Color("4a5843"))
-	var cab_mats := [side, side, side, side, cab, side]
+	_add(Geo.mesh(Geo.plane(10, 4), _pic(256, 256, Tex.paper_wall, Vector2(256, 256), {"uv": Vector2(6, 2.4)})), Vector3(0, 2, -0.84))
 	for x in [1.15, 1.8, 2.45]:
-		_box(0.64, 0.86, 0.6, Vector3(x, 0.45, -0.5), cab_mats)        # lower cabinets
-		_box(0.64, 0.72, 0.34, Vector3(x, 2.05, -0.65), cab_mats)      # wall cabinets
-	_box(2.1, 0.05, 0.66, Vector3(1.8, 0.905, -0.48), Geo.lam(Color.WHITE, painter.paint(256, 64, Tex.butcher), Vector2(2, 1)))
-	# the window: the night sky with the moon (draws without lighting, like the demo's)
-	_add(Geo.mesh(Geo.plane(1.0, 0.8), Geo.basic(Color.WHITE, painter.paint(256, 256, Tex.night))), Vector3(1.8, 1.38, -0.83))
-	var trim := Geo.lam(Color("e6dcc6"))
-	_box(1.1, 0.06, 0.06, Vector3(1.8, 1.81, -0.8), trim)
-	_box(1.1, 0.06, 0.08, Vector3(1.8, 0.95, -0.79), trim)
-	_box(0.06, 0.86, 0.06, Vector3(1.27, 1.38, -0.8), trim)
-	_box(0.06, 0.86, 0.06, Vector3(2.33, 1.38, -0.8), trim)
-	_box(0.8, 2.3, 0.6, Vector3(-1.2, 1.15, -0.52), cab_mats)          # tall pantry cupboard (moved right from -1.45 to make room for the lamp)
-	_add(Geo.mesh(Geo.cyl(0.1, 0.1, 0.22, 12), Geo.phong(Color("d8c9a8"), 50)), Vector3(2.2, 1.04, -0.5))   # jar
-	var lid_knob := _add(Geo.mesh(Geo.cyl(0.07, 0.1, 0.03, 12), Geo.phong(Color("c9b89a"), 50)), Vector3(2.2, 1.165, -0.5))   # a lid for the jar (small touch)
-	lid_knob.name = "JarLid"
-	var kettle := _add(Geo.mesh(Geo.sphere(0.13, 12, 8), Geo.phong(Color("a9472a"), 60)), Vector3(1.4, 1.03, -0.5))
-	kettle.scale.y = 0.8
+		_part("cabinets", "cab_low", null, Vector3(x, 0.45, -0.5))
+		_part("cabinets", "cab_wall", null, Vector3(x, 2.05, -0.65))
+	_part("cabinets", "pantry", null, Vector3(-1.2, 1.15, -0.52))
+	for i in 10: _part("cabinets", "skirt", null, Vector3(i - 4.5, 0.055, -0.825))
+	_part("counter", "counter")          # the worktop, the window's frame and curtains, and everything standing about
+	# the window: the night sky with the moon, drawn small so its pixels show, without lighting
+	var sky := Geo.basic(Color.WHITE, painter.paint(128, 104, Tex.night))
+	sky.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_add(Geo.mesh(Geo.plane(1.0, 0.8), sky), Vector3(1.8, 1.38, -0.835))
 
 func _build_freezer() -> void:
 	freezer = Geo.group(self)
-	var enamel := Geo.phong(Color("ece7dc"), 35)
-	# the shell: back, sides, top and the base
-	_box(W, H, TH, Vector3(0, H / 2, -DP + TH / 2), enamel, freezer)
-	_box(TH, H, DP, Vector3(-W / 2 + TH / 2, H / 2, -DP / 2), enamel, freezer)
-	_box(TH, H, DP, Vector3(W / 2 - TH / 2, H / 2, -DP / 2), enamel, freezer)
-	_box(W, TH, DP, Vector3(0, H - TH / 2, -DP / 2), enamel, freezer)
-	_box(W, 0.14, DP, Vector3(0, 0.07, -DP / 2), enamel, freezer)
+	_part("freezer", "freezer_shell", freezer)
 	# frosty lining inside
-	var frost := Geo.lam(Color("d8e2ea"), painter.paint(256, 256, Tex.frost), Vector2(1, 2))
-	frost.emission_enabled = true
-	frost.emission = Color("0c141a")
+	var frost := _pic(256, 256, Tex.frost, Vector2(140, 140), {"uv": Vector2(1, 1.4), "glow": Color("10202c")})
 	_frost_plane(frost, W - 2 * TH, H - 0.19, Vector3(0, (H + 0.14) / 2, -DP + TH + 0.002), 0.0, 0.0)
 	_frost_plane(frost, DP - TH, H - 0.19, Vector3(-W / 2 + TH + 0.002, (H + 0.14) / 2, -DP / 2 + TH / 2), 0.0, PI / 2)
 	_frost_plane(frost, DP - TH, H - 0.19, Vector3(W / 2 - TH - 0.002, (H + 0.14) / 2, -DP / 2 + TH / 2), 0.0, -PI / 2)
 	_frost_plane(frost, W - 2 * TH, DP - TH, Vector3(0, H - TH - 0.002, -DP / 2 + TH / 2), PI / 2, 0.0)
 	_frost_plane(frost, W - 2 * TH, DP - TH, Vector3(0, 0.142, -DP / 2 + TH / 2), -PI / 2, 0.0)
 	# glass shelves
-	var glass := Geo.glass(Color("cfe6f2"), 0.55)
+	var glass := Geo.glass(Color("bfe0ee"), 0.42)
 	for y in [0.62, 1.04, 1.46]:
 		_box(W - 2 * TH - 0.01, 0.015, DP - 0.16, Vector3(0, y, -DP / 2 - 0.02), glass, freezer)
+		_box(W - 2 * TH - 0.01, 0.022, 0.012, Vector3(0, y, -0.105), Geo.basic(Color("6fa9cc")), freezer)      # its front edge
 	# a few frozen things for company
-	_box(0.3, 0.08, 0.24, Vector3(-0.18, 1.51, -0.42), Geo.lam(Color("6f8fb0")), freezer).rotation.y = 0.2
-	_box(0.28, 0.05, 0.16, Vector3(0.22, 0.66, -0.38), Geo.lam(Color("dde8ee")), freezer)
-	_box(0.22, 0.1, 0.18, Vector3(-0.22, 0.68, -0.4), Geo.lam(Color("6f9a55")), freezer).rotation.y = -0.3
+	_part("goods", "food_box", freezer, Vector3(-0.2, 1.468, -0.42), 1.8).rotation.y = 0.2
+	_part("goods", "food_ice", freezer, Vector3(0.2, 0.628, -0.36), 1.8).rotation.y = -0.12
+	_part("goods", "food_peas", freezer, Vector3(-0.23, 0.628, -0.4), 1.8).rotation.y = 0.25
 
 	# the door, hinged on its left edge
 	door = Geo.group(freezer)
 	door.position = Vector3(-W / 2, H / 2, 0)
-	_box(W, H, 0.07, Vector3(W / 2, 0, 0.035), enamel, door)
-	_box(W - 0.02, H - 0.02, 0.012, Vector3(W / 2, 0, -0.004), Geo.lam(Color("6b6e72")), door)    # rubber seal
-	var chrome := Geo.phong(Color("d6dbe0"), 110)
-	chrome.metallic = 0.5
-	_add(Geo.mesh(Geo.cyl(0.018, 0.018, 0.62, 10), chrome), Vector3(W - 0.09, 0.15, 0.12), door)   # handle
-	for y in [0.42, -0.12]:
-		_box(0.03, 0.03, 0.06, Vector3(W - 0.09, y, 0.09), chrome, door)
-	_add(Geo.mesh(Geo.plane(0.22, 0.05), Geo.lam(Color.WHITE, painter.paint(64, 16, Tex.stripe))), Vector3(W / 2, 0.86, 0.071), door)   # badge
-	var liner := _add(Geo.mesh(Geo.plane(W - 0.1, H - 0.1), Geo.lam(Color.WHITE, painter.paint(128, 256, Tex.liner))), Vector3(W / 2, 0, -0.012), door)
-	liner.rotation.y = PI
+	_part("door", "door_leaf", door, Vector3.ZERO, 1.7, {"rough": 0.45, "spec": 0.4})
+	# a drawing on the door, held by a magnet: the ice cream shop you're saving for
+	var note := _add(Geo.mesh(Geo.plane(0.17, 0.21), _pic(68, 84, Tex.drawing, Vector2(68, 84))), Vector3(0.3, 0.28, 0.0855), door)
+	note.rotation.z = 0.06
+	_add(Geo.mesh(Geo.sphere(0.014, 8, 5), Geo.phong(Color("d8432f"), 60)), Vector3(0.305, 0.375, 0.088), door)
 
 	# the bins on the inside of the door: the recipe shop
-	var bin_mat := Geo.phong(Color("dde6ec"), 60)
 	if Game.mode == "full":
-		_build_mix_bins(bin_mat)
+		_build_mix_bins()
 		return
 	for i in Game.UPG.size():
 		var u: Dictionary = Game.UPG[i]
 		var bg := Geo.group(door)
 		bg.position = Vector3(W / 2, BIN_Y[i], -0.075)
-		_box(W - 0.16, 0.16, 0.12, Vector3.ZERO, bin_mat, bg)
+		_part("goods", "bin", bg, Vector3.ZERO, 1.7, {"rough": 0.6})
 		var lt := painter.paint(256, 96, func(c): Tex.bin_label(c, u))
 		var lmat := Geo.lam(Color.WHITE, lt)
 		lmat.emission_enabled = true
@@ -230,53 +228,35 @@ func _build_freezer() -> void:
 		var label := _add(Geo.mesh(Geo.plane(0.58, 0.2175), lmat), Vector3(0, 0, -0.062), bg)
 		label.rotation.y = PI
 		# a few of the goods sitting in the bin
-		var items := []
-		for j in 3:
-			var item: MeshInstance3D
-			if u.id == "dough":
-				item = Geo.mesh(Geo.gem("dodeca", 0.035), Geo.phong(Color("d9a865"), 10))
-			elif u.id == "caramel":
-				var cm := Geo.phong(Color("c9822e"), 70)
-				cm.albedo_color.a = 0.9
-				cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				item = Geo.mesh(Geo.cyl(0.025, 0.03, 0.12, 8), cm)
-			elif u.id == "marsh":
-				item = Geo.mesh(Geo.torus(0.03, 0.012, 6, 10, PI * 1.4), Geo.lam(Color("f4c6d2") if j % 2 else Color("f6efe6")))
-				item.rotation = Vector3(-1.2, 0, 0.8)
-			else:
-				item = Geo.mesh(Geo.gem("octa", 0.035), Geo.phong(Color("e8a93a"), 60))
-			_add(item, Vector3(-0.36 + j * 0.08 + (0.56 if j == 2 else 0.0), 0.11, 0), bg)
-			items.append(item)
+		var items := _goods(bg, {"dough": "good_dough", "caramel": "good_caramel", "marsh": "good_marsh", "honey": "good_honey"}[u.id])
 		bins.append({"group": bg, "tex": lt, "upg": u, "items": items})
 	_refresh_bins()
 
 ## The full game's three mix-in bins on the door (look A): a card each, and a few of the goods
-func _build_mix_bins(bin_mat: Material) -> void:
+func _build_mix_bins() -> void:
 	for i in Game.MIX_LINES.size():
 		var line: Dictionary = Game.MIX_LINES[i]
 		var bg := Geo.group(door)
 		bg.position = Vector3(W / 2, MIX_BIN_Y[i], -0.075)
-		_box(W - 0.16, 0.16, 0.12, Vector3.ZERO, bin_mat, bg)
+		_part("goods", "bin", bg, Vector3.ZERO, 1.7, {"rough": 0.6})
 		var lt := painter.paint(256, 96, func(c): Tex.mix_label(c, line))
 		var lmat := Geo.lam(Color.WHITE, lt)
 		lmat.emission_enabled = true
 		lmat.emission = Color("222222")
 		var label := _add(Geo.mesh(Geo.plane(0.58, 0.2175), lmat), Vector3(0, 0, -0.062), bg)
 		label.rotation.y = PI
-		var items := []
-		for j in 3:
-			var item: MeshInstance3D
-			if line.id == "swirl":
-				var cm := Geo.phong(Color("6b3f22"), 70)
-				item = Geo.mesh(Geo.cyl(0.025, 0.03, 0.12, 8), cm)
-			elif line.id == "crunch":
-				item = Geo.mesh(Geo.gem("octa", 0.035), Geo.phong(Color("e8a93a"), 60))
-			else:
-				item = Geo.mesh(Geo.gem("dodeca", 0.035), Geo.phong(Color("d9a865"), 10))
-			_add(item, Vector3(-0.36 + j * 0.08 + (0.56 if j == 2 else 0.0), 0.11, 0), bg)
-			items.append(item)
+		var items := _goods(bg, {"swirl": "good_choc", "crunch": "good_brittle"}.get(line.id, "good_dough"))
 		bins.append({"group": bg, "tex": lt, "line": line, "items": items})
 	_refresh_bins()
+
+## Three of the goods standing in a bin, either side of its card
+func _goods(bg: Node3D, part: String) -> Array:
+	var items := []
+	for j in 3:
+		var it := _part("goods", part, bg, Vector3([-0.375, -0.315, 0.355][j], 0.075, [-0.012, 0.018, 0.0][j]), 2.2)
+		it.rotation = Vector3(0, PI + [0.35, -0.5, 0.3][j], [0.08, -0.1, 0.05][j])
+		items.append(it)
+	return items
 
 func _frost_plane(mat: Material, w: float, h: float, pos: Vector3, rx: float, ry: float) -> void:
 	_add(Geo.mesh(Geo.plane(w, h), mat), pos, freezer).rotation = Vector3(rx, ry, 0)
@@ -284,21 +264,22 @@ func _frost_plane(mat: Material, w: float, h: float, pos: Vector3, rx: float, ry
 ## The pint: a waxed carton with a printed label and a lid (demo: buildKitchen's "the pint")
 func _build_pint() -> void:
 	pint = Geo.group(freezer)
-	lab_tex = painter.paint(512, 256, Tex.pint_label)
-	var lab_mat := Geo.lam(Color.WHITE, lab_tex)
-	lab_mat.uv1_offset = Vector3(0.5, 0, 0)       # the middle of the label faces front
-	var cardboard := Geo.lam(Color("e8dcc4"))
+	lab_tex = painter.paint(1024, 512, Tex.pint_label)
+	var lab_mat := Pix.mat(lab_tex, Vector2(512, 256), {"rough": 0.55, "spec": 0.35, "levels": 14.0})
+	lab_mat.set_shader_parameter("uv_offset", Vector2(0.5, 0))       # the middle of the label faces front
+	var cardboard := _pic(128, 64, Tex.card, Vector2(128, 32), {"uv": Vector2(2, 1)})
 	_add(Geo.mesh(Geo.cyl(0.15, 0.13, 0.3, 32, true), lab_mat), Vector3.ZERO, pint)
-	var waxed := Geo.back_side(Geo.lam(Color("ece2cf")))
-	_add(Geo.mesh(Geo.cyl(0.147, 0.128, 0.286, 32, true), waxed), Vector3(0, (0.147 - 0.139) / 2, 0), pint)
-	_add(Geo.mesh(Geo.circle(0.128, 28), Geo.lam(Color("e0d4bb"))), Vector3(0, -0.138, 0), pint).rotation.x = -PI / 2
+	_add(Geo.mesh(Geo.cyl(0.147, 0.128, 0.286, 32, true), _pic(256, 128, Tex.card, Vector2(320, 100), {"two_sided": true})), Vector3(0, (0.147 - 0.139) / 2, 0), pint)
+	_add(Geo.mesh(Geo.circle(0.128, 28), cardboard), Vector3(0, -0.138, 0), pint).rotation.x = -PI / 2
 	_add(Geo.mesh(Geo.circle(0.13, 24), cardboard), Vector3(0, -0.15, 0), pint).rotation.x = PI / 2
-	_add(Geo.mesh(Geo.torus(0.15, 0.005, 6, 32), cardboard), Vector3(0, 0.15, 0), pint).rotation.x = PI / 2
+	_add(Geo.mesh(Geo.torus(0.1495, 0.0062, 8, 32), cardboard), Vector3(0, 0.15, 0), pint).rotation.x = PI / 2
 	lid = Geo.group(pint)
 	lid.position.y = 0.15
-	lid_tex = painter.paint(256, 256, Tex.lid_top)
-	var stripe := Geo.lam(Color.WHITE, painter.paint(64, 16, Tex.stripe), Vector2(8, 1))
-	_add(Geo.mesh(Geo.cyl(0.158, 0.158, 0.035, 32), [stripe, Geo.lam(Color.WHITE, lid_tex), cardboard]), Vector3(0, 0.012, 0), lid)
+	lid_tex = painter.paint(512, 512, Tex.lid_top)
+	var stripe := _pic(64, 32, Tex.stripe, Vector2(40, 14), {"uv": Vector2(16, 1), "rough": 0.6})
+	var top := Pix.mat(lid_tex, 224, {"rough": 0.6, "spec": 0.3, "levels": 14.0})
+	_add(Geo.mesh(Geo.cyl(0.1575, 0.1595, 0.036, 32), [stripe, top, cardboard]), Vector3(0, 0.012, 0), lid)
+	_add(Geo.mesh(Geo.torus(0.1555, 0.0045, 8, 32), cardboard), Vector3(0, 0.0305, 0), lid).rotation.x = PI / 2     # the lid's rolled rim
 	ice = IceScript.new()
 	pint.add_child(ice)
 	pint.position = Vector3(0.14, 1.04 + 0.0075 + 0.15, -0.36)
@@ -310,18 +291,10 @@ func _build_pint() -> void:
 func _build_trash() -> void:
 	var g := Geo.group(self)
 	g.position = Vector3(0.95, 0, 0.12)
-	var steel := Geo.phong(Color("c9ced4"), 70)
-	steel.metallic = 0.4
-	var dark := Geo.lam(Color("2a2c30"))
-	_add(Geo.mesh(Geo.cyl(0.16, 0.14, 0.46, 18, true), steel), Vector3(0, 0.25, 0), g)
-	_add(Geo.mesh(Geo.cyl(0.155, 0.135, 0.44, 18, true), Geo.back_side(Geo.lam(Color("1d1f22")))), Vector3(0, 0.25, 0), g)
-	_add(Geo.mesh(Geo.cyl(0.145, 0.15, 0.03, 18), dark), Vector3(0, 0.015, 0), g)
-	_add(Geo.mesh(Geo.torus(0.16, 0.008, 6, 20), steel), Vector3(0, 0.48, 0), g).rotation.x = PI / 2
-	_box(0.09, 0.015, 0.07, Vector3(0, 0.03, 0.17), dark, g)
+	_part("things", "trash_can", g, Vector3.ZERO, 1.7, {"rough": 0.45, "spec": 0.5})
 	trash_lid = Geo.group(g)
 	trash_lid.position = Vector3(0, 0.485, -0.16)
-	_add(Geo.mesh(Geo.cyl(0.165, 0.165, 0.02, 18), steel), Vector3(0, 0.01, 0.16), trash_lid)
-	_add(Geo.mesh(Geo.sphere(0.03, 10, 6, 0, TAU, 0, PI / 2), steel), Vector3(0, 0.02, 0.16), trash_lid)
+	_part("things", "trash_lid", trash_lid, Vector3.ZERO, 1.7, {"rough": 0.45, "spec": 0.5})
 
 func _build_lights() -> void:
 	# warm ceiling light, cool moonlight through the window. Brightened to match the barn (Liam, Dec 13):
@@ -339,7 +312,7 @@ func _build_lights() -> void:
 	# the freezer's own light, off until the door opens
 	fz_light = OmniLight3D.new()
 	fz_light.light_color = Color("e6f6ff"); fz_light.light_energy = 0.0; fz_light.omni_range = 2.6; fz_light.omni_attenuation = 1.2
-	_add(fz_light, Vector3(0, 1.65, -0.3), freezer)
+	_add(fz_light, Vector3(0, 1.3, 0.12), freezer)          # (in front of the shelves: against the back wall it burned the top half white)
 	cam_light = OmniLight3D.new()
 	cam_light.light_color = Color("fff0dd"); cam_light.light_energy = 0.0; cam_light.omni_range = 3.0; cam_light.omni_attenuation = 1.5
 	_add(cam_light, Vector3(0.3, 0.4, 0.2), cam)
@@ -349,16 +322,8 @@ func _build_lights() -> void:
 func _build_lamp() -> void:
 	lamp = Geo.group(self)
 	lamp.position = Vector3(-1.95, 0, -0.6)
-	var brass := Geo.phong(Color("b08a4a"), 80)
-	brass.metallic = 0.5
-	_add(Geo.mesh(Geo.cyl(0.13, 0.15, 0.03, 20), Geo.phong(Color("3a2c22"), 40)), Vector3(0, 0.015, 0), lamp)
-	_add(Geo.mesh(Geo.cyl(0.012, 0.012, 1.45, 8), brass), Vector3(0, 0.75, 0), lamp)
-	var shade_mat := Geo.lam(Color("f3dfae"))
-	shade_mat.emission_enabled = true
-	shade_mat.emission = Color("ffcf6a")
-	shade_mat.emission_energy_multiplier = 0.9
-	shade_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add(Geo.mesh(Geo.cyl(0.12, 0.17, 0.24, 24, true), shade_mat), Vector3(0, 1.5, 0), lamp)
+	_part("things", "lamp", lamp, Vector3.ZERO, 1.5, {"rough": 0.45, "spec": 0.5})
+	_part("things", "lamp_shade", lamp, Vector3.ZERO, 1.5, {"glow": Color("c98a34"), "two_sided": true})
 	_add(Geo.mesh(Geo.sphere(0.035, 10, 8), Geo.basic(Color("fff2c4"))), Vector3(0, 1.45, 0), lamp)      # the bulb
 	lamp_light = OmniLight3D.new()
 	lamp_light.light_color = Color("ffc65c"); lamp_light.light_energy = 1.6
@@ -430,8 +395,8 @@ func _refresh_bins() -> void:
 
 ## Redraw the pint's label and lid with the new flavour (demo: refreshPint)
 func _refresh_pint() -> void:
-	painter.paint(512, 256, Tex.pint_label, lab_tex)
-	painter.paint(256, 256, Tex.lid_top, lid_tex)
+	painter.paint(1024, 512, Tex.pint_label, lab_tex)
+	painter.paint(512, 512, Tex.lid_top, lid_tex)
 
 
 # =====================================================================
@@ -450,7 +415,7 @@ func open_freezer() -> void:
 	tw.tween(1.15, func(k: float):
 		var e := Geo.ease_out(k)
 		door.rotation.y = -2.5 * e
-		fz_light.light_energy = 1.4 * e
+		fz_light.light_energy = 0.7 * e
 		cur_pos = from.lerp(to_p, Geo.ease_in_out(k))
 		cur_look = from_l.lerp(to_l, Geo.ease_in_out(k)),
 		func():

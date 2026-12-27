@@ -24,7 +24,8 @@ var closing := 0.0                # moment: fading out (1 -> 0)
 var shade: ColorRect
 var box: PanelContainer
 var line_label: Label
-var more: Label                   # the little arrow: click to go on
+var face: Control
+var more: HBoxContainer                   # the little arrow: click to go on
 
 
 func _ready() -> void:
@@ -39,34 +40,43 @@ func _ready() -> void:
 	add_child(shade)
 	# the box: his portrait, his name, and the line, low in the middle of the screen
 	box = Look.card()
-	var sb = Look.card_box()
-	sb.content_margin_left = 22; sb.content_margin_right = 26
-	sb.content_margin_top = 18; sb.content_margin_bottom = 20
-	box.add_theme_stylebox_override("panel", sb.done())
+	var sb := Look.menu_box()
+	box.add_theme_stylebox_override("panel", sb.pad([28, 28, 36, 26], [22, 18, 26, 20]))
 	box.anchor_left = 0.5; box.anchor_right = 0.5
 	box.anchor_top = 1.0; box.anchor_bottom = 1.0
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	box.offset_bottom = -60
-	box.rotation_degrees = -0.6
+	box.rotation_degrees = 0.0 if Look.painted() else -0.6
 	add_child(box)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
-	var face := Icon.new("hollis", 92)
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(face)
+	face = Icon.new("hollis", 92)
+	var tray := PanelContainer.new()              # his portrait hangs in its own dark little frame
+	tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tray.add_theme_stylebox_override("panel", Look.piece_box("slot_dark", [6, 8, 6, 2]))
+	tray.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tray.add_child(face)
+	row.add_child(tray)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
 	row.add_child(col)
-	col.add_child(Look.label("Old Hollis", Look.body(true), 15, Look.INK))
-	line_label = Look.label("", Look.display(), 26, Look.INK)
+	col.add_child(Look.plate("Old Hollis", "red", Look.body(true), 15, Look.INK))
+	line_label = Look.label("", Look.speech(), 26, Look.INK)
 	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line_label.custom_minimum_size = Vector2(600, 96)
 	col.add_child(line_label)
-	more = Look.label("▸", Look.body(true), 24, Look.INK)
-	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	more = HBoxContainer.new()
+	more.alignment = BoxContainer.ALIGNMENT_END
+	more.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	more.custom_minimum_size.y = 16
+	more.add_child(Look.only(Look.label("▸", Look.body(true), 24, Look.INK), 1))
+	more.add_child(Look.pic("icon_more"))
 	col.add_child(more)
+
+func kit_changed() -> void:
+	box.rotation_degrees = 0.0 if Look.painted() else -0.6
 
 ## Today's talk: these lines, in Game.talk_style's way
 func start(ls: Array) -> void:
@@ -110,6 +120,7 @@ func _next_line() -> void:
 		return
 	if style == "moment":
 		line_label.text = lines[i]
+		face.speak(lines[i], String(lines[i]).length() / TYPE_SPEED)
 		line_label.visible_ratio = 0.0
 	else:
 		var hold := _hold(lines[i])
@@ -158,6 +169,7 @@ func _advance() -> void:
 	if line_label.visible_ratio < 1.0:
 		line_label.visible_ratio = 1.0
 		line_t = 999.0
+		face.talk_left = 0.0
 	else:
 		Sfx.play("click")
 		_next_line()

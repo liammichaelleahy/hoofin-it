@@ -22,6 +22,7 @@ extends Node3D
 const Tex := preload("res://scripts/barn/tex.gd")
 const Shapes := preload("res://scripts/barn/shapes.gd")
 const Mud := preload("res://scripts/barn/mud.gd")
+const Pix := preload("res://scripts/look/pix.gd")
 
 const N := 120               # the sole is an N x N grid of points
 const HS := 0.95             # how big the hoof is in 3D
@@ -65,10 +66,10 @@ const FROG := [["M",150,112],["C",164,146,186,200,190,238],["C",192,258,190,268,
 # grey-brown frog with a dark cleft down its back half. The mud's own colours are in barn/mud.gd.
 const COL := {
 	"straw": Color("c9a55a"), "weed": Color("5f8a2e"), "pebble": Color("7d766c"), "trim": Color("8f7454"),
-	"sole": Color("e3cfa0"), "edge": Color("f1e6c9"), "pared": Color("f0e3c3"),
+	"sole": Color("f0e3c8"), "edge": Color("fbf3dc"), "pared": Color("f4ead2"),
 	"pink": Color("dc9888"), "raw": Color("9b2a22"),
-	"frog": Color("85705e"), "frogPared": Color("bba487"), "wall": Color("6e5034"),
-	"smudge": Color("aea79c"), "bar": Color("d2b987"), "groove": Color("41332a"), "cleft": Color("3a2e26"),
+	"frog": Color("8a7468"), "frogPared": Color("bba487"), "wall": Color("6e5034"),
+	"smudge": Color("aba296"), "bar": Color("d8c39a"), "groove": Color("41332a"), "cleft": Color("3a2e26"),
 	"bulb": Color("e8c6bc"), "bulbEdge": Color("a29893"),
 }
 # A cloven claw's heel bulb (Liam, Dec 5, from his goat drawings): part of the sole like the horse's
@@ -117,9 +118,16 @@ var pink := 0                # strokes that thinned the sole to pink (3 or more 
 var leg_mat: StandardMaterial3D
 var feathers: Node3D
 
+var straw_at := PackedByteArray()  # which layer that bit of straw or pebble is in
+var cloud := PackedFloat32Array()  # soft blotches, 0..1: smudges on the sole, uneven mud
+var clods := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]   # lumps in the mud, a different set for each layer
 var _pos := PackedVector3Array()
-var _nrm := PackedVector3Array()
 var _col := PackedColorArray()
+var _h := PackedFloat32Array()     # each point's height, and
+var _look := PackedByteArray()     # its colour and wetness, as the sole's shader reads them (look/sole.gdshader)
+var _h_tex: ImageTexture
+var _look_tex: ImageTexture
+var _sole_mat: ShaderMaterial
 var _idx := PackedInt32Array()
 var _uv := PackedVector2Array()
 var _mesh := ArrayMesh.new()
@@ -238,8 +246,9 @@ func _build_wall() -> void:
 	var mesh := top.commit()
 	side.commit(mesh)
 	_wall.mesh = mesh
-	_wall.set_surface_override_material(0, Shapes.mat(Color.WHITE, 0.85, 0.0, Tex.horn()))
-	_wall.set_surface_override_material(1, Shapes.mat(Color.WHITE, 0.85, 0.0, Tex.keratin()))
+	# (uvs: the wall's picture is 3.2 units long and runs from the ground edge to the hairline)
+	_wall.set_surface_override_material(0, Pix.mat(load("res://look/tex/horn.png"), Vector2(170, 12), {"tint": Color("c9ab7e")}))
+	_wall.set_surface_override_material(1, Pix.mat(load("res://look/tex/wall.png"), Vector2(512, 40), {"rough": 0.7, "spec": 0.35}))
 
 ## One claw's wall, added to the top and side surfaces
 func _claw_wall(claw: Dictionary, top: SurfaceTool, side: SurfaceTool) -> void:
@@ -262,23 +271,23 @@ func _claw_wall(claw: Dictionary, top: SurfaceTool, side: SurfaceTool) -> void:
 		# outside: rounded edge, then straight back to the leg
 		var la: float = a.p.distance_to(b.p)
 		var na: Vector3 = Vector3(a.n.x, a.n.y, 0); var nb: Vector3 = Vector3(b.n.x, b.n.y, 0)
-		var ua := run_o * 2.0; var ub := (run_o + la) * 2.0
+		var ua := run_o / 3.2; var ub := (run_o + la) / 3.2
 		run_o += la
 		_quad(side, [a.p, b.p, b.p + b.n * BEVEL_S, a.p + a.n * BEVEL_S], [z0, z0, lo, lo],
 			[(na + Vector3.BACK).normalized(), (nb + Vector3.BACK).normalized(), nb, na],
-			[Vector2(ua, (1 - z0) * 5), Vector2(ub, (1 - z0) * 5), Vector2(ub, (1 - lo) * 5), Vector2(ua, (1 - lo) * 5)])
+			[Vector2(ua, 0.0), Vector2(ub, 0.0), Vector2(ub, BEVEL_T / z0), Vector2(ua, BEVEL_T / z0)])
 		_quad(side, [a.p + a.n * BEVEL_S, b.p + b.n * BEVEL_S, b.p + b.n * BEVEL_S, a.p + a.n * BEVEL_S], [lo, lo, 0.0, 0.0],
-			[na, nb, nb, na], [Vector2(ua, (1 - lo) * 5), Vector2(ub, (1 - lo) * 5), Vector2(ub, 5), Vector2(ua, 5)])
+			[na, nb, nb, na], [Vector2(ua, BEVEL_T / z0), Vector2(ub, BEVEL_T / z0), Vector2(ub, 1), Vector2(ua, 1)])
 		# inside: rounded edge, then straight down past the sole
 		var lc: float = c.p.distance_to(d.p)
 		var nc: Vector3 = Vector3(c.n.x, c.n.y, 0); var nd: Vector3 = Vector3(d.n.x, d.n.y, 0)
-		var uc := run_i * 2.0; var ud := (run_i + lc) * 2.0
+		var uc := run_i / 3.2; var ud := (run_i + lc) / 3.2
 		run_i += lc
 		_quad(side, [d.p, c.p, c.p + c.n * BEVEL_S, d.p + d.n * BEVEL_S], [z0, z0, lo, lo],
 			[(nd + Vector3.BACK).normalized(), (nc + Vector3.BACK).normalized(), nc, nd],
-			[Vector2(ud, (1 - z0) * 5), Vector2(uc, (1 - z0) * 5), Vector2(uc, (1 - lo) * 5), Vector2(ud, (1 - lo) * 5)])
+			[Vector2(ud, 0.0), Vector2(uc, 0.0), Vector2(uc, BEVEL_T / z0), Vector2(ud, BEVEL_T / z0)])
 		_quad(side, [d.p + d.n * BEVEL_S, c.p + c.n * BEVEL_S, c.p + c.n * BEVEL_S, d.p + d.n * BEVEL_S], [lo, lo, 0.0, 0.0],
-			[nd, nc, nc, nd], [Vector2(ud, (1 - lo) * 5), Vector2(uc, (1 - lo) * 5), Vector2(uc, 5), Vector2(ud, 5)])
+			[nd, nc, nc, nd], [Vector2(ud, BEVEL_T / z0), Vector2(uc, BEVEL_T / z0), Vector2(uc, 1), Vector2(ud, 1)])
 
 ## Outline points in 3D (x, y), each with the direction that points away from the sole
 ## (outward for the outer edge, inward into the hole for the inner edge, so the bevel grows the wall)
@@ -329,6 +338,7 @@ var feathers_blender: Node3D
 func _build_leg() -> void:
 	leg_mat = Shapes.mat(Game.ANIMALS[0].leg, 0.95, 0.0, Tex.hair(), Vector2(3, 1))
 	_build_leg_blender()
+	_load_new_legs()
 	leg_code = Node3D.new()
 	leg_code.name = "LegCode"
 	add_child(leg_code)
@@ -389,6 +399,14 @@ func _coat_to(n: Node) -> void:
 ## one, else the code-built one
 func show_leg() -> void:
 	var h: Dictionary = Game.animal()
+	var is_new := leg_detail == 3 and not new_legs.is_empty()
+	for n in new_legs.values(): n.visible = false
+	if is_new:
+		leg_code.visible = false
+		if leg_blender: leg_blender.visible = false
+		for n in legs_own.values(): n.visible = false
+		_show_new_leg(h)
+		return
 	var use_b := leg_blender != null and not cloven
 	var id: String = h.get("id", "")
 	if leg_detail == 2: id = BORROW_LEGS.get(id, id)     # more detail: borrow the goat's or cow's leg
@@ -423,6 +441,91 @@ func set_horse() -> void:
 	scale = Vector3.ONE * h.scale
 
 
+# ---------- the painted legs (Dec 23, 2026: version 3, the default) ----------
+
+## Built in blender/legs/ from Liam's photos: a waist at the pastern, the fetlock swelling out above it,
+## heel bulbs, tendons, dewclaws and hair in fat clumps. One model for one-toed animals, one for big
+## cloven ones and one for small ones; what shows and its colours are set per animal here:
+##   kind: which model (left out: horse, or cow if it's cloven)
+##   mark, mark_to: a second colour from the heels up to so many cm (a sock); below 0, from there up
+##   stripes: bands of the mark colour, so many cm apart;  hair: the fringe and tuft's colour
+##   shag / feathers: the long hair;  skin: the heel bulbs' tint
+const NEW_LEGS := {"horse": "res://models/leg_horse.glb", "cow": "res://models/leg_cow.glb", "goat": "res://models/leg_goat.glb"}
+# The horn (the hoof's rim and its outside) of animals whose isn't the usual tan, so each foot has its own outline
+const HORN := {"goat": Color("e6c288"), "cow": Color("d9bb92"), "bison": Color("8d859c"), "reindeer": Color("aeb0bd"), "buffalo": Color("8f959f"),
+	"ox": Color("dcb27c"), "moose": Color("b59a7c"), "satyr": Color("c08c50"), "minotaur": Color("b4604a"), "donkey": Color("b3a596"),
+	"pegasus": Color("eee2cc"), "unicorn": Color("f3d3e2"), "hippocampus": Color("a3d6c4"), "centaur": Color("a9785a")}
+const LEG_LOOKS := {
+	"quarter": {"mark": Color("f3ead8"), "mark_to": 3.7, "hair": Color("f3ead8")},
+	"draft": {"mark": Color("e9dfcb"), "mark_to": 4.0, "hair": Color("e9dfcb"), "shag": true},
+	"clyde": {"feathers": true, "hair": Color("f6f0e2")},
+	"pony": {"mark": Color("6b4a34"), "mark_to": 3.4, "hair": Color("f0dfb8"), "shag": true, "shag_col": Color("d8b57c")},
+	"donkey": {"mark": Color("4f4745"), "mark_to": 0.0, "stripes": 4.6, "hair": Color("d5cabb")},
+	"goat": {"kind": "goat", "hair": Color("f0e8d8")},
+	"cow": {"mark": Color("35302f"), "mark_to": -4.6, "hair": Color("f2ede4")},
+	"reindeer": {"kind": "goat", "mark": Color("efe8da"), "mark_to": 3.6, "hair": Color("efe8da"), "shag": true, "shag_col": Color("a8957f")},
+	"bison": {"shag": true, "hair": Color("3a281f"), "shag_col": Color("5b3f2c")},
+	"buffalo": {"mark": Color("8d8a83"), "mark_to": 4.2, "hair": Color("4a4c4f")},
+	"ox": {"mark": Color("ecdcc2"), "mark_to": 3.6, "hair": Color("ecdcc2")},
+	"moose": {"coat": Color("a3978a"), "mark": Color("3d3029"), "mark_to": -7.0, "hair": Color("7d7063")},
+	"centaur": {"mark": Color("3a2620"), "mark_to": 4.4, "hair": Color("3a2620")},
+	"satyr": {"kind": "goat", "shag": true, "hair": Color("4b382c"), "shag_col": Color("7d6248")},
+	"pegasus": {"hair": Color("fffdf6"), "wings": true},
+	"hippocampus": {"mark": Color("a5dcc4"), "mark_to": 0.0, "stripes": 2.3, "hair": Color("a5dcc4"), "fins": true, "skin": Color(0.5, 0.86, 0.86)},
+	"unicorn": {"feathers": true, "hair": Color("fff3f8"), "skin": Color(1.05, 0.88, 0.98)},
+	"minotaur": {"shag": true, "hair": Color("2a1c17"), "shag_col": Color("503a2d")},
+}
+var new_legs := {}
+
+func _load_new_legs() -> void:
+	for id in NEW_LEGS:
+		var n := _load_leg(NEW_LEGS[id], "NewLeg_" + id)
+		if n:
+			new_legs[id] = n
+			n.visible = false
+
+func _show_new_leg(h: Dictionary) -> void:
+	var look: Dictionary = LEG_LOOKS.get(h.get("id", ""), {})
+	var leg: Node3D = new_legs.get(look.get("kind", "cow" if cloven else "horse"))
+	if leg == null: return
+	leg.visible = true
+	var horn: Color = HORN.get(h.get("id", ""), Color("c9ab7e"))
+	var r = get_node_or_null("ShoesRim")
+	if r:
+		r.old = horn.darkened(0.3) if HORN.has(h.get("id", "")) else r.C_OLD
+		r.old_hi = horn.darkened(0.14) if HORN.has(h.get("id", "")) else r.C_OLD_HI
+		if r.M > 0:
+			for n in r.M: r.vert(n)
+			r.flush()
+	if _wall:
+		_wall.get_surface_override_material(0).set_shader_parameter("tint", horn)
+		_wall.get_surface_override_material(1).set_shader_parameter("tint", Color(1.0, 1.0, 1.0).lerp(Color(horn.r / 0.788, horn.g / 0.671, horn.b / 0.494), 0.7))
+	var coat: Color = look.get("coat", h.leg)
+	var hair: Color = look.get("hair", coat)
+	for c in leg.find_children("*", "MeshInstance3D", true, false):
+		var part := String(c.name)
+		c.visible = {"shag": look.get("shag", false), "feathers": look.get("feathers", false),
+			"fringe": not look.get("shag", false) and not look.get("feathers", false), "tuft": not look.get("shag", false) and not look.get("feathers", false)}.get(part, true)
+		if not c.visible: continue
+		var sm: StandardMaterial3D = c.mesh.surface_get_material(0)
+		var cm := sm.resource_name.trim_prefix("painted_").get_slice("__", 0).replace("_", ".").to_float()
+		var px := maxf(8.0, roundf(cm * 10.0))          # 10 pixels a cm, like the sole
+		if part in ["bulbs", "claws"]:
+			c.set_surface_override_material(0, Pix.mat(sm.albedo_texture, px, {"tint": look.get("skin", Color.WHITE) if part == "bulbs" else Color.WHITE, "rough": 0.8}))
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://look/coat.gdshader")
+		m.set_shader_parameter("tex", sm.albedo_texture)
+		m.set_shader_parameter("cells", Vector2(px, px))
+		m.set_shader_parameter("gain", lerpf(1.35, 0.88, smoothstep(0.35, 0.95, (hair if part != "leg" else coat).get_luminance())))
+		m.set_shader_parameter("tint", {"leg": coat, "shag": look.get("shag_col", hair)}.get(part, hair))
+		m.set_shader_parameter("mark", look.get("mark", coat) if part == "leg" else look.get("shag_col", hair).darkened(0.25))
+		m.set_shader_parameter("mark_to", look.get("mark_to", 0.0) if part == "leg" else 0.0)
+		m.set_shader_parameter("stripes", look.get("stripes", 0.0) if part == "leg" else 0.0)
+		c.set_surface_override_material(0, m)
+	_build_extras(h, "horse")
+
+
 # ---------- more leg detail (a version to compare) ----------
 
 ## Liam (Dec 13): "the animals' legs need more detail". Two versions, Shift+L in the barn flips them
@@ -434,7 +537,7 @@ func set_horse() -> void:
 ## The camera looks at the back of the leg (the heels' side), so that's where the detail goes. Hair
 ## hangs with gravity (down the screen, toward the toe) and always stays behind the wall, so the hoof
 ## covers it and it never hides the sole.
-static var leg_detail := 1
+static var leg_detail := 3        # 3: the painted legs above
 ## (all the cow's: the goat leg's dewclaws face the camera, and on these animals they read as a pair of
 ## eyes; the cow's sit round toward the sides)
 const BORROW_LEGS := {"satyr": "cow", "reindeer": "cow", "moose": "cow", "bison": "cow", "buffalo": "cow",
@@ -478,11 +581,12 @@ var leg_extra: Node3D
 func _build_extras(h: Dictionary, leg: String) -> void:
 	if leg_extra: leg_extra.queue_free()
 	leg_extra = null
-	if leg_detail != 2 or not LEG_LINES.has(leg): return
+	var x: Dictionary = LEG_EXTRAS.get(h.get("id", ""), {})
+	if leg_detail == 3: x = {"tuft": 0.0, "fins": x.get("fins", false), "wings": x.get("wings", false)}
+	if leg_detail == 1 or not LEG_LINES.has(leg) or (leg_detail == 3 and not x.fins and not x.wings): return
 	leg_extra = Node3D.new()
 	leg_extra.name = "LegExtra"
 	add_child(leg_extra)
-	var x: Dictionary = LEG_EXTRAS.get(h.get("id", ""), {})
 	var line: Dictionary = LEG_LINES[leg]
 	var cm := 1.0 / 16.0
 	var d1 := Vector3(0, -cos(deg_to_rad(40.0)), -sin(deg_to_rad(40.0)))     # up the pastern
@@ -494,12 +598,13 @@ func _build_extras(h: Dictionary, leg: String) -> void:
 	var can_w: float = line.can_w * cm / 2; var can_d: float = line.can_d * cm / 2
 	var g := _gravity()
 	var coat: Color = leg_mat.albedo_color
-	# the flexor tendons: a long, low ridge down the middle of the back of the cannon
-	var ten := Shapes.add(leg_extra, Shapes.sphere(1.0, 12, 8), leg_mat, fet + d2 * 0.95 + back2 * (can_d - 0.045))
-	ten.basis = Basis(Vector3.RIGHT, d2, back2) * Basis.from_scale(Vector3(can_w * 0.42, 0.78, 0.08))
-	# a soft bump where the fetlock joint shows at its back
-	var bump := Shapes.add(leg_extra, Shapes.sphere(1.0, 12, 8), leg_mat, fet + back1 * (line.fet_d * cm / 2 - 0.02))
-	bump.basis = Basis(Vector3.RIGHT, d1, back1) * Basis.from_scale(Vector3(can_w * 0.7, 0.16, 0.06))
+	if leg_detail == 2:
+		# the flexor tendons: a long, low ridge down the middle of the back of the cannon
+		var ten := Shapes.add(leg_extra, Shapes.sphere(1.0, 12, 8), leg_mat, fet + d2 * 0.95 + back2 * (can_d - 0.045))
+		ten.basis = Basis(Vector3.RIGHT, d2, back2) * Basis.from_scale(Vector3(can_w * 0.42, 0.78, 0.08))
+		# a soft bump where the fetlock joint shows at its back
+		var bump := Shapes.add(leg_extra, Shapes.sphere(1.0, 12, 8), leg_mat, fet + back1 * (line.fet_d * cm / 2 - 0.02))
+		bump.basis = Basis(Vector3.RIGHT, d1, back1) * Basis.from_scale(Vector3(can_w * 0.7, 0.16, 0.06))
 	var hair := {}                                  # colour -> SurfaceTool, so each colour is one mesh
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = hash(h.get("id", ""))
@@ -552,7 +657,7 @@ func _build_extras(h: Dictionary, leg: String) -> void:
 			for i in 6:
 				var root: Vector3 = s0 + d1 * (0.12 + i * 0.09) + Vector3(side * 0.25, 0, 0)
 				var dir := (Vector3(side * (1.4 if side > 0 else 1.0), 0, 0) + g * 0.5 - d1 * 0.4).normalized()
-				_lock(hair, Color(0.55, 0.9, 0.85, 0.65), root, dir, g, 0.36 - absf(i - 2.5) * 0.04, 0.16, 0.03, 0.25, Vector3(0, 0, 1))
+				_lock(hair, Color(0.45, 0.95, 0.85, 0.8), root, dir, g, 0.36 - absf(i - 2.5) * 0.04, 0.16, 0.03, 0.25, Vector3(0, 0, 1))
 	# the pegasus: a little fan of white feathers at each side of the fetlock
 	if x.get("wings", false):
 		for side in [1, -1]:
@@ -564,9 +669,11 @@ func _build_extras(h: Dictionary, leg: String) -> void:
 		var m := Shapes.mat(col, 0.95, 0.0, Tex.hair(), Vector2(1, 1.5))
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if col.a < 1.0: m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var pm: Material = m
+		if leg_detail == 3: pm = Pix.mat(load("res://look/tex/horn.png"), Vector2(60, 24), {"tint": col.lightened(0.45), "alpha": col.a, "two_sided": true, "uv": Vector2(0.3, 1.0)})
 		var mi := MeshInstance3D.new()
 		mi.mesh = hair[col].commit()
-		mi.material_override = m
+		mi.material_override = pm
 		leg_extra.add_child(mi)
 
 ## A thin strip through pts, w wide along across (a crease or a stripe lying on the leg)
@@ -622,15 +729,13 @@ func _lock(tools: Dictionary, col: Color, root: Vector3, dir: Vector3, g: Vector
 
 ## The sole's mesh node, made once (its grid is rebuilt by _build_heightmap)
 func _build_sole_node() -> void:
-	# vertex colours, roughened by the grit texture (demo: MeshLambertMaterial with gritTex x7)
-	var mat := Shapes.mat(Color.WHITE, 0.9, 0.0, Tex.grit(), Vector2(7, 7))
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_sole_mat = ShaderMaterial.new()
+	_sole_mat.shader = load("res://look/sole.gdshader")
+	_sole_mat.set_shader_parameter("spacing", 240.0 / (N - 1) / 300.0 * HS)
 	var mi := MeshInstance3D.new()
 	mi.name = "Sole"
 	mi.mesh = _mesh
-	mi.material_override = mat
+	mi.material_override = _sole_mat
 	mi.position.z = z0
 	add_child(mi)
 
@@ -639,7 +744,7 @@ func _build_heightmap() -> void:
 	inside.resize(n); frog.resize(n); edge.resize(n); layers.resize(n); straw.resize(n)
 	sole.resize(n); start.resize(n); rub.resize(n); crack.resize(n); smear.resize(n)
 	base.resize(n); thick.resize(n); jit.resize(n); stroke.resize(n); blocked.resize(n)
-	_pos.resize(n); _nrm.resize(n); _col.resize(n); _uv.resize(n)
+	_pos.resize(n); _col.resize(n); _uv.resize(n); _h.resize(n); _look.resize(n * 4); straw_at.resize(n)
 	_idx.clear()
 	_claw_pts = []
 	for claw in claws: _claw_pts.append(outline(claw.inner, 10))
@@ -652,7 +757,6 @@ func _build_heightmap() -> void:
 			var px := vpx(i); var py := vpy(j)
 			var p := T(px, py)
 			_pos[k] = Vector3(p.x, p.y, -0.012)
-			_nrm[k] = Vector3.BACK
 			_uv[k] = Vector2(float(i) / (N - 1), float(j) / (N - 1))
 			var ins := false
 			for c in _claw_pts.size():
@@ -732,6 +836,42 @@ func _build_heightmap() -> void:
 	for field in [base, groove, bar, cleft, heel]:
 		for pass_n in 2: _blur_inside(field)
 
+	for y in N - 1:
+		for x in N - 1:
+			var a := y * N + x; var bq := a + 1; var c := a + N; var d := c + 1
+			if inside[a] or inside[bq] or inside[c] or inside[d]:
+				_idx.append_array([a, bq, c, bq, d, c])
+	# the sheet of points itself never changes: the shader lifts each one to its height
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _pos
+	arrays[Mesh.ARRAY_TEX_UV] = _uv
+	arrays[Mesh.ARRAY_INDEX] = _idx
+	_mesh.clear_surfaces()
+	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_mesh.custom_aabb = AABB(Vector3(-0.6, -0.6, -0.2), Vector3(1.2, 1.2, 0.4))
+	_make_clods()
+
+## Lumps in the mud: rounded clods with dark seams between them, a different set for each layer down
+func _make_clods() -> void:
+	var fn := FastNoiseLite.new()
+	fn.noise_type = FastNoiseLite.TYPE_CELLULAR
+	fn.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	fn.fractal_type = FastNoiseLite.FRACTAL_NONE
+	for l in clods.size():
+		fn.seed = 40 + l; fn.frequency = [0.085, 0.12, 0.055][l]
+		var c: PackedFloat32Array = clods[l]
+		c.resize(N * N)
+		for j in N:
+			for i in N: c[j * N + i] = clampf((fn.get_noise_2d(i, j) + 1.0) * 2.2, 0.0, 1.0)   # 0 in the seams, 1 on top
+		clods[l] = c
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.fractal_type = FastNoiseLite.FRACTAL_FBM; fn.fractal_octaves = 3
+	fn.frequency = 0.045
+	cloud.resize(N * N)
+	for j in N:
+		for i in N: cloud[j * N + i] = clampf(fn.get_noise_2d(i, j) * 0.9 + 0.5, 0.0, 1.0)
+
 ## One 3 x 3 blur of a per-point field, over the sole only (points off the sole stay as they are)
 func _blur_inside(f: PackedFloat32Array) -> void:
 	var src := f.duplicate()
@@ -747,12 +887,6 @@ func _blur_inside(f: PackedFloat32Array) -> void:
 						var wt := 2.0 if (di == 0 and dj == 0) else 1.0
 						s += src[q] * wt; w += wt
 			f[k] = s / w
-
-	for y in N - 1:
-		for x in N - 1:
-			var a := y * N + x; var bq := a + 1; var c := a + N; var d := c + 1
-			if inside[a] or inside[bq] or inside[c] or inside[d]:
-				_idx.append_array([a, bq, c, bq, d, c])
 
 ## How many grid steps each point is from the nearest point where seed_fn is true
 func _steps_from(seed_fn: Callable) -> PackedFloat32Array:
@@ -821,17 +955,43 @@ func setup_mud() -> void:
 			if L > 0: mud0 += 1
 			start[k] = (2 if frog[k] else 3) + extra
 			sole[k] = start[k]
-			thick[k] = LAYER_H * (1.0 + 0.35 * noise(px * 1.7, py * 1.7, seed3))
+			thick[k] = LAYER_H * (1.0 + 0.5 * (cloud[(k + int(seed3[1] * 1900.0)) % (N * N)] - 0.5))
 			var r := randf()
-			straw[k] = 1 if (L > 0 and r < 0.045) else (2 if (L > 0 and r < 0.065) else 0)
+			straw[k] = 2 if (L > 0 and r < 0.012) else 0
+			straw_at[k] = L if r < 0.007 else maxi(1, L - 1)
+	_lay_straw()
 	mud = mud0
 	refresh_all()
 
+
+## Bits caught in the mud: stalks of straw lying every way (most on top, some a layer or two down), or
+## little clumps where the material has bits of its own (the moss's mushrooms, the barnacles' shells)
+func _lay_straw() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = hash(seed3)
+	for n in 48:                   # (half what it was: more made the mud read as camouflage)
+		var i := rnd.randi_range(4, N - 5); var j := rnd.randi_range(4, N - 5)
+		var L := layers[j * N + i]
+		if L == 0: continue
+		var deep := maxi(1, L - (0 if rnd.randf() < 0.6 else rnd.randi_range(1, 2)))
+		var m: Dictionary = Mud.info(mat_at(L))
+		var stalk: bool = not m.has("specks") or m.get("stalks", false)
+		var a := rnd.randf_range(0, TAU)
+		var dir := Vector2(cos(a), sin(a))
+		var bend := rnd.randf_range(-0.06, 0.06)
+		var p := Vector2(i, j)
+		for s in (rnd.randi_range(5, 13) if stalk else 1):
+			for o in ([Vector2i.ZERO] if stalk else [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]):
+				var x: int = clampi(roundi(p.x) + o.x, 0, N - 1); var y: int = clampi(roundi(p.y) + o.y, 0, N - 1)
+				var k := y * N + x
+				if layers[k] >= deep: straw[k] = 1; straw_at[k] = deep if stalk else layers[k]
+			p += dir; dir = dir.rotated(bend)
 
 ## Height and color of one point, from its mud layers and how much sole is left (demo vertexLook)
 func vertex_look(k: int) -> void:
 	var c: Color
 	var z: float
+	var wet := 0.0
 	if not inside[k]:
 		z = -0.012; c = COL.wall
 	else:
@@ -840,9 +1000,14 @@ func vertex_look(k: int) -> void:
 		if L > 0:
 			var rb := rub[k]
 			var i := k % N; var j := k / N
-			z += (L - rb * 0.8) * thick[k] + noise(vpx(i) * 3, vpy(j) * 3, seed3) * 0.0018 * L
+			z += (L - rb * 0.8) * thick[k] + (cloud[(k + L * 2711) % (N * N)] - 0.5) * 0.008 
 			var m: Dictionary = Mud.info(mat_at(L))
 			c = m.color
+			wet = m.get("wet", 0.0)
+			# lumpy: rounded clods, darker down in the seams (thinner as the rag rubs it away)
+			var lump: float = clods[L % 3][k]
+			z += (lump - 0.6) * m.get("clod", 0.007) * (1.0 - rb)
+			c = c.darkened((1.0 - lump) * 0.22).lerp(c.lightened(0.1), lump * 0.5)
 			if m.has("grain"):
 				# speckled: each point a little lighter or darker, some a light pebble
 				var deep := stack.size() - L
@@ -873,8 +1038,10 @@ func vertex_look(k: int) -> void:
 				if smear[k]: c = c.lerp(Color("7a7266"), 0.45 + 0.25 * absf(sin(vpx(i) * 0.5)))
 				z += 0.001
 			var specks: Array = m.get("specks", [COL.weed if mat_at(L) == "bog" else COL.straw, COL.pebble])   # the satyr's moss: mushrooms and vine; bog muck: bits of pond weed
-			if straw[k] == 1: c = specks[0]
-			elif straw[k] == 2: c = specks[1]
+			if straw[k] and straw_at[k] == L:
+				c = specks[straw[k] - 1]
+				if straw[k] == 1: c = c.darkened(0.25 * fposmod(sin(k * 3.7) * 91.7, 1.0))
+				z += 0.0045 * (1.0 - rb); wet *= 0.3
 			if rb > 0:
 				# the rag has thinned this layer: blend toward what's underneath
 				var under: Color = Mud.color(mat_at(L - 1)) if L >= 2 else clean_color(k)
@@ -884,9 +1051,11 @@ func vertex_look(k: int) -> void:
 		elif S < st:
 			c = COL.frogPared if frog[k] else COL.pared.lerp(COL.bar, bar[k] * 0.5)
 		else: c = clean_color(k)
-	var jt := jit[k] * (maxf(0.62, 1.0 + base[k] * 5.5) if inside[k] else 1.0)
-	var v := _pos[k]; v.z = z; _pos[k] = v
+	var jt := lerpf(1.0, jit[k], 0.5) * (maxf(0.62, 1.0 + base[k] * 5.5) if inside[k] else 1.0)
+	_h[k] = z if inside[k] else 9.0
 	_col[k] = Color(c.r * jt, c.g * jt, c.b * jt)
+	_look[k * 4] = clampi(roundi(c.r * jt * 255.0), 0, 255); _look[k * 4 + 1] = clampi(roundi(c.g * jt * 255.0), 0, 255)
+	_look[k * 4 + 2] = clampi(roundi(c.b * jt * 255.0), 0, 255); _look[k * 4 + 3] = roundi(wet * 255.0)
 
 ## The colour of the clean, untouched sole or frog at point k
 func clean_color(k: int) -> Color:
@@ -894,8 +1063,11 @@ func clean_color(k: int) -> Color:
 	if frog[k]:
 		return COL.frog.lerp(COL.cleft, cleft[k] * 0.85)
 	# a creamy sole, smudged grey here and there (the smudges move with each hoof's seed)
-	var sm := clampf((noise(vpx(i) * 1.6, vpy(j) * 1.6, seed3) - 0.15) * 1.8, 0.0, 0.55)
+	var sm := clampf((cloud[(k + int(seed3[0] * 1900.0)) % (N * N)] - 0.5) * 0.9, 0.0, 0.2)
 	var c: Color = COL.sole.lerp(COL.smudge, sm)
+	# fine fibres running out from the middle, and a little darker toward the wall
+	var px := vpx(i) - 150.0; var py := vpy(j) - 150.0
+	c = c.darkened(0.05 * (0.5 + 0.5 * sin(atan2(py, px) * 46.0 + cloud[k] * 9.0)) + 0.1 * clampf(1.0 - wall_d[k] / 14.0, 0.0, 1.0))
 	c = c.lerp(COL.bar, bar[k] * 0.8)
 	if heel[k] > 0.0:          # a cloven claw's heel bulb: pink in the middle, a grey band round its edge
 		var h := heel[k]
@@ -916,27 +1088,16 @@ func mark_dirty() -> void:
 func _process(_dt: float) -> void:
 	if _dirty: _flush()
 
-## Rebuild the sole mesh after scraping (at most once a frame)
+## Hand the sole's heights and colours to its shader after scraping (at most once a frame)
 func _flush() -> void:
 	_dirty = false
-	var sx := 240.0 / (N - 1) / 300.0 * HS     # 3D distance between grid points, across
-	var sy := -246.0 / (N - 1) / 300.0 * HS    # ... and down (negative: drawing y points down)
-	for j in range(1, N - 1):
-		for i in range(1, N - 1):
-			var k := j * N + i
-			if not inside[k] and not inside[k - 1] and not inside[k + 1] and not inside[k - N] and not inside[k + N]: continue
-			var gx := (_pos[k + 1].z - _pos[k - 1].z) / (2.0 * sx)
-			var gy := (_pos[k + N].z - _pos[k - N].z) / (2.0 * sy)
-			_nrm[k] = Vector3(-gx, -gy, 1.0).normalized()
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _pos
-	arrays[Mesh.ARRAY_NORMAL] = _nrm
-	arrays[Mesh.ARRAY_COLOR] = _col
-	arrays[Mesh.ARRAY_TEX_UV] = _uv
-	arrays[Mesh.ARRAY_INDEX] = _idx
-	_mesh.clear_surfaces()
-	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var hi := Image.create_from_data(N, N, false, Image.FORMAT_RF, _h.to_byte_array())
+	var li := Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, _look)
+	if _h_tex == null:
+		_h_tex = ImageTexture.create_from_image(hi); _look_tex = ImageTexture.create_from_image(li)
+		_sole_mat.set_shader_parameter("height_tex", _h_tex); _sole_mat.set_shader_parameter("look_tex", _look_tex)
+	else:
+		_h_tex.update(hi); _look_tex.update(li)
 
 
 # ---------- scraping ----------
@@ -957,7 +1118,7 @@ func hit(ray_from: Vector3, ray_dir: Vector3) -> Dictionary:
 	var cj := (py - 28.0) / 246.0 * (N - 1)
 	var i := roundi(ci); var j := roundi(cj)
 	if i < 0 or j < 0 or i >= N or j >= N or not inside[j * N + i]: return {}
-	var local := Vector3(p.x, p.y, z0 + _pos[j * N + i].z)
+	var local := Vector3(p.x, p.y, z0 + _h[j * N + i])
 	return {"ci": ci, "cj": cj, "point": global_transform * local}
 
 ## One step of the pick at grid position (ci, cj) (demo scrapeAt).

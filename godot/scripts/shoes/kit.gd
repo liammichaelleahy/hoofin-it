@@ -7,6 +7,8 @@ extends RefCounted
 ## Ports the demo's canvas textures (shoeTex, gritTex, gripTex, woodTex, glowTex, speckle),
 ## steelMat, and the RIM.plane raycast used by handleShoeOff / handleTrimMove / handleNail.
 
+const Pix := preload("res://scripts/look/pix.gd")
+
 const NAIL_AT := [0.13, 0.23, 0.33, 0.67, 0.77, 0.87]   # where the nails sit along the shoe (0 = one heel, 1 = the other)
 const NAIL_HALF := [0.14, 0.28, 0.42]   # a half-shoe's three (the ox's), from the outside heel toward the toe (shoe.gd nail_fracs)
 ## One pose for every tool in hand (Liam, Dec 4, after the tools were each angled their own way;
@@ -79,27 +81,14 @@ static func _finish(img: Image) -> ImageTexture:
 static func shoe_tex(rusty: bool, holes: Array = NAIL_AT) -> ImageTexture:
 	var key := ("shoe_rust" if rusty else "shoe_steel") + ("" if holes == NAIL_AT else str(holes))
 	if _cache.has(key): return _cache[key]
-	var W := 512; var H := 64
-	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
-	if rusty:
-		img.fill(Color("7d6e64"))
-		speckle(img, 2200, ["a86a38", "5a4c44", "c0844a", "8f857c", "6a5444"], 1, 4, 0.3, 0.85)
-	else:
-		for y in H:
-			var t := float(y) / (H - 1)
-			var c := Color("eef1f4").lerp(Color("c9ced5"), t / 0.45) if t < 0.45 else Color("c9ced5").lerp(Color("a3aab3"), (t - 0.45) / 0.55)
-			for x in W: img.set_pixel(x, y, c)
-		for i in 260:
-			var py := randf_range(0, H); var px := randf_range(0, W)
-			line(img, Vector2(px, py), Vector2(px + randf_range(20, 90), py + randf_range(-1, 1)), Color(1, 1, 1, randf_range(0.08, 0.25)))
-	var gy := roundi(H * 0.3)
-	rect(img, 0, gy - 5, W, 10, Color8(28, 20, 16, 204) if rusty else Color8(70, 76, 86, 217))
-	rect(img, 0, gy + 5, W, 2, Color8(150, 100, 60, 89) if rusty else Color8(255, 255, 255, 178))
-	var edge := Color(0, 0, 0, 0.3) if rusty else Color8(40, 44, 50, 89)
-	rect(img, 0, 0, W, 3, edge)
-	rect(img, 0, H - 4, W, 4, edge)
+	# painted by blender/textures/build.py; the nail holes go in here, since they move with the shoe
+	var img: Image = load("res://look/tex/shoe_%s.png" % ("rust" if rusty else "steel")).get_image()
+	if img.is_compressed(): img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var W := img.get_width(); var H := img.get_height()
+	var gy := roundi(H * 0.315)
 	for f in holes:
-		rect(img, f * W - 6, gy - 6, 12, 12, Color("141210"))
+		rect(img, f * W - 6, gy - 4, 12, 7, Color("1c1418"))
 	_cache[key] = _finish(img)
 	return _cache[key]
 
@@ -193,13 +182,26 @@ static func trim_mat() -> StandardMaterial3D:
 	_cache.trim = m
 	return m
 
+## Painted pixels for each unit of length in the camera's space, for every tool in hand, so their pixels
+## are all one size on screen however big each model is drawn (the hoof's are 160: a tool's are a bit finer).
+const TOOL_PIXELS := 200.0
+## Tools are lit by the whole barn at once, so bright steel would wash out to plain white: this brings them down
+const TOOL_TINT := Color(0.78, 0.79, 0.86)
+
+## A painted Blender model (blender/lib/paint.py), scaled by s, given its painted-pixel materials,
+## drawn on top of the hoof. Models made of ordinary materials are left alone (as_hand_tool does those).
+static func paint_tool(model: Node, s: float) -> void:
+	Pix.paint_model(model, TOOL_PIXELS * 0.01 * s, {"on_top": true, "tint": TOOL_TINT, "levels": 10.0, "dither": 0.36, "spec": 0.1})
+
 ## Turn a hand tool's model into one that draws on top of the hoof (like the demo's second
 ## render pass): every material gets squeezed toward the camera, and the tool casts no shadow.
-static func as_hand_tool(root: Node) -> void:
+## Painted models get their painted pixels here too, sized by how big each part is drawn.
+static func as_hand_tool(root: Node, s := 1.0) -> void:
+	if root is Node3D: s *= (root as Node3D).basis.get_scale().x
 	for c in root.get_children():
 		if c is MeshInstance3D:
 			c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var m: BaseMaterial3D = c.material_override
+			var m := c.material_override as BaseMaterial3D
 			if m:
 				m = m.duplicate()
 				m.use_z_clip_scale = true
@@ -208,13 +210,17 @@ static func as_hand_tool(root: Node) -> void:
 			elif c.mesh:
 				# a Blender model's materials live on its mesh: squeeze a copy of each one
 				for i in c.mesh.get_surface_count():
+					if c.get_surface_override_material(i) is ShaderMaterial: continue     # painted already
 					var sm := c.mesh.surface_get_material(i) as BaseMaterial3D
+					if sm and sm.resource_name.begins_with("painted_"):
+						paint_tool(c, s * c.basis.get_scale().x)
+						break
 					if sm:
 						sm = sm.duplicate()
 						sm.use_z_clip_scale = true
 						sm.z_clip_scale = TOOL_Z_CLIP
 						c.set_surface_override_material(i, sm)
-		as_hand_tool(c)
+		as_hand_tool(c, s)
 
 
 # ---------- meshes ----------

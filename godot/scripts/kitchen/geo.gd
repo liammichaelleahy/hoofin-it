@@ -181,6 +181,14 @@ static func sphere(r: float, ws := 12, hs := 8, p_start := 0.0, p_len := TAU, t_
 	_commit(am, d.v, d.n, d.uv, d.idx)
 	return am
 
+## A ball with soft bumps, like a scoop of ice cream
+static func lumpy(r: float, ws := 14, hs := 10) -> ArrayMesh:
+	var d := sphere_data(r, ws, hs)
+	for i in d.v.size():
+		var p: Vector3 = d.v[i]
+		d.v[i] = p * (1.0 + 0.07 * sin(p.x / r * 5.0 + 1.0) * cos(p.z / r * 4.0) + 0.05 * sin(p.y / r * 9.0))
+	return from_data(d)
+
 ## The raw points of a sphere, for shapes that bend it first (the heads)
 static func sphere_data(r: float, ws := 12, hs := 8, p_start := 0.0, p_len := TAU, t_start := 0.0, t_len := PI) -> Dictionary:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array()

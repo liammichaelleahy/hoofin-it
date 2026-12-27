@@ -36,7 +36,7 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 - `scripts/ui/*`: HUD (with the goal bar), cover (title, cards), tool shed, pause menu, intro, the arrival badge.
 - `scripts/kitchen/*`, `scripts/ending/*`; Blender models in `blender/`.
 
-**Self-tests:** `-- --shot` (add `--full` for the full game), `-- --test-ui`, `-- --test-save`, `-- --test-unlock`, `-- --test-unshod`, `-- --test-tug`, `-- --hoof=all`, `--headless ... -- --test-arrivals` (prints how 2,000 pretend days go), `-- --scene=kitchen --test-kitchen`, `-- --scene=ending --test-ending`. Screenshots land in `~/Library/Application Support/Godot/app_userdata/Hoofin' It/` on the MacBook. Every new system gets a self-test flag the same way.
+**Self-tests** (run the ones that take pictures in a window, one at a time: with `--headless`, `--test-save`, `--test-unlock` and `--test-unshod` wait forever): `-- --shot` (add `--full` for the full game), `-- --test-ui`, `-- --test-save`, `-- --test-unlock`, `-- --test-unshod`, `-- --test-tug`, `-- --hoof=all`, `--headless ... -- --test-arrivals` (prints how 2,000 pretend days go), `-- --scene=kitchen --test-kitchen`, `-- --scene=ending --test-ending`. Screenshots land in `~/Library/Application Support/Godot/app_userdata/Hoofin' It/` on the MacBook. Every new system gets a self-test flag the same way.
 
 *Below: the original milestones, kept as the record of what was decided and built. Where they disagree with the above, the above wins.*
 

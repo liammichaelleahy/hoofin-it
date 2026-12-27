@@ -98,6 +98,7 @@ func _build_ui() -> void:
 	root.add_child(shade)
 	# the voice: big italic words, low on the screen
 	voice = Look.label("", Look.display(), 30, Color("fff3d6"))
+	Look.outline(voice)
 	voice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	voice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	voice.add_theme_color_override("font_shadow_color", Color(0.2, 0.1, 0.0, 0.8))
@@ -119,9 +120,9 @@ func _build_ui() -> void:
 	choice.modulate.a = 0.0
 	choice.visible = false
 	for o in [["Join them on Olympus", "primary", _ascend], ["Stay, and open " + Game.brand, "", _stay]]:
-		var b := Look.button(o[0], o[1], true)
+		var b := Look.big_letters(Look.button(o[0], o[1], true))
 		b.name = String(o[0]).split(",")[0].replace(" ", "")
-		b.custom_minimum_size = Vector2(360, 50)
+		b.custom_minimum_size = Vector2(440 if Look.painted() else 360, 54 if Look.painted() else 50)
 		var fn: Callable = o[2]
 		b.pressed.connect(func():
 			Sfx.play("click")

@@ -20,3 +20,6 @@ godot/export/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Python leftovers
+__pycache__/

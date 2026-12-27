@@ -12,13 +12,20 @@ extends Node3D
 ## This file builds look A, the first people. Looks B and C (the low-poly PS2-style people, Dec 14)
 ## are built by person_lowpoly.gd into the same joints; `look` says which one build() makes, and the
 ## P key in the ending (or -- --people=b) switches (person_looks.gd).
+## Look D, "painted" (Dec 23, the default), is made in Blender and moved by person_painted.gd, which this
+## file hands over to wherever you see `painted`.
 
 const Geo = preload("res://scripts/kitchen/geo.gd")
 const ST = preload("res://scripts/ending/shop_textures.gd")
 const PainterScript = preload("res://scripts/kitchen/painter.gd")
 const LowPoly = preload("res://scripts/ending/person_lowpoly.gd")
+const Painted = preload("res://scripts/ending/person_painted.gd")
 
-static var look := "a"    # which look build() makes: "a" (the first people), "b" or "c"
+static var look := "d"    # which look build() makes: "a" (the first people), "b", "c" or "d" (painted)
+
+var painted: Painted = null   # look D's own code (null in the other looks)
+var pose_name := "stand"  # "stand", "ask" (a hand out for the cone) or "hold" (the cone up by the face)
+var pose_k := 1.0         # how far into that pose, 0..1
 
 var legs := []            # the two thigh joints
 var s_ := 1.0             # the body scale, kept for grip()
@@ -27,6 +34,7 @@ var head: Node3D
 var head_top := 0.0       # height of the top of the head
 var phase := 0.0          # walking rhythm
 var base := 0.0           # extra height (for hopping)
+var floor_y := 0.0        # how high the thing under their feet is (the kid's step stool)
 var walk := 0.0           # walking speed (0 = standing)
 var faces := {}           # "open", "blink", "grin" -> texture
 var head_mat: StandardMaterial3D
@@ -58,6 +66,11 @@ func build(o: Dictionary, painter: PainterScript) -> void:
 	rotation_order = EULER_ORDER_XYZ
 	desc = o
 	built_look = look
+	if look == "d":
+		painted = Painted.new()
+		painted.build(self, o)
+		blink_t = randf_range(1, 4)
+		return
 	if look != "a":
 		LowPoly.build(self, o, painter, look)
 		phase = randf_range(0, 6)
@@ -228,13 +241,50 @@ func build(o: Dictionary, painter: PainterScript) -> void:
 ## Change the face: "open", "blink" or "grin"
 func set_mood(m: String) -> void:
 	mood = m
-	head_mat.albedo_texture = faces[m]
+	_face(m)
+
+func _face(m: String) -> void:
+	if painted: painted.set_face(m)
+	else: head_mat.albedo_texture = faces[m]
+
+## Take up a pose, k of the way (0..1). "ask" follows "stand", and "hold" follows "ask"
+func strike(name: String, k := 1.0) -> void:
+	pose_name = name
+	pose_k = k
+	if painted: return                       # (person_painted.gd reads these every frame)
+	var arm: Node3D = arms[1]
+	var el: Node3D = arm.get_meta("elbow")
+	var h := hand(1)
+	if name == "ask":
+		# a hand held out low for the cone, elbow bent (Liam, Dec 13: a straight arm held up read as a salute)
+		arm.rotation.x = -0.7 * k
+		el.rotation.x = lerpf(-0.18, -0.7, k)
+	elif name == "hold":
+		# the cone hugged up by the face, elbow bent (Liam, Dec 13: no straight arm up)
+		arm.rotation.x = lerpf(-0.7, -1.1, k)
+		arm.rotation.z = lerpf(0.1, -0.25, k)
+		el.rotation.x = lerpf(-0.7, -1.3, k)
+		# the fist: knuckles stacked up and down so the fingers wrap a standing cone, pointing out at you
+		h.basis = Basis()
+		var q0 := h.global_basis.get_rotation_quaternion()
+		var q1 := Basis(Vector3.UP, Vector3(1, 0, 0), Vector3(0, 0, -1)).get_rotation_quaternion()
+		h.global_basis = Basis(q0.slerp(q1, k))
+
+## Where the middle of the cone goes while hand 1 holds it, and how big the cone is drawn
+func cone_spot() -> Vector3:
+	return painted.grip_at() if painted else hand(1).to_global(grip_point()) + Vector3(0, 0.012, 0)
+
+func cone_size() -> float:
+	return 1.5 if painted else 1.0
 
 ## Close hand i round something (k from 0 = open to 1 = a fist round a cone). The thing held sits at
 ## grip_point(i).
 ## radii: how thick the held thing is at each finger (4 numbers); the fingers curl into rings that fit it.
 func grip(i: int, k: float, radii: Array = []) -> void:
 	grip_args = [i, k, radii]
+	if painted:
+		painted.close_fist(k)
+		return
 	var h := hand(i)
 	var fingers: Array = h.get_meta("fingers")
 	# looks B and C build the hand inside a node scaled hs times (look A: the hand itself, hs = 1),
@@ -291,10 +341,14 @@ func hand(i: int) -> Node3D:
 ## Walk cycle, little head sway and blinking, every frame (demo: updateShop + blinkPeople)
 func animate(dt: float) -> void:
 	if not visible: return
+	if painted:
+		painted.animate(dt)
+		_blink(dt)
+		return
 	phase += dt * 2
 	var sw := sin(phase * walk * 0.5) * 0.42 if walk > 0 else 0.0
 	# (looks B and C hang the shoes on the legs, so the body dips as a leg swings to keep feet down)
-	position.y = base + absf(sin(phase * walk)) * 0.03 - leg_len * (1.0 - cos(sw))
+	position.y = floor_y + base + absf(sin(phase * walk)) * 0.03 - leg_len * (1.0 - cos(sw))
 	legs[0].rotation.x = sw
 	legs[1].rotation.x = -sw
 	if walk > 0:
@@ -302,11 +356,14 @@ func animate(dt: float) -> void:
 		arms[1].rotation.x = sw * 0.7
 	head.rotation.z = sin(phase * 0.5) * 0.04
 	head.rotation.y = sin(phase * 0.23) * 0.08
+	_blink(dt)
+
+func _blink(dt: float) -> void:
 	if mood == "grin": return
 	blink_t -= dt
 	if blink_t <= 0 and not blinking:
-		head_mat.albedo_texture = faces.blink
+		_face("blink")
 		blink_t = 0.12; blinking = true
 	elif blink_t <= 0 and blinking:
-		head_mat.albedo_texture = faces.open
+		_face("open")
 		blinking = false; blink_t = randf_range(2, 5)

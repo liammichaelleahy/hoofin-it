@@ -18,6 +18,7 @@ extends Node3D
 const TOO_FAST := 2.1        # mouse speed (pixels per millisecond) where the pick starts skipping
 const BIG_HOOF := 1.22       # hooves bigger than this (the moose's) pull the camera back a touch (_place_camera)
 const HoofScript := preload("res://scripts/hoof.gd")
+const Clods := preload("res://scripts/barn/clods.gd")
 const Shapes := preload("res://scripts/barn/shapes.gd")
 const Picks := preload("res://scripts/barn/picks.gd")
 const ToolLayer := preload("res://scripts/barn/tool_layer.gd")
@@ -67,7 +68,6 @@ var debris := []             # bits of mud flying off: {node, vel, spin, life}
 var layer_mats := {}
 var tweezers: Node          # the extraction tool (barn/tweezers.gd), full game
 var stuck: Node             # stones wedged in the mud (barn/stuck.gd), full game
-var crumb_mesh := Shapes.tetra(0.012)
 var feather_mat: StandardMaterial3D     # the pegasus's feathers (_flutter)
 
 # the camera's resting spot, its gentle sway, and a shake when something jolts (demo animate loop)
@@ -109,6 +109,7 @@ func _ready() -> void:
 	enter_barn()
 	if "--shot" in OS.get_cmdline_user_args(): _self_test()
 	if "--hoof=all" in OS.get_cmdline_user_args(): _hoof_sheet()
+	preload("res://scripts/look/hoof_lab.gd").start(self)
 	if "--pick-looks" in OS.get_cmdline_user_args(): _pick_looks()
 	if "--trim-looks" in OS.get_cmdline_user_args(): _trim_looks()
 	if "--rasp-looks" in OS.get_cmdline_user_args(): _rasp_looks()
@@ -315,19 +316,17 @@ func pick_r() -> float:
 	return Game.tool_tier("pick").r
 
 ## Material for a crumb of this mud material (or "pared" sole)
-func layer_mat(layer: String) -> StandardMaterial3D:
-	if layer == "rainbow":
-		# the unicorn's crust sparkles off in every colour (Liam, Dec 13)
-		var hue := randi() % 6
-		if not layer_mats.has("rainbow%d" % hue):
-			var m := Shapes.mat(Color.from_hsv(hue / 6.0, 0.5, 1.0), 0.3)
-			m.emission_enabled = true; m.emission = Color.from_hsv(hue / 6.0, 0.5, 1.0); m.emission_energy_multiplier = 0.5
-			layer_mats["rainbow%d" % hue] = m
-		return layer_mats["rainbow%d" % hue]
-	if not layer_mats.has(layer):
-		var c: Color = Mud.color(layer) if Mud.MATERIALS.has(layer) else HoofScript.COL.get(layer, Mud.color("packed"))
-		layer_mats[layer] = Shapes.mat(c, 0.85)
-	return layer_mats[layer]
+func layer_mat(layer: String, on_top := false) -> Material:
+	var key := layer + ("+" if on_top else "")
+	if layer == "rainbow":          # the unicorn's crust sparkles off in every colour (Liam, Dec 13)
+		key += str(randi() % 6)
+	if not layer_mats.has(key):
+		if layer == "rainbow":
+			var c := Color.from_hsv(int(key[-1]) / 6.0, 0.5, 1.0)
+			layer_mats[key] = Clods.mud(c, on_top, c * 0.5)
+		else:
+			layer_mats[key] = Clods.mud(Mud.color(layer) if Mud.MATERIALS.has(layer) else HoofScript.COL.get(layer, Mud.color("packed")), on_top)
+	return layer_mats[key]
 
 
 # ---------- mouse ----------
@@ -490,20 +489,20 @@ func update_meter() -> void:
 func grow_chunk(amount: float, layer: String) -> void:
 	if chunk == null:
 		chunk = MeshInstance3D.new()
-		chunk.mesh = Shapes.rock(1.0, Vector2(0.75, 1.25), Vector2(0.75, 1.2), Vector2(0.35, 0.55))
+		chunk.mesh = Clods.clod()
 		chunk.rotation = Vector3(randf(), randf(), randf_range(0, 6))
 		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		chunk_amt = 0
 		cam.add_child(chunk)
 	chunk_amt += amount
-	chunk.material_override = ToolLayer.layered(layer_mat(layer))    # drawn over the hoof while on the pick
+	chunk.material_override = layer_mat(layer, true)    # drawn over the hoof while on the pick
 	chunk.set_meta("layer", layer)
-	chunk.scale = Vector3.ONE * (0.008 + sqrt(chunk_amt) * 0.0038)
+	chunk.scale = Vector3.ONE * (0.008 + sqrt(chunk_amt) * 0.0038) * Clods.CHUNK
 	if chunk_amt > 90: break_chunk(true)
 
 func _place_chunk() -> void:
 	if chunk == null: return
-	var r := chunk.scale.x
+	var r := chunk.scale.x / Clods.CHUNK
 	chunk.position = pick.position + chunk_dir * (r * 1.1 + 0.008) + Vector3(0, 0, 0.006)
 	chunk.rotation.z += 0.02
 
@@ -530,9 +529,9 @@ func break_chunk(mid: bool) -> void:
 
 func spawn_crumb(at: Vector3, vel: Vector3, mat: Material, size: float) -> void:
 	var m := MeshInstance3D.new()
-	m.mesh = crumb_mesh
+	m.mesh = Clods.clod()
 	m.material_override = mat
-	m.scale = Vector3.ONE * size
+	m.scale = Vector3.ONE * size * Clods.CRUMB
 	add_child(m)
 	m.global_position = at
 	m.rotation = Vector3(randf_range(0, 6), randf_range(0, 6), randf_range(0, 6))

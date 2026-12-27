@@ -9,9 +9,16 @@ extends Node3D
 ## (the vertex part of updatePeel).
 
 const Kit := preload("res://scripts/shoes/kit.gd")
+const Pix := preload("res://scripts/look/pix.gd")
 
 const WEB := 0.085        # how wide the shoe is (demo: SHOE_WEB)
-const THICK := 0.02       # how thick it is
+const THICK := 0.034      # how thick it is (about 5 mm)
+## Its shape cut across, from the outer foot round over the face to the inner foot: how far in from the
+## outer edge (0..1 of the web), how high (0..1 of the thickness) and where that is on its picture.
+## The dip is the fuller, the groove the nails sit in; it fades out at the toe and the heels.
+const PROFILE := [[0.0, 0.0, 0.0], [0.0, 0.72, 0.09], [0.0, 0.72, 0.09], [0.08, 1.0, 0.14], [0.08, 1.0, 0.14], [0.21, 1.0, 0.24], [0.21, 1.0, 0.24], [0.25, 0.5, 0.27],
+	[0.25, 0.5, 0.27], [0.36, 0.5, 0.36], [0.36, 0.5, 0.36], [0.4, 1.0, 0.39], [0.4, 1.0, 0.39], [0.9, 1.0, 0.86], [0.9, 1.0, 0.86], [1.0, 0.72, 0.91], [1.0, 0.72, 0.91], [1.0, 0.0, 1.0]]
+const RING := 18          # corners in that (each edge has its own pair, so it stays crisp)
 
 var pts := PackedVector3Array()   # the nail line: one point per sample, on top of the shoe (shoe space)
 var outs := []                    # outward direction at each sample (Vector2)
@@ -38,27 +45,27 @@ func build(rim: Node3D, height_at: Callable, mat: Material, loop := 0) -> void:
 		var web := WEB * (1.0 - 0.3 * pow(absf(2.0 * u - 1.0), 3))
 		var b: float = height_at.call(n)
 		var o := O + d * 0.005
-		var inn := o - d * web
-		# 0-1 top (inner -> outer), 2-3 outer side, 4-5 bottom, 6-7 inner side
-		var corners := [Vector3(inn.x, inn.y, b + THICK), Vector3(o.x, o.y, b + THICK), Vector3(o.x, o.y, b + THICK), Vector3(o.x, o.y, b),
-			Vector3(o.x, o.y, b), Vector3(inn.x, inn.y, b), Vector3(inn.x, inn.y, b), Vector3(inn.x, inn.y, b + THICK)]
-		var vs := [0.0, 1.0, 1.0, 0.9, 0.9, 0.0, 0.0, 0.1]
-		for v in 8:
-			_pos.append(corners[v])
-			_uv.append(Vector2(u, 1.0 - vs[v]))     # flipped: the demo's textures were upside down
+		var groove := smoothstep(0.06, 0.1, u) * smoothstep(0.42, 0.38, u) if u < 0.5 else smoothstep(0.94, 0.9, u) * smoothstep(0.58, 0.62, u)
+		if rim.counts.size() > 1: groove = smoothstep(0.03, 0.08, u) * smoothstep(0.97, 0.92, u)
+		for c in PROFILE:
+			var hh: float = c[1] if c[1] != 0.5 else lerpf(1.0, 0.5, groove)
+			var q := o - d * web * float(c[0])
+			_pos.append(Vector3(q.x, q.y, b + THICK * hh))
+			_uv.append(Vector2(u, c[2]))
 		pts.append(Vector3(o.x - d.x * web * 0.3, o.y - d.y * web * 0.3, b + THICK))
 		outs.append(rim.out_dir(n))
 	for i in L - 1:
-		var a := i * 8; var c := (i + 1) * 8
-		for f in 4:
+		var a := i * RING; var c := (i + 1) * RING
+		for f in RING / 2:
 			var p := a + f * 2; var q := c + f * 2
-			_idx.append_array([p, q, p + 1, p + 1, q, q + 1])
+			_idx.append_array([p, p + 1, q, p + 1, q + 1, q])
 	# square-cut heel ends
 	for i in [0, L - 1]:
 		var a := _pos.size()
-		for v in [0, 1, 3, 5]:
-			_pos.append(_pos[i * 8 + v]); _uv.append(Vector2(0.5, 0.5))
-		_idx.append_array([a, a + 1, a + 2, a, a + 2, a + 3])
+		for v in RING:
+			_pos.append(_pos[i * RING + v]); _uv.append(Vector2(0.02, 0.3 + 0.4 * PROFILE[v][1]))
+		for v in range(1, RING - 1):
+			_idx.append_array([a, a + v, a + v + 1] if i == 0 else [a, a + v + 1, a + v])
 	_col.resize(_pos.size()); _col.fill(Color(1 / 1.35, 1 / 1.35, 1 / 1.35))
 	base = _pos.duplicate()
 	Kit.fill_mesh(_mesh, _pos, _col, _uv, _idx)
@@ -91,16 +98,9 @@ static func nail_fracs(rim: Node3D, loop: int) -> Array:
 
 ## Turn a texture into a shoe material. Vertex colors are stored at 1/1.35 so they can brighten
 ## the shoe up to 1.35x where it's lifted, as the demo did.
-static func shoe_mat(tex: Texture2D, tint: Color, rough: float, metal: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex
-	m.albedo_color = Color(tint.r * 1.35, tint.g * 1.35, tint.b * 1.35)
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = rough
-	m.metallic = metal
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
+static func shoe_mat(tex: Texture2D, tint: Color, rough: float, metal: float) -> ShaderMaterial:
+	return Pix.mat(tex, Vector2(340, 18), {"tint": Color(tint.r * 1.35, tint.g * 1.35, tint.b * 1.35), "vcol": true, "vcol_srgb": true,
+		"rough": rough, "metal": metal, "spec": 0.5, "two_sided": true, "levels": 10.0})
 
 ## The peeled stretches lift and spread off the wall, curling more toward the free end.
 ## fl / fr are the first and last samples still stuck down. (demo: updatePeel)
@@ -119,8 +119,8 @@ func lift(lifts: PackedFloat32Array) -> void:
 	var L := pts.size()
 	for v in _pos.size():
 		var smp: int
-		if v < L * 8: smp = v / 8
-		elif v < L * 8 + 4: smp = 0
+		if v < L * RING: smp = v / RING
+		elif v < L * RING + RING: smp = 0
 		else: smp = L - 1
 		var lf: float = lifts[smp]
 		var o: Vector2 = outs[smp]

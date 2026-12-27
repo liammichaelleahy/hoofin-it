@@ -1,16 +1,16 @@
 extends RefCounted
-## Switching the ending's people between looks A, B and C (person.gd, person_lowpoly.gd), and a
+## Switching the ending's people between looks A, B, C and D (person.gd, person_lowpoly.gd, person_painted.gd), and a
 ## picture sheet to compare them. ending.gd calls in here with a few one-line hooks.
 ##
-##   -- --people=b        start the ending with look B (a = the first people, the default)
-##   P in the ending      the next look (A -> B -> C -> A); the people are rebuilt where they stand,
+##   -- --people=b        start the ending with look B (d = painted, the default)
+##   P in the ending      the next look (D -> A -> B -> C -> D); the people are rebuilt where they stand,
 ##                        in the same pose. While someone is moving (walking in, hopping, taking the
 ##                        cone) the switch waits until they stop.
 ##   -- --scene=ending --people-shots      pictures of every look from a few angles, then quits
 ##                        (user://people_shot_<look>_<view>.png)
 
 const PersonScript = preload("res://scripts/ending/person.gd")
-const LOOKS := ["a", "b", "c"]
+const LOOKS := ["a", "b", "c", "d"]
 
 static var pending := ""          # a look waiting to be switched to
 static var _swap_tested := false
@@ -74,12 +74,9 @@ static func swap(e: Node, l: String) -> void:
 		e.shop.add_child(p)
 		p.transform = old.transform
 		p.visible = old.visible
-		p.walk = old.walk; p.base = old.base; p.phase = old.phase
+		p.walk = old.walk; p.base = old.base; p.floor_y = old.floor_y; p.phase = old.phase
 		p.set_mood(old.mood)
-		for a in 2:
-			p.arms[a].rotation = old.arms[a].rotation
-			p.arms[a].get_meta("elbow").rotation = old.arms[a].get_meta("elbow").rotation
-			p.hand(a).basis = old.hand(a).basis.orthonormalized()
+		if old.pose_name != "stand": p.strike(old.pose_name, old.pose_k)
 		if not old.grip_args.is_empty():
 			p.grip(old.grip_args[0], old.grip_args[1], old.grip_args[2])
 		e.spots[i][0] = p
@@ -89,13 +86,29 @@ static func swap(e: Node, l: String) -> void:
 	e.kid = map[e.kid]; e.mom = map[e.mom]; e.dad = map[e.dad]
 	for b in e.ui.bubbles:
 		if map.has(b.person): b.person = map[b.person]
+	introduce(e)
+	for p in e.people: p.animate(0.0)
 	if held:
 		var hand: Node3D = e.kid.hand(1)
-		cone.global_basis = Basis()
-		cone.global_position = hand.to_global(e.kid.grip_point()) + Vector3(0, 0.012, 0)
+		cone.global_basis = Basis.from_scale(Vector3.ONE * e.kid.cone_size())
+		cone.global_position = e.kid.cone_spot()
 		cone.reparent(hand, true)
 	for old in map.keys(): old.queue_free()
 	print("people: look ", l.to_upper())
+
+## Look D: tell the family about each other (mom's hand goes on the kid's shoulder) and what to look at
+static func introduce(e: Node) -> void:
+	if e.mom.painted and e.kid.painted: e.mom.painted.friend = e.kid.painted
+
+static func glance(e: Node) -> void:
+	if e.kid == null or e.kid.painted == null: return
+	var you: Vector3 = e.cam.global_position
+	var face: Vector3 = e.kid.global_position + Vector3(0, 1.0, 0)
+	var s := Time.get_ticks_msec() * 0.001
+	e.kid.painted.look_at = you if e.state != "served" else (e.cone.global_position if fposmod(s, 5.0) < 2.4 else you)
+	# the grown-ups look at you, and down at the kid now and then
+	e.mom.painted.look_at = face if fposmod(s, 9.0) < 3.0 or (e.state == "served" and fposmod(s, 6.0) < 3.0) else you
+	e.dad.painted.look_at = face if fposmod(s + 4.0, 11.0) < 2.6 else you
 
 
 ## Self-test (with --test-ending): once the kid holds the cone, switch looks twice and photograph the
@@ -138,6 +151,7 @@ static func shots(e: Node) -> void:
 		s[0].visible = true
 		s[0].position = s[1]
 		s[0].walk = 0
+	e.kid.floor_y = e.STEP
 	var only := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--people="): only = a.trim_prefix("--people=")
@@ -167,16 +181,20 @@ static func shots(e: Node) -> void:
 		# whole bodies from the side of the shop (the counter hides their legs from behind it)
 		_view(e, Vector3(2.7, 1.1, -0.2), Vector3(0.2, 0.8, -1.0))
 		await _shot(e, l + "_7_side")
-		_view(e, Vector3(2.3, 1.5, -2.3), Vector3(0.1, 0.9, -0.9))
+		_view(e, Vector3(1.9, 1.35, -2.25), Vector3(0.1, 0.85, -0.9))
 		await _shot(e, l + "_8_back")
 		# mid-stride, from the side (the feet should stay on the floor)
+		e.kid.position.z -= 0.45                  # (off the step stool)
 		for s in e.spots:
+			s[0].floor_y = 0.0
 			s[0].walk = 3
 			s[0].phase = PI / 3.0
 			s[0].animate(0.0)
 		_view(e, Vector3(2.7, 1.1, -0.2), Vector3(0.2, 0.8, -1.0))
 		await _shot(e, l + "_9_walk")
+		e.kid.position.z += 0.45
 		for s in e.spots:
 			s[0].walk = 0
+			s[0].floor_y = e.STEP if s[0] == e.kid else 0.0
 			s[0].animate(0.0)
 	e.get_tree().quit()

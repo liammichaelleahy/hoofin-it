@@ -3,16 +3,18 @@ extends Node
 ## - $World holds whichever scene is on (barn, kitchen, ending...). Switch with Game.goto("kitchen").
 ## - $UI holds everything drawn on top at full sharpness: the PS2 screen effect, the HUD, the
 ##   tool shed, the pause menu, the cover (title screen and day cards) and the intro.
-## - The 3D is drawn at a low resolution (at most 520 lines tall) and scaled up smoothly, which
-##   gives the soft, chunky PS2 look the demo has. The text and buttons stay crisp.
+## - The 3D is drawn at up to 1080 lines, so the painted pixels on the models (look/pix.gd) have clean
+##   edges. (Until Dec 23 it was 520 lines, scaled up softly.) F4 flips the painted-pixel looks.
 ## - The barn clock ticks here (demo: the clock part of loop()), and Esc opens the pause menu.
 ##
 ## The game starts with the Lagan Studios intro and the title screen. For testing:
 ##   -- --scene=kitchen   jump straight into a scene (any other flag also skips the intro and title)
 ##   -- --test-ui         run the front-end self-test (scripts/ui/ui_test.gd)
+##   -- --viewer          open the scene viewer straight away (--test-viewer=... runs its self-test)
 ##   -- --light / --dark  force the title screen's light or dark look
 
-const LOW_RES_HEIGHT := 520.0
+const LOW_RES_HEIGHT := 1080.0
+const Pix := preload("res://scripts/look/pix.gd")
 const Look := preload("res://scripts/ui/look.gd")
 const HudScript := preload("res://scripts/ui/hud.gd")
 const IntroScript := preload("res://scripts/ui/intro.gd")
@@ -22,14 +24,16 @@ const UnlockScript := preload("res://scripts/ui/unlock.gd")
 const DayTalkScript := preload("res://scripts/ui/day_talk.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
+const ViewerScript := preload("res://scripts/ui/scene_viewer.gd")
 const FontSwitchScript := preload("res://scripts/ui/font_switch.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet", "--paper", "--ui-gallery", "--viewer"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
 
 var fx: ColorRect
 var hud: Control
+var fonts: Node                # fonts, and F6's flip between the menus' looks
 var day_talk: Control
 var shed: Control
 var unlock: Control           # the new-animal sunburst moment
@@ -38,12 +42,16 @@ var cover: Control
 var fader: ColorRect             # the full game's plain fade between scenes (Liam, Dec 5: no day cards)
 var fade_target := 0.0
 var intro: Control = null
+var viewer: CanvasLayer = null   # the scene viewer, while it's open
 var offered_home := false       # the glowing Head home has been offered for this shift
 
 
 func _ready() -> void:
 	# testing: -- --full runs on the full game's rules (until the title's Start button does this)
 	if "--full" in OS.get_cmdline_user_args(): Game.set_mode("full")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pixels="): Pix.set_look(int(a.trim_prefix("--pixels=")))     # 0 painted, 1 chunkier, 2 smooth
+	if "--paper" in OS.get_cmdline_user_args(): Look.set_kit(1)     # the menus' look before the painted pixels (F6)
 	_bake_sounds()
 	RenderingServer.set_default_clear_color(Look.NIGHT)
 	Game.goto_requested.connect(_goto)
@@ -68,7 +76,10 @@ func _ready() -> void:
 				Game.enter_ending()
 			_: _goto(direct)
 	else:
-		show_title(true)
+		var straight := false
+		for a in OS.get_cmdline_user_args(): straight = straight or a == "--viewer" or a.begins_with("--test-viewer=")
+		show_title(not straight)
+		if straight: open_viewer()
 	if "--test-tug" in OS.get_cmdline_user_args():
 		var tt := Node.new()
 		tt.set_script(load("res://scripts/test_tug.gd"))
@@ -97,6 +108,11 @@ func _ready() -> void:
 		ts.set_script(load("res://scripts/test_save.gd"))
 		ts.set("main", self)
 		add_child(ts)
+	if "--ui-gallery" in OS.get_cmdline_user_args():
+		var tg := Node.new()
+		tg.set_script(load("res://scripts/ui/gallery.gd"))
+		tg.set("main", self)
+		add_child(tg)
 	if "--test-ui" in OS.get_cmdline_user_args():
 		var t := Node.new()
 		t.set_script(TestScript)
@@ -109,7 +125,7 @@ func _direct_scene() -> String:
 	var direct := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--scene="): return a.trim_prefix("--scene=")
-		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=")): direct = "barn"
+		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=") or a.begins_with("--pixels=") or a.begins_with("--test-viewer=")): direct = "barn"
 	return direct
 
 ## The front end's own sounds, made in code like the demo's (demo: sfx.coin, sfx.click)
@@ -162,13 +178,27 @@ func _rescale() -> void:
 	var win := get_window()
 	win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	win.content_scale_size = Vector2i.ZERO          # scale by the factor below only
-	win.content_scale_factor = maxf(1.0, h / 720.0)
+	win.content_scale_factor = ui_scale(h, DisplayServer.window_get_size().x)
+
+## How much to grow the cards and text for a window this tall. The painted look goes up in half steps,
+## so each of its pixels (2 points) is always a whole number of screen pixels and stays crisp.
+## A narrow window keeps them smaller: the painted Tool shed is the widest thing, at about 920 points.
+static func ui_scale(h: float, w := INF) -> float:
+	var k := maxf(1.0, h / 720.0)
+	return maxf(1.0, floorf(minf(k, w / 940.0) * 2.0 + 0.02) / 2.0) if Look.painted() else k
+
+## The menus' look was switched (F6): the screens that are laid out differently draw themselves again
+func kit_changed() -> void:
+	_rescale()
+	shed.render()
+	_tooltips()
+	(fader.material as ShaderMaterial).set_shader_parameter("dots", 1.0 if Look.painted() else 0.0)
 
 
 # ---------- the screens on top ----------
 
 func _build_ui() -> void:
-	# the PS2 screen: dark corners and faint scanlines over the 3D (demo: .fx)
+	# softly darker corners over the 3D (demo: .fx; its scanlines went on Dec 23: they blurred the painted pixels)
 	fx = ColorRect.new()
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,12 +207,10 @@ func _build_ui() -> void:
 	mat.shader.code = """
 shader_type canvas_item;
 void fragment() {
-	// vignette: clear in the middle, darkening from 52% of the way out to 50% black in the corners
+	// vignette: clear in the middle, darkening from 60% of the way out to 32% black in the corners
 	float r = length((UV - 0.5) * 2.0) / sqrt(2.0);
-	float vig = clamp((r - 0.52) / 0.48, 0.0, 1.0) * 0.5;
-	// scanlines: one faint dark line every 3 pixels
-	float line = mod(FRAGCOORD.y, 3.0) < 1.0 ? 0.08 : 0.0;
-	COLOR = vec4(0.0, 0.0, 0.0, 1.0 - (1.0 - vig) * (1.0 - line));
+	float vig = clamp((r - 0.6) / 0.4, 0.0, 1.0) * 0.32;
+	COLOR = vec4(0.05, 0.02, 0.08, vig);
 }
 """
 	fx.material = mat
@@ -206,24 +234,54 @@ void fragment() {
 	cover.demo_pressed.connect(_on_demo)
 	cover.kitchen_pressed.connect(_on_kitchen)
 	cover.ending_pressed.connect(_on_ending)
+	cover.viewer_pressed.connect(open_viewer)
 	cover.again_pressed.connect(func(): to_main_menu(true))
 	ui.add_child(cover)
 	fader = ColorRect.new()
 	fader.color = Color(0, 0, 0, 0)
 	fader.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fader.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# painted look: the fade fills in as a pattern of square dots, like an old game's
+	var fm := ShaderMaterial.new()
+	fm.shader = Shader.new()
+	fm.shader.code = """
+shader_type canvas_item;
+uniform float dots = 1.0;
+const float B[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+void fragment() {
+	if (dots > 0.0) {
+		ivec2 p = ivec2(floor(UV / SCREEN_PIXEL_SIZE * SCREEN_PIXEL_SIZE.y * 90.0)) % 4;
+		COLOR.a = step((B[p.y * 4 + p.x] + 0.5) / 16.0, COLOR.a);
+	}
+}
+"""
+	fader.material = fm
 	ui.add_child(fader)
 	# trying out fonts (Dec 13): F2 / F3, --font=N and the pause menu's Fonts and Text buttons
-	var fonts := FontSwitchScript.new()
+	fonts = FontSwitchScript.new()
 	fonts.main = self
 	add_child(fonts)
 	fonts.add_menu_buttons(pause.main_btns)
+	_tooltips()
+
+## The little boxes that name a button when you rest the mouse on it: a dark plate, like the hints
+func _tooltips() -> void:
+	if not Look.painted():
+		get_window().theme = null
+		return
+	var th := Theme.new()
+	th.set_stylebox("panel", "TooltipPanel", Look.piece_box("slot_dark", [12, 6, 14, 6]))
+	th.set_font("font", "TooltipLabel", Look.fit("body", 15)[0])
+	th.set_font_size("font_size", "TooltipLabel", 20)
+	th.set_color("font_color", "TooltipLabel", Color("fff3da"))
+	get_window().theme = th
 
 ## The title screen, with the Lagan Studios intro in front of it first (demo: boot)
 func show_title(with_intro: bool) -> void:
 	for c in world.get_children(): c.queue_free()
 	Game.scene = "cover"
 	hud.set_actions([])
+	hud.modulate.a = 1.0            # the golden nail's moment hides it, and Olympus never brought it back
 	cover.show_title()
 	cover.snap(true)
 	if with_intro:
@@ -259,8 +317,16 @@ func _on_ending() -> void:
 ## Back to the title with a fresh run (demo: toMainMenu reloads the page; Play again shows the intro too)
 func to_main_menu(with_intro: bool) -> void:
 	Game.close_tool_shed()
+	if is_instance_valid(viewer): viewer.leave()
 	Game.reset_run()
 	show_title(with_intro)
+
+## The scene viewer: look at any scene, day, animal or tool without playing to it
+func open_viewer() -> void:
+	if is_instance_valid(viewer): return
+	viewer = ViewerScript.new()
+	viewer.main = self
+	add_child(viewer)
 
 ## Pause (demo: openPause): not over the intro or the title
 func open_pause() -> void:
@@ -325,7 +391,7 @@ func _fade(show: bool) -> void:
 
 func _process(dt: float) -> void:
 	fader.color.a = move_toward(fader.color.a, fade_target, dt / 0.5)
-	hud.visible = not (Game.scene in ["cover", "olympus"])      # Olympus has no money or cards on screen
+	hud.visible = not (Game.scene in ["cover", "olympus"]) and not (is_instance_valid(viewer) and not viewer.show_hud)      # Olympus has no money or cards on screen
 	fx.visible = Game.scene != "cover"
 	Game.tick_clock(minf(dt, 0.05), _hoof_done())
 	# the barn finished its last hoof after the bell: offer the way home (demo: endShift)
@@ -347,6 +413,11 @@ func _input(e: InputEvent) -> void:
 	if e.keycode == KEY_F11 or (e.keycode == KEY_F and e.meta_pressed and e.ctrl_pressed) \
 			or (e.keycode in [KEY_ENTER, KEY_KP_ENTER] and e.alt_pressed):
 		Game.toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
+	if e.keycode == KEY_F4:                      # the painted-pixel looks: painted, chunkier, smooth
+		Pix.set_look(Pix.look + 1)
+		Game.toast.emit("Pixels: " + Pix.LOOKS[Pix.look])
 		get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(intro):

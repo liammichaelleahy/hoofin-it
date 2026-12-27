@@ -806,6 +806,7 @@ for attempt in range(3):
     for v in (KNEE, ANKLE):
         v.x += 0.1 - g
 print(f"KNEE X {KNEE.x:.2f} (size {SIZE})")
-lo, hi = report(parts, outline)
-export()
-render(lo, hi, outline)
+if __name__ == "__main__":          # painted.py borrows the finished shapes
+    lo, hi = report(parts, outline)
+    export()
+    render(lo, hi, outline)

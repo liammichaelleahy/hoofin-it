@@ -5,6 +5,7 @@ extends RefCounted
 ## pintLabelTex, lidTopTex, binLabel, glowTex, softDot, plus brandName, flavorName and pintTitle.
 
 const D = preload("res://scripts/kitchen/draw.gd")
+const Look := preload("res://scripts/ui/look.gd")
 
 const INK := Color("3b2f2a")
 const RED := Color("7a2e2e")
@@ -44,39 +45,43 @@ static func pint_title() -> String:
 
 # ---------- the room ----------
 
-## 256x256: red and cream checker floor (demo: tileTex)
+## 256x256: red and cream checker floor, each tile worn a little lighter toward its middle
 static func tile(c: CanvasItem) -> void:
 	var s := 64
 	for i in 4:
 		for j in 4:
-			D.rect(c, i * s, j * s, s, s, Color("d8cdb6") if (i + j) % 2 else Color("8c4a33"))
-	D.speckle(c, 256, 256, 2500, [Color.BLACK, Color.WHITE], 1, 2, .03, .08)
+			var odd := (i + j) % 2 == 1
+			var base := Color("efdfbb") if odd else Color("b3402f")
+			var k := [0.0, 0.05, -0.04, 0.02][(i * 3 + j * 5) % 4] as float
+			base = base.lightened(k) if k > 0 else base.darkened(-k)
+			D.rect(c, i * s, j * s, s, s, base.darkened(0.2))
+			D.rect(c, i * s + 3, j * s + 3, s - 6, s - 6, base)
+			D.rect(c, i * s + 3, j * s + 3, s - 6, 3, base.lightened(0.22))
+			D.rect(c, i * s + 3, j * s + 3, 3, s - 6, base.lightened(0.14))
+			D.ellipse(c, i * s + 32, j * s + 34, 20, 17, Color(1, 1, 1, .06))
+	D.speckle(c, 256, 256, 500, [Color("3a1420"), Color.WHITE], 1, 3, .04, .12)
 	for k in 5:
-		D.line(c, k * s, 0, k * s, 256, Color("4a3f36"), 2)
-		D.line(c, 0, k * s, 256, k * s, Color("4a3f36"), 2)
+		D.line(c, k * s, 0, k * s, 256, Color("5a3038"), 3)
+		D.line(c, 0, k * s, 256, k * s, Color("5a3038"), 3)
 
-## 256x256: sage wallpaper with faint stripes and little flowers (demo: paperWallTex)
+## 256x256: warm mustard wallpaper with soft stripes and little sprigs of flowers
 static func paper_wall(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 256, 256, Color("5f6b56"))
-	for i in 8:
-		D.rect(c, i * 32, 0, 32, 256, rgba(255, 255, 255, .06) if i % 2 else rgba(0, 0, 0, .05))
-	var y := 16
-	while y < 256:
-		var xx := 16 + (16 if y % 80 else 0)
-		while xx < 256:
-			D.dot(c, xx, y, 3, rgba(230, 214, 170, .35))
-			D.dot(c, xx, y, 1.4, rgba(169, 71, 42, .35))
-			xx += 32
-		y += 40
-	D.speckle(c, 256, 256, 1500, [Color.BLACK], 1, 2, .03, .08)
-
-## 256x256: green cabinet door with a panel and a knob (demo: cabinetTex)
-static func cabinet(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 256, 256, Color("55654d"))
-	D.stroke_rect(c, 18, 18, 220, 220, rgba(20, 28, 16, .6), 4)
-	D.stroke_rect(c, 24, 24, 208, 208, rgba(255, 255, 255, .12), 2)
-	D.dot(c, 214, 128, 7, Color("c9b48a"))
-	D.speckle(c, 256, 256, 1500, [Color.BLACK, Color.WHITE], 1, 2, .03, .07)
+	D.rect(c, 0, 0, 256, 256, Color("c8934a"))
+	for i in 4:
+		D.rect(c, i * 64, 0, 32, 256, Color("bd8541"))
+		D.rect(c, i * 64, 0, 2, 256, Color("a8703a"))
+		D.rect(c, i * 64 + 30, 0, 2, 256, Color("a8703a"))
+	for row in 4:
+		for i in 4:
+			var x := i * 64 + (16 if row % 2 else 48); var y := row * 64 + 30
+			D.line(c, x, y + 4, x, y + 20, Color("5f7a44"), 2.5)
+			D.ellipse(c, x - 5, y + 14, 5, 2.6, Color("6f8c4c"))
+			D.ellipse(c, x + 5, y + 10, 5, 2.6, Color("6f8c4c"))
+			for a in 5:
+				var an := a * TAU / 5 - PI / 2
+				D.dot(c, x + cos(an) * 4.4, y + sin(an) * 4.4, 3.1, Color("ecd198"))
+			D.dot(c, x, y, 2.6, Color("b85a34"))
+	D.speckle(c, 256, 256, 300, [Color("7a4a2a"), Color("f6d890")], 1, 3, .05, .12)
 
 ## 256x64: butcher-block counter top (demo: butcherTex)
 static func butcher(c: CanvasItem) -> void:
@@ -87,25 +92,69 @@ static func butcher(c: CanvasItem) -> void:
 		var xx := randf_range(0, 256)
 		D.line(c, xx, 0, xx + randf_range(-4, 4), 64, rgba(60, 30, 10, .25), 1)
 
-## 256x256: the night outside the window: stars, the moon, hills, the window cross (demo: nightTex)
+## 128x104: the night outside the window: bands of blue, stars, the moon, hills and a far-off barn with its
+## light on. Drawn at the size it shows, one dot a pixel
 static func night(c: CanvasItem) -> void:
-	D.lin_grad(c, Rect2(0, 0, 256, 256), Vector2(0, 0), Vector2(0, 256), [[0.0, Color("0b1430")], [1.0, Color("26365f")]])
-	for i in 60:
-		D.rect(c, randf_range(0, 256), randf_range(0, 180), 1.5, 1.5, Color(1, 1, 1, randf_range(.3, .9)))
-	D.rad_grad(c, 180, 70, 4, 40, [[0.0, rgba(255, 248, 220, 1)], [.35, rgba(255, 248, 220, .95)], [.4, rgba(255, 248, 220, .2)], [1.0, rgba(255, 248, 220, 0)]])
-	D.poly(c, PackedVector2Array([Vector2(0, 256), Vector2(0, 200), Vector2(60, 180), Vector2(120, 205), Vector2(200, 175), Vector2(256, 195), Vector2(256, 256)]), Color("0a0f1c"))
-	D.rect(c, 124, 0, 8, 256, Color("e8dcc2"))
-	D.rect(c, 0, 124, 256, 8, Color("e8dcc2"))
+	var sky := [Color("101a44"), Color("16245a"), Color("1e3270"), Color("2b4585"), Color("405d98"), Color("5f7aa8")]
+	for y in 104:
+		var t := y / 92.0 * 5.0
+		for x in 128:
+			var k := clampi(int(floorf(t + ([0.0, 0.5, 0.75, 0.25][(x % 2) + (y % 2) * 2] - 0.4) * 0.9)), 0, 5)
+			D.rect(c, x, y, 1, 1, sky[k])
+	for i in 46:
+		var sx := (i * 53 + 17) % 128; var sy := (i * 37 + 5) % 62
+		D.rect(c, sx, sy, 1, 1, Color("fff6d8") if i % 3 else Color("a9c4ee"))
+		if i % 11 == 0:
+			for q in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: D.rect(c, sx + q.x, sy + q.y, 1, 1, Color("8fa8d8"))
+	for r in [[17, Color("2c4488")], [14, Color("4a639c")]]: _px_disc(c, 92, 26, r[0], r[1])
+	_px_disc(c, 92, 26, 11, Color("fff3c8"))
+	_px_disc(c, 90, 24, 8, Color("fffdee"))
+	for q in [[96, 29, 2], [89, 31, 2], [95, 21, 1]]: _px_disc(c, q[0], q[1], q[2], Color("ecd9a0"))
+	for x in 128:
+		var y1 := 74.0 + sin(x * 0.055 + 1.0) * 6 + sin(x * 0.13) * 2
+		D.rect(c, x, roundf(y1), 1, 104, Color("22386a"))
+		var y2 := 84.0 + sin(x * 0.04 + 3.4) * 6 + sin(x * 0.17 + 2.0) * 1.4
+		D.rect(c, x, roundf(y2), 1, 104, Color("14234a"))
+		D.rect(c, x, roundf(y2), 1, 1, Color("34508a"))
+	D.rect(c, 26, 78, 15, 10, Color("0d1838"))
+	for k in 6: D.rect(c, 25 + k, 78 - k, 17 - k * 2, 1, Color("0d1838"))
+	D.rect(c, 31, 82, 4, 5, Color("ffc95e"))
+	D.rect(c, 32, 76, 2, 2, Color("ffe49a"))
 
-## 256x256: frosty white inside of the freezer (demo: frostTex)
+static func _px_disc(c: CanvasItem, x: int, y: int, r: int, col: Color) -> void:
+	for j in range(-r, r + 1):
+		var w := int(sqrt(r * r - j * j + r * 0.6))
+		D.rect(c, x - w, y + j, w * 2 + 1, 1, col)
+
+## 128x64: plain waxed card: soft streaks, darker toward the bottom
+static func card(c: CanvasItem) -> void:
+	D.lin_grad(c, Rect2(0, 0, 256, 128), Vector2(0, 0), Vector2(0, 100), [[0.0, Color("f7ebcf")], [1.0, Color("d9bf98")]])
+	D.speckle(c, 256, 128, 260, [Color("fffaf0"), Color("b8946a")], 2, 5, .06, .16)
+
+## 68x84: a crayon drawing of an ice cream cone on a sheet of paper
+static func drawing(c: CanvasItem) -> void:
+	D.rect(c, 0, 0, 68, 84, Color("d8c8a8"))
+	D.rect(c, 1, 1, 65, 81, Color("fdf6e2"))
+	D.poly(c, PackedVector2Array([Vector2(21, 46), Vector2(47, 46), Vector2(34, 74)]), Color("dd9a48"))
+	for k in 3:
+		D.line(c, 25 + k * 7, 47, 33 + k * 3, 64 - k * 5, Color("a8642c"), 1.5)
+		D.line(c, 43 - k * 7, 47, 35 - k * 3, 64 - k * 5, Color("a8642c"), 1.5)
+	D.dot(c, 26, 38, 10, Color("f39aa4")); D.dot(c, 42, 38, 10, Color("fbe3a0")); D.dot(c, 34, 27, 10.5, Color("8a5236"))
+	D.dot(c, 34, 15, 4, Color("d8342c"))
+	D.dot(c, 57, 11, 6, Color("f7c33c"))
+	for k in 5: D.line(c, 8 + k * 11, 79, 10 + k * 11, 75, Color("5f9a48"), 2)
+
+## 256x256: frosty inside of the freezer: pale blue, with drifts of white and deeper blue low down
 static func frost(c: CanvasItem) -> void:
-	D.lin_grad(c, Rect2(0, 0, 256, 256), Vector2(0, 0), Vector2(0, 256), [[0.0, Color("f3f8fb")], [1.0, Color("c3d4e0")]])
-	D.speckle(c, 256, 256, 2500, [Color.WHITE, Color("a9c0d0")], 1, 3, .2, .6)
-	for i in 40:
-		var px := randf_range(0, 256); var py := randf_range(0, 256)
+	D.lin_grad(c, Rect2(0, 0, 256, 256), Vector2(0, 0), Vector2(0, 256), [[0.0, Color("dff0f6")], [0.6, Color("b4d3e4")], [1.0, Color("8fb4d2")]])
+	for i in 60:
+		var x := randf_range(0, 256); var y := randf_range(0, 256); var r := randf_range(5, 18)
+		D.ellipse(c, x, y, r * 1.6, r, Color(1, 1, 1, .10) if i % 3 else rgba(90, 140, 190, .10))
+	for i in 26:
+		var px := randf_range(6, 250); var py := randf_range(6, 250); var l := randf_range(3, 7)
 		for a in 3:
 			var an := a * PI / 3
-			D.line(c, px - cos(an) * 5, py - sin(an) * 5, px + cos(an) * 5, py + sin(an) * 5, rgba(255, 255, 255, .55), 1)
+			D.line(c, px - cos(an) * l, py - sin(an) * l, px + cos(an) * l, py + sin(an) * l, rgba(255, 255, 255, .8), 1.6)
 
 ## 128x256: ribbed plastic lining of the freezer door (demo: linerTex)
 static func liner(c: CanvasItem) -> void:
@@ -117,46 +166,121 @@ static func liner(c: CanvasItem) -> void:
 		i += 12
 	D.stroke_rect(c, 4, 4, 120, 248, rgba(0, 0, 0, .18), 6)
 
-## 64x16: cream with a red stripe (the lid's edge, the badge on the freezer door) (demo: stripeTex)
+## 64x32: the lid's edge: cream and red stripes, with a lit top and a dark foot
 static func stripe(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 64, 16, CREAM)
-	D.rect(c, 0, 5, 64, 6, RED)
+	D.rect(c, 0, 0, 64, 32, Color("fff3d6"))
+	D.rect(c, 0, 0, 32, 32, Color("c33a34"))
+	D.rect(c, 0, 0, 64, 5, Color(1, 1, 1, .3))
+	D.rect(c, 0, 24, 64, 8, rgba(60, 10, 40, .28))
 
 
 # ---------- the pint ----------
 
-## 512x256: the label around the pint: mountains, the shop's name, ICE CREAM, the flavour, frost
-## (demo: pintLabelTex). Only about a third of it faces you, so the text keeps to the middle.
+## 1024x512 (drawn on a 512x256 plan, twice the size): the label around the pint. A striped awning, a sunset
+## over prairie hills with windmills, the shop's name on a red ribbon, the flavour below. Only about a third
+## of it faces you, so the words keep to the middle; the hills run all the way round.
 static func pint_label(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 512, 256, CREAM)
-	D.speckle(c, 512, 256, 2000, [Color("b9a688"), Color.WHITE], 1, 2, .08, .25)
-	c.draw_polyline(PackedVector2Array([Vector2(196, 34), Vector2(220, 16), Vector2(238, 28), Vector2(260, 10), Vector2(288, 32), Vector2(316, 34)]), RED, 3, true)
-	D.rect(c, 0, 44, 512, 104, RED)
-	D.rect(c, 0, 44, 512, 4, Color("5d2222"))
-	D.rect(c, 0, 144, 512, 4, Color("5d2222"))
-	D.stack_text(c, brand_name().to_upper(), 256, 86, 180, 36, 16, D.font(D.SERIF, 700), Color("f6eadb"), 2, 0.95)
-	D.text(c, D.font(D.SANS, 600), 16, "I C E   C R E A M", 256, 136, Color("f6eadb"))
-	D.stack_text(c, flavor_name(), 256, 196, 160, 17, 11, D.font(D.SERIF, 500, true), INK, 4, 1.0)
-	for i in 140:
-		D.dot(c, randf_range(0, 512), randf_range(0, 256), randf_range(.5, 2), Color(1, 1, 1, randf_range(.2, .7)))
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	D.lin_grad(c, Rect2(0, 0, 512, 100), Vector2(0, 14), Vector2(0, 84), [[0.0, Color("6fc0c0")], [0.55, Color("f7dc9c")], [1.0, Color("f9b36a")]])
+	for r in [[34, Color("fbd98a")], [26, Color("fff0b0")], [19, Color("fffbe0")]]: D.dot(c, 256, 66, r[0], r[1])
+	for x in range(0, 512, 2):
+		var w := x / 512.0 * TAU
+		D.rect(c, x, 62 + sin(w * 3 + 0.6) * 7 + sin(w * 7) * 3, 2, 60, Color("d98a4e"))
+		D.rect(c, x, 73 + sin(w * 4 + 2.4) * 5 + sin(w * 9 + 1) * 2, 2, 60, Color("8a9a4a"))
+		D.rect(c, x, 82 + sin(w * 5 + 4.0) * 3, 2, 60, Color("4f7a4a"))
+	for bx in [190, 20, 432]: _barn(c, bx, 84)
+	for bx in [318, 96, 372]:                  # a water windmill: a tall lattice tower, a round fan and its tail
+		for q in [-7.0, 7.0]: D.line(c, bx + q, 90, bx + q * 0.15, 50, Color("6a3a3e"), 1.8)
+		for q in 4: D.line(c, bx - 6.5 + q * 1.4, 86 - q * 9, bx + 6.5 - q * 1.4, 86 - q * 9, Color("6a3a3e"), 1.2)
+		D.poly(c, PackedVector2Array([Vector2(bx, 48), Vector2(bx + 15, 43), Vector2(bx + 15, 52), Vector2(bx, 50)]), Color("c33a34"))
+		D.dot(c, bx, 49, 8.5, Color("6a3a3e")); D.dot(c, bx, 49, 7, Color("fff3d6"))
+		for a in 8: D.line(c, bx, 49, bx + cos(a * TAU / 8) * 7, 49 + sin(a * TAU / 8) * 7, Color("6a3a3e"), 1.4)
+	for i in 32:                               # the awning along the top
+		var col := Color("c33a34") if i % 2 else Color("fff3d6")
+		D.rect(c, i * 16, 0, 16, 16, col)
+		D.dot(c, i * 16 + 8, 16, 8, col)
+		D.rect(c, i * 16, 0, 16, 5, col.lightened(0.25))
+	D.rect(c, 0, 88, 512, 76, Color("a82a30"))                    # the ribbon and the shop's name
+	D.rect(c, 0, 88, 512, 5, Color("f4c65a")); D.rect(c, 0, 159, 512, 5, Color("f4c65a"))
+	D.rect(c, 0, 93, 512, 3, Color("7a1a2c")); D.rect(c, 0, 155, 512, 4, Color("7a1a2c"))
+	for q in [[1.5, 2.0, Color("5a1022")], [0.0, 0.0, Color("fff3d6")]]:
+		D.stack_text(c, brand_name().to_upper(), 256 + q[0], 125 + q[1], 146, 32, 13, D.POSTER, q[2], 2, 0.98)
+	D.rect(c, 0, 164, 512, 92, Color("fbeccb"))                   # the flavour, on cream
+	D.rect(c, 0, 240, 512, 16, Color("a82a30")); D.rect(c, 0, 237, 512, 3, Color("f4c65a"))
+	D.text(c, SMALL, 10, "ICE CREAM", 256, 180, Color("a82a30"))
+	D.stack_text(c, flavor_name(), 256, 209, 150, 28, 14, D.PLAIN, Color("3a1d24"), 3, 1.0)
+	for x in [40, 128, 384, 472]: _cone(c, x, 200, 1.0)
+	c.draw_set_transform(Vector2.ZERO)
 
-## 256x256: the top of the lid (demo: lidTopTex)
+## A little red barn with a silo, for the label
+static func _barn(c: CanvasItem, x: float, y: float) -> void:
+	D.rect(c, x + 13, y - 24, 8, 26, Color("d9cdb8")); D.dot(c, x + 17, y - 24, 4, Color("8a9aa8"))
+	D.poly(c, PackedVector2Array([Vector2(x - 14, y + 2), Vector2(x - 14, y - 12), Vector2(x - 9, y - 20), Vector2(x, y - 25), Vector2(x + 9, y - 20), Vector2(x + 14, y - 12), Vector2(x + 14, y + 2)]), Color("c33a34"))
+	c.draw_polyline(PackedVector2Array([Vector2(x - 16, y - 11), Vector2(x - 10, y - 21), Vector2(x, y - 26.5), Vector2(x + 10, y - 21), Vector2(x + 16, y - 11)]), Color("6a2430"), 2.6, true)
+	D.rect(c, x - 5, y - 10, 10, 12, Color("fff3d6")); D.rect(c, x - 3.6, y - 8.6, 7.2, 10.6, Color("8a2630"))
+
+## A little ice cream cone, for the label
+static func _cone(c: CanvasItem, x: float, y: float, s: float) -> void:
+	D.poly(c, PackedVector2Array([Vector2(x - 11 * s, y), Vector2(x + 11 * s, y), Vector2(x, y + 28 * s)]), Color("d98f3e"))
+	D.line(c, x - 6 * s, y + 2, x + 4 * s, y + 16 * s, Color("a8622c"), 1.6)
+	D.line(c, x + 6 * s, y + 2, x - 4 * s, y + 16 * s, Color("a8622c"), 1.6)
+	D.dot(c, x, y - 5 * s, 12 * s, Color("e8a878")); D.dot(c, x - 2 * s, y - 8 * s, 9 * s, Color("fff6dc"))
+
+## 512x512 (drawn on a 256x256 plan, twice the size): the top of the lid
 static func lid_top(c: CanvasItem) -> void:
-	D.rect(c, 0, 0, 256, 256, CREAM)
-	D.ring(c, 128, 128, 110, RED, 14)
-	D.ring(c, 128, 128, 92, RED, 2)
-	D.stack_text(c, brand_name().to_upper(), 128, 90, 150, 26, 13, D.font(D.SERIF, 700), RED, 2, 0.95)
-	D.text(c, D.font(D.SANS, 700), 12, "ICE CREAM", 128, 134, RED)
-	D.stack_text(c, flavor_name(), 128, 166, 130, 14, 9, D.font(D.SERIF, 500, true), INK, 3, 1.0)
-	for i in 90:
-		D.dot(c, randf_range(0, 256), randf_range(0, 256), randf_range(.5, 2), Color(1, 1, 1, randf_range(.2, .7)))
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	var m := Vector2(128, 128)
+	D.rect(c, 0, 0, 256, 256, Color("fbeccb"))
+	for i in 24:                               # a ring of stripes round the edge, like the awning
+		var a0 := i * TAU / 24; var a1 := a0 + TAU / 24; var am := (a0 + a1) / 2
+		var col := Color("c33a34") if i % 2 else Color("fff3d6")
+		D.poly(c, PackedVector2Array([m + Vector2.from_angle(a0) * 130, m + Vector2.from_angle(a1) * 130, m + Vector2.from_angle(a1) * 104, m + Vector2.from_angle(a0) * 104]), col)
+		D.dot(c, 128 + cos(am) * 104, 128 + sin(am) * 104, 13.4, col)
+	D.dot(c, 128, 128, 88, Color("e0b04a")); D.dot(c, 128, 128, 85, Color("fbeccb"))
+	D.text(c, SMALL, 10, "ICE CREAM", 128, 72, Color("a82a30"))
+	D.stack_text(c, brand_name().to_upper(), 128, 104, 140, 26, 11, D.POSTER, Color("a82a30"), 2, 0.92)
+	D.rect(c, 78, 132, 100, 2, Color("e0b04a"))
+	D.stack_text(c, flavor_name(), 128, 156, 126, 24, 12, D.PLAIN, Color("3a1d24"), 3, 1.0)
+	_cone(c, 128, 188, 0.62)
+	c.draw_set_transform(Vector2.ZERO)
+
+# the painted-pixel look's cards (Dec 23): the same letters and 2-point pixels as the menus
+const BIG := preload("res://ui/fonts/HoofinSlab14.ttf")
+const MID := preload("res://ui/fonts/HoofinSlab11.ttf")         # for the long names
+const SMALL := preload("res://ui/fonts/HoofinPlain7.ttf")
+
+static func _painted_card(c: CanvasItem) -> void:
+	D.rect(c, 0, 0, 256, 96, Color("f8e8c8"))
+	D.rect(c, 4, 88, 248, 4, Color("e2c391")); D.rect(c, 248, 4, 4, 88, Color("e2c391"))
+	D.rect(c, 4, 4, 248, 2, Color("fffbef")); D.rect(c, 4, 4, 2, 86, Color("fffbef"))
+	D.stroke_rect(c, 2, 2, 252, 92, Color("2a1626"), 4)
+
+static func _card_words(c: CanvasItem, name: String, effect: String, alpha: float, col := Color("6b4a52")) -> void:
+	var f: Font = BIG if D.width(BIG, name, 28) <= 234 else MID
+	var size := 28 if f == BIG else 22
+	var tight := 2.0 if D.width(f, name, size) > 236 else 0.0          # the longest names close up by a pixel a letter
+	var x := 12.0
+	for ch in name:
+		D.text(c, f, size, ch, x, 60, Color("3a1a2a", alpha), "left")
+		x += D.width(f, ch, size) - tight
+	D.text(c, SMALL, 20, effect, 12, 82, col, "left")
 
 ## 256x96: the card on a freezer bin. Price colour: green = owned, black = you can afford it,
 ## red = not enough saved yet (demo: binLabel)
 static func bin_label(c: CanvasItem, u: Dictionary) -> void:
+	if Look.painted():
+		_painted_card(c)
+		# the price in a band across the top: green = yours, gold = you can afford it, red = not yet
+		var own: bool = Game.up.get(u.id, false)
+		var rich: bool = Game.coins >= u.price
+		var band := Color("3f8a4a") if own else (Color("f0b23c") if rich else Color("b8332e"))
+		D.rect(c, 8, 8, 240, 26, band); D.rect(c, 8, 8, 240, 2, band.lightened(0.3)); D.rect(c, 8, 34, 240, 2, Color("2a1626"))
+		D.text(c, BIG, 28, "Owned" if own else "$%d" % u.price, 12, 32, Color("3a1a2a") if rich and not own else Color("fff3da"), "left")
+		_card_words(c, u.name, u.effect, 1.0)
+		return
 	D.rect(c, 0, 0, 256, 96, Color("f5ecd9"))
 	D.stroke_rect(c, 3, 3, 250, 90, INK, 4)
-	D.text(c, D.font(D.SERIF, 600), 26, u.name, 16, 38, INK, "left")
+	D.text(c, D.font(D.SERIF, 600), D.fit_size(D.font(D.SERIF, 600), u.name, 222, 26, 16), u.name, 16, 38, INK, "left")
 	D.text(c, D.font(D.SANS, 700), 16, u.effect, 16, 64, Color("6b5a4e"), "left")
 	var f := D.font(D.SANS, 800)
 	if Game.up.get(u.id, false):
@@ -168,6 +292,18 @@ static func bin_label(c: CanvasItem, u: Dictionary) -> void:
 ## 256x96: a mix-in line's card on a freezer bin (look A): the line and its perk, the next mix-in
 ## and what it does, and three dots for the levels you have
 static func mix_label(c: CanvasItem, line: Dictionary) -> void:
+	if Look.painted():
+		_painted_card(c)
+		var have: int = Game.mix[line.id]
+		var next: Dictionary = Game.mix_next(line)
+		var bar: Color = {"swirl": Color("cb3c36"), "crunch": Color("cf7f24"), "special": Color("27717a")}.get(line.id, Color("cb3c36"))
+		D.rect(c, 8, 8, 240, 24, bar); D.rect(c, 8, 8, 240, 2, bar.lightened(0.3)); D.rect(c, 8, 32, 240, 2, Color("2a1626"))
+		D.text(c, SMALL, 20, line.title + " · " + line.perk, 12, 28, Color("fff3da"), "left")
+		for i in 3: c.draw_texture(Look.art("icon_pip_on" if i < have else "icon_pip_off"), Vector2(194 + i * 17, 70))
+		if next.is_empty(): _card_words(c, line.levels[-1].name, "All in", 1.0, Color("2c7a40"))
+		elif have >= Game.mix_cap(): _card_words(c, next.name, "Opens next pint", 0.5, Color("a9472a"))
+		else: _card_words(c, next.name, next.effect, 1.0)
+		return
 	D.rect(c, 0, 0, 256, 96, Color("f5ecd9"))
 	D.stroke_rect(c, 3, 3, 250, 90, INK, 4)
 	var lv: int = Game.mix[line.id]

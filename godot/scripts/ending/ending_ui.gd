@@ -4,6 +4,7 @@ extends CanvasLayer
 ## Ported from the demo's showBubble, clearBubbles, the bubble part of updateShop, cover() and
 ## endCard(), with the look of its CSS (.bubble, .cover).
 
+const Look := preload("res://scripts/ui/look.gd")
 const D = preload("res://scripts/kitchen/draw.gd")
 
 const PAPER := Color("f5ecd9")
@@ -18,6 +19,10 @@ var cover: ColorRect
 ## The little triangle under a bubble, pointing at the speaker
 class _Tail extends Control:
 	func _draw() -> void:
+		if Look.painted():
+			texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			draw_texture(Look.art("bubble_tail"), Vector2(-11, -13))
+			return
 		var pts := PackedVector2Array([Vector2(-9, -2), Vector2(9, -2), Vector2(0, 9)])
 		draw_colored_polygon(pts, Color("fffaf0"))
 		draw_line(Vector2(-9, -1), Vector2(0, 9), Color("3b2f2a"), 2, true)
@@ -42,17 +47,20 @@ func bubble(person: Node3D, text: String, dy := 0.25, small := false) -> void:
 	sb.content_margin_top = 8; sb.content_margin_bottom = 8
 	sb.shadow_color = Color(20 / 255.0, 12 / 255.0, 6 / 255.0, 0.5)
 	sb.shadow_offset = Vector2(0, 3)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", Look.piece_box("bubble", [16, 8, 16, 10]) if Look.painted() else sb)
 	var lab := Label.new()
 	lab.text = text
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var size := 13 if small else 15
 	var f := D.font(D.SANS, 600 if small else 700)
+	if Look.painted():
+		var ft := Look.fit("body", 15 if small else 26)
+		f = ft[0]; size = ft[1]
 	lab.add_theme_font_override("font", f)
 	lab.add_theme_font_size_override("font_size", size)
 	lab.add_theme_color_override("font_color", INK)
-	var max_w := minf(260.0, get_viewport().get_visible_rect().size.x * 0.7) - 24
+	var max_w := minf(440.0 if Look.painted() else 260.0, get_viewport().get_visible_rect().size.x * 0.7) - 24
 	lab.custom_minimum_size.x = minf(max_w, D.width(f, text, size) + 2)
 	panel.add_child(lab)
 	root.add_child(panel)
@@ -79,7 +87,20 @@ func update_bubbles(cam: Camera3D, dt: float) -> void:
 		var panel: PanelContainer = b.panel
 		b.root.position = sp + Vector2(0, 8 * (1 - k))
 		panel.position = Vector2(-panel.size.x / 2, -panel.size.y - 9)
+		# keep the whole bubble on the screen: below the coins and the Menu button's row, and off the sides
+		var scr := get_viewport().get_visible_rect().size
+		b.root.position.y = maxf(b.root.position.y, panel.size.y + 9 + 12)
+		b.root.position.x = clampf(b.root.position.x, panel.size.x / 2 + 12, maxf(panel.size.x / 2 + 12, scr.x - panel.size.x / 2 - 12))
 		b.root.modulate.a = k
+		if Look.painted(): b.root.position = b.root.position.round(); panel.position = panel.position.round()
+	# two bubbles that would overlap slide apart sideways, the left speaker's to the left
+	if bubbles.size() == 2:
+		var l: Dictionary = bubbles[0]; var r: Dictionary = bubbles[1]
+		if l.root.position.x > r.root.position.x: var swap := l; l = r; r = swap
+		var over: float = l.root.position.x + l.panel.size.x / 2 + 10 - (r.root.position.x - r.panel.size.x / 2)
+		if over > 0.0:
+			l.root.position.x -= over / 2
+			r.root.position.x += over / 2
 
 
 # ---------- the full-screen cards ----------

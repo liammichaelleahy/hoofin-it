@@ -138,7 +138,7 @@ func _setup_old_shoe() -> void:
 		var sh := ShoeScript.new()
 		sh.position.z = hoof.z0
 		hoof.add_child(sh)
-		sh.build(rim, func(_n): return top - 0.004, ShoeScript.shoe_mat(Kit.shoe_tex(true, ShoeScript.nail_fracs(rim, l)), Color.WHITE, 0.82, 0.0), l)
+		sh.build(rim, func(_n): return top - 0.004, ShoeScript.shoe_mat(Kit.shoe_tex(true, ShoeScript.nail_fracs(rim, l)), Color.WHITE, 0.8, 0.0), l)
 		pieces.append({"shoe": sh, "nails": _old_nails(sh)})
 	if look == 1: _b_arm()
 	else: _arm(0)
@@ -146,12 +146,12 @@ func _setup_old_shoe() -> void:
 ## The old nails in a shoe, heads standing a little proud of it
 func _old_nails(sh: Node3D) -> Array:
 	var pts: PackedVector3Array = sh.pts
-	var nm := Kit.steel(Color("b4aca2"), 0.45)
+	var nm := Kit.steel(Color("8f7f74"), 0.6)
 	var out := []
 	for f in sh.nail_at:
 		var i := roundi(f * (pts.size() - 1))
 		var g := Node3D.new()
-		Kit.box(g, Vector3(0.016 * 1.35, 0.016 * 1.35, 0.01 * 1.2), nm)                  # head
+		Kit.cyl(g, 0.011, 0.0165, 0.016, 4, nm).basis = Basis(Vector3(0, 0, 1), PI / 4) * Basis(Vector3.RIGHT, PI / 2)   # a square head, worn round
 		Kit.box(g, Vector3(0.007, 0.007, 0.05), nm, Vector3(0, 0, -0.027))                # shank
 		g.position = pts[i] + Vector3(0, 0, 0.004)
 		sh.add_child(g)
