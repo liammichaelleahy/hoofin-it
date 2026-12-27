@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bcixuuw0b1foo"
-path="res://.godot/imported/silver_shears.glb-aecadd5d2108c244cde0cbe77d0811e5.scn"
+uid="uid://bopy2el6ogiiy"
+path="res://.godot/imported/steam_nailer.glb-46a1bacdb49f9b7f3549477cccb5dee9.scn"
 
 [deps]
 
-source_file="res://models/silver_shears.glb"
-dest_files=["res://.godot/imported/silver_shears.glb-aecadd5d2108c244cde0cbe77d0811e5.scn"]
+source_file="res://models/steam_nailer.glb"
+dest_files=["res://.godot/imported/steam_nailer.glb-46a1bacdb49f9b7f3549477cccb5dee9.scn"]
 
 [params]
 

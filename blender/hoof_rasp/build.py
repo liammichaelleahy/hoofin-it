@@ -1,8 +1,8 @@
-"""The hoof rasp (act 1) and the two-handed draw rasp (act 2).
+"""The hoof rasp (act 1), the draw rasp (act 2) and the silver rasp (act 3).
 
   Blender -b --factory-startup --python-exit-code 1 --python blender/hoof_rasp/build.py [-- <model name>]
 
-Writes godot/models/hoof_rasp.glb and draw_rasp.glb. The origin is the middle of the toothed field, on the
+Writes godot/models/hoof_rasp.glb, draw_rasp.glb and silver_rasp.glb. The origin is the middle of the toothed field, on the
 flat of the blade; the teeth stand up toward +Z, which faces you. Red marks the trimming line (Liam).
 """
 import math, os, sys
@@ -49,7 +49,8 @@ def hoof_rasp():
 
 
 def draw_rasp():
-    """Dark iron with a second handle standing at the tip, so both hands can pull; red-painted wood, worn bare"""
+    """Dark iron, brass-capped at the tip; red-painted wood, worn bare and wound with rope. (It had a second
+    handle standing at the tip, but from the front that was just a red ball: Liam, Dec 26.)"""
     b = blade("iron", -11.0, 12.4, base=0.42)
     t = teeth(-8.0, 7.9, P.paint("steel", size=0.5, base=0.55, light=0.5, crease=0.7))
     z = -0.5
@@ -57,12 +58,27 @@ def draw_rasp():
     fer = P.lathe("ferrule", [(13.4, 1.4), (13.6, 1.85), (14.9, 1.85), (15.1, 1.5)], P.paint("brass", size=1.1, base=0.48), sides=8, centre=(0, 0, z))
     grip = P.lathe("grip", [(14.9, 1.4), (15.3, 1.7), (18.0, 1.65), (21.0, 2.15), (23.2, 2.25), (24.4, 1.5)], P.paint("red", kind="wood", size=1.8, base=0.46, grain=0.7, edge=0.6, light=0.36), sides=8, centre=(0, 0, z))
     w = H.wrap("wrap", 15.7, 18.6, (1.78, 1.78), P.paint("rope", size=0.8), turns=3, z0=z)
-    post = P.lathe("post", [(-1.2, 1.3), (-0.1, 1.3), (0.35, 1.0), (1.2, 1.0)], P.paint("brass", size=0.9, base=0.5), sides=8, axis="Z", centre=(0, -10.0, 0))
-    knob = P.lathe("knob", [(1.0, 1.1), (1.4, 1.9), (2.6, 2.25), (3.6, 1.8), (4.0, 0.9)], P.paint("red", kind="wood", size=1.5, base=0.48, grain=0.5, edge=0.6, light=0.36), sides=8, axis="Z", centre=(0, -10.0, 0))
-    H.done([b, t, tang, fer, grip, w, post, knob], "draw_rasp", H.LIGHT_Y, [("teeth", "blade"), ("tang", "blade"), ("ferrule", "tang"), ("grip", "ferrule"), ("wrap", "grip"), ("post", "blade"), ("knob", "post")],
+    cap = P.box("tip_cap", (6.3, 1.7, 1.5), P.paint("brass", size=1.0, base=0.48), at=(0, -10.5, z), bevel=0.3)
+    H.done([b, t, tang, fer, grip, w, cap], "draw_rasp", H.LIGHT_Y, [("teeth", "blade"), ("tang", "blade"), ("ferrule", "tang"), ("grip", "ferrule"), ("wrap", "grip"), ("tip_cap", "blade")],
            note="act 2", folder=HERE)
 
 
-for name in H.wanted(["hoof_rasp", "draw_rasp"]):
+def silver_rasp():
+    """Act 3: a bright silver blade edged in gold, gold teeth, a horseshoe mark, a red grip with a gold pommel.
+    (It was a pair of shears that filed like a rasp, which made no sense: Liam, Dec 26.)"""
+    z = -0.5
+    b = blade("silver", -11.0, 12.4, base=0.44)
+    t = teeth(-8.4, 6.8, P.paint("gold", size=0.5, base=0.5, light=0.5, crease=0.7))
+    rails = P.join("rails", [P.box("r", (0.7, 20.5, 1.5), P.paint("gold", size=0.9, base=0.48), at=(s * 2.85, -0.4, z), bevel=0.2) for s in (-1, 1)])
+    mark = H.shoe_mark("mark", (0, 9.3, 0.02), 2.6, "gold", axis="Z", turn=-40)
+    tang = P.box("tang", (1.6, 2.4, 1.0), P.paint("silver", size=0.8, base=0.45), at=(0, 13.0, z), bevel=0.16)
+    fer = P.lathe("ferrule", [(13.3, 1.3), (13.5, 1.95), (14.3, 1.95), (14.6, 1.6), (15.2, 1.6), (15.5, 1.95), (16.0, 1.7)], P.paint("gold", size=1.1, base=0.48), sides=8, centre=(0, 0, z))
+    grip = P.lathe("grip", [(15.6, 1.55), (15.9, 1.8), (17.8, 1.95), (20.2, 2.35), (22.4, 2.4), (23.9, 2.0)], P.paint("red", size=1.8, base=0.48, light=0.38), sides=8, centre=(0, 0, z))
+    pom = P.lathe("pommel", [(23.6, 1.9), (23.9, 2.4), (25.2, 2.4), (26.0, 1.7), (26.5, 0.7)], P.paint("gold", size=1.2, base=0.48), sides=8, centre=(0, 0, z))
+    H.done([b, t, rails, mark, tang, fer, grip, pom], "silver_rasp", H.LIGHT_Y, [("teeth", "blade"), ("rails", "blade"), ("mark", "blade"), ("tang", "blade"), ("ferrule", "tang"), ("grip", "ferrule"), ("pommel", "grip")],
+           note="act 3", folder=HERE)
+
+
+for name in H.wanted(["hoof_rasp", "draw_rasp", "silver_rasp"]):
     P.reset()
     globals()[name]()

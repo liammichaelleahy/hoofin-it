@@ -26,7 +26,7 @@ const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
 const ViewerScript := preload("res://scripts/ui/scene_viewer.gd")
 const FontSwitchScript := preload("res://scripts/ui/font_switch.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet", "--paper", "--ui-gallery", "--viewer"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--test-messes", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet", "--paper", "--ui-gallery", "--viewer"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
@@ -80,6 +80,11 @@ func _ready() -> void:
 		for a in OS.get_cmdline_user_args(): straight = straight or a == "--viewer" or a.begins_with("--test-viewer=")
 		show_title(not straight)
 		if straight: open_viewer()
+	if Array(OS.get_cmdline_user_args()).any(func(x): return x.begins_with("--test-messes=")):
+		var tm := Node.new()
+		tm.set_script(load("res://scripts/test_messes.gd"))
+		tm.main = self
+		add_child(tm)
 	if "--test-tug" in OS.get_cmdline_user_args():
 		var tt := Node.new()
 		tt.set_script(load("res://scripts/test_tug.gd"))
@@ -125,7 +130,7 @@ func _direct_scene() -> String:
 	var direct := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--scene="): return a.trim_prefix("--scene=")
-		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=") or a.begins_with("--pixels=") or a.begins_with("--test-viewer=")): direct = "barn"
+		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=") or a.begins_with("--pixels=") or a.begins_with("--test-viewer=") or a.begins_with("--test-messes=")): direct = "barn"
 	return direct
 
 ## The front end's own sounds, made in code like the demo's (demo: sfx.coin, sfx.click)

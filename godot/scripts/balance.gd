@@ -30,7 +30,7 @@ const SECS := {
 	"pick": [24.0, 17.0, 12.0, 6.0],          # the four pick tiers (hoof pick ... hoof grinder)
 	"rag": 5.0,
 	"trim": [16.0, 11.0, 6.0],                # the three trimming tiers
-	"shoe_on": [15.0, 10.0, 5.0],             # the three shoeing tiers
+	"shoe_on": {3: 15.0, 2: 10.0, 1: 5.0},    # by how many hits a nail takes
 	"between": 4.0,                           # the hoof swings away, the next one comes in
 	"tug": 4.0,                               # pulling out a find or a stone
 	"evening": 120.0,                         # the kitchen: spend the points, eat the pint
@@ -38,19 +38,24 @@ const SECS := {
 # How long one layer of each material takes to pick, against an ordinary layer (guesses, Dec 13):
 # [without the right tool, with it, the tool flag that helps].
 const MESS := {
-	"ice": [1.0, 0.34, "ice"],                # the ice chisel takes all the ice in one pass
+	"ice": [1.2, 0.34, "ice"],                # two rounds of taps, then it scrapes off; the ice chisel takes it in one pass
 	"clay": [1.5, 1.5, ""],                   # a stroke to crack, a stroke to break (the chunk helps)
+	"hardpan": [1.2, 1.2, ""],                # the same, in bigger pieces
+	"moss": [1.2, 1.2, ""],                   # some of it grows back
+	"cloud": [0.8, 0.8, ""],                  # swept, not scraped
 	"wet": [1.35, 1.0, "mud"],                # it smears back; the mud scraper lifts it clean
-	"barnacle": [2.0, 1.0, "barnacle"],       # a stroke to crack, a stroke to pop; the silver pick: one tap
-	"rainbow": [1.0, 0.6, "sheet"],           # the golden scraper peels a sheet
+	"rainbow": [1.15, 0.7, "sheet"],          # band by band; the golden scraper peels a sheet
+	"stonedust": [0.9, 0.9, ""],              # round the maze, but the walls fall by themselves
 }
+# Seconds for each stuck thing (guesses, Dec 26)
+const STUCK := {"weed": 4.0, "arrow": 4.0, "mushroom": 2.0, "barnacle": 1.4}
 # Guess (Dec 13): 1 hoof in 8 gets a gouge with no crunch; each crunch level takes a third of that away.
 const HURT_CHANCE := 0.125
 const SPLIT_SHOE := 1.4                       # a shod cloven hoof (the ox) has two half-shoes to nail
 const CLOVEN_TRIM := 1.3
 const STONE_CHANCE := 0.33
 const NEAT_CHANCE := 0.7                      # a hoof finished with no slips earns the +$4 neat bonus
-const RUNS := 300
+var RUNS := 300                               # --runs=60 for a quick look
 var act3_x := 1.0                             # the price sweep: act 3's prices times this
 var tally := {}
 var swirl_try := []                           # the mix sweep: a swirl table to try instead of SWIRL_PAY
@@ -70,6 +75,8 @@ const PLANS := {
 func _ready() -> void:
 	await get_tree().process_frame
 	Game.set_mode("full")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--runs="): RUNS = int(a.trim_prefix("--runs="))
 	var goals: Array = Game.rules.DAY_GOALS
 	if "--mix-sweep" in OS.get_cmdline_user_args():
 		_mix_sweep(goals)
@@ -155,8 +162,8 @@ func _secs_mid(h: Dictionary) -> float:
 	var t: float = SECS.between + SECS.rag + Game.rules.FIND_CHANCE * SECS.tug
 	t += SECS.pick[1] * s * s * _mess(h)
 	t += SECS.trim[1] * s * (CLOVEN_TRIM if h.cloven else 1.0)
-	if h.shod: t += SECS.shoe_off + SECS.shoe_on[1] * (SPLIT_SHOE if h.cloven else 1.0)
-	t += h.weed * SECS.tug if h.has("weed") else STONE_CHANCE * SECS.tug
+	if h.shod: t += SECS.shoe_off + SECS.shoe_on[2] * (SPLIT_SHOE if h.cloven else 1.0)
+	t += _stuck_secs(h, true)
 	Game.day = keep_day; Game.tools = keep
 	return t
 
@@ -282,11 +289,10 @@ func _hoof() -> float:
 	t += SECS.pick[Game.tools.pick] * s * s * _mess(h)
 	t += SECS.trim[Game.tools.trim] * s * (CLOVEN_TRIM if h.cloven else 1.0)
 	if h.shod:
-		var on: float = SECS.shoe_on[Game.tools.hammer]
-		if h.cloven: on *= SPLIT_SHOE
+		var on: float = SECS.shoe_on[Game.tool_tier("hammer").hits]
+		if h.cloven and not Game.tool_tier("hammer").get("twin", false): on *= SPLIT_SHOE
 		t += SECS.shoe_off + on
-	if h.has("weed"): t += h.weed * SECS.tug            # the moose's pond weed, pulled out strand by strand
-	elif randf() < STONE_CHANCE: t += SECS.tug
+	t += _stuck_secs(h, false)
 	var hurt := 1.0
 	if randf() < HURT_CHANCE * (1.0 - Game.mix.crunch / 3.0): hurt = 1.0 - h.get("hurt_cost", 0.15)
 	elif not crunch_try.is_empty() and Game.mix.crunch > 0: hurt = 1.0 + crunch_try[Game.mix.crunch - 1]
@@ -300,6 +306,12 @@ func _hoof() -> float:
 	Game.count_hoof(h.breed)
 	Game.horse = Game.pick_next_animal()
 	return t
+
+## The weed, arrows, mushrooms or barnacles this animal comes with, or now and then a stone
+func _stuck_secs(h: Dictionary, average: bool) -> float:
+	if h.has("stuck"): return (h.stuck[1] + h.stuck[2]) / 2.0 * STUCK[h.stuck[0]]
+	if h.get("twist", false): return 0.0
+	return STONE_CHANCE * SECS.tug if average else (SECS.tug if randf() < STONE_CHANCE else 0.0)
 
 func _tallying() -> bool:
 	return "--pay-table" in OS.get_cmdline_user_args()

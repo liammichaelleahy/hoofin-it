@@ -364,6 +364,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			last_uv = null
 			chunk_last = null
 			last_mouse = e.position; last_ms = Time.get_ticks_msec()
+			if _tap(e.position): return
 			_move(e.position)
 		else:
 			down = false
@@ -372,6 +373,57 @@ func _unhandled_input(e: InputEvent) -> void:
 			_rag_if_ready()
 	elif e is InputEventMouseMotion:
 		_move(e.position)
+
+## A click that's a tap: on a barnacle, or on ice (the reindeer: crack it, then work it loose; the ice
+## chisel and the steam plow don't need to). Returns true if that's all this click does.
+func _tap(mouse: Vector2) -> bool:
+	if done or Game.shift_done: return false
+	var h: Dictionary = hoof.hit(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
+	if h.is_empty(): return false
+	var tier := Game.tool_tier("pick")
+	var b = stuck.barnacle_at(h.ci, h.cj)
+	if b != null:
+		Game.hint.emit("")
+		shake = maxf(shake, 0.06)
+		var off: bool = stuck.tap(b, tier.get("barnacle", false) or tier.get("plow", false))
+		_burst([hoof.at_grid(b.k)], "silt" if off else "packed", 6 if off else 3)
+		return true
+	if tier.get("ice", false) or tier.get("plow", false): return false
+	var t: Dictionary = hoof.tap_at(h.ci, h.cj)
+	if t.hit < 8: return false
+	Game.hint.emit("")
+	Game.set_meta("seen_ice", true)
+	shake = maxf(shake, 0.08)
+	Sfx.play("crunch", 0.7, 1.5 if t.loose < 8 else 1.1)
+	if t.loose >= 8: Sfx.play("clump", 0.5, 1.4)
+	_burst([h.point], "ice", 3 if t.loose < 8 else 8)
+	return false
+
+## Bits of this material thrown up from these places
+func _burst(at: Array, material: String, each: int) -> void:
+	for p in at:
+		for c in each:
+			spawn_crumb(p + Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), 0.015),
+				Vector3(randf_range(-0.7, 0.7), randf_range(0.2, 0.9), randf_range(0.3, 0.8)), layer_mat(material), randf_range(0.8, 1.8))
+
+const NOTES := [1.0, 1.125, 1.25, 1.5, 1.667, 2.0]     # the rainbow's six notes, going up
+
+## A band of the rainbow finished, or a claw's maze fallen (barn/twists.gd)
+func _show_twists() -> void:
+	for ev in hoof.twists.events:
+		var at: Array = ev.at.map(func(k): return hoof.at_grid(k))
+		if ev.kind == "band":
+			Sfx.play("coin", 0.8, NOTES[ev.n])
+			at.shuffle()
+			_burst(at.slice(0, 18), "rainbow", 1)
+			Game.hint.emit("")
+		else:
+			Sfx.play("clump", 1.0, 0.6)
+			Sfx.play("crunch", 0.8, 0.6, false, 0.08)
+			shake = 0.3
+			at.shuffle()
+			_burst(at.slice(0, 22), "stonedust", 1)
+	hoof.twists.events.clear()
 
 ## The pick follows the mouse; while the button is down it scrapes (demo handleBarnMove + scrapeSeg)
 func _move(mouse: Vector2) -> void:
@@ -420,13 +472,22 @@ func _move(mouse: Vector2) -> void:
 	last_uv = Vector2(h.ci, h.cj)
 	pick.position += Vector3(randf_range(-0.0015, 0.0015), randf_range(-0.0015, 0.0015), 0)
 	var amt: float = out.mud + out.sole * 0.6
+	if out.skid > 12 and amt == 0 and not chattering:
+		# solid ice, or a band of the rainbow that isn't loose yet: the pick skids and takes nothing
+		pick.position += Vector3(randf_range(-0.004, 0.004), randf_range(-0.004, 0.004), 0)
+		if out.skid_on == "rainbow":
+			Game.hint.emit("The %s comes off first" % hoof.twists.BAND_NAMES[mini(hoof.twists.band_now, 5)])
+		else:
+			Sfx.scrape("grit_gravel")
+			if not Game.get_meta("seen_ice", false): Game.hint.emit("Tap the ice to crack it")
+	_show_twists()
 	if out.crack > 0 and amt == 0 and not chattering:
 		Sfx.scrape("crust")              # dry clay cracking under the pick
 	if out.chunk > 6:
 		# a chunk of dry clay (or a sheet of the unicorn's crust) breaks away: a few big pieces tumble off
 		for c in mini(4, 1 + out.chunk / 12):
 			spawn_crumb(h.point + Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), 0.015),
-				Vector3(randf_range(-0.5, 0.5), randf_range(0.1, 0.6), randf_range(0.3, 0.7)), layer_mat(out.layer if out.layer == "rainbow" else "clay"), randf_range(2.2, 3.6))
+				Vector3(randf_range(-0.5, 0.5), randf_range(0.1, 0.6), randf_range(0.3, 0.7)), layer_mat(out.layer if out.layer in ["rainbow", "hardpan"] else "clay"), randf_range(2.2, 3.6))
 	if amt > 0:
 		var layer: String = out.layer if out.layer != "" else "packed"
 		grow_chunk(amt, layer)
@@ -481,7 +542,9 @@ func hurt_horse(at: Vector3) -> void:
 
 ## Past 95% clean, the rag takes over the moment you lift the pick (never mid-stroke) (demo ragIfReady)
 func _rag_if_ready() -> void:
-	if phase != "pick" or hoof.clean_fraction() < 0.95 or wiped: return
+	if phase != "pick" or hoof.clean_fraction() < 0.95 or wiped or stuck.has("barnacle"): return
+	hoof.twists.tumble_all()
+	_show_twists()
 	break_chunk(false)
 	next_phase()
 
@@ -1125,8 +1188,15 @@ func _ox_test() -> void:
 	_ox_check(a.done and not a.pair.done and a.pair.nail == null, "the sledge drives one nail; the other half's is left alone")
 	await _wait(0.2)
 	_shot("ox_sledge")
-	# a fresh shoe for the twin nailer: one hit on a nail sets it and its partner in the other half
+	# the steam nailer: one hit a nail, still one half at a time
 	Game.tools.hammer = 2
+	var b: Dictionary = on.spots.filter(func(s): return not s.done and not s.pair.done)[0]
+	_ox_tap(on, b)
+	await _wait(0.15)
+	_ox_check(b.done and not b.pair.done, "the steam nailer: one hit, one half (%s)" % Game.tool_tier("hammer").name)
+	_shot("ox_steam")
+	# a fresh shoe for the twin nailer: one hit on a nail sets it and its partner in the other half
+	Game.tools.hammer = 3
 	on.begin()
 	await _wait(0.6)
 	var coins0 := Game.coins

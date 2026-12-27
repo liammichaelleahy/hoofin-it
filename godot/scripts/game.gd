@@ -164,10 +164,21 @@ func day_ladder(d := -1) -> Array:
 	else:
 		var old := []
 		for k in di:
-			for id in days[k]: old.append(animal_index(id))
+			for id in days[k]:
+				if horse_share(d) > 0.0 and id in rules.HORSES: continue      # they come in on their own share
+				old.append(animal_index(id))
+		if old.is_empty(): old.append(animal_index(today_new.pop_front()))
 		ladder.append(old)
 	for id in today_new: ladder.append([animal_index(id)])
 	return ladder
+
+## How much of what comes in is horses (Liam, Dec 26: a fixed part of days 2 and 3)
+func horse_share(d := -1) -> float:
+	if mode != "full" or not "HORSE_SHARE" in rules: return 0.0
+	return rules.HORSE_SHARE[clampi((day if d < 0 else d) - 1, 0, rules.HORSE_SHARE.size() - 1)]
+
+func is_horse(breed: String) -> bool:
+	return mode == "full" and breed in rules.HORSE_BREEDS
 
 ## Each step's share of what comes in after n hooves today (they add up to 1)
 func arrival_shares(n: int, steps: int) -> Array:
@@ -206,6 +217,7 @@ func pick_next_animal() -> int:
 		var i: int = ladder[k][0]
 		if not animals_met.has(ANIMALS[i].breed) and hooves >= guarantee_by(k):
 			return i
+	if randf() < horse_share(): return animal_index(rules.HORSES[randi() % rules.HORSES.size()])
 	var shares := arrival_shares(hooves, ladder.size())
 	var r := randf()
 	for k in ladder.size():
@@ -514,14 +526,16 @@ func level_info(breed: String) -> Dictionary:
 		n -= need
 		lv += 1
 		need += 1
+	if is_horse(breed): lv += rules.HORSE_LEVELS[clampi(day - 1, 0, rules.HORSE_LEVELS.size() - 1)]    # gained overnight
 	return {"level": lv, "frac": float(n) / need}
 
 func level(breed: String) -> int:
 	return level_info(breed).level
 
-## What an animal's level does to its pay: +LEVEL_PAY (10%) a level
+## What an animal's level does to its pay: +LEVEL_PAY (10%) a level, more for a horse
 func level_pay(breed: String) -> float:
-	return 1.0 + (rules.LEVEL_PAY * level(breed) if mode == "full" else 0.0)
+	if mode != "full": return 1.0
+	return 1.0 + (rules.HORSE_LEVEL_PAY if is_horse(breed) else rules.LEVEL_PAY) * level(breed)
 
 ## Has the player never pulled anything out of a hoof? The "drag it out" hints only show then
 ## (Liam, Dec 13: no extra text after the first time)

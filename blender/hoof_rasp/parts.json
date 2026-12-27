@@ -72,7 +72,7 @@
   },
   "draw_rasp": {
    "note": "act 2",
-   "triangles": 784,
+   "triangles": 684,
    "parts": [
     {
      "name": "blade",
@@ -129,20 +129,89 @@
      "triangles": 192
     },
     {
-     "name": "post",
+     "name": "tip_cap",
      "size_cm": [
-      2.4,
-      2.4,
-      2.4
+      6.3,
+      1.7,
+      1.5
      ],
-     "triangles": 64
+     "triangles": 44
+    }
+   ]
+  },
+  "silver_rasp": {
+   "note": "act 3",
+   "triangles": 704,
+   "parts": [
+    {
+     "name": "blade",
+     "size_cm": [
+      5.9,
+      23.4,
+      1.0
+     ],
+     "triangles": 76
     },
     {
-     "name": "knob",
+     "name": "teeth",
      "size_cm": [
-      4.16,
-      4.16,
-      3.0
+      5.58,
+      15.52,
+      0.55
+     ],
+     "triangles": 156
+    },
+    {
+     "name": "rails",
+     "size_cm": [
+      6.4,
+      20.5,
+      1.5
+     ],
+     "triangles": 88
+    },
+    {
+     "name": "mark",
+     "size_cm": [
+      2.66,
+      2.73,
+      0.12
+     ],
+     "triangles": 52
+    },
+    {
+     "name": "tang",
+     "size_cm": [
+      1.6,
+      2.4,
+      1.0
+     ],
+     "triangles": 44
+    },
+    {
+     "name": "ferrule",
+     "size_cm": [
+      3.6,
+      2.7,
+      3.6
+     ],
+     "triangles": 112
+    },
+    {
+     "name": "grip",
+     "size_cm": [
+      4.43,
+      8.3,
+      4.43
+     ],
+     "triangles": 96
+    },
+    {
+     "name": "pommel",
+     "size_cm": [
+      4.43,
+      2.9,
+      4.43
      ],
      "triangles": 80
     }

@@ -91,8 +91,9 @@ func nearest(mouse: Vector2):
 	var best = null
 	var bd := REACH
 	for f in barn.finds.buried + barn.stuck.items:
-		if f.popped or not (f.get("exposed", false) or f.get("stuck", false)): continue
+		if f.popped or f.get("tap", false) or not (f.get("exposed", false) or f.get("stuck", false)): continue
 		var d: float = barn.cam.unproject_position(f.mesh.global_position).distance_to(mouse)
+		if d > f.get("reach", REACH): d = INF
 		for g in f.get("grab", []):      # a long strand of pond weed: anywhere along it, but closer in (barn/stuck.gd)
 			var dg: float = barn.cam.unproject_position(f.mesh.to_global(g)).distance_to(mouse)
 			if dg < REACH * 0.6: d = minf(d, dg)
@@ -138,6 +139,12 @@ func _tug(mouse: Vector2) -> void:
 		lean = v.normalized() * minf(v.length(), HOLD) * pull if v.length() > 0.0001 else Vector3.ZERO
 	f.mesh.global_position = grip_world + lean
 	f.mesh.position.z = f.base.z + 0.012 + pull * 0.03          # lifting out of the sole
+	if f.has("axis"):
+		# an arrow (the centaur): it only slides out along its own shaft, however you pull
+		var here: Vector2 = barn.cam.unproject_position(grip_world)
+		var way: Vector2 = (barn.cam.unproject_position(barn.hoof.global_transform * (f.base + f.axis * 0.2)) - here).normalized()
+		pull = clampf((mouse - grip_mouse).dot(way) / f.need, 0.0, 1.0)
+		f.mesh.position = f.base + f.axis * 0.07 * pull
 	model.visible = true
 	Kit.place_tool(model, barn.cam, f.mesh.global_position)      # the tips stay on it
 	if pull - creak_at > 0.22:

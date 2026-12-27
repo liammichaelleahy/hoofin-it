@@ -1,8 +1,8 @@
-"""The power nailer (act 1) and the twin nailer (act 2).
+"""The power nailer (act 1), and the steam nailer and the twin nailer (act 2).
 
   Blender -b --factory-startup --python-exit-code 1 --python blender/power_nailer/build.py [-- <model name>]
 
-Writes godot/models/power_nailer.glb and twin_nailer.glb. The origin is the tip of the steel nose; nails fire
+Writes godot/models/power_nailer.glb, steam_nailer.glb and twin_nailer.glb. The origin is the tip of the steel nose; nails fire
 along -Y, the grip hangs down -Z, and +X faces you, so you see its pistol outline. No brand's name or colours:
 a black body with gold plates on the grip (Liam).
 """
@@ -49,6 +49,26 @@ def power_nailer():
            ("grip_rivets", "grip_plates"), ("trigger", "housing"), ("frame", "grip"), ("frame", "magazine"), ("battery", "frame"), ("battery_stripe", "battery"), ("lights", "battery"), ("cap", "housing")], note="act 1", folder=HERE)
 
 
+def steam_nailer():
+    """One barrel, with a little riveted copper boiler standing on top, a brass chimney and a pipe down to the
+    barrel: between the sledge and the twin nailer (Liam, Dec 26)"""
+    iron = lambda b=0.5, s=1.8: P.paint("iron", size=s, base=b, light=0.4, edge=0.8)
+    obs = [nose("steel")]
+    obs.append(side("housing", [(4.2, -2.2), (16.8, -2.2), (19.4, -0.8), (19.6, 1.8), (18.2, 3.2), (5.4, 3.2), (4.2, 2.0)], 4.8, iron(0.48, 2.2), 0.7))
+    obs.append(P.join("bands", [side("b", [(y, -2.4), (y + 0.9, -2.4), (y + 0.9, 3.45), (y, 3.45)], 5.2, P.paint("brass", size=1.0, base=0.5), 0.25) for y in (5.4, 16.0)]))
+    obs.append(P.lathe("boiler", [(7.0, 1.2), (7.4, 2.4), (8.4, 2.9), (15.0, 2.9), (16.0, 2.4), (16.4, 1.2)], P.paint("copper", size=2.0, base=0.44, light=0.38), sides=8, centre=(0, 0, 5.2)))
+    obs.append(P.join("boiler_bands", [P.lathe("b", [(y, 2.8), (y + 0.1, 3.2), (y + 0.8, 3.2), (y + 0.9, 2.8)], P.paint("brass", size=1.0, base=0.5), sides=8, centre=(0, 0, 5.2)) for y in (8.6, 13.9)]))
+    obs.append(P.lathe("chimney", [(7.4, 1.0), (9.6, 1.0), (10.0, 1.5), (10.9, 1.7), (11.2, 1.3)], P.paint("brass", size=0.9, base=0.5), sides=8, axis="Z", centre=(0, 13.0, 0)))
+    obs.append(side("pipe", [(4.6, 1.6), (5.9, 1.6), (5.9, 4.4), (7.8, 4.4), (7.8, 5.8), (4.6, 5.8)], 1.3, P.paint("copper", size=0.8, base=0.52), 0.3))
+    obs += grip(plate="gold", core="black", pin="iron")
+    obs.append(side("trigger", [(12.0, -1.8), (13.8, -1.8), (13.4, -3.9), (13.9, -5.4), (12.8, -5.2), (12.0, -3.8)], 1.1, P.paint("brass", size=0.7, base=0.5), 0.2))
+    obs.append(side("magazine", [(4.4, -1.6), (7.6, -1.6), (9.0, -12.4), (5.6, -12.4)], 2.9, iron(0.42), 0.35))
+    obs.append(side("magazine_rail", [(3.7, -1.7), (5.0, -1.7), (6.4, -11.8), (5.1, -11.8)], 1.6, P.paint("steel", size=0.8, base=0.46, light=0.36), 0.2))
+    obs.append(side("frame", [(5.4, -10.9), (21.0, -10.9), (21.0, -12.9), (5.7, -12.9)], 3.7, iron(0.5), 0.45))
+    H.done(obs, "steam_nailer", H.LIGHT_X, [("nose", "housing"), ("bands", "housing"), ("boiler", "housing"), ("boiler_bands", "boiler"), ("chimney", "boiler"), ("pipe", "housing"), ("pipe", "boiler"), ("grip", "housing"), ("grip_plates", "grip"),
+           ("grip_rivets", "grip_plates"), ("trigger", "housing"), ("magazine", "housing"), ("magazine_rail", "magazine"), ("frame", "grip"), ("frame", "magazine")], note="act 2", folder=HERE)
+
+
 def twin_nailer():
     """Two barrels, one over the other, driven by a copper air tank: brass fittings on black iron"""
     iron = lambda b=0.5, s=1.8: P.paint("iron", size=s, base=b, light=0.4, edge=0.8)
@@ -71,6 +91,6 @@ def twin_nailer():
            ("grip_rivets", "grip_plates"), ("trigger", "housing"), ("magazine", "housing"), ("magazine_rail", "magazine"), ("frame", "grip"), ("frame", "magazine"), ("foot", "frame")], note="act 2", folder=HERE)
 
 
-for name in H.wanted(["power_nailer", "twin_nailer"]):
+for name in H.wanted(["power_nailer", "steam_nailer", "twin_nailer"]):
     P.reset()
     globals()[name]()

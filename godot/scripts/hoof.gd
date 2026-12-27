@@ -23,11 +23,15 @@ const Tex := preload("res://scripts/barn/tex.gd")
 const Shapes := preload("res://scripts/barn/shapes.gd")
 const Mud := preload("res://scripts/barn/mud.gd")
 const Pix := preload("res://scripts/look/pix.gd")
+const Twists := preload("res://scripts/barn/twists.gd")
 
 const N := 120               # the sole is an N x N grid of points
 const HS := 0.95             # how big the hoof is in 3D
 const LAYER_H := 0.0135      # thickness of one mud layer
-const CHUNK_R := 4           # how far round a broken point of dry clay the chunk reaches (grid points)
+const CHUNK_R := 4           # how far round a broken point of the unicorn's crust the sheet reaches (grid points)
+const CRACKS := {"clay": 4, "hardpan": 8}     # baked-hard mud: one stroke cracks it, the next breaks out a chunk this far round
+const ICE_TAPS := 2          # taps to work ice loose
+const ICE_TAP_R := 20.0      # ...and how far round each tap reaches
 const SMEAR_CHANCE := 0.4    # wet mud: the share of points at the pick's edge that smear a little sideways
 const SMEAR_MAX := 1         # ...and how many times one point can be smeared over, so it can't go on forever
 const DEPTH := 0.26          # how deep the wall is
@@ -108,6 +112,7 @@ var crack := PackedByteArray()     # dry clay (the bison's): 1 once a stroke has
 var smear := PackedByteArray()     # wet mud (the buffalo's): how many times the pick has smeared mud over this point
 var blocked := PackedByteArray()   # 1 = under a stuck stone: can't be scraped or wiped until it's out (barn/stuck.gd)
 var seed3 := [0.0, 0.0, 0.0]
+var twists := Twists.new(self)     # day 4's bands, maze and cloud (barn/twists.gd)
 var stack: Array = Mud.DEFAULT     # this animal's mud materials, top first (from Mud.stack_for)
 
 var mud0 := 0                # mud points at the start
@@ -951,8 +956,9 @@ func setup_mud() -> void:
 			for m in range(2, n_layers + 1):
 				if t > layer_step * (m - 1): L = m
 			if frog[k] and py > 168: L = maxi(L, mini(2, n_layers))
+			if L > 0 and stack[0] == "cloud": L = mini(L + 1, n_layers)      # a good deep bank of it
+			if stack[0] == "rainbow": L = maxi(L, 2)                          # it glazes the whole sole
 			layers[k] = L
-			if L > 0: mud0 += 1
 			start[k] = (2 if frog[k] else 3) + extra
 			sole[k] = start[k]
 			thick[k] = LAYER_H * (1.0 + 0.5 * (cloud[(k + int(seed3[1] * 1900.0)) % (N * N)] - 0.5))
@@ -960,6 +966,9 @@ func setup_mud() -> void:
 			straw[k] = 2 if (L > 0 and r < 0.012) else 0
 			straw_at[k] = L if r < 0.007 else maxi(1, L - 1)
 	_lay_straw()
+	twists.setup()
+	for k in N * N:
+		if layers[k] > 0: mud0 += 1
 	mud = mud0
 	refresh_all()
 
@@ -1017,14 +1026,30 @@ func vertex_look(k: int) -> void:
 				if h < m.pebbles: c = c.lightened(0.35)
 				else: c = Color(c * (1.0 - m.grain + 2.0 * m.grain * fposmod(h * 7.31, 1.0)), 1.0)
 			if mat_at(L) == "rainbow":
-				# the unicorn's crust (Liam, Dec 13): the colour drifts through the rainbow across the sole,
-				# with glitter: some points sparkle white
-				var hue := fposmod(vpx(i) * 0.0035 + vpy(j) * 0.0025 + (stack.size() - L) * 0.33, 1.0)
+				# the unicorn's crust: six bands of colour (barn/twists.gd). The one that's loose is bright and
+				# glittering; the ones still held down are duller and lie flatter
 				var glint := fposmod(sin(k * 78.233 + L * 9.1) * 43758.5453, 1.0)
-				c = Color.from_hsv(hue, 0.42, 0.97) if glint > 0.1 else Color("fffdf6")
-			if crack[k] and mat_at(L) == "barnacle":
-				c = c.darkened(0.25)      # a cracked barnacle: its shell broken open, one more stroke pops it
-			if crack[k] and mat_at(L) == "clay":
+				c = twists.band_color(k)
+				if L == stack.size(): c = c.lightened(0.14)
+				if twists.held(k): c = c.lerp(Color("8d8496"), 0.42)
+				else:
+					z += 0.007
+					if glint < 0.16: c = Color("fffdf6")
+			if blocked[k] == Twists.WALL:
+				# the minotaur's maze: a pale stone wall with mortar lines, standing up out of the dust
+				z += LAYER_H * 1.6
+				c = Color("e3d6b4") if (i + (j / 4 % 2) * 4) % 8 > 0 and j % 4 > 0 else Color("a08f6c")
+				var gap := false
+				for q in [k - 1, k + 1, k - N, k + N]: if blocked[q] != Twists.WALL: gap = true
+				if gap: c = c.darkened(0.22)
+			elif mat_at(L) == "stonedust": c = c.darkened(0.16)
+			if crack[k] and mat_at(L) == "ice":
+				# cracked ice: blue splits running through it, frosted all over once it's loose
+				var ix := vpx(i) * 0.13; var iy := vpy(j) * 0.13
+				var split := minf(absf(sin(ix * 1.6 + iy * 0.9 + sin(iy * 1.7))), absf(sin(iy * 1.5 - ix * 1.1 + sin(ix * 1.4) * 1.3)))
+				if split < (0.13 if crack[k] == 1 else 0.2): c = Color("4f86ad"); z -= 0.002
+				elif crack[k] >= ICE_TAPS: c = Color("ffffff").darkened(0.12 * (1.0 - lump)); wet = 0.1; z += 0.003
+			if crack[k] and CRACKS.has(mat_at(L)):
 				# cracked dry clay: dark crazing lines between lifted, paler plates
 				var cx := vpx(i) * 0.16; var cy := vpy(j) * 0.16
 				var web := absf(sin(cx * 1.7 + sin(cy * 1.3) * 1.6)) * absf(sin(cy * 1.9 + sin(cx * 1.1) * 1.4))
@@ -1139,10 +1164,11 @@ func over(ray_from: Vector3, ray_dir: Vector3) -> Dictionary:
 ## the pick (the middle quarter, at most 3 points across) shaves the sole itself.
 ## The hoof plow clears every layer at once but never cuts the sole.
 func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, plow := false) -> void:
+	var sweeping: bool = not plow and stack[0] == "cloud" and twists.cloud_left > 0
+	if sweeping: r *= 1.7              # cloud's light: one sweep takes a lot of it
 	var r2 := r * r
 	var min_s := 0
 	var ice_pass: bool = Game.tool_tier("pick").get("ice", false)   # the ice chisel: all the ice in one pass
-	var barnacle_tap: bool = Game.tool_tier("pick").get("barnacle", false)   # the silver pick: barnacles pop in one tap
 	var sheet: bool = Game.tool_tier("pick").get("sheet", false)   # the golden scraper: rainbow crust peels off in a sheet
 	var broke := []                    # dry clay points broken out this call: their chunk takes neighbours
 	# wet mud smears (Liam, Dec 13), unless it's the mud scraper ("mud") or the plow
@@ -1151,40 +1177,55 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 	for j in range(maxi(0, floori(cj - r)), mini(N - 1, ceili(cj + r)) + 1):
 		for i in range(maxi(0, floori(ci - r)), mini(N - 1, ceili(ci + r)) + 1):
 			var k := j * N + i
-			if not inside[k] or stroke[k] == stroke_id or blocked[k]: continue
+			if not inside[k] or stroke[k] == stroke_id or (blocked[k] and not (plow and blocked[k] == Twists.WALL)): continue
 			var d2 := (i - ci) * (i - ci) + (j - cj) * (j - cj)
 			if d2 > r2: continue
 			if d2 > r2 * 0.55 and randf() < 0.45: continue   # ragged, chunky edges
 			if layers[k] > 0:
 				stroke[k] = stroke_id
 				var L := layers[k]
-				var tough := mat_at(L) == "clay" or (mat_at(L) == "barnacle" and not barnacle_tap)
+				var what := mat_at(L)
+				if sweeping and what != "cloud" and d2 > r2 * 0.35: continue
+				if not plow and ((what == "ice" and not ice_pass and crack[k] < ICE_TAPS) or (what == "rainbow" and twists.held(k))):
+					stroke[k] = -1             # solid ice, or a band that's still held down: the pick skids over it
+					out["skid"] += 1
+					out["skid_on"] = what
+					continue
+				var tough := CRACKS.has(what)
 				if not plow and tough and crack[k] == 0:
-					# dry clay and barnacles (Liam, Dec 13): the first stroke only cracks them...
+					# dry clay (Liam, Dec 13): the first stroke only cracks it...
 					crack[k] = 1
 					out["crack"] += 1
-					out["layer"] = "clay"
+					out["layer"] = what
 					vertex_look(k)
 					continue
 				out["mud"] += 1
 				out["layer"] = mat_at(L)
-				if mat_at(L) == "barnacle": crack[k] = 0
-				if mat_at(L) == "rainbow" and sheet and not plow: broke.append(k)
-				if mat_at(L) == "clay":
+				if what == "rainbow" and sheet and not plow: broke.append([k, CHUNK_R])
+				if CRACKS.has(what):
 					crack[k] = 0
-					if not plow: broke.append(k)
+					if not plow: broke.append([k, CRACKS[what]])
 				if smears and mat_at(L) == "wet" and d2 > r2 * 0.4 and randf() < SMEAR_CHANCE:
 					smeared.append(k)
 				if plow:
 					out["mud"] += L - 1
 					layers[k] = 0
 					mud -= 1
+					if blocked[k] == Twists.WALL: blocked[k] = 0
+					if stack.has("rainbow") and L > 1: what = "rainbow"
+					if stack.has("stonedust") and L > 1: what = "stonedust"
 				else:
 					layers[k] = L - 1
-					if ice_pass:
+					if what == "ice":          # chiselled, or worked loose: it comes away whole
+						crack[k] = 0
 						while layers[k] > 0 and mat_at(layers[k]) == "ice" and mat_at(layers[k] + 1) == "ice":
 							layers[k] -= 1; out["mud"] += 1
 					if layers[k] == 0: mud -= 1
+					if what == "cloud":
+						twists.shove(k, r)
+						if layers[k] > 0 and mat_at(layers[k]) == "cloud":       # all of it at once
+							layers[k] -= 1; twists.shove(k, r)
+				twists.took(k, what)
 			elif not plow and sole[k] > min_s and d2 <= minf(r2 * 0.25, 9.0):
 				# only the tip of the pick bites into clean sole
 				stroke[k] = stroke_id
@@ -1199,17 +1240,20 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 			vertex_look(k)
 	# ...and the next breaks it out in a chunk wider than the pick: the clay around each broken point,
 	# cracked or not, comes away with it (one layer)
-	for k0 in broke:
+	for b in broke:
+		var k0: int = b[0]; var R: int = b[1]
 		var i0: int = k0 % N; var j0: int = k0 / N
-		for j in range(maxi(0, j0 - CHUNK_R), mini(N - 1, j0 + CHUNK_R) + 1):
-			for i in range(maxi(0, i0 - CHUNK_R), mini(N - 1, i0 + CHUNK_R) + 1):
+		for j in range(maxi(0, j0 - R), mini(N - 1, j0 + R) + 1):
+			for i in range(maxi(0, i0 - R), mini(N - 1, i0 + R) + 1):
 				var k := j * N + i
 				if not inside[k] or blocked[k] or layers[k] == 0 or stroke[k] == stroke_id: continue
-				if not (mat_at(layers[k]) in ["clay", "rainbow"]) or (i - i0) * (i - i0) + (j - j0) * (j - j0) > CHUNK_R * CHUNK_R: continue
+				var what := mat_at(layers[k])
+				if not (CRACKS.has(what) or (what == "rainbow" and not twists.held(k))) or (i - i0) * (i - i0) + (j - j0) * (j - j0) > R * R: continue
 				stroke[k] = stroke_id
 				layers[k] -= 1; crack[k] = 0
 				out["mud"] += 1; out["chunk"] += 1
 				if layers[k] == 0: mud -= 1
+				twists.took(k, what)
 				vertex_look(k)
 	# wet mud (Liam, Dec 13): what comes off at the pick's edge is pushed sideways, a thin wet layer on
 	# the mud just beyond the pick (only where there's packed mud or one wet layer, never onto clean
@@ -1231,14 +1275,40 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 			vertex_look(k)
 	_dirty = true
 
+## A tap of the pick on ice (Liam, Dec 26): the first cracks it, the next works it loose so it scrapes off.
+## Returns {hit: points of ice under the tap, loose: how many just came loose}.
+func tap_at(ci: float, cj: float) -> Dictionary:
+	var out := {"hit": 0, "loose": 0}
+	if not stack.has("ice"): return out
+	var turn := randf() * TAU
+	for j in range(maxi(0, floori(cj - ICE_TAP_R)), mini(N - 1, ceili(cj + ICE_TAP_R)) + 1):
+		for i in range(maxi(0, floori(ci - ICE_TAP_R)), mini(N - 1, ceili(ci + ICE_TAP_R)) + 1):
+			var k := j * N + i
+			if not inside[k] or blocked[k] or layers[k] == 0 or mat_at(layers[k]) != "ice" or crack[k] >= ICE_TAPS: continue
+			var d := Vector2(i - ci, j - cj)
+			if d.length() > ICE_TAP_R * (0.82 + 0.18 * sin(d.angle() * 5.0 + turn)): continue     # a jagged star
+			crack[k] += 1
+			out.hit += 1
+			if crack[k] >= ICE_TAPS: out.loose += 1
+			vertex_look(k)
+	if out.hit: _dirty = true
+	return out
+
+## Where a grid point is in the world, just above the mud
+func at_grid(k: int) -> Vector3:
+	var p := T(vpx(k % N), vpy(k / N))
+	return global_transform * Vector3(p.x, p.y, z0 + _h[k] + 0.01)
+
 ## The pick dragged from one grid point to another (demo scrapeSeg, the hoof part).
 ## Returns what came off: {mud, sole, layer, raw, pink, frog}
 func scrape_seg(i0: float, j0: float, i1: float, j1: float, r: float, stroke_id: int, plow := false) -> Dictionary:
-	var out := {"mud": 0, "sole": 0, "layer": "", "raw": 0, "pink": false, "frog": false, "crack": 0, "chunk": 0, "smear": 0}
+	var out := {"mud": 0, "sole": 0, "layer": "", "raw": 0, "pink": false, "frog": false, "crack": 0, "chunk": 0, "smear": 0, "skid": 0, "skid_on": ""}
+	twists.push = Vector2(i1 - i0, j1 - j0).normalized()
 	var steps := maxi(1, ceili(Vector2(i1 - i0, j1 - j0).length() / 2.0))
 	for s in steps + 1:
 		var t := float(s) / steps
 		scrape_at(lerpf(i0, i1, t), lerpf(j0, j1, t), r, stroke_id, out, plow)
+	twists.check()
 	return out
 
 ## The rag rubbing a disc of radius R at (ci, cj): each pass thins the top layer a little,

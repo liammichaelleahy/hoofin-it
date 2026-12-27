@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhc1e6oi5rl44"
-path="res://.godot/imported/item_silver_shears.png-c563d3cc1b389e4d74adac73e44372da.ctex"
+uid="uid://byc0sgmil32ok"
+path="res://.godot/imported/steam_nailer_steam_nailer_paint.png-06c7e00303c4bfce42c803c80d630d1f.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "86d3c9aada50c2e9720f34db9414bc9a"
 }
 
 [deps]
 
-source_file="res://ui/art/item_silver_shears.png"
-dest_files=["res://.godot/imported/item_silver_shears.png-c563d3cc1b389e4d74adac73e44372da.ctex"]
+source_file="res://models/steam_nailer_steam_nailer_paint.png"
+dest_files=["res://.godot/imported/steam_nailer_steam_nailer_paint.png-06c7e00303c4bfce42c803c80d630d1f.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

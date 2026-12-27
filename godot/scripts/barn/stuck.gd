@@ -12,6 +12,12 @@ extends Node
 ## lying across its bog muck (ANIMALS "weed": how many). Each strand blocks the muck along its length
 ## the same way, and comes out the same way: grab it anywhere along it and drag it out. Animals with
 ## weed get no stone (one stuck thing at a time).
+##
+## Day 4 (Liam, Dec 26: make them special), each named in ANIMALS "stuck" as [kind, fewest, most]:
+##   arrow     the centaur's: slides out only along its own shaft (tweezers.gd _tug, "axis")
+##   mushroom  the satyr's: while one's in, the moss round it creeps back over what you've picked (_grow_moss)
+##   barnacle  the hippocampus's: tap it with the pick to crack it and again to knock it off (tap); the silver
+##             pick does it in one
 
 const Shapes := preload("res://scripts/barn/shapes.gd")
 const Clods := preload("res://scripts/barn/clods.gd")
@@ -28,16 +34,32 @@ const WEED_COLS := [Color("34501a"), Color("5f8a2c"), Color("466b22"), Color("7d
 var barn: Node3D
 var items := []                # {k, kind, mesh, base, rot, popped, stuck: true, need, cells (blocked grid points), grab (weed)}
 var flying := []               # {node, t, vel}
+var grow_in := 0.0             # seconds until the moss creeps again
+const GROW_EVERY := 0.25
+const GROW_R := 26             # how far from a mushroom the moss creeps back, in grid points
+const GROW_N := 12             # points tried each time
+const MOUND := {"arrow": 4, "mushroom": 4, "barnacle": 5}      # grid points round it that it covers
+const TIPS := {
+	"weed": "Pond weed's tangled in the muck. Grab it and drag it out",
+	"arrow": "Broken arrows! Pull each one straight out along its shaft",
+	"mushroom": "The moss grows back while its mushrooms are in. Pluck them",
+	"barnacle": "Barnacles! Tap them with the pick to knock them off"}
 
 
 ## A new hoof: clear the old ones and maybe wedge a stone in
 func place(force := false) -> void:
 	clear()
 	if Game.mode != "full": return
-	var weeds: int = Game.animal().get("weed", 0)
-	if weeds > 0:
-		for n in weeds: _lay_weed(barn.hoof)
+	var what: Array = Game.animal().get("stuck", [])
+	if not what.is_empty():
+		for n in randi_range(what[1], what[2]):
+			if what[0] == "weed": _lay_weed(barn.hoof)
+			else: _plant(barn.hoof, what[0])
+		if Game.first_pull() and not Game.get_meta("seen_" + what[0], false):
+			Game.set_meta("seen_" + what[0], true)
+			barn.later(1.2, func(): Game.hint.emit(TIPS[what[0]]))
 		return
+	if Game.animal().get("twist", false): return
 	if not force and randf() > STONE_CHANCE: return
 	var hoof: Node3D = barn.hoof
 	for tries in 300:
@@ -181,10 +203,148 @@ func _weed_mesh(hoof: Node3D, path: Array, cells: Array) -> void:
 		lm.scale = Vector3(0.6, 3.0, 0.25)
 		lm.rotation.z = atan2(fwd.y, fwd.x) - PI / 2 + flip * 0.5
 	items.append({"k": cells[0], "kind": "weed", "mesh": m, "base": m.position, "rot": m.rotation.z,
-		"popped": false, "stuck": true, "need": WEED_NEED, "cells": cells, "grab": grab})
-	if Game.first_pull() and not Game.get_meta("seen_weed", false):
-		Game.set_meta("seen_weed", true)
-		barn.later(1.2, func(): Game.hint.emit("Pond weed's tangled in the muck. Grab it and drag it out"))
+		"popped": false, "stuck": true, "need": WEED_NEED, "cells": cells, "grab": grab, "ci": cells[0] % hoof.N, "cj": cells[0] / hoof.N})
+
+
+# ---------- arrows, mushrooms and barnacles (day 4) ----------
+
+func _plant(hoof: Node3D, kind: String) -> void:
+	var R: int = MOUND[kind]
+	for tries in 300:
+		var ci: int = randi_range(R + 2, hoof.N - R - 3); var cj: int = randi_range(R + 2, hoof.N - R - 3)
+		var k: int = cj * hoof.N + ci
+		var cells := []
+		var ok := true
+		for j in range(cj - R, cj + R + 1):
+			for i in range(ci - R, ci + R + 1):
+				if (i - ci) * (i - ci) + (j - cj) * (j - cj) > R * R: continue
+				var q: int = j * hoof.N + i
+				if not hoof.inside[q] or hoof.edge[q] or hoof.blocked[q]: ok = false
+				cells.append(q)
+		for s in items:                       # not on top of each other
+			if Vector2(s.ci - ci, s.cj - cj).length() < R * 2 + 8: ok = false
+		if not ok: continue
+		_bury_under(hoof, cells)
+		var m := Node3D.new()
+		m.rotation_order = EULER_ORDER_XYZ
+		var p: Vector2 = hoof.T(hoof.vpx(ci), hoof.vpy(cj))
+		m.position = Vector3(p.x, p.y, hoof.z0 + hoof.base[k] + hoof.stack.size() * hoof.LAYER_H)
+		hoof.add_child(m)
+		var it := {"k": k, "kind": kind, "mesh": m, "base": m.position, "rot": 0.0, "popped": false, "stuck": true,
+			"cells": cells, "ci": ci, "cj": cj, "need": 130.0}
+		match kind:
+			"arrow":
+				var a := randf_range(0, TAU)
+				it["axis"] = Vector3(cos(a) * 0.75, sin(a) * 0.75, 0.66)
+				it["grab"] = [Vector3(it.axis * 0.05), Vector3(it.axis * 0.1), Vector3(it.axis * 0.15), Vector3(it.axis * 0.2)]
+				_arrow_mesh(m, it.axis)
+			"mushroom":
+				it.need = 70.0
+				it["reach"] = 26.0
+				it.rot = randf_range(0, TAU)
+				_mushroom_mesh(m)
+			"barnacle":
+				it["tap"] = true
+				it["hits"] = 0
+				it.rot = randf_range(0, TAU)
+				_barnacle_mesh(m)
+		m.rotation.z = it.rot
+		items.append(it)
+		return
+
+static func _paint(c: Color, rough := 0.8) -> Material:
+	return Pix.mat(_slime(), Vector2(3, 3), {"tint": c, "two_sided": true, "rough": rough, "spec": 0.4})
+
+## A snapped arrow standing in the sole: a wooden shaft, a gold band, two blue feathers and a white one
+func _arrow_mesh(m: Node3D, axis: Vector3) -> void:
+	var stand := Node3D.new()                       # Y runs up the shaft
+	stand.basis = Basis(Quaternion(Vector3.UP, axis))
+	m.add_child(stand)
+	Shapes.add(stand, Shapes.cyl(0.0105, 0.012, 0.2, 6), _paint(Color("f0c284")), Vector3(0, 0.1, 0))
+	Shapes.add(stand, Shapes.cyl(0.015, 0.015, 0.02, 6), _paint(Color("ffd23e"), 0.5), Vector3(0, 0.115, 0))
+	for n in 3:
+		var turn := Node3D.new(); turn.rotation.y = n * TAU / 3.0
+		stand.add_child(turn)
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var q := [Vector3(0.006, 0.125, 0), Vector3(0.046, 0.145, 0), Vector3(0.046, 0.215, 0), Vector3(0.006, 0.195, 0)]
+		for v in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(Vector3(0, 0, 1)); st.set_uv(Vector2(q[v].x * 20.0, q[v].y * 10.0)); st.add_vertex(q[v])
+		Shapes.add(turn, st.commit(), _paint(Color("2f8fe0") if n else Color("ffffff")))
+
+## A fat red toadstool with cream spots
+func _mushroom_mesh(m: Node3D) -> void:
+	var size := randf_range(0.85, 1.2)
+	m.scale = Vector3.ONE * size
+	var stem := Shapes.add(m, Shapes.cyl(0.011, 0.015, 0.04, 7), _paint(Color("f3e6c8")), Vector3(0, 0, 0.018))
+	stem.rotation.x = PI / 2
+	var cap := Shapes.add(m, Shapes.sphere(0.034, 10, 6), _paint(Color("dc3b34"), 0.5), Vector3(0, 0, 0.04))
+	cap.scale = Vector3(1, 1, 0.62)
+	for n in 6:
+		var a := n * TAU / 5.0
+		var out := 0.0 if n == 5 else 0.02
+		var dot := Shapes.add(m, Shapes.sphere(0.0065, 6, 4), _paint(Color("fff4dc")), Vector3(cos(a) * out, sin(a) * out, 0.0605 if n == 5 else 0.056))
+		dot.scale = Vector3(1, 1, 0.5)
+
+## An acorn barnacle: a ridged cone of pale plates with a dark mouth at the top
+func _barnacle_mesh(m: Node3D) -> void:
+	var r := randf_range(0.03, 0.042)
+	for n in 7:                                 # the plates, leaning in
+		var a := n * TAU / 7.0
+		var turn := Node3D.new(); turn.rotation.z = a
+		m.add_child(turn)
+		var plate := Shapes.add(turn, Shapes.box(Vector3(r * 0.42, r * 0.92, r * 1.25)), _paint([Color("efe6d6"), Color("d9c9c4"), Color("c4b0b6")][n % 3], 0.6), Vector3(r * 0.66, 0, r * 0.42))
+		plate.rotation.y = -0.5
+	var mouth := Shapes.add(m, Shapes.cyl(r * 0.42, r * 0.5, r * 0.3, 7), _paint(Color("3b2a44")), Vector3(0, 0, r * 0.72))
+	mouth.rotation.x = PI / 2
+
+## The barnacle under this grid point, or null
+func barnacle_at(ci: float, cj: float):
+	for s in items:
+		if not s.popped and s.kind == "barnacle" and Vector2(s.ci - ci, s.cj - cj).length() < MOUND.barnacle + 4: return s
+	return null
+
+## A tap of the pick on a barnacle: it cracks and clamps down, then the next knocks it off. Returns
+## true if it came off
+func tap(s: Dictionary, one := false) -> bool:
+	s.hits += 1
+	if s.hits >= 2 or one:
+		pull_out(s)
+		return true
+	Sfx.play("crunch", 0.6, 1.3)
+	var m: Node3D = s.mesh
+	var tw := m.create_tween()
+	tw.tween_property(m, "scale", Vector3(1.12, 1.12, 0.6), 0.06)
+	tw.tween_property(m, "scale", Vector3(1.0, 1.0, 0.85), 0.14)
+	m.rotation.x = randf_range(-0.3, 0.3); m.rotation.y = randf_range(-0.3, 0.3)
+	return false
+
+## Any of this kind still in?
+func has(kind: String) -> bool:
+	return items.any(func(s): return s.kind == kind and not s.popped)
+
+## The satyr's moss creeps back round its mushrooms while you're picking
+func _grow_moss() -> void:
+	var hoof: Node3D = barn.hoof
+	var grew := false
+	for s in items:
+		if s.popped or s.kind != "mushroom": continue
+		for n in GROW_N:
+			var a := randf() * TAU; var r := sqrt(randf()) * GROW_R
+			var i := roundi(s.ci + cos(a) * r); var j := roundi(s.cj + sin(a) * r)
+			if i < 1 or j < 1 or i >= hoof.N - 1 or j >= hoof.N - 1: continue
+			var k: int = j * hoof.N + i
+			if not hoof.inside[k] or hoof.blocked[k] or hoof.layers[k] >= 2: continue
+			# it spreads from moss that's already there, a tuft at a time
+			if maxi(maxi(hoof.layers[k - 1], hoof.layers[k + 1]), maxi(hoof.layers[k - hoof.N], hoof.layers[k + hoof.N])) == 0: continue
+			for q in [k, k - 1, k + 1, k - hoof.N, k + hoof.N]:
+				if not hoof.inside[q] or hoof.blocked[q] or hoof.layers[q] >= 2: continue
+				if hoof.layers[q] == 0: hoof.mud += 1
+				hoof.layers[q] += 1
+				hoof.vertex_look(q)
+				grew = true
+	if grew:
+		hoof.mark_dirty()
+		barn.update_meter()
 
 ## Light and dark blotches along a strand (tinted with each thread's green)
 static var _slime_tex: Texture2D
@@ -208,6 +368,7 @@ func pull_out(s: Dictionary) -> void:
 	m.reparent(barn, true)
 	flying.append({"node": m, "t": 0.0, "vel": Vector3(randf_range(0.4, 0.8), 1.4, 1.2)})
 	if s.kind == "weed": Sfx.play("muck", 0.7, 0.8)     # a wet slurp as it tears out of the muck (wet muck's, a stand-in)
+	elif s.kind == "mushroom": Sfx.play("nailOut", 0.6, 1.4)
 	else: Sfx.play("crunch", 0.6)
 	Game.hint.emit("")
 
@@ -218,6 +379,11 @@ func any_left() -> bool:
 	return false
 
 func _process(dt: float) -> void:
+	if barn.phase == "pick" and not barn.done and not Game.paused and not Game.shift_done and has("mushroom"):
+		grow_in -= dt
+		if grow_in <= 0.0:
+			grow_in = GROW_EVERY
+			_grow_moss()
 	for i in range(flying.size() - 1, -1, -1):
 		var f: Dictionary = flying[i]
 		f.t += dt

@@ -9,8 +9,7 @@ extends RefCounted
 ##   name    what it's called
 ##   color   its colour on the sole (and its crumbs)
 ##   sound   which scrape sound it makes (Sfx.bake names in sfx.gd)
-##   pick    how it behaves under the pick. Only "normal" so far; ice that chips in flakes,
-##           clay that sticks and glitter that sparkles off come with those materials
+##   pick    how it behaves under the pick: normal, crack, chip, smear or push (hoof.gd scrape_at)
 ##   finds   true if finds hide where this is the top layer still on
 ##   grain   (optional) how speckled it is: each point a little lighter or darker, 0..1
 ##   pebbles (optional) the share of points that show a light pebble
@@ -33,11 +32,24 @@ const MATERIALS := {
 	"packed": {"name": "Packed mud", "color": Color("6d472b"), "wet": 0.12, "sound": "packed", "pick": "normal", "finds": false},
 	"muck": {"name": "Wet muck", "color": Color("55382a"), "wet": 0.6, "clod": 0.004, "sound": "muck", "pick": "normal", "finds": false},
 	"grit": {"name": "Dry grit", "color": Color("b59d78"), "sound": "grit_sand", "pick": "normal", "finds": true},
-	# the reindeer's snow and ice (Liam, Dec 13): pale blue-white, three layers to chip through, which
-	# the ice chisel cracks in one pass (hoof.gd scrape_at). Gravel's crunch stands in for an ice sound.
+	# the reindeer's snow and ice (Liam, Dec 13): pale blue-white, three layers. The pick only
+	# skids over it: tap to crack it, tap again to work it loose, then it scrapes off (Liam, Dec 26: a pain until
+	# you upgrade). The ice chisel goes straight through (hoof.gd tap_at, scrape_at). Gravel's crunch stands in for an ice sound.
 	# the bison's dry prairie clay (Liam, Dec 13): baked hard. A stroke cracks it; the next breaks it out
 	# in a chunk wider than the pick (hoof.gd scrape_at). Packed mud's thud stands in for its sound.
 	"clay": {"name": "Dry clay", "color": Color("b8835a"), "sound": "packed", "pick": "crack", "finds": true, "grain": 0.08, "pebbles": 0.04},
+	# the donkey's sun-baked ground (Liam, Dec 26): like the bison's clay but easier: one layer of it, and it
+	# breaks away in much bigger pieces (hoof.gd CRACKS)
+	"hardpan": {"name": "Baked ground", "color": Color("c9a26a"), "sound": "crust", "pick": "crack", "finds": true, "grain": 0.07, "pebbles": 0.03},
+	# the centaur's battlefield (Dec 26): dusty earth with laurel leaves trodden into it
+	"battle": {"name": "Battlefield earth", "color": Color("b97f4e"), "sound": "crust", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.02,
+		"specks": [Color("6f8f3a"), Color("d9b552")]},
+	# the pegasus's cloud (Dec 26): white and puffy, pushed along instead of scraped off (barn/twists.gd)
+	"cloud": {"name": "Cloud", "color": Color("f6f8ff"), "deep_col": Color("c6d3ee"), "sound": "grit_dust", "pick": "push", "finds": false, "clod": 0.022, "grain": 0.02, "pebbles": 0.0,
+		"specks": [Color("ffffff"), Color("ffffff")]},
+	# the hippocampus's sea silt (Dec 26): dark blue-green and wet, with strands of kelp
+	"silt": {"name": "Sea silt", "color": Color("2f6468"), "deep_col": Color("1f474e"), "wet": 0.7, "clod": 0.005, "sound": "muck", "pick": "normal", "finds": true, "grain": 0.08, "pebbles": 0.02,
+		"stalks": true, "specks": [Color("7fae3c"), Color("c9d6c8")]},
 	# the satyr's forest moss (Liam, Dec 13): soft green, with little mushroom caps and bits of dark vine
 	# in it ("specks": what the straw and pebble bits look like where it's the top layer; hoof.gd).
 	"moss": {"name": "Forest moss", "color": Color("5f7a3a"), "sound": "muck", "pick": "normal", "finds": true, "grain": 0.14, "pebbles": 0.0,
@@ -50,12 +62,6 @@ const MATERIALS := {
 	# glints, a sheen in hoof.gd vertex_look; the layer under it wetter and darker). The pick smears it onto the mud beside it, unless it's
 	# the mud scraper (hoof.gd scrape_at). Wet muck's squelch stands in for its sound.
 	"wet": {"name": "Wet paddy mud", "wet": 0.85, "clod": 0.004, "color": Color("4a4037"), "deep_col": Color("2a221b"), "sound": "muck", "pick": "smear", "finds": true, "grain": 0.05, "pebbles": 0.05},
-	# the hippocampus's sea mess (Liam, Dec 13): a crust of barnacles that takes two strokes (one cracks the
-	# shell; the silver pick pops them in one tap, hoof.gd scrape_at) over wet sand with green seaweed in it.
-	"barnacle": {"name": "Barnacles", "color": Color("d9d4c7"), "sound": "grit_gravel", "pick": "crack", "finds": true, "grain": 0.2, "pebbles": 0.12,
-		"specks": [Color("3a3a36"), Color("8e8a80")]},
-	"sand": {"name": "Sea sand", "color": Color("c8b48a"), "sound": "grit_sand", "pick": "normal", "finds": true, "grain": 0.1, "pebbles": 0.0,
-		"stalks": true, "specks": [Color("3f6b3a"), Color("2a4a2e")]},
 	# the unicorn's glittery rainbow crust (Liam, Dec 13): its colour is worked out per point in hoof.gd
 	# vertex_look, its crumbs sparkle in every colour (barn.gd layer_mat). The golden scraper peels it
 	# off in a sheet wider than the pick (hoof.gd scrape_at, like the bison's chunks).

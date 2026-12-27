@@ -14,18 +14,27 @@ const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $4
 # Day 1 is a short tutorial day. From the four-day balancing test (balance.gd), Liam, Dec 13: days of
 # about 27, 40, 55 and 69 minutes. Days 2 and 3 were raised from $2,500 and $12,500 once the even swirl
 # and the wild and myth finds made them shorter.
-const DAY_GOALS := [500, 3000, 17500, 60000]   # Liam, Dec 13. Was $300, $600 (and $120 before Dec 9)
+const DAY_GOALS := [500, 3500, 17500, 60000]   # Liam, Dec 13 (day 2 was $3,000: raised Dec 26 to keep it about 40 minutes now horses and the ox pay more there). Was $300, $600 (and $120 before Dec 9)
 # Animal pay, days 3 and 4 (Liam, Dec 13: a climbing ladder): each new animal of the day pays about 15%
 # more per minute of work than the one before (balance.gd --pay-table), so the big messy ones are a
 # step up. Each act's pay was then scaled together to keep day 3 about 55 minutes and day 4 about 78.
 # Each day's new animals, by id, from the most basic up (Liam, Dec 5): day 1 horses only, day 2 the
 # farm animals. They arrive by chance (Game.arrival_shares). Days 3 and 4's creatures aren't built yet.
-# Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, ox, moose, in that order (all built). Day 4:
+# The ox moved from day 3 to the end of day 2 (Liam, Dec 26: plain mud, so it fits better there).
+# Day 3 (Liam, Dec 13): reindeer, bison, water buffalo, moose, in that order (all built). Day 4:
 # centaur, satyr, pegasus, hippocampus, unicorn, minotaur (all built).
-const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow"], ["reindeer", "bison", "buffalo", "ox", "moose"], ["centaur", "satyr", "pegasus", "hippocampus", "unicorn", "minotaur"]]
+const DAY_ANIMALS := [["quarter", "pony", "clyde"], ["donkey", "goat", "cow", "ox"], ["reindeer", "bison", "buffalo", "moose"], ["centaur", "satyr", "pegasus", "hippocampus", "unicorn", "minotaur"]]
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order after the first (Liam, Dec 9: closer than the old loose guarantee). Before that it's chance.
-const GUARANTEE_BY := [[12, 24], [12, 20, 24], [12, 20, 24, 28, 32], [12, 20, 24, 28, 32, 36]]
+const GUARANTEE_BY := [[12, 24], [12, 18, 24], [12, 20, 26, 32], [12, 20, 24, 28, 32, 36]]
+# Horses keep coming (Liam, Dec 26): this share of each day's arrivals, until day 4, when the mythical
+# animals take over. To keep them worth doing they gain levels overnight (HORSE_LEVELS: how many they've
+# gained by each day), and each of a horse's levels is worth more (HORSE_LEVEL_PAY).
+const HORSES := ["quarter", "pony", "clyde"]
+const HORSE_BREEDS := ["Quarter Horse", "Pony", "Clydesdale"]
+const HORSE_SHARE := [0.0, 0.33, 0.5, 0.0]
+const HORSE_LEVELS := [0, 2, 8, 8]
+const HORSE_LEVEL_PAY := 0.3
 # Animal levels (Liam, Dec 9): each kind of animal levels up as you finish its hooves, the first
 # level after 3, the next after 4 more, then 5 more..., and each level adds 10% of its pay (Game.level).
 const LEVEL_FIRST := 3
@@ -57,18 +66,18 @@ const ANIMALS := [
 	# the donkey's dry grit and small upright hoof come with milestone 2 (hoof variety)
 	{"id": "donkey", "name": "Placeholder", "breed": "Donkey", "act": 1, "scale": 0.82, "leg": Color("8a7f74"), "feather": false,
 		"pay": 14.0, "shod": true, "cloven": false,
-		"mud": ["grit", "grit", "packed"]},      # dry grit (sand, Liam's pick), two layers deep, over packed mud (barn/mud.gd)
+		"mud": ["hardpan", "grit", "packed"]},   # sun-baked ground, an easier version of the bison's clay (Liam, Dec 26), over dry grit (barn/mud.gd)
 	# the goat has no shoes, so no shoe steps; its two-part (cloven) hoof comes with milestone 2
 	{"id": "goat", "name": "Placeholder", "breed": "Goat", "act": 1, "scale": 0.7, "leg": Color("d9cfbf"), "feather": false,
 		"pay": 16.0, "shod": false, "cloven": true, "bulbs": true},
 	# the cow: big, no shoes; a white leg like Liam's photos of dairy cows (Dec 5; it was near-black 2f2a27)
 	{"id": "cow", "name": "Placeholder", "breed": "Cow", "act": 1, "scale": 1.12, "leg": Color("ebe7df"), "feather": false,
 		"pay": 25.0, "shod": false, "cloven": true},
-	# act 2, day 3's first (Liam, Dec 13): cloven and never shod, its hooves packed with snow and ice to
+	# act 2, day 3's first (Liam, Dec 13): cloven, in split shoes (Liam, Dec 26), its hooves packed with snow and ice to
 	# chip out: three ice layers over packed mud (barn/mud.gd). Pay is a stand-in: act 2's first animal
 	# pays about 1.5x act 1's best (the design doc), to be tuned with the balancing test.
 	{"id": "reindeer", "name": "Placeholder", "breed": "Reindeer", "act": 2, "scale": 0.8, "leg": Color("8d7b68"), "feather": false,
-		"pay": 30.0, "shod": false, "cloven": true,
+		"pay": 38.0, "shod": true, "cloven": true,
 		"mud": ["ice", "ice", "ice", "packed"]},
 	# day 3's second (Liam, Dec 13): big, cloven, never shod; dry prairie clay baked hard, two layers over
 	# packed mud. A stroke cracks the clay, the next breaks it out in a chunk. Pay is a stand-in.
@@ -81,49 +90,53 @@ const ANIMALS := [
 	{"id": "buffalo", "name": "Placeholder", "breed": "Water buffalo", "act": 2, "scale": 1.15, "leg": Color("3e4448"), "feather": false,
 		"pay": 75.0, "shod": false, "cloven": true,
 		"mud": ["wet", "wet", "packed"]},
-	# day 3's fourth (Liam, Dec 13): big, cloven, and the first cloven animal that wears shoes. An ox is
+	# day 2's last (Liam, Dec 26; it was day 3's fourth): big, cloven, and the first cloven animal that wears shoes. An ox is
 	# shod with a pair of "cues", one half-shoe per claw, each with its own three nails (shoes/shoe.gd
 	# halves; the twin nailer sets both halves at once). Ordinary mud. Pay is a stand-in.
-	{"id": "ox", "name": "Placeholder", "breed": "Ox", "act": 2, "scale": 1.2, "leg": Color("8a4a2c"), "feather": false,
-		"pay": 110.0, "shod": true, "cloven": true},
+	{"id": "ox", "name": "Placeholder", "breed": "Ox", "act": 1, "scale": 1.2, "leg": Color("8a4a2c"), "feather": false,
+		"pay": 36.0, "shod": true, "cloven": true},
 	# day 3's fifth and last, its big messy finale (Liam, Dec 13): huge hooves, cloven, never shod, a
 	# dark brown-black leg. Four layers of bog muck over packed mud, with strands of pond weed tangled
-	# across it that block the pick until you grab and drag them out (barn/stuck.gd; "weed" is how many
-	# strands). Pay is a stand-in.
+	# across it that block the pick until you grab and drag them out (barn/stuck.gd; "stuck" is what,
+	# then the fewest and the most: about 4, Liam, Dec 26). Pay is a stand-in.
 	{"id": "moose", "name": "Placeholder", "breed": "Moose", "act": 2, "scale": 1.35, "leg": Color("2b211a"), "feather": false,
 		"pay": 155.0, "shod": false, "cloven": true,
-		"mud": ["bog", "bog", "bog", "bog", "packed"], "weed": 3},
-	# act 3, day 4's first (Liam, Dec 13): a plain horse hoof on purpose, a familiar start to the mythical
-	# day (shod, the classic mud). Pay is a stand-in: act 3's first pays about 1.5x act 2's best.
+		"mud": ["bog", "bog", "bog", "bog", "packed"], "stuck": ["weed", 3, 5]},
+	# act 3, day 4's first (Liam, Dec 13): a horse hoof, a familiar start to the mythical day. Fresh from
+	# battle (Dec 26): dusty earth and laurel leaves, and broken arrows that only come out along their shafts. Pay is a stand-in: act 3's first pays about 1.5x act 2's best.
 	{"id": "centaur", "name": "Placeholder", "breed": "Centaur", "act": 3, "scale": 1.05, "leg": Color("9a5a32"), "feather": false,
-		"pay": 130.0, "shod": true, "cloven": false},
+		"pay": 130.0, "shod": true, "cloven": false,
+		"mud": ["battle", "packed", "muck"], "stuck": ["arrow", 2, 3]},
 	# day 4's second (Liam, Dec 13): small cloven hooves, never shod, full of forest moss with little
-	# mushrooms and bits of vine in it (barn/mud.gd "moss"). Ordinary mess: no tool is made for it.
+	# mushrooms and bits of vine in it (barn/mud.gd "moss"). It's alive (Dec 26): it creeps back over what
+	# you've picked until you pluck its mushrooms (barn/stuck.gd).
 	{"id": "satyr", "name": "Placeholder", "breed": "Satyr", "act": 3, "scale": 0.68, "leg": Color("6b5440"), "feather": false,
 		"pay": 75.0, "shod": false, "cloven": true, "bulbs": true,
-		"mud": ["moss", "moss", "packed"]},
+		"mud": ["moss", "moss", "moss"], "stuck": ["mushroom", 4, 5]},
 	# day 4's third (Liam, Dec 13): lands on rooftops, so its hooves hold slate-grey shingle grit with
-	# stray white feathers in it; work too fast and it flutters its wings ("flutter", barn.gd _flutter).
+	# stray white feathers in it, and over that a bank of cloud, too light to scrape: you sweep it off the edge
+	# (Dec 26, barn/twists.gd). Work too fast and it flutters its wings ("flutter", barn.gd _flutter).
 	{"id": "pegasus", "name": "Placeholder", "breed": "Pegasus", "act": 3, "scale": 1.0, "leg": Color("f2efe8"), "feather": false,
 		"pay": 165.0, "shod": true, "cloven": false, "flutter": true,
-		"mud": ["shingle", "shingle", "packed"]},
-	# day 4's fourth (Liam, Dec 13): ordinary hooves (no webbing) with barnacles to pop off, over sand
-	# and seaweed. Its finds are to be pearls (not built yet). Pay is a stand-in.
+		"mud": ["cloud", "cloud", "shingle", "packed"], "twist": true},
+	# day 4's fourth (Liam, Dec 13): ordinary hooves (no webbing) with real barnacles to knock off, over dark
+	# sea silt and seaweed (Dec 26: sand was too close to the colour of a clean hoof). Its finds are to be pearls (not built yet). Pay is a stand-in.
 	{"id": "hippocampus", "name": "Placeholder", "breed": "Hippocampus", "act": 3, "scale": 1.0, "leg": Color("5e8f8a"), "feather": false,
 		"pay": 180.0, "shod": true, "cloven": false,
-		"mud": ["barnacle", "sand", "sand"]},
+		"mud": ["silt", "silt", "silt"], "stuck": ["barnacle", 7, 9]},
 	# day 4's fifth (Liam, Dec 13): a glittery rainbow crust that sparkles as it comes off; its finds are to
-	# be gemstones (not built yet). Pay is a stand-in.
+	# be gemstones (not built yet). Its colours come off in order, red first (Dec 26, barn/twists.gd).
+	# Pay is a stand-in.
 	# a light pink coat (Liam, Dec 13; it was white)
 	{"id": "unicorn", "name": "Placeholder", "breed": "Unicorn", "act": 3, "scale": 1.0, "leg": Color("f6d3dc"), "feather": false,
 		"pay": 205.0, "shod": true, "cloven": false,
-		"mud": ["rainbow", "rainbow", "packed"]},
+		"mud": ["rainbow", "rainbow", "packed"], "twist": true},
 	# day 4's last, the finale (Liam, Dec 13): huge cloven bull hooves, never shod, caked in labyrinth
-	# stone dust with extra layers to dig through; gruff, so a gouge is scary: it costs more pay
+	# stone dust with a maze standing in it (Dec 26, barn/twists.gd): clear the passages and the walls fall; gruff, so a gouge is scary: it costs more pay
 	# ("hurt_cost", 25% not 15%) and the hoof stamps harder ("hurt_shake"). Pay is a stand-in.
 	{"id": "minotaur", "name": "Placeholder", "breed": "Minotaur", "act": 3, "scale": 1.3, "leg": Color("3b2a20"), "feather": false,
 		"pay": 315.0, "shod": false, "cloven": true, "hurt_cost": 0.25, "hurt_shake": 2.0,
-		"mud": ["stonedust", "stonedust", "stonedust", "stonedust", "packed"]},
+		"mud": ["stonedust", "stonedust", "stonedust", "packed"], "twist": true},
 ]
 # What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
 # two finds each (FIND_TIERS); prices set so the average find is about $2, $7, $17, $42 at special
@@ -269,7 +282,9 @@ const TOOLS_ACT2 := {
 	"hammer": {"title": "Shoeing", "tiers": [
 		{"name": "Rounding hammer", "hits": 3},
 		{"name": "Sledge", "price": 400, "effect": "Drives each nail in two hits", "hits": 2},
-		# twin: on the ox's two-piece shoe each hit drives the matching nail in both halves (shoe_on.gd)
+		# between the two (Liam, Dec 26): one hit a nail, but one half of a split shoe at a time
+		{"name": "Steam nailer", "price": 600, "effect": "One hit per nail", "hits": 1},
+		# twin: on a two-piece shoe (the ox, the reindeer) each hit drives the matching nail in both halves (shoe_on.gd)
 		{"name": "Twin nailer", "price": 850, "effect": "One hit per nail, both halves of a split shoe", "hits": 1, "twin": true}]},
 }
 
@@ -286,7 +301,7 @@ const TOOLS_ACT3 := {
 		{"name": "Trident", "r": 11, "price": 9000, "effect": "Three prongs: clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Bronze shears"},
-		{"name": "Silver shears", "price": 2000, "effect": "File the wall level"},
+		{"name": "Silver rasp", "price": 2000, "effect": "File the wall level"},
 		{"name": "Lightning trimmer", "price": 5500, "effect": "Hold and glide around the wall"}]},
 	"hard": {"title": "Hoof care", "tiers": [{"name": "No treatment"}]},
 	"hammer": {"title": "Shoeing", "tiers": [

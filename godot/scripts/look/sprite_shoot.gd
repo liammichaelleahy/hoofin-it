@@ -15,9 +15,9 @@ const TOOLS := {
 	"bronze_pick": "x", "silver_pick": "x", "golden_scraper": "y", "trident": "y",
 	"nippers": "y", "hoof_rasp": "y", "electric_trimmer": "y",
 	"field_nippers": "y", "draw_rasp": "y", "angle_grinder": "y",
-	"bronze_shears": "y", "silver_shears": "y", "lightning_trimmer": "y",
+	"bronze_shears": "y", "silver_rasp": "y", "lightning_trimmer": "y",
 	"rounding_hammer": "x", "driving_hammer": "x", "power_nailer": "x",
-	"iron_hammer": "x", "sledge": "x", "twin_nailer": "x",
+	"iron_hammer": "x", "sledge": "x", "steam_nailer": "x", "twin_nailer": "x",
 	"bronze_hammer": "x", "silver_hammer": "x", "hephaestus_hammer": "x"}
 const PX := 512
 

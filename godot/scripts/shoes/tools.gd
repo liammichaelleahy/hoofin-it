@@ -23,14 +23,14 @@ const NIPPERS := [
 const RASPS := [
 	{"file": "res://models/hoof_rasp.glb", "scale": 1.1},
 	{"file": "res://models/draw_rasp.glb", "scale": 1.1},
-	{"file": "res://models/silver_shears.glb", "scale": 1.4},
+	{"file": "res://models/silver_rasp.glb", "scale": 1.1},
 ]
 const ELECTRICS := [
 	{"file": "res://models/electric_trimmer.glb", "scale": 1.15},
 	{"file": "res://models/angle_grinder.glb", "scale": 1.15},
 	{"file": "res://models/lightning_trimmer.glb", "scale": 1.15, "glow": {"teeth": Color(0.05, 0.22, 0.5)}},
 ]
-## The shoeing line, three tiers for each act. hand: where the hand holds it, in the Blender file's cm
+## The shoeing line, three tiers for each act (four in act 2: the steam nailer, Liam, Dec 26). hand: where the hand holds it, in the Blender file's cm
 ## (Blender X, Y, Z), which the tap swings about; face: which side shows (kit.gd posed())
 const HAMMERS := [
 	[{"file": "res://models/rounding_hammer.glb", "hand": Vector3(0, 23.0, 5.6), "scale": 1.45, "face": "x"},
@@ -38,6 +38,7 @@ const HAMMERS := [
 	{"file": "res://models/power_nailer.glb", "hand": Vector3(0, 17.8, -6.4), "scale": 1.05, "face": "grip"}],
 	[{"file": "res://models/iron_hammer.glb", "hand": Vector3(0, 23.0, 5.6), "scale": 1.45, "face": "x"},
 	{"file": "res://models/sledge.glb", "hand": Vector3(0, 24.0, 6.1), "scale": 1.45, "face": "x"},
+	{"file": "res://models/steam_nailer.glb", "hand": Vector3(0, 17.8, -6.4), "scale": 1.05, "face": "grip"},
 	{"file": "res://models/twin_nailer.glb", "hand": Vector3(0, 17.8, -6.4), "scale": 1.05, "face": "grip"}],
 	[{"file": "res://models/bronze_hammer.glb", "hand": Vector3(0, 22.0, 5.6), "scale": 1.45, "face": "x"},
 	{"file": "res://models/silver_hammer.glb", "hand": Vector3(0, 22.0, 6.0), "scale": 1.45, "face": "x"},
@@ -151,8 +152,7 @@ static func anim_nippers(nip: Node3D, dt: float) -> void:
 
 # ---------- hoof rasp (trimming tier 1) ----------
 
-## The rasp: its toothed face toward you, the middle of the teeth under the mouse (act 3's silver
-## shears do the same job, their points under the mouse)
+## The rasp: its toothed face toward you, the middle of the teeth under the mouse
 static func rasp() -> Node3D:
 	var root := Node3D.new()
 	root.visible = false
@@ -363,7 +363,7 @@ static func _hammer_body(body: Node3D, tier: int) -> void:
 static func set_hammer_tier(ham: Node3D, tier: int) -> void:
 	var bodies: Array = ham.get_meta("bodies")
 	ham.set_meta("tier", tier)
-	for i in bodies.size(): bodies[i].visible = i == tier
+	for i in bodies.size(): bodies[i].visible = i == mini(tier, bodies.size() - 1)
 
 ## Resting a little raised; a tap brings the face down onto the nail, then it lifts back (demo: animHammer)
 static func anim_hammer(ham: Node3D, dt: float) -> void:
