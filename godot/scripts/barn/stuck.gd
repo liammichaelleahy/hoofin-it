@@ -49,7 +49,6 @@ const TIPS := {
 ## A new hoof: clear the old ones and maybe wedge a stone in
 func place(force := false) -> void:
 	clear()
-	if Game.mode != "full": return
 	var what: Array = Game.animal().get("stuck", [])
 	if not what.is_empty():
 		for n in randi_range(what[1], what[2]):
@@ -344,7 +343,6 @@ func _grow_moss() -> void:
 				grew = true
 	if grew:
 		hoof.mark_dirty()
-		barn.update_meter()
 
 ## Light and dark blotches along a strand (tinted with each thread's green)
 static var _slime_tex: Texture2D
@@ -379,7 +377,7 @@ func any_left() -> bool:
 	return false
 
 func _process(dt: float) -> void:
-	if barn.phase == "pick" and not barn.done and not Game.paused and not Game.shift_done and has("mushroom"):
+	if barn.phase == "pick" and not barn.done and not Game.paused and has("mushroom"):
 		grow_in -= dt
 		if grow_in <= 0.0:
 			grow_in = GROW_EVERY

@@ -1,5 +1,5 @@
 extends Control
-## The points tag at the top of the screen while the freezer is open (full game, Liam, Dec 13). You spend
+## The points tag at the top of the screen while the freezer is open (Liam, Dec 13). You spend
 ## the points on the freezer door's bins (kitchen.gd); this only shows how many are left.
 
 const Look := preload("res://scripts/ui/look.gd")
@@ -23,7 +23,7 @@ func render() -> void:
 		remove_child(box)
 		box.queue_free()
 		box = null
-	if not open or Game.mode != "full": return
+	if not open: return
 	var c := Look.card()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()

@@ -57,14 +57,14 @@ func _run() -> void:
 	main.cover.name_field.text = "  Moonpie   Dairy "
 	_press(_title_btn("Start"), "Start")
 	await _wait(1.0)
-	_check(Game.mode == "full" and Game.shift_len == 540.0, "Start runs the full game")
+	_check(Game.scene == "barn", "Start goes to the barn")
 	# run-wide counters: two rings pulled out count on today's list and the run's tally
 	Game.count_find("ring"); Game.count_find("ring")
 	_check(Game.finds_found.get("ring", 0) == 2 and Game.finds_today.count("ring") == 2, "finds counted for the run")
 	_check(Game.animals_met.has(Game.ANIMALS[0].breed), "first horse met")
 	_check(Game.brand == "Moonpie Dairy", "shop name tidied: '%s'" % Game.brand)
 	_check(Game.scene == "barn", "in the barn")
-	# pretend the barn is busy: a find, money floating up, a meter
+	# pretend the barn is busy: a find, money floating up
 	Game.toast.emit("ring")
 	var cam := get_viewport().get_camera_3d()
 	var at: Vector3 = cam.global_position + cam.global_transform.basis.z * -1.9 if cam else Vector3.ZERO
@@ -72,10 +72,8 @@ func _run() -> void:
 	Game.float_text.emit("Easy!", at + Vector3(0.3, -0.2, 0), "bad")
 	await _wait(0.45)
 	await _shot("barn")
-	# the full game has no clock: Head home waits for the day's goal (Liam, Dec 5)
-	var t0 := Game.clock
-	await _wait(0.5)
-	_check(Game.clock == t0 and Game.day_goal > 0, "no clock in the full game; today's goal is $%d" % Game.day_goal)
+	# Head home waits for the day's goal (Liam, Dec 5)
+	_check(Game.day_goal == Game.rules.DAY_GOALS[0], "today's goal is $%d" % Game.day_goal)
 	_check(hud.action_button("Head home") == null, "no Head home before the goal")
 
 	# the level card, bottom left (Liam, Dec 9): three hooves on an animal take it to Lv 2, +10% pay
@@ -115,7 +113,7 @@ func _run() -> void:
 	_check(dot != null and dot.visible, "a dot on Tool shed when a tool is affordable")
 	await _shot("shed_dot")
 
-	# the tool shed: the clock stops; buy the wide pick
+	# the tool shed: buy the wide pick
 	_press(hud.action_button("Tool shed"), "Tool shed")
 	await _wait(0.6)
 	await _shot("shed")
@@ -159,24 +157,24 @@ func _run() -> void:
 	# head home: a plain fade, then the kitchen
 	_press(hud.action_button("Head home"), "Head home")
 	await _wait(0.75)
-	_check(main.fader.color.a > 0.9, "a fade to black, no Evening card")
+	_check(main.fader.color.a > 0.9, "a fade to black, no card")
 	await _wait(1.6)
 	_check(Game.scene == "kitchen", "in the kitchen")
 	await _shot("kitchen")
 
-	# to bed: the Morning card, then day 2 in the barn
+	# to bed: a plain fade, then day 2 in the barn
 	Game.go_to_bed()
 	await _wait(2.0)
 	_check(Game.day == 2 and Game.scene == "barn" and Game.today == 0 and Game.day_goal == Game.rules.DAY_GOALS[1], "day 2 in the barn, a new goal ($%d)" % Game.day_goal)
 	await _shot("day2")
 
-	# enough saved: home offers the shop, which starts the ending
-	Game.coins = Game.SHOP_GOAL
+	# however much you've saved, home only offers bed: the gods' reward pays for the shop
+	Game.coins = 9000
 	Game.changed.emit()
 	Game.go_home()
 	await _wait(2.4)
 	var acts: Array = Game.night_actions()
-	_check(acts[0].label == "Open Moonpie Dairy", "the shop is offered: " + acts[0].label)
+	_check(acts.size() == 1 and acts[0].label == "Sleep · Start day 3", "home offers bed: " + acts[0].label)
 	await _shot("kitchen_rich")
 	Game.start_ending()
 	await _wait(0.7)
@@ -197,32 +195,24 @@ func _run() -> void:
 	_check(Game.hooves_total == 0 and Game.animals_met.is_empty() and Game.finds_found.is_empty(), "fresh run: run counters cleared")
 	main.intro.skip()
 	await _wait(0.7)
-	# the title's Kitchen button: straight to the evening with $260
+	# the title's Kitchen button: straight to the evening
 	_press(_title_btn("Kitchen"), "Kitchen")
 	await _wait(0.8)
-	_check(Game.scene == "kitchen" and Game.coins == 260, "Kitchen button: in the kitchen with $260")
+	_check(Game.scene == "kitchen" and Game.practice, "Kitchen button: in the kitchen, on a run that never saves")
 	# Main menu from the pause menu: back to the title, no intro, fresh run
 	main.open_pause()
 	main.pause._ask_leave()
 	_press(main.pause.leave_btn, "Go to main menu")
 	await _wait(0.3)
-	_check(not is_instance_valid(main.intro) and Game.scene == "cover" and Game.coins == 40 and not Game.paused, "main menu: fresh run, no intro")
-	# the title's Play demo button: today's version on the demo's numbers
-	_press(_title_btn("PlayDemo"), "Play demo")
-	await _wait(1.0)
-	_check(Game.scene == "barn" and Game.mode == "demo" and Game.shift_len == 240.0, "Play demo runs the demo")
-	main.open_pause()
-	main.pause._ask_leave()
-	_check(main.pause.leave_line.text == "Leave? This run isn't saved.", "demo: leave line says it isn't saved")
-	_press(main.pause.leave_btn, "Go to main menu")
-	await _wait(0.3)
-	# the title's Ending button: opening day with the money saved
+	_check(not is_instance_valid(main.intro) and Game.scene == "cover" and Game.coins == Game.rules.START_COINS and not Game.practice and not Game.paused, "main menu: fresh run, no intro")
+	_check(_title_btn("PlayDemo") == null, "no Play demo button")
+	# the title's Ending button: opening day
 	_press(_title_btn("Ending"), "Ending")
 	await _wait(2.6)
-	_check(Game.scene == "ending" and Game.coins == Game.SHOP_GOAL and Game.ending, "Ending button: opening day")
+	_check(Game.scene == "ending" and Game.practice and Game.ending, "Ending button: opening day")
 	print("UI TEST DONE")
 	get_tree().quit()
 
-## A title button by its name ("Start", "PlayDemo", "Kitchen", "Ending")
+## A title button by its name ("Start", "Kitchen", "Ending")
 func _title_btn(n: String) -> Button:
 	return main.cover.column.find_child(n, true, false)

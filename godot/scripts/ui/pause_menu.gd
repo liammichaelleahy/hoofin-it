@@ -77,12 +77,11 @@ func open() -> void:
 	Game.paused = true
 	main_btns.visible = true
 	confirm_btns.visible = false
-	# the full game saves each morning; the demo never saves
-	leave_line.text = "Leave? You'll go back to this morning's save." if Game.mode == "full" else "Leave? This run isn't saved."
+	# (a run from the title's test buttons never saves)
+	leave_line.text = "Leave? You'll go back to this morning's save." if not Game.practice else "Leave? This run isn't saved."
 	_show_sound()
 	_show_fullscreen()
 	_show_talk()
-	talk_btn.visible = Game.mode == "full"
 	visible = true
 	resume_btn.grab_focus()
 

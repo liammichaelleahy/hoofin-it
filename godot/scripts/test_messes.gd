@@ -19,14 +19,12 @@ func _ready() -> void:
 	if is_instance_valid(main.intro): main.intro.skip()
 	await _wait(0.4)
 	Game.reset_run()
-	Game.set_mode("full")
 	for a in Game.ANIMALS: Game.animals_met[a.breed] = 1
 	main.cover.fade(false)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--test-messes="): what = a.trim_prefix("--test-messes=")
 	Game.day = WHO[what][1]
 	Game.horse = Game.animal_index(WHO[what][0])
-	Game.clock = 1.0
 	Game.enter_barn()
 	await _wait(0.8)
 	barn = main.world.get_child(0)
@@ -225,7 +223,7 @@ func _magic() -> void:
 		Game.day = t[0]
 		fresh()
 		for s in barn.stuck.items: if not s.popped: barn.stuck.pull_out(s)
-		Game.tools = {"pick": 0, "trim": 0, "hard": 0, "hammer": 0}
+		Game.tools = {"pick": 0, "trim": 0, "hammer": 0}
 		Game.tools[t[1]] = t[2]
 		if t[1] == "pick":
 			var a: Vector2 = barn._screen(90, 130); var b: Vector2 = barn._screen(170, 160)

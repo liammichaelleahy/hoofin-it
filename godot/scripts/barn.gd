@@ -110,7 +110,6 @@ func _ready() -> void:
 	tweezers.barn = self
 	add_child(tweezers)
 	for ph in phases.values(): ph.barn = self
-	Game.shift_ended.connect(_on_shift_ended)
 	Game.scene = "barn"
 	_test_args()
 	enter_barn()
@@ -140,17 +139,16 @@ func enter_barn() -> void:
 	hoof.set_horse()
 	hint_shown = false
 	new_hoof()
-	if Game.mode == "full": Game.day_talk()        # Hollis's start-of-day talk (ui/day_talk.gd)
-	elif Game.day == 1: Game.say("intro")
+	Game.day_talk()        # Hollis's start-of-day talk (ui/day_talk.gd)
 
 
 # ---------- phases ----------
 
 func new_hoof() -> void:
 	hoof_no += 1
-	# a newly unlocked animal (not the one you start with): its arrival moment, full game only
+	# a newly unlocked animal (not the one you start with): its arrival moment
 	var first_ever := Game.animals_met.is_empty()
-	if Game.meet(Game.animal().breed) and not first_ever and Game.mode == "full":
+	if Game.meet(Game.animal().breed) and not first_ever:
 		Game.animal_arrived.emit(Game.horse, hoof.get_parent().to_global(Vector3.ZERO))    # where the hoof rests
 	Game.hoof_up.emit(Game.animal().breed)
 	_place_camera()                  # a moose-sized hoof pulls the camera back a touch
@@ -163,7 +161,6 @@ func new_hoof() -> void:
 	down = false
 	break_chunk(false)
 	for ph in phases.values(): ph.reset()
-	update_meter()
 	order = ORDER if Game.animal().shod else UNSHOD_ORDER
 	_start_phase(order[0])
 
@@ -172,7 +169,6 @@ func _start_phase(name: String) -> void:
 	if name != "wipe": pick.visible = false     # the rag takes the pick's place, so it needs to know where it was
 	if name == "pick":
 		Game.hint.emit("Drag slowly to scrape" if Game.day == 1 and Game.hooves < 1 else "")
-		update_meter()
 	else:
 		phases[name].begin()
 	_in_hand()
@@ -191,7 +187,7 @@ func next_phase() -> void:
 	else: finish_hoof()
 
 ## The mud's all off (the rag finished, or the pick got it all in one stroke): the last flecks
-## go, any finds still buried pop out, and after a beat it's on to trimming (demo finishWipe)
+## go, and after a beat it's on to trimming (demo finishWipe)
 func finish_wipe() -> void:
 	if wiped or (phase != "pick" and phase != "wipe"): return
 	wiped = true
@@ -201,8 +197,6 @@ func finish_wipe() -> void:
 	break_chunk(false)
 	pick.visible = false
 	hoof.clear_mud()
-	update_meter()
-	if Game.mode == "demo": finds.pop_all()       # the full game: they wait for the tweezers (lost if left)
 	Sfx.play("coin")
 	var n := hoof_no
 	later(0.35, func():
@@ -210,70 +204,41 @@ func finish_wipe() -> void:
 		phases.wipe.hide_rag()
 		next_phase())
 
-## The hoof is done: get paid, then the next hoof (or home, if the bell has rung) (demo finishHoof)
+## The hoof is done: get paid, then the next hoof (demo finishHoof)
 func finish_hoof() -> void:
 	done = true
 	break_chunk(false)
-	if Game.mode == "full": finds.lose_all()      # any find you didn't pull out is gone (Liam, Dec 1)
+	finds.lose_all()      # any find you didn't pull out is gone (Liam, Dec 1)
 	Game.hint.emit("")
 	var h: Dictionary = Game.animal()
 	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
-	var pay := roundi(h.pay * pay_mult() * Game.level_pay(h.breed) * Game.mix_pay() * (1.15 if Game.up.dough else 1.0)) + ((12 if Game.up.caramel else 4) if neat else 0)
+	var pay := roundi(h.pay * pay_mult() * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if neat else 0)
 	Game.add_coins(pay)
 	Game.count_hoof(h.breed)
 	Sfx.play("coin")
 	Game.float_text.emit("+$%d" % pay + (" · neat trim" if neat else ""), hoof.global_position + Vector3(0, 0.1, 0.3), "gold" if neat else "")
-	Game.meter.emit(meter_label(), "Trim", 1.0)
-	# Move on to the next hoof's animal right away, so if the bell rings or you head home now,
+	# Move on to the next hoof's animal right away, so if you head home now,
 	# tomorrow starts on the next one, not this one again. The hoof on screen keeps its look until
 	# it swings away (next_hoof calls set_horse).
-	if Game.mode == "full":
-		# every hoof is its own animal and a random foot (Liam, Dec 9), so no full-horse bonus
-		Game.horse = Game.pick_next_animal()
-		Game.foot = randi() % Game.FEET.size()
-		if Game.animal().id == "clyde" and h.id != "clyde": Game.say("clyde")    # "Clydesdale next"
-	else:
-		# the demo: four feet per animal, with the full-horse bonus after the fourth
-		if Game.foot == 3:
-			var bonus := roundi(h.bonus * (1.5 if Game.up.marsh else 1.0))
-			Game.add_coins(bonus)
-			later(0.4, func(): Game.float_text.emit("Full horse +$%d" % bonus, hoof.global_position + Vector3(0, 0.25, 0.3), "gold"))
-		Game.foot += 1
-		if Game.foot > 3:
-			Game.foot = 0
-			Game.horse = Game.pick_next_animal()
-			Game.say("clyde" if Game.animal().id == "clyde" else "horse")    # "Clydesdale next"
+	# Every hoof is its own animal (Liam, Dec 9), so there's no full-horse bonus.
+	Game.horse = Game.pick_next_animal()
+	if Game.animal().id == "clyde" and h.id != "clyde": Game.say("clyde")    # "Clydesdale next"
 	Game.changed.emit()
-	Game.autosave()           # the full game saves after every hoof, so quitting mid-day loses nothing (Dec 5)
+	Game.autosave()           # saves after every hoof, so quitting mid-day loses nothing (Dec 5)
 	later(1.3, func():
 		if Game.golden_found: return       # the golden nail's moment has taken over
-		if Game.shift_over: end_shift()
-		else: next_hoof())
-
-## Quitting time: no more hooves today. Game.end_shift() does the rest (Hollis's line,
-## offering "Head home"); it's safe to call twice.
-func end_shift() -> void:
-	Game.end_shift()
-	pick.visible = false
-
-## The farm bell rang. Game.tick_clock already rang it, ended the shift if we were between
-## hooves and said Hollis's line, so here we only put the pick away if we're between hooves.
-func _on_shift_ended() -> void:
-	if done: pick.visible = false
+		next_hoof())
 
 ## The finished hoof drops away and the next one rises into place (demo nextHoof)
 func next_hoof() -> void:
 	if Game.scene != "barn": return
-	if Game.shift_over:
-		end_shift()
-		return
 	hoof_moving += 1
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
 		hoof.position.y = -_ease_in_out(k) * 1.6
 		hoof.rotation.z = hoof.TURN + k * 0.4, 0.0, 1.0, 0.45)
 	tw.tween_callback(func():
-		hoof.set_horse()          # the foot and animal already moved on in finish_hoof
+		hoof.set_horse()          # the animal already moved on in finish_hoof
 		new_hoof())
 	tw.tween_method(func(k: float):
 		hoof.position.y = -1.6 + _ease_out(k) * 1.6
@@ -388,7 +353,7 @@ func _unhandled_input(e: InputEvent) -> void:
 ## A click that's a tap: on a barnacle, or on ice (the reindeer: crack it, then work it loose; the ice
 ## chisel and the steam plow don't need to). Returns true if that's all this click does.
 func _tap(mouse: Vector2) -> bool:
-	if done or Game.shift_done: return false
+	if done: return false
 	var h: Dictionary = hoof.hit(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
 	if h.is_empty(): return false
 	var tier := Game.tool_tier("pick")
@@ -458,7 +423,7 @@ func _move(mouse: Vector2) -> void:
 		if dv.length_squared() > 1e-7: chunk_dir = chunk_dir.lerp(dv.normalized(), 0.35).normalized()
 	chunk_last = lp
 	_place_chunk()
-	if not down or done or Game.shift_done: return
+	if not down or done: return
 
 	var now := Time.get_ticks_msec()
 	var speed := mouse.distance_to(last_mouse) / maxf(8.0, now - last_ms)
@@ -514,7 +479,6 @@ func _move(mouse: Vector2) -> void:
 	if stroke_raw >= 5 and not stroke_hurt:
 		stroke_hurt = true
 		hurt_horse(h.point)
-	update_meter()
 	# scraped it all in one go: no rag needed. Otherwise the rag waits until you let go.
 	if phase == "pick" and hoof.mud <= maxi(2, int(hoof.mud0 * 0.002)):
 		break_chunk(false)
@@ -565,20 +529,6 @@ func _rag_if_ready() -> void:
 ## 15% less pay for each time the horse was hurt on this hoof, never below 40% (demo payMult)
 func pay_mult() -> float:
 	return maxf(0.4, 1.0 - Game.animal().get("hurt_cost", 0.15) * hoof.hurt)
-
-## "Buttercup · Quarter Horse · front left", plus " · pay ×0.8" once the horse has been hurt.
-## Phases showing the meter (trim) should use this as the label.
-func meter_label() -> String:
-	return barn_label() + (" · pay ×%.1f" % pay_mult() if hoof.hurt > 0 else "")
-
-func barn_label() -> String:
-	var h: Dictionary = Game.animal()
-	return "%s · %s · %s" % [h.name, h.breed, Game.FEET[Game.foot]]
-
-## The Clean meter: 95% clean shows as full (demo barnMeter)
-func update_meter() -> void:
-	Game.meter.emit(meter_label(), "Clean", minf(1.0, hoof.clean_fraction() / 0.95))
-
 
 # ---------- the chunk on the pick ----------
 
@@ -654,8 +604,7 @@ func _update_debris(dt: float) -> void:
 
 # ---------- self-test, for checking the build from the command line ----------
 
-## Testing flags:  --horse=N starts on that animal (its place in ANIMALS: 2 is Duchess in the demo,
-## 1 in the full game), --pick=3 gives you the hoof grinder, --trim=1 the
+## Testing flags:  --horse=N starts on that animal (its place in ANIMALS), --pick=3 gives you the hoof grinder, --trim=1 the
 ## hoof rasp
 func _test_args() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -665,8 +614,7 @@ func _test_args() -> void:
 		if a.begins_with("--hammer="): Game.tools.hammer = int(a.trim_prefix("--hammer="))   # 1 driving hammer, 2 power nailer
 		if a.begins_with("--day="): Game.day = int(a.trim_prefix("--day="))   # e.g. 3: act 2's tool shed
 		if a.begins_with("--talk="): Game.talk_style = a.trim_prefix("--talk=")   # card or moment (ui/day_talk.gd)
-		if a.begins_with("--hoof="):          # one animal's hoof, by id (full game), or "all" for the sheet
-			Game.set_mode("full")
+		if a.begins_with("--hoof="):          # one animal's hoof, by id, or "all" for the sheet
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
 
 ## Testing: G flips between the dry grit versions (barn/mud.gd) on an animal that has grit;
@@ -915,7 +863,7 @@ func _self_test() -> void:
 	await _wait(0.8)
 	pick.visible = false
 	_shot("barncore_hurt")
-	print("HURT hurt=", hoof.hurt, " pink=", hoof.pink, " label=", meter_label())
+	print("HURT hurt=", hoof.hurt, " pink=", hoof.pink)
 	# 4. the rag: clean most of the hoof (a test shortcut), lift the pick, then scrub
 	for k in hoof.N * hoof.N:
 		if hoof.clean_fraction() >= 0.955: break
@@ -941,11 +889,11 @@ func _self_test() -> void:
 	print("PAID coins=", Game.coins, " hooves=", Game.hooves)
 	var hud = get_tree().current_scene.get("hud")
 	var home := func() -> String: return "shown" if hud.action_button("Head home") else "hidden"
-	if Game.day_goal > 0:          # the full game: Head home waits for the day's goal (Liam, Dec 5)
-		print("GOAL today=$%d of $%d, Head home %s, clock running %s" % [Game.today, Game.day_goal, home.call(), Game.shift_over])
-		Game.add_coins(Game.day_goal - Game.today)
-		await _wait(0.2)
-		print("GOAL reached=%s, Head home %s" % [Game.goal_reached(), home.call()])
+	# Head home waits for the day's goal (Liam, Dec 5)
+	print("GOAL today=$%d of $%d, Head home %s" % [Game.today, Game.day_goal, home.call()])
+	Game.add_coins(Game.day_goal - Game.today)
+	await _wait(0.2)
+	print("GOAL reached=%s, Head home %s" % [Game.goal_reached(), home.call()])
 	await _wait(1.6)
 	_shot("barncore_next")
 	# 6. the plow on Duchess

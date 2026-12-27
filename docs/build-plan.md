@@ -15,7 +15,7 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 - **The tool shed starts over after day 2** (days 1–2 share act 1's shed; day 3 act 2's; day 4 act 3's).
 - **The field guide (milestone 7) moves to the very end.**
 
-**Built (full game; the demo keeps its own rules, clock and cards):**
+**Built** (the demo and its own rules were cut Dec 26; steps below that mention it are history):
 - Milestones 0–3 (rule sets, title, save/load, animals as data, hoof variety, the tweezers and stones), act 1's tool shed with its Blender tools (milestone 4 for act 1), and a Blender leg for every act 1 animal (milestone 5 for act 1).
 - From the change of plan: days end at a money goal (stand-ins $120, $600, $1,500, $3,000 in `data/full.gd` `DAY_GOALS`), shown as a goal bar under the money; Head home appears once it's earned; no clock or bell; a run starts with $0. Animals arrive by chance (`DAY_ANIMALS`, `Game.arrival_shares()`, `pick_next_animal()`); the next-animal card and the hoof-count unlocks are gone. The game saves after every hoof. Day changes are a plain fade to black, not Evening and Morning cards. **Waiting for Liam's play-test.**
 
@@ -31,7 +31,7 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 **Still to design with Liam:** stable hands (they were for overnight earnings); what the day number on the title's Continue shows; Hollis's lines for the new days.
 
 **Key code:**
-- `scripts/game.gd` (autoload `Game`): run state, the day flow and goals, who comes in next, the tool shed, saving, the ending. The numbers live in `scripts/data/demo.gd` and `full.gd`.
+- `scripts/game.gd` (autoload `Game`): run state, the day flow and goals, who comes in next, the tool shed, saving, the ending. The numbers live in `scripts/data/full.gd`.
 - `scripts/barn.gd`: the phase controller (`order`, `new_hoof()`, `finish_hoof()`, `pay_mult()`), with phases in `scripts/phases/` and `scripts/shoes/`.
 - `scripts/hoof.gd`: the hoof (claws, sole heightmap, frog, heel bulbs) and the Blender legs.
 - `scripts/barn/*`: mud materials, finds, stuck stones, tweezers, the grinder's motor.

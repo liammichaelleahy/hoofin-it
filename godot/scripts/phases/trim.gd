@@ -137,7 +137,6 @@ func begin() -> void:
 		Game.hint.emit("Click along the wall to trim" if Game.day == 1 and Game.hooves < 1 else "")
 	last_bite = Kit.now()
 	rim.glowing = false
-	meter(rim.even())
 
 func on_input(e: InputEvent) -> void:
 	if not active: return
@@ -161,7 +160,7 @@ func _move(mouse: Vector2, press: bool) -> void:
 		return
 	t.visible = true
 	Kit.place_tool(t, barn.cam, p)
-	if not down or barn.done or Game.shift_done: return
+	if not down or barn.done: return
 	var lp: Vector3 = barn.hoof.global_transform.affine_inverse() * p
 	var near: Dictionary = rim.nearest(lp)
 	if near.d > (0.06 if electric_on() else 0.11):       # the powered trimmers only cut where they touch (Liam, Dec 26)
@@ -213,7 +212,6 @@ func _bite(n: int) -> void:
 	else:
 		Sfx.play("snip", 0.5)
 	var ev: float = rim.even()
-	meter(ev)
 	if ev >= 1.0 and not barn.done and active:
 		_finish()
 
@@ -267,7 +265,6 @@ func _rasped(pts: Array, removed: float, sound: String) -> void:
 		fx.crumb(wp, Vector3(out.x * randf_range(0.3, 0.8), out.y * randf_range(0.3, 0.8) + 0.5, randf_range(0.4, 0.8)), Kit.trim_mat(), null, randf_range(0.35, 0.7))
 	Sfx.play(sound, 0.8)
 	var ev: float = rim.even()
-	meter(ev)
 	if ev >= 1.0 and not barn.done and active:
 		_finish()
 
@@ -279,11 +276,6 @@ func _finish() -> void:
 	stroke = []; stroke_last = -1
 	_set_hum(false)
 	barn.next_phase()
-
-## The progress card shows Trim (demo: trimMeter). It only reads 100% once every bit is cut.
-func meter(ev: float) -> void:
-	var label: String = barn.meter_label()   # includes " · pay ×0.8" once the horse has been hurt
-	Game.meter.emit(label, "Trim", minf(ev, 0.999 + (0.001 if ev >= 1.0 else 0.0)))
 
 
 # ---------- every frame ----------

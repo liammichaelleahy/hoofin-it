@@ -31,6 +31,7 @@ import pixels
 _spec = importlib.util.spec_from_file_location("family", os.path.join(HERE, "..", "family_people", "build.py"))
 F = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(F)
+F.REAL = 0.0                # his face was drawn with the family's first, rounder head shapes
 
 V = Vector
 BIG = pixels.BIG            # the render is this many pixels across

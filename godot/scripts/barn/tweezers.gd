@@ -77,10 +77,10 @@ func on_input(e: InputEvent) -> bool:
 			Sfx.play("click")
 	return true
 
-## The tweezers can be used now: the full game, from scraping until the last nail is in
+## The tweezers can be used now: from scraping until the last nail is in
 ## (Liam, Dec 1: anything still bare can be pulled right up to then), hoof not finished
 func usable() -> bool:
-	return Game.mode == "full" and barn.phase in ["pick", "wipe", "trim", "shoeOn"] and not barn.done and not Game.shift_done
+	return barn.phase in ["pick", "wipe", "trim", "shoeOn"] and not barn.done
 
 func _in_hand(mouse: Vector2) -> bool:
 	if look == 0: return not barn.down and nearest(mouse) != null
@@ -190,7 +190,7 @@ func _process(dt: float) -> void:
 
 ## Testing: X flips between the versions. B: T swaps the pick and the tweezers.
 func _unhandled_key_input(e: InputEvent) -> void:
-	if not (e is InputEventKey and e.pressed) or Game.scene != "barn" or Game.mode != "full": return
+	if not (e is InputEventKey and e.pressed) or Game.scene != "barn": return
 	if e.keycode == KEY_X:
 		set_look((look + 1) % LOOKS.size())
 	elif e.keycode == KEY_T and look == 1:

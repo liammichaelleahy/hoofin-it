@@ -49,9 +49,10 @@ sit, popups. The other pixel styles, holders, menu styles and fonts can go.
 - [x] Family: less cartoonish; they walk through the door; their lines are silly.
 
 ## What Liam should look at
-- **Pick one:** the pint's label (keys **1 to 4** with the freezer open: classic red band, stripes, flavor
-  color, farm picture) and the family (**P** at the shop: E natural, the one that shows; F in between; D the
-  cartoon one; then the older three). Both are rows in the scene viewer too. Delete the rest once picked.
+- **Picked (Dec 26):** the in-between family (the others are deleted). The pint's label is down to the red band
+  and the farm picture, keys **1 and 2** with the freezer open: **one still to pick**.
+- **Second round:** Liam is reviewing the fixes in the
+  [art review doc](https://claude.ai/artifact/BiMxe93noNGGEdatpPqAYJ); their first answers are its second tab.
 - **Claude's choices, Liam's to change:** each day 4 animal's twist, the day 2 goal ($3,000 to $3,500), the
   horses' numbers, the Steam nailer and Silver rasp's prices, and the family's new lines (Claude read "their
   lines are silly" as what they say).

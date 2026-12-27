@@ -133,7 +133,7 @@ func _move(mouse: Vector2, press: bool) -> void:
 	var hp: Vector3 = barn.cam.to_local(p)
 	hp *= 1.0 - 0.012 / hp.length()
 	hammer.position = hp
-	if not press or not active or Game.shift_done: return
+	if not press or not active: return
 	hammer.set_meta("swing", 0.16)
 	var best = null; var bd := 0.07
 	for s in spots:

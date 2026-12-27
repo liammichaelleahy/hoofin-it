@@ -15,14 +15,13 @@ func _ready() -> void:
 
 	# --- a full-game run partway through, then bed: the next morning saves ---
 	Game.reset_run()
-	Game.set_mode("full")
 	Game.brand = "Test Barn"; Game.coins = 777; Game.day = 3; Game.flavor = 2
-	Game.horse = 1; Game.foot = 2
-	Game.tools.pick = 2; Game.tools.hammer = 1; Game.up.dough = true
+	Game.horse = 1
+	Game.tools.pick = 2; Game.tools.hammer = 1
 	Game.hooves_total = 9
 	Game.animals_met = {"Quarter Horse": 8, "Pony": 1}
 	Game.finds_found = {"ring": 1, "nail": 3}
-	Game.scene = "kitchen"; Game.shift_over = true; Game.shift_done = true
+	Game.scene = "kitchen"
 	Game.go_to_bed()
 	await _wait(2.0)
 	_check(Game.scene == "barn" and Game.day == 4, "slept: day 4 in the barn")
@@ -36,12 +35,10 @@ func _ready() -> void:
 	main.to_main_menu(false)
 	await _wait(0.3)
 	_check(Game.coins == Game.rules.START_COINS and Game.hooves_total == 0, "main menu wiped the run")
-	Game.set_mode("demo")
 	_check(Game.load_game(), "loaded")
 	var got := _snapshot()
 	for k in want:
 		_check(got[k] == want[k], "%s comes back (%s)" % [k, str(got[k])])
-	_check(Game.mode == "full", "loading switches to the full rules")
 
 	# --- the title shows Continue, in both looks ---
 	main.to_main_menu(false)
@@ -68,7 +65,7 @@ func _ready() -> void:
 	main.open_pause()
 	main.pause._ask_leave()
 	await _wait(0.2)
-	_check(main.pause.leave_line.text == "Leave? You'll go back to this morning's save.", "full game: leave line mentions this morning's save")
+	_check(main.pause.leave_line.text == "Leave? You'll go back to this morning's save.", "leave line mentions this morning's save")
 	await _shot("pause_leave_full")
 	main.pause.close()
 
@@ -97,15 +94,25 @@ func _ready() -> void:
 	_check(Game.brand == "Moonpie Dairy", "Start over takes the new name: '%s'" % Game.brand)
 	_check(Game.scene == "barn" and Game.day == 1 and int(Game.read_save().get("day", 0)) == 1, "Start over: a fresh run on day 1, saved")
 
-	# --- the demo never saves ---
+	# --- the title's Kitchen test button never touches the save, even after a night's sleep ---
+	main.to_main_menu(false)
+	await _wait(0.3)
+	main.cover.column.find_child("Kitchen", true, false).pressed.emit()
+	await _wait(0.8)
+	Game.go_to_bed()
+	await _wait(2.0)
+	_check(Game.scene == "barn" and Game.day == 2 and int(Game.read_save().get("day", 0)) == 1, "a run from the Kitchen test button doesn't touch the save")
+	main.open_pause()
+	main.pause._ask_leave()
+	_check(main.pause.leave_line.text == "Leave? This run isn't saved.", "and its leave line says so")
+	main.pause.close()
+
+	# --- no save: no Continue ---
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.save_path))
 	main.to_main_menu(false)
 	await _wait(0.3)
 	_check(main.cover.column.find_child("Continue", true, false) == null, "no save: no Continue")
 	_check(main.cover.name_field != null, "no save: the name box is on the title")
-	main.cover.column.find_child("PlayDemo", true, false).pressed.emit()
-	await _wait(1.0)
-	_check(Game.scene == "barn" and Game.mode == "demo" and not Game.has_save(), "the demo doesn't save")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.save_path))
 	print("SAVE TEST DONE, %d failed" % fails)
@@ -114,7 +121,7 @@ func _ready() -> void:
 
 func _snapshot() -> Dictionary:
 	return {"day": Game.day, "coins": Game.coins, "today": Game.today, "hooves": Game.hooves, "brand": Game.brand, "flavor": Game.flavor,
-		"horse": Game.horse, "foot": Game.foot, "up": Game.up.duplicate(), "tools": Game.tools.duplicate(),
+		"horse": Game.horse, "tools": Game.tools.duplicate(),
 		"hooves_total": Game.hooves_total, "animals_met": Game.animals_met.duplicate(),
 		"finds_found": Game.finds_found.duplicate()}
 

@@ -13,7 +13,7 @@ func _ready() -> void:
 	await _wait(0.5)
 
 	# the very first horse of a run: no sunburst
-	Game.reset_run(); Game.set_mode("full")
+	Game.reset_run()
 	main.cover.fade(false)
 	Game.enter_barn()
 	await _wait(1.2)
@@ -22,7 +22,6 @@ func _ready() -> void:
 	# 6 hooves in, the pony comes in for the first time: the real trigger
 	main.to_main_menu(false)
 	await _wait(0.3)
-	Game.set_mode("full")
 	var pony: int = Game.animal_index("pony")
 	Game.hooves_total = 6
 	Game.animals_met = {"Quarter Horse": 6}
@@ -53,17 +52,6 @@ func _ready() -> void:
 		await _wait(4.0)
 		_check(not main.unlock.visible, "look %s fades by itself" % "ABC"[k])
 	main.unlock.look = 2      # back to C, the chosen look
-
-	# the demo never shows it
-	arrivals.clear()
-	main.to_main_menu(false)
-	await _wait(0.3)
-	Game.set_mode("demo")
-	Game.horse = 1
-	main.cover.fade(false)
-	Game.enter_barn()
-	await _wait(0.8)
-	_check(arrivals.is_empty(), "the demo gets no sunburst")
 
 	print("UNLOCK TEST DONE, %d failed" % fails)
 	get_tree().quit()

@@ -1,13 +1,9 @@
 extends RefCounted
-## The full game's rule set (Start on the title). Same names as demo.gd; numbers from
-## docs/ladder-draft.md and the design doc's pacing table. Only the parts today's game can use
-## are filled in; the rest arrives milestone by milestone (see docs/build-plan.md):
-## - LINES borrows the demo's for now.
+## The game's numbers and words. They come from docs/ladder-draft.md and the design doc's pacing
+## table. Only the parts today's game can use are filled in; the rest arrives milestone by milestone
+## (see docs/build-plan.md):
 ## - ANIMALS has the act 1 animals built so far; the rest of the ladder joins one at a time.
 ## - The extraction line (tweezers, forceps, grabber) joins TOOLS with milestone 3.
-## - SHOP_GOAL is a placeholder: in the full game the reward from the gods pays for the shop.
-
-const Demo = preload("res://scripts/data/demo.gd")
 
 const START_COINS := 0        # money at the start of a run (Liam, Dec 5: was $40)
 # Four days, each ended by earning its goal (Liam, Dec 5): money earned that day, not in your pocket.
@@ -42,8 +38,6 @@ const LEVEL_FIRST := 3
 # day 4 act 3's. The shed starts over at the bottom whenever the act changes.
 const DAY_ACT := [1, 1, 2, 3]
 const LEVEL_PAY := 0.10
-const SHIFT_LEN := 540.0      # a shift lasts 9 real minutes (the pacing table)
-const SHOP_GOAL := 1500        # placeholder (see above)
 
 # Every animal that can come into the barn. Fields:
 #   id      short name the code uses          name, breed   shown as "Buttercup · Quarter Horse"
@@ -57,7 +51,7 @@ const ANIMALS := [
 	{"id": "quarter", "name": "Buttercup", "breed": "Quarter Horse", "act": 1, "scale": 1.0, "leg": Color("b5703f"), "feather": false,
 		"pay": 12.0, "shod": true, "cloven": false},
 	# (the Draft Cross is gone from the full game, Liam, Dec 9: too like the Quarter Horse; the
-	# Clydesdale is the big horse. The demo keeps it.)
+	# Clydesdale is the big horse.)
 	{"id": "clyde", "name": "Duchess", "breed": "Clydesdale", "act": 1, "scale": 1.18, "leg": Color("e9e3d6"), "feather": true,
 		"pay": 30.0, "shod": true, "cloven": false},
 	# new animals go on the end (the save stores the id; the order they arrive in is DAY_ANIMALS)
@@ -189,7 +183,21 @@ const FIND_ODDS := [[1.0], [0.5, 0.5], [0.2, 0.3, 0.5], [0.05, 0.15, 0.3, 0.5]]
 # early race ahead (balance.gd --mix-sweep: the gap between ways of spending the pints, 23 -> 13 minutes).
 const SWIRL_PAY := [0.6, 1.2, 1.8]
 const CRUNCH_SOLE := [1, 2, 3]
-const LINES := Demo.LINES
+
+# everything Old Hollis says while you work (his start-of-day talks are below)
+const LINES := {
+	"find": "Horses carry half the county in their feet.",
+	"rare": "That ain't dirt. That's history.",
+	"clyde": "Clydesdale next. Bring a shovel.",
+	"fast": "Slow down.",
+	"pink": "Easy, that sole's thin.",
+	"frog": "Mind the frog.",
+	"hurt": "Whoa! That comes out of your pay.",
+	"trim": "Take that wall down even.",
+	"buy": "Man after my own heart.",
+	"ending": "Big day, partner.",
+	"proud": "Proud of you, partner.",
+}
 
 # Hollis's talk at the start of each day (Liam's story sketch, Dec 13). The words are Claude's stand-ins
 # for Liam to rewrite. Day 1: welcome and the stakes; day 2: the farmhands bring their animals; day 3:
@@ -208,17 +216,6 @@ const DAY_TALKS := [
 		"Don't stare at the back half. He's sensitive about it."],
 ]
 
-# recipes sold in the freezer (ladder: dough and caramel in act 1, honeycomb and marshmallow in act 2)
-const UPG := [
-	{"id": "dough", "name": "Cookie dough", "effect": "Pay +15% per hoof", "price": 60},
-	{"id": "caramel", "name": "Caramel swirl", "effect": "Neat-trim bonus x3", "price": 150},
-	{"id": "honey", "name": "Honeycomb", "effect": "Better find luck", "price": 400},
-	{"id": "marsh", "name": "Marshmallow shoes", "effect": "Full-horse bonus x1.5", "price": 500},
-]
-
-# The pint's mix-in lines (Liam, Dec 13): each pint gives MIX_POINTS to spend, one level at a time.
-# Levels 1 and 2 are ordinary mix-ins, level 3 is ranch-themed. The perks (swirl: pay; crunch: sole
-# layers; special: better find tiers) are SWIRL_PAY, CRUNCH_SOLE and FIND_ODDS below.
 const MIX_POINTS := 3
 # The highest level a line can reach with each pint (Dec 13, Liam: "pay being too strong could be a
 # problem, fix"): the themed level 3 mix-ins open with the second pint, so the first pint can't put
@@ -252,10 +249,6 @@ const TOOLS := {
 		{"name": "Nippers"},
 		{"name": "Hoof rasp", "price": 60, "effect": "File the wall level"},     # scrub back and forth along the wall (trim.gd)
 		{"name": "Electric trimmer", "price": 180, "effect": "Hold and glide around the wall"}]},
-	"hard": {"title": "Hoof care", "tiers": [
-		{"name": "No treatment"},
-		{"name": "Hoof hardener", "price": 50, "effect": "Sole takes an extra pass before it thins", "extra": 1},
-		{"name": "Tough hoof balm", "price": 120, "effect": "Three extra passes before it thins", "extra": 3}]},
 	"hammer": {"title": "Shoeing", "tiers": [
 		{"name": "Farrier’s hammer", "hits": 3},
 		{"name": "Driving hammer", "price": 70, "effect": "Drives each nail in two hits", "hits": 2},
@@ -278,7 +271,6 @@ const TOOLS_ACT2 := {
 		{"name": "Field nippers"},
 		{"name": "Draw rasp", "price": 350, "effect": "File the wall level"},
 		{"name": "Angle grinder", "price": 900, "effect": "Hold and glide around the wall"}]},
-	"hard": {"title": "Hoof care", "tiers": [{"name": "No treatment"}]},
 	"hammer": {"title": "Shoeing", "tiers": [
 		{"name": "Rounding hammer", "hits": 3},
 		{"name": "Sledge", "price": 400, "effect": "Drives each nail in two hits", "hits": 2},
@@ -303,7 +295,6 @@ const TOOLS_ACT3 := {
 		{"name": "Bronze shears"},
 		{"name": "Silver rasp", "price": 2000, "effect": "File the wall level"},
 		{"name": "Lightning trimmer", "price": 5500, "effect": "Hold and glide around the wall"}]},
-	"hard": {"title": "Hoof care", "tiers": [{"name": "No treatment"}]},
 	"hammer": {"title": "Shoeing", "tiers": [
 		{"name": "Bronze hammer", "hits": 3},
 		{"name": "Silver hammer", "price": 2500, "effect": "Drives each nail in two hits", "hits": 2},

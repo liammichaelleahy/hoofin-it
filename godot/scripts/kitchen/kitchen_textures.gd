@@ -21,7 +21,7 @@ static func rgba(r: int, g: int, b: int, a: float) -> Color:
 static func brand_name() -> String:
 	return Game.brand if Game.brand != "" else "Prairie Creamery"
 
-## The flavour, from the recipes you've bought (demo: flavorName)
+## The flavour, from the mix-ins you've added (demo: flavorName)
 static func flavor_name() -> String:
 	var mix := mix_names()
 	if mix.is_empty(): return "Vanilla Bean"
@@ -39,15 +39,9 @@ static func flavor_lines() -> Array:
 
 static func mix_names() -> Array:
 	var mix := []
-	if Game.mode == "full":
-		for line in Game.MIX_LINES:
-			var lv: int = Game.mix[line.id]
-			if lv > 0: mix.append(String(line.levels[lv - 1].name).capitalize())
-		return mix
-	if Game.up.get("dough", false): mix.append("Cookie Dough")
-	if Game.up.get("caramel", false): mix.append("Caramel")
-	if Game.up.get("honey", false): mix.append("Honeycomb")
-	if Game.up.get("marsh", false): mix.append("Marshmallow")
+	for line in Game.MIX_LINES:
+		var lv: int = Game.mix[line.id]
+		if lv > 0: mix.append(String(line.levels[lv - 1].name).capitalize())
 	return mix
 
 ## The flavour's lines, centred round (cx, cy) in one size that fits them all in a max_w x max_h space
@@ -199,11 +193,10 @@ static func stripe(c: CanvasItem) -> void:
 ## over prairie hills with windmills, the shop's name on a red ribbon, the flavour below. Only about a third
 ## of it faces you, so the words keep to the middle; the hills run all the way round.
 static func pint_label(c: CanvasItem) -> void:
-	[_label_classic, _label_stripes, _label_colour, _label_farm][label_look].call(c)
+	[_label_classic, _label_farm][label_look].call(c)
 
-## The pint's looks, to flip between with 1 to 4 while the freezer is open (Liam, Dec 26: not a fan of the
-## detailed farm picture, preferred the plainer style it had before)
-const LABELS := ["Classic red band", "Stripes", "Flavor color", "Farm picture"]
+## The two labels Liam likes best (Dec 26), to flip between with 1 and 2 while the freezer is open, until one is picked
+const LABELS := ["Classic red band", "Farm picture"]
 static var label_look := 0
 
 ## 1, the pint's first label, in crisp pixels: cream paper, a red line of hills and a broad red band
@@ -220,40 +213,7 @@ static func _label_classic(c: CanvasItem) -> void:
 	flavor_block(c, 256, 199, 152, 66, 28, Color("3a1d24"))
 	c.draw_set_transform(Vector2.ZERO)
 
-## 2, an ice cream parlour's: the awning's stripes round the top and the foot, big red letters on cream
-static func _label_stripes(c: CanvasItem) -> void:
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-	D.rect(c, 0, 0, 512, 256, Color("fbeccb"))
-	for i in 32:
-		var col := Color("c33a34") if i % 2 else Color("fff3d6")
-		D.rect(c, i * 16, 0, 16, 34, col); D.dot(c, i * 16 + 8, 34, 8, col)
-		D.rect(c, i * 16, 236, 16, 20, col)
-	D.rect(c, 0, 233, 512, 3, Color("a82a30"))
-	D.stack_text(c, brand_name().to_upper(), 256, 86, 162, 36, 15, D.POSTER, Color("a82a30"), 2, 0.98)
-	D.rect(c, 196, 126, 120, 3, Color("e0b04a"))
-	flavor_block(c, 256, 180, 158, 84, 30, Color("3a1d24"))
-	c.draw_set_transform(Vector2.ZERO)
-
-## 3, a different colour for each swirl, with everything on one cream oval
-static func _label_colour(c: CanvasItem) -> void:
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-	var col := swirl_paint()
-	D.rect(c, 0, 0, 512, 256, col)
-	D.rect(c, 0, 0, 512, 12, col.darkened(0.22)); D.rect(c, 0, 244, 512, 12, col.darkened(0.22))
-	for x in [0, 256]:
-		D.ellipse(c, x, 128, 97, 109, col.darkened(0.3)); D.ellipse(c, x, 128, 93, 105, Color("fbeccb"))
-		D.ellipse(c, 512 + x, 128, 97, 109, col.darkened(0.3)); D.ellipse(c, 512 + x, 128, 93, 105, Color("fbeccb"))
-	D.stack_text(c, brand_name().to_upper(), 256, 84, 142, 31, 13, D.POSTER, Color("a82a30"), 2, 0.98)
-	D.rect(c, 206, 120, 100, 3, col)
-	flavor_block(c, 256, 166, 146, 72, 26, Color("3a1d24"))
-	c.draw_set_transform(Vector2.ZERO)
-
-## The colour that goes with the swirl: a warm yellow for plain vanilla
-static func swirl_paint() -> Color:
-	if Game.mode != "full": return Color("e8b64c")
-	return [Color("e8b64c"), Color("6b3a28"), Color("c9742c"), Color("3f7f86")][Game.mix.swirl]
-
-## 4, the art overhaul's: a farm at sunset all the way round (Dec 23)
+## 2, the art overhaul's: a farm at sunset all the way round (Dec 23)
 static func _label_farm(c: CanvasItem) -> void:
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	D.lin_grad(c, Rect2(0, 0, 512, 100), Vector2(0, 14), Vector2(0, 84), [[0.0, Color("6fc0c0")], [0.55, Color("f7dc9c")], [1.0, Color("f9b36a")]])
@@ -309,8 +269,6 @@ static func lid_top(c: CanvasItem) -> void:
 	match label_look:
 		0:                                         # two red rings, like the first lid
 			D.ring(c, 128, 128, 112, Color("a82a30"), 14); D.ring(c, 128, 128, 97, Color("a82a30"), 3)
-		2:                                         # the swirl's colour round a cream middle
-			D.dot(c, 128, 128, 130, swirl_paint()); D.dot(c, 128, 128, 98, swirl_paint().darkened(0.3)); D.dot(c, 128, 128, 94, Color("fbeccb"))
 		_:                                         # stripes round the edge, like the awning
 			for i in 24:
 				var a0 := i * TAU / 24; var a1 := a0 + TAU / 24; var am := (a0 + a1) / 2
@@ -344,30 +302,6 @@ static func _card_words(c: CanvasItem, name: String, effect: String, alpha: floa
 		D.text(c, f, size, ch, x, 60, Color("3a1a2a", alpha), "left")
 		x += D.width(f, ch, size) - tight
 	D.text(c, SMALL, 20, effect, 12, 82, col, "left")
-
-## 256x96: the card on a freezer bin. Price colour: green = owned, black = you can afford it,
-## red = not enough saved yet (demo: binLabel)
-static func bin_label(c: CanvasItem, u: Dictionary) -> void:
-	if Look.painted():
-		_painted_card(c)
-		# the price in a band across the top: green = yours, gold = you can afford it, red = not yet
-		var own: bool = Game.up.get(u.id, false)
-		var rich: bool = Game.coins >= u.price
-		var band := Color("3f8a4a") if own else (Color("f0b23c") if rich else Color("b8332e"))
-		D.rect(c, 8, 8, 240, 26, band); D.rect(c, 8, 8, 240, 2, band.lightened(0.3)); D.rect(c, 8, 34, 240, 2, Color("2a1626"))
-		D.text(c, BIG, 28, "Owned" if own else "$%d" % u.price, 12, 32, Color("3a1a2a") if rich and not own else Color("fff3da"), "left")
-		_card_words(c, u.name, u.effect, 1.0)
-		return
-	D.rect(c, 0, 0, 256, 96, Color("f5ecd9"))
-	D.stroke_rect(c, 3, 3, 250, 90, INK, 4)
-	D.text(c, D.font(D.SERIF, 600), D.fit_size(D.font(D.SERIF, 600), u.name, 222, 26, 16), u.name, 16, 38, INK, "left")
-	D.text(c, D.font(D.SANS, 700), 16, u.effect, 16, 64, Color("6b5a4e"), "left")
-	var f := D.font(D.SANS, 800)
-	if Game.up.get(u.id, false):
-		D.text(c, f, 18, "Owned", 240, 84, Color("3d7a34"), "right")
-	else:
-		D.text(c, f, 18, "$%d" % u.price, 240, 84, Color("1f1712") if Game.coins >= u.price else Color("b3261e"), "right")
-
 
 ## 256x96: a mix-in line's card on a freezer bin (look A): the line and its perk, the next mix-in
 ## and what it does, and three dots for the levels you have

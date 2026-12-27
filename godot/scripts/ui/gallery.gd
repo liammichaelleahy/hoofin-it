@@ -1,7 +1,7 @@
 extends Node
 ## Self-test:  -- --ui-gallery   Pictures of menu states the main menu test doesn't reach (user://gal_*.png):
 ## each act's tool shed (new, too dear, fully upgraded), one popup of every kind of find, every face
-## Hollis has, the demo's cards and the day cards.
+## Hollis has, and the full-screen cards.
 
 var main: Node
 
@@ -10,7 +10,7 @@ func _ready() -> void:
 	if is_instance_valid(main.intro): main.intro.skip()
 	await _wait(0.8)
 	await _shot("title")
-	for c in [["Moonpie Dairy", "Opening day", ""], ["Day 2 · Evening", "Quittin' time", "+$64 today"]]:
+	for c in [["Moonpie Dairy", "Opening day", ""]]:
 		main.cover.show_card(c[0], c[1], c[2])
 		main.cover.snap(true)
 		await _shot("card_" + String(c[1]).left(7).to_lower().replace(" ", "_").replace("'", ""))
@@ -23,7 +23,6 @@ func _ready() -> void:
 	main.cover.snap(true)
 	await _shot("end_olympus")
 	main.cover.snap(false)
-	Game.set_mode("full")
 	Game.enter_barn()
 	await _wait(1.2)
 	for day in [1, 3, 4]:
@@ -50,15 +49,6 @@ func _ready() -> void:
 		await _shot("hollis_" + line)
 	Game.actions.emit([{"label": "Tool shed", "fn": func(): pass}, {"label": "Head home", "fn": func(): pass, "primary": true, "pulse": true}])
 	await _wait(0.2); await _shot("barn")
-	Game.set_mode("demo")
-	Game.changed.emit()
-	Game.meter.emit("", "Clean", 0.62)
-	await _wait(0.6)
-	await _shot("demo_barn")
-	Game.coins = 9999
-	Game.open_tool_shed()
-	await _wait(0.1)
-	await _shot("demo_shed")
 	print("GALLERY DONE")
 	get_tree().quit()
 

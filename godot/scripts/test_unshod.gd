@@ -11,7 +11,6 @@ func _ready() -> void:
 	if is_instance_valid(main.intro): main.intro.skip()
 	await _wait(0.5)
 	Game.reset_run()
-	Game.set_mode("full")
 	var goat: int = Game.animal_index("goat")
 	Game.horse = goat
 	Game.hooves_total = 22

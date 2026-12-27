@@ -5,7 +5,8 @@ extends Node
 ## Ported from the HTML demo's S, HORSES (now ANIMALS), FEET, FINDS, UPG, TOOLS and LINES, plus its day flow
 ## (say, goHome, enterKitchen, goToBed, startDay, enterBarn, offerHome, endShift, startEnding,
 ## nightActions, openTack/closeTack and the tool-shed purchase).
-## The numbers live in scripts/data/ (demo.gd and full.gd); the demo set stays in step with index.html.
+## The numbers live in scripts/data/full.gd. (The demo and its rules were cut on Dec 26, 2026; a new one
+## gets made when the game is done. The old one is in git: commit 068eda1.)
 ##
 ## Ownership while the port is split across agents:
 ## - The front-end agent owns this file and main.gd. Others only append functions in their own
@@ -19,9 +20,7 @@ signal talk_started(lines: Array)                # Hollis's start-of-day talk (u
 signal hint(text: String)                        # small instruction at the bottom ("" hides it); day 1 only
 signal toast(text: String)                       # short notice. A FINDS key ("ring") shows the find card with its icon and value
 signal float_text(text: String, world_pos: Vector3, kind: String)   # "+$12" rising from a point; kind: "", "gold", "cool", "bad"
-signal meter(label: String, title: String, frac: float)            # the progress card: e.g. ("Buttercup · Quarter Horse · front left", "Clean", 0.4)
 signal actions(list: Array)                      # bottom-right buttons: [{"label": "Tool shed", "fn": Callable, "primary": bool, "pulse": bool}]
-signal shift_ended                               # the farm bell rang (clock ran out)
 signal tools_changed                             # a tool was bought in the tool shed: swap the model in your hand
 signal animal_arrived(index: int, at: Vector3)   # an animal's first hoof this run is up: the sunburst moment (ui/unlock.gd)
 signal hoof_up(breed: String)                    # a new hoof is up in the barn (the level card follows it)
@@ -35,17 +34,14 @@ signal choice_shown(kicker: String, title: String, body: String, options: Array)
 signal tool_shed_toggled(open: bool)
 
 # ---------- the run ----------
-var coins := 40
+var coins := 0
 var viewing := false           # the scene viewer is open (ui/scene_viewer.gd): nothing saves, animals stay put
-var fresh := true              # nothing earned or spent yet this run, so the mode sets the starting money
+var practice := false          # started from the title's Kitchen or Ending test button: this run never saves
 var today := 0                 # earned today
 var hooves := 0                # hooves done today
 var day := 1
-var clock := 0.0               # seconds into the shift
 var scene := "cover"           # "cover", "barn", "kitchen", "ending"
-var shift_over := false        # the bell has rung (you still finish the hoof you're on)
-var shift_done := false        # finished for the day
-var paused := false            # the clock and the barn stop (pause menu or tool shed open)
+var paused := false            # the barn stops (pause menu or tool shed open)
 var muted := false
 var ending := false            # opening day has started
 var shed_open := false         # the tool shed is showing
@@ -56,7 +52,6 @@ var talking := false           # ... and he's giving it now (his other lines wai
 var talk_style := "moment"     # how it shows: "moment" (the barn stops, big in the middle; Liam picked it, Dec 13) or "card" (his corner card, kept to compare)
 var say_hold_ms := 4500        # how long the HUD keeps his card up for the line it's showing
 var horse := 0                 # index into ANIMALS: the animal whose hoof is up
-var foot := 0                  # index into FEET
 var brand := "Prairie Creamery"    # the shop's name, typed on the title screen
 var flavor := 0                # which pint tonight (kitchen agent decides how this advances)
 
@@ -65,57 +60,36 @@ var hooves_total := 0          # every hoof finished this run
 var animals_met := {}          # breed -> hooves finished on it; a breed is "met" once it has a key
 var finds_found := {}          # find key ("ring") -> how many pulled out this run (the field guide)
 
-# recipes (mix-ins) owned, bought at the freezer; some change the barn's pay and luck
-var up := {"dough": false, "caramel": false, "honey": false, "marsh": false}
-# the full game's pint mix-ins (Liam, Dec 13): level in each line (0-3), points left to spend, the
+# the pint's mix-ins (Liam, Dec 13): level in each line (0-3), points left to spend, the
 # day whose pint has already given its points
 var mix := {"swirl": 0, "crunch": 0, "special": 0}
 var mix_points := 0
 var pint_day := 0
 # tool tier owned in each line (index into TOOLS[line].tiers), bought in the tool shed
-var tools := {"pick": 0, "trim": 0, "hard": 0, "hammer": 0}
+var tools := {"pick": 0, "trim": 0, "hammer": 0}
 
-# ---------- the rules: demo or full game ----------
-# The numbers ARE the mechanics. They live in scripts/data/: demo.gd (Play demo, today's compressed
-# numbers) and full.gd (Start, the full game). Everything reads them through these names, so
-# Game.ANIMALS, Game.TOOLS etc. always mean "the active rule set's".
-const DemoRules = preload("res://scripts/data/demo.gd")
-const FullRules = preload("res://scripts/data/full.gd")
-var mode := "demo"             # "demo" or "full"
-var rules: GDScript = DemoRules
+# ---------- the rules ----------
+# The numbers ARE the mechanics. They live in scripts/data/full.gd, and everything reads them through
+# these names (Game.ANIMALS, Game.TOOLS ...).
+var rules: GDScript = preload("res://scripts/data/full.gd")
 
-## Switch rule sets. Call before a run starts (the title's Start / Play demo).
-func set_mode(m: String) -> void:
-	mode = m
-	rules = FullRules if m == "full" else DemoRules
-	if fresh: coins = rules.START_COINS
-	changed.emit()
-
-var shift_len: float:          # real seconds per shift (9:00 AM to 5:00 PM on the clock)
-	get: return rules.SHIFT_LEN
-var day_goal: int:             # money to earn today before you can head home; 0 = the demo's clock
-	get: return 0 if rules.DAY_GOALS.is_empty() else rules.DAY_GOALS[clampi(day - 1, 0, rules.DAY_GOALS.size() - 1)]
-var SHOP_GOAL: int:            # savings needed to open the shop (the ending)
-	get: return rules.SHOP_GOAL
-var ANIMALS: Array:            # every animal that can come in (see the fields in data/demo.gd)
+var day_goal: int:             # money to earn today before you can head home
+	get: return rules.DAY_GOALS[clampi(day - 1, 0, rules.DAY_GOALS.size() - 1)]
+var ANIMALS: Array:            # every animal that can come in (see the fields in data/full.gd)
 	get: return rules.ANIMALS
 var FINDS: Dictionary:
 	get: return rules.FINDS
-var UPG: Array:                # recipes sold in the freezer
-	get: return rules.UPG
-var MIX_LINES: Array:          # the pint's mix-in lines (full game only; empty in the demo)
+var MIX_LINES: Array:          # the pint's mix-in lines
 	get: return rules.MIX_LINES
-var TOOLS: Dictionary:         # tools sold in the tool shed: today's act's (full game: act 2 from day 3)
+var TOOLS: Dictionary:         # tools sold in the tool shed: today's act's (act 2 on day 3, act 3 on day 4)
 	get:
-		if act() >= 3 and "TOOLS_ACT3" in rules: return rules.TOOLS_ACT3
-		if act() >= 2 and "TOOLS_ACT2" in rules: return rules.TOOLS_ACT2
+		if act() >= 3: return rules.TOOLS_ACT3
+		if act() >= 2: return rules.TOOLS_ACT2
 		return rules.TOOLS
 var LINES: Dictionary:         # everything Old Hollis says
 	get: return rules.LINES
 
-const FEET := ["front left", "front right", "hind left", "hind right"]
 
-## The animal whose hoof is up now, e.g. animal().pay
 ## The window: fullscreen or a normal window you can drag to any size (Dec 1, Liam asked).
 ## The pause menu's button and the keys (F11, Cmd+Ctrl+F on a Mac, Alt+Enter) all come here.
 func is_fullscreen() -> bool:
@@ -124,6 +98,7 @@ func is_fullscreen() -> bool:
 func toggle_fullscreen() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if is_fullscreen() else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
+## The animal whose hoof is up now, e.g. animal().pay
 func animal() -> Dictionary:
 	return ANIMALS[horse]
 
@@ -135,7 +110,7 @@ func animal_index(id: String, fallback := 0) -> int:
 
 
 # ---------- who comes in next ----------
-# Full game (Liam, Dec 5): each day starts with its most basic animal at 100% (day 1: the Quarter
+# (Liam, Dec 5) Each day starts with its most basic animal at 100% (day 1: the Quarter
 # Horse; later days: any animal from the days before, as a breather). With every hoof you finish today
 # the next animal up gets a little likelier, by a growing step (1%, 3%, 6%, 10%... of the weights),
 # and once it's about 15% of what comes in, the one after it starts climbing too. Older ones fade on
@@ -173,11 +148,10 @@ func day_ladder(d := -1) -> Array:
 
 ## How much of what comes in is horses (Liam, Dec 26: a fixed part of days 2 and 3)
 func horse_share(d := -1) -> float:
-	if mode != "full" or not "HORSE_SHARE" in rules: return 0.0
 	return rules.HORSE_SHARE[clampi((day if d < 0 else d) - 1, 0, rules.HORSE_SHARE.size() - 1)]
 
 func is_horse(breed: String) -> bool:
-	return mode == "full" and breed in rules.HORSE_BREEDS
+	return breed in rules.HORSE_BREEDS
 
 ## Each step's share of what comes in after n hooves today (they add up to 1)
 func arrival_shares(n: int, steps: int) -> Array:
@@ -204,12 +178,9 @@ func guarantee_by(k: int, d := -1) -> int:
 	var byday: Array = all[clampi(d - 1, 0, all.size() - 1)]
 	return byday[k - 1] if k >= 1 and k <= byday.size() else 1 << 30
 
-## The index of the animal that comes in next: after every hoof in the full game (Liam, Dec 9: each
-## hoof its own animal), after all four feet in the demo
+## The index of the animal that comes in next, after every hoof (Liam, Dec 9: each hoof its own animal)
 func pick_next_animal() -> int:
 	if viewing: return horse                      # the scene viewer: the same animal again
-	if mode != "full":
-		return (horse + 1) % ANIMALS.size()       # the demo: they take turns
 	var ladder := day_ladder()
 	# the guarantee: a new animal not met by its set hoof comes next
 	for k in range(1, ladder.size()):
@@ -224,9 +195,8 @@ func pick_next_animal() -> int:
 		if r <= 0.0: return ladder[k][randi() % ladder[k].size()]
 	return ladder[-1][0]
 
-# the order the tool shed lists them; the full game has no Hoof care line (the crunch mix-in took it over)
-var TOOL_LINES: Array:
-	get: return ["pick", "trim", "hammer"] if mode == "full" else ["pick", "trim", "hard", "hammer"]
+# the order the tool shed lists them (no Hoof care line: the crunch mix-in took it over)
+const TOOL_LINES := ["pick", "trim", "hammer"]
 
 ## The tier you own in a tool line, e.g. tool_tier("pick").r
 func tool_tier(line: String) -> Dictionary:
@@ -237,8 +207,8 @@ func tool_tier(line: String) -> Dictionary:
 # (his lines are in the rule set: LINES above)
 # He speaks on milestones, not every action: some lines at most once a day, the rest wait
 # 12 seconds after his last line, except the important ones (demo: SAY_ONCE, SAY_ALWAYS)
-const SAY_ONCE := ["trim", "fast", "pink", "frog", "find", "horse"]
-const SAY_ALWAYS := ["bellHome", "ending", "proud", "intro", "hurt", "rare", "clyde", "lastHoof", "quit", "buy"]
+const SAY_ONCE := ["trim", "fast", "find"]
+const SAY_ALWAYS := ["ending", "proud", "hurt", "rare", "clyde", "buy"]
 const SAY_GAP_MS := 12000
 const SAY_SHOWN_MS := 4500       # how long his card stays up (the HUD hides it after this)
 var _last_line := ""
@@ -277,9 +247,8 @@ func _testing() -> bool:
 		return true
 	return false
 
-## Hollis's start-of-day talk, once a day in the full game (force: again, e.g. to compare the versions)
+## Hollis's start-of-day talk, once a day (force: again, e.g. to compare the versions)
 func day_talk(force := false) -> void:
-	if mode != "full" or not ("DAY_TALKS" in rules): return
 	if talk_day == day and not force: return
 	if not force and (viewing or _testing()): return                  # the barn self-tests run without him (the moment stops the barn)
 	var talks: Array = rules.DAY_TALKS
@@ -288,16 +257,15 @@ func day_talk(force := false) -> void:
 	talk_started.emit(talks[day - 1])
 
 func add_coins(n: int) -> void:
-	fresh = false
 	var was := goal_reached()
 	coins += n
 	if n > 0: today += n
 	changed.emit()
 	if not was and goal_reached() and scene == "barn": _goal_hit()
 
-## The full game: today's goal is earned, so you can head home (Liam, Dec 5)
+## Today's goal is earned, so you can head home (Liam, Dec 5)
 func goal_reached() -> bool:
-	return day_goal > 0 and today >= day_goal
+	return today >= day_goal
 
 ## The moment you reach it: Head home appears and glows; you can still keep working.
 ## On the last day the day doesn't end: the golden nail is in the next hoof.
@@ -311,12 +279,12 @@ func _goal_hit() -> void:
 	offer_home(true)
 
 
-# ---------- the golden nail (the full game's last day) ----------
+# ---------- the golden nail (the last day) ----------
 var golden_found := false      # pulled: the choice is on
 
 ## The last day: reaching its goal brings the golden nail instead of Head home
 func golden_day() -> bool:
-	return mode == "full" and not rules.DAY_GOALS.is_empty() and day >= rules.DAY_GOALS.size()
+	return day >= rules.DAY_GOALS.size()
 
 ## Should the hoof coming up hold the golden nail? (finds.gd asks as it buries)
 func golden_due() -> bool:
@@ -354,18 +322,6 @@ func money(n: int) -> String:
 		s = s.left(s.length() - 3)
 	return ("-$" if n < 0 else "$") + s + out
 
-## Minutes after midnight to "7:05 AM" (demo: fmtTime)
-func fmt_time(minutes: float) -> String:
-	var h := int(minutes / 60.0)
-	var m := int(fmod(minutes, 60.0))
-	var ap := "PM" if h >= 12 else "AM"
-	var hh := ((h + 11) % 12) + 1
-	return "%d:%02d %s" % [hh, m, ap]
-
-## The clock on the wall: 9:00 AM at the start of the shift to 5:00 PM at the bell (Liam, Dec 5)
-func clock_text() -> String:
-	return fmt_time(540.0 + minf(1.0, clock / shift_len) * 480.0)
-
 
 # ---------- scene switching (main.gd does the work) ----------
 signal goto_requested(name: String)
@@ -375,45 +331,17 @@ func goto(name: String) -> void:
 
 
 # ---------- the day ----------
-## The barn's buttons (demo: barnActions, offerHome). urgent = the shift is over: Head home glows.
-## The full game only offers Head home once today's goal is earned.
+## The barn's buttons (demo: barnActions, offerHome). urgent: Head home pulses.
+## Head home is only there once today's goal is earned.
 func barn_actions(urgent := false) -> Array:
 	var list: Array = [{"label": "Tool shed", "fn": open_tool_shed}]
-	if (day_goal == 0 or goal_reached()) and not golden_day():     # the last day ends with the golden nail
-		list.append({"label": "Head home", "fn": go_home, "primary": urgent or goal_reached(), "pulse": urgent})
+	if goal_reached() and not golden_day():     # the last day ends with the golden nail
+		list.append({"label": "Head home", "fn": go_home, "primary": true, "pulse": urgent})
 	return list
 
 ## Offer the way home (demo: offerHome)
 func offer_home(urgent := true) -> void:
 	actions.emit(barn_actions(urgent))
-
-## The bell has rung and the last hoof is done: finished for the day (demo: endShift).
-## Safe to call twice.
-func end_shift() -> void:
-	if shift_done or scene != "barn": return
-	shift_done = true
-	say("quit")
-	hint.emit("")
-	offer_home(true)
-	changed.emit()
-
-## The clock ticks in the barn (Main calls this every frame; demo: the clock part of loop()). Demo only.
-## hoof_done = the barn is between hooves right now.
-func tick_clock(dt: float, hoof_done: bool) -> void:
-	if scene != "barn" or shift_over or day_goal > 0: return     # the full game has no clock (Liam, Dec 5)
-	if not paused: clock += dt
-	if clock >= shift_len:
-		clock = shift_len
-		shift_over = true
-		Sfx.play("dayBell", 0.6)
-		if hoof_done:
-			end_shift()
-			say("bellHome")
-		else:
-			say("lastHoof")
-			if day == 1: hint.emit("Finish this hoof")
-		shift_ended.emit()
-		changed.emit()
 
 ## Show the full-screen day card: it fades in, `mid` runs once it covers the screen, then it
 ## holds for `hold` seconds and fades out (demo: cover(html, ms, mid))
@@ -438,10 +366,10 @@ func drop_card() -> void:
 	_card_busy = false
 	card_hidden.emit()
 
-# ---------- the pint's mix-ins (full game) ----------
+# ---------- the pint's mix-ins ----------
 ## Tonight's pint gives its points, once per evening
 func give_pint_points() -> void:
-	if mode != "full" or pint_day == day: return
+	if pint_day == day: return
 	pint_day = day
 	mix_points += rules.MIX_POINTS
 	changed.emit()
@@ -465,35 +393,30 @@ func spend_mix(line_id: String) -> bool:
 	changed.emit()
 	return true
 
-## The swirl mix-in's pay: 1.0, then 1.25, 1.75, 3.0 (full game)
+## The swirl mix-in's pay: 1.0, then 1.25, 1.75, 3.0
 func mix_pay() -> float:
-	if mode != "full" or mix.swirl == 0: return 1.0
+	if mix.swirl == 0: return 1.0
 	return 1.0 + rules.SWIRL_PAY[mix.swirl - 1]
 
-## Extra layers of sole before a slip hurts: the crunch mix-in in the full game, Hoof care in the demo
+## Extra layers of sole before a slip hurts: the crunch mix-in
 func sole_extra() -> int:
-	if mode == "full": return 0 if mix.crunch == 0 else rules.CRUNCH_SOLE[mix.crunch - 1]
-	return tool_tier("hard").get("extra", 0)
+	return 0 if mix.crunch == 0 else rules.CRUNCH_SOLE[mix.crunch - 1]
 
 
-## Barn -> kitchen ("Head home" button). The Evening card first (demo: goHome, enterKitchen).
+## Barn -> kitchen ("Head home" button), through a plain fade (Liam, Dec 5).
 func go_home() -> void:
 	close_tool_shed()
-	if mode == "full": cover("", "", "", 0.2, enter_kitchen)       # a plain fade (Liam, Dec 5)
-	else: cover("Day %d" % day, "Evening", "+%s today" % money(today), 1.1, enter_kitchen)
+	cover("", "", "", 0.2, enter_kitchen)
 
 func enter_kitchen() -> void:
 	scene = "kitchen"
-	shift_over = true
-	shift_done = true
 	hint.emit("")
 	goto("kitchen")
 	changed.emit()
 
-## Kitchen -> next morning ("Go to bed" button). The Morning card first (demo: goToBed).
+## Kitchen -> next morning ("Go to bed" button), through the same plain fade.
 func go_to_bed() -> void:
-	if mode == "full": cover("", "", "", 0.2, _morning)
-	else: cover("Day %d" % (day + 1), "Morning", "", 0.8, _morning)
+	cover("", "", "", 0.2, _morning)
 
 func _morning() -> void:
 	start_day()
@@ -513,11 +436,10 @@ func count_hoof(breed: String) -> void:
 	animals_met[breed] = animals_met.get(breed, 0) + 1
 	if level(breed) > before: leveled.emit(breed, level(breed))
 
-## An animal's level (Liam, Dec 9; full game only, the demo has none): from the hooves finished on
+## An animal's level (Liam, Dec 9): from the hooves finished on
 ## that kind of animal this run, LEVEL_FIRST for the first level, one more for each level after
 ## (3, then 4 more, then 5 more...). frac = how far to the next level, 0..1.
 func level_info(breed: String) -> Dictionary:
-	if mode != "full": return {"level": 0, "frac": 0.0}
 	var n: int = animals_met.get(breed, 0)
 	var need: int = rules.LEVEL_FIRST
 	var lv := 0
@@ -533,7 +455,6 @@ func level(breed: String) -> int:
 
 ## What an animal's level does to its pay: +LEVEL_PAY (10%) a level, more for a horse
 func level_pay(breed: String) -> float:
-	if mode != "full": return 1.0
 	return 1.0 + (rules.HORSE_LEVEL_PAY if is_horse(breed) else rules.LEVEL_PAY) * level(breed)
 
 ## Has the player never pulled anything out of a hoof? The "drag it out" hints only show then
@@ -546,40 +467,34 @@ func count_find(kind: String) -> void:
 	finds_today.append(kind)
 	finds_found[kind] = finds_found.get(kind, 0) + 1
 
-## Which act a day belongs to (full game: DAY_ACT; the demo is all act 1)
+## Which act a day belongs to (DAY_ACT)
 func act(d := -1) -> int:
 	if d < 0: d = day
-	if mode != "full" or not "DAY_ACT" in rules: return 1
 	var acts: Array = rules.DAY_ACT
 	return acts[clampi(d - 1, 0, acts.size() - 1)]
 
 ## A new day starts (demo: startDay)
 func start_day() -> void:
 	var was := act()
-	day += 1; clock = 0.0; shift_over = false; shift_done = false
+	day += 1
 	if act() != was:                    # a new act: its tool shed starts over at the bottom (Liam, Dec 5)
 		for k in tools: tools[k] = 0
 		tools_changed.emit()
 	finds_today.clear(); today = 0; hooves = 0; said_today = {}
 	changed.emit()
 
-## Into the barn for the shift (demo: enterBarn). The barn scene does its own hoof, meter,
-## Hollis's day-1 line and hint when it loads.
+## Into the barn for the day (demo: enterBarn). The barn scene does its own hoof,
+## Hollis's talk and hint when it loads.
 func enter_barn() -> void:
-	if clock == 0.0 and not shift_over: autosave()     # a shift is starting: day 1 or a morning
+	autosave()
 	scene = "barn"
 	goto("barn")
 	changed.emit()
 
-## The buttons at home once the pint is done (demo: nightActions). With enough saved,
-## "Open <your shop>" starts the ending: that's the ending trigger.
+## The button at home once the pint is done (demo: nightActions). The shop isn't for sale here: the gods'
+## reward pays for it on the last day (design doc).
 func night_actions() -> Array:
-	var sleep := {"label": "Sleep · Start day %d" % (day + 1), "fn": go_to_bed, "primary": true, "pulse": true}
-	if coins >= SHOP_GOAL:
-		sleep.primary = false
-		sleep.pulse = false
-		return [{"label": "Open " + brand, "fn": start_ending, "primary": true, "pulse": true}, sleep]
-	return [sleep]
+	return [{"label": "Sleep · Start day %d" % (day + 1), "fn": go_to_bed, "primary": true, "pulse": true}]
 
 ## Opening day (demo: startEnding). The ending scene takes over after the card.
 func start_ending() -> void:
@@ -599,13 +514,12 @@ func show_end_card() -> void:
 
 ## A fresh run, as if the page had been reloaded (demo: toMainMenu reloads the page)
 func reset_run() -> void:
-	coins = rules.START_COINS; fresh = true; today = 0; hooves = 0; day = 1; clock = 0.0
+	coins = rules.START_COINS; practice = false; today = 0; hooves = 0; day = 1
 	hooves_total = 0; animals_met = {}; finds_found = {}
-	shift_over = false; shift_done = false; paused = false; ending = false; shed_open = false
-	finds_today.clear(); said_today = {}; horse = 0; foot = 0; flavor = 0
+	paused = false; ending = false; shed_open = false
+	finds_today.clear(); said_today = {}; horse = 0; flavor = 0
 	talk_day = 0; talking = false
 	brand = "Prairie Creamery"
-	for k in up: up[k] = false
 	for k in tools: tools[k] = 0
 	for k in mix: mix[k] = 0
 	mix_points = 0; pint_day = 0
@@ -615,7 +529,7 @@ func reset_run() -> void:
 	changed.emit()
 
 
-# ---------- the tool shed (the clock stops while it's open) ----------
+# ---------- the tool shed (the barn stops while it's open) ----------
 ## Open the tool shed (demo: openTack)
 func open_tool_shed() -> void:
 	if shed_open: return
@@ -648,7 +562,7 @@ func can_buy_tool() -> bool:
 func buy_tool(line: String) -> bool:
 	var nxt := next_tool(line)
 	if nxt.is_empty() or coins < nxt.price: return false
-	coins -= nxt.price; fresh = false
+	coins -= nxt.price
 	tools[line] += 1
 	Sfx.play("coin")
 	say("buy")
@@ -657,7 +571,7 @@ func buy_tool(line: String) -> bool:
 	return true
 
 
-# ---------- saving (full game only; the demo never saves) ----------
+# ---------- saving ----------
 # One save, written as the shift starts each day (day 1 and every morning), so Continue picks
 # up at the start of that day. Self-tests write to a separate file so they never touch yours.
 const SAVE_VERSION := 1
@@ -670,10 +584,10 @@ func _ready() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 
 func autosave() -> void:
-	if mode != "full" or viewing: return
+	if viewing or practice: return
 	var data := {
 		"version": SAVE_VERSION, "day": day, "coins": coins, "today": today, "hooves": hooves, "brand": brand, "flavor": flavor,
-		"animal": animal().id, "foot": foot, "up": up, "tools": tools,
+		"animal": animal().id, "tools": tools,
 		"mix": mix, "mix_points": mix_points, "pint_day": pint_day,
 		"hooves_total": hooves_total, "animals_met": animals_met, "finds_found": finds_found,
 	}
@@ -693,18 +607,16 @@ func read_save() -> Dictionary:
 func has_save() -> bool:
 	return not read_save().is_empty()
 
-## Load the saved run into the game (full rules). Returns false if there's nothing to load.
+## Load the saved run into the game. Returns false if there's nothing to load.
 ## JSON gives numbers back as decimals, so whole numbers are turned back into ints here.
 func load_game() -> bool:
 	var d := read_save()
 	if d.is_empty(): return false
 	reset_run()
-	set_mode("full")
-	day = int(d.day); coins = int(d.coins); fresh = false
+	day = int(d.day); coins = int(d.coins)
 	today = int(d.get("today", 0)); hooves = int(d.get("hooves", 0))     # mid-day saves (Dec 5)
 	brand = str(d.brand); flavor = int(d.get("flavor", 0))
-	horse = animal_index(str(d.get("animal", "")), int(d.get("horse", 0))); foot = clampi(int(d.foot), 0, 3)
-	for k in up: up[k] = bool(d.up.get(k, false))
+	horse = animal_index(str(d.get("animal", "")), int(d.get("horse", 0)))
 	for k in tools: tools[k] = clampi(int(d.tools.get(k, 0)), 0, TOOLS[k].tiers.size() - 1)
 	var m: Dictionary = d.get("mix", {})
 	for k in mix: mix[k] = clampi(int(m.get(k, 0)), 0, 3)
@@ -717,7 +629,7 @@ func load_game() -> bool:
 	changed.emit()
 	return true
 
-## Continue on the title: load, then the Morning card into the barn
+## Continue on the title: load, then a plain fade into the barn
 func continue_game() -> void:
 	if not load_game(): return
 	cover("", "", "", 0.2, enter_barn)

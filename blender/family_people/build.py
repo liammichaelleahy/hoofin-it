@@ -1,11 +1,10 @@
-"""The family in the ice cream shop (look D, "painted"): the kid, mom and dad, as three .glb files.
+"""The family in the ice cream shop: the kid, mom and dad, as three .glb files.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 \
         --python blender/family_people/build.py -- kid mom dad        (or just the ones you want)
 
-LOOK=natural (or LOOK=between) in front of that makes the other two versions, family_<name>_natural.glb and
-family_<name>_between.glb: narrower heads, small eyes, longer noses and quieter mouths (Liam, Dec 26: "they look a bit
-too cartoonish"). REAL below says how far a version goes, 0 = the cartoon one, 1 = all the way.
+Liam picked these on Dec 26, halfway between a cartoon version ("a bit too cartoonish") and a more natural one.
+REAL below says how far a version goes, 0 = the cartoon one, 1 = all the way natural.
 
 Everything about a person is in their own function near the bottom (kid(), mom(), dad()): sizes in cm, the
 hair chunks, and the painting. The shared pieces (head, hands, shoes, arms) are above.
@@ -29,8 +28,7 @@ from mathutils import Vector
 import handpaint as H
 import paint as P
 
-LOOK = os.environ.get("LOOK", "")
-REAL = {"": 0.0, "between": 0.5, "natural": 1.0}[LOOK]
+REAL = 0.5
 
 
 def real(a, b):
@@ -457,7 +455,7 @@ def finish(name, hd, face, fd, skin, body_obs, tree, fn, px=1024):
         else:
             H.pivot(ob, at, by.get(par))
             by[ob.name] = ob
-    H.export("family_" + name + ("_" + LOOK if LOOK else ""))
+    H.export("family_" + name)
 
 
 # =====================================================================

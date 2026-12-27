@@ -1,7 +1,8 @@
 # Hoofin' It
 
-An incremental game about cleaning horses' hooves. The playable demo is
-`index.html`. Where things live, current state and decisions are in
+An incremental game about cleaning horses' hooves, built in Godot: open
+`godot/project.godot` and press F5. (There's no demo for now; one gets made when the
+full game is done.) Where things live, current state and decisions are in
 `docs/project-notes.md`, the full design is in `docs/design-doc.md`, and what to build next
 (in order) is in `docs/build-plan.md`. How we'll make 3D models with Blender, when
 we get there, is in `docs/blender-notes.md`.
@@ -40,8 +41,7 @@ that comes up, explain it in plain language with an everyday comparison.
 The project is worked on from two computers, so check which one this session
 is on before giving commands or paths.
 
-- **MacBook:** macOS, with the zsh terminal. Godot, once the game moves there,
-  is at `/Applications/Godot.app/Contents/MacOS/Godot`.
+- **MacBook:** macOS, with the zsh terminal. Godot is at `/Applications/Godot.app/Contents/MacOS/Godot`.
 - **Windows desktop:** the developer's own terminal is **Windows PowerShell
   5.1**, which can't chain commands with `&&` or `||`. Give commands on
   separate lines or joined with `;`. Godot is at `C:\Godot\Godot_console.exe`.

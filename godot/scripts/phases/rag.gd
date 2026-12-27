@@ -89,7 +89,6 @@ func _wipe(mouse: Vector2, press: bool) -> void:
 	var r: Dictionary = hoof.rub_disc(h.ci, h.cj, RAG_R, dd / RUB_PX)
 	if r.touched:
 		Sfx.play("rag", 0.35, 1.0, false, 0.0, 0.3)
-		if r.removed: barn.update_meter()
 		if r.removed > 6 and randf() < 0.5:
 			var du := maxf(1.0, d.length())
 			barn.spawn_crumb(h.point, Vector3(d.x / du * randf_range(0.6, 1.1), -d.y / du * randf_range(0.6, 1.1) + 0.3, randf_range(0.3, 0.6)),

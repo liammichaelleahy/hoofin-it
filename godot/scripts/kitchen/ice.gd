@@ -2,8 +2,8 @@ extends MeshInstance3D
 ## Ice: the ice cream inside the pint (or the shop's tub), as a bumpy surface you dig into.
 ##
 ## It's a grid of 112 x 112 heights seen from above. Scooping lowers the heights under the spoon.
-## Colours come from the 3D spot that's showing, so the fudge ribbon, caramel and the mix-ins
-## change as you dig down; the mix-ins are
+## Colours come from the 3D spot that's showing, so the swirl's ribbon
+## changes as you dig down; the mix-ins are
 ## real little models half sunk in it, that come away on the spoon. You eat it in three
 ## layers: one scoop only goes down to the next layer's floor.
 ##
@@ -24,23 +24,23 @@ const FLOORS := [ITOP - (ITOP - IBOT) / 3.0, ITOP - 2.0 * (ITOP - IBOT) / 3.0, I
 
 # colours (demo: ICOL)
 const COL := {
-	"carton": Color("e6dcc6"), "van": Color("fdf0d2"), "vanDeep": Color("eccb8e"), "fleck": Color("8d6a4a"), "chip": Color("2a140a"),
-	"fudge": Color("4a2418"), "fudgeEdge": Color("7a4a30"), "caramel": Color("c9762a"), "caramelEdge": Color("e6b163"),
-	# the full game's swirls (Liam, Dec 13)
+	"carton": Color("e6dcc6"), "van": Color("fdf0d2"), "vanDeep": Color("eccb8e"), "fleck": Color("8d6a4a"),
+	"caramel": Color("c9762a"),
+	# the other swirls (Liam, Dec 13)
 	"choc": Color("3f1e10"), "saltCaramel": Color("b06a22"), "salt": Color("fbf6ec"),
 }
-# the ribbon for each swirl level, and the pieces for each crunch and special level (full game)
+# the ribbon for each swirl level, and the pieces for each crunch and special level
 const SWIRL_COL := ["choc", "caramel", "saltCaramel"]
 const CRUNCH_KIND := ["brittle", "honey", "toffee"]
 const SPECIAL_KIND := ["dough", "mallow", "brownie"]
 ## The model for each kind of mix-in (blender/kitchen's "mixins"); two of them come in white and pink
 const PIECE := {"brittle": ["mix_brittle"], "honey": ["mix_honey"], "toffee": ["mix_toffee"], "dough": ["mix_dough"],
-	"mallow": ["mix_mallow", "mix_mallow2"], "brownie": ["mix_brownie"], "marsh": ["mix_marsh", "mix_marsh2"]}
+	"mallow": ["mix_mallow", "mix_mallow2"], "brownie": ["mix_brownie"]}
 ## Thin ones, modelled standing up: they're laid over, tipped a little, so you see their faces
-const THIN := ["brittle", "honey", "toffee", "marsh"]
+const THIN := ["brittle", "honey", "toffee"]
 const Pix = preload("res://scripts/look/pix.gd")
 ## Soft mix-ins squish on the spoon; the rest crunch (scooper.gd)
-const SOFT := ["marsh", "dough", "mallow", "brownie"]
+const SOFT := ["dough", "mallow", "brownie"]
 
 var h := PackedFloat32Array()      # height of each grid point
 var gx := PackedFloat32Array()     # where each grid point sits (before squeezing in at the wall)
@@ -48,7 +48,7 @@ var gz := PackedFloat32Array()
 var used := PackedByteArray()      # 1 if the point is part of the surface
 var vol0 := 0.0                    # how much ice there was (sum of heights)
 var vol := 0.0                     # how much is left
-var blobs := []                    # chocolate chips and mix-ins in the ice (node: its model, or null for a chip)
+var blobs := []                    # the mix-ins in the ice (node: its model)
 var seeds := [0.0, 0.0]
 var active := false                # a scoop is happening
 var contact := 0.0                 # height where the spoon went in
@@ -107,21 +107,15 @@ func _ready() -> void:
 func _process(_dt: float) -> void:
 	if _dirty: flush()
 
-## Fill the pint: a fresh, slightly wavy surface with new chips and mix-ins (demo: makeIce)
+## Fill the pint: a fresh, slightly wavy surface with new mix-ins (demo: makeIce)
 func make_ice() -> void:
 	seeds = [randf_range(0, 6), randf_range(0, 6)]
 	for b in blobs:
 		if b.node: b.node.queue_free()
 	blobs = []
-	if Game.mode == "full":
-		# a plain vanilla bean pint, plus the newest mix-in of each line you've added (Liam, Dec 13)
-		if Game.mix.crunch > 0: _add_pieces(CRUNCH_KIND[Game.mix.crunch - 1], [5, 4, 4], 0.029, 0.034)
-		if Game.mix.special > 0: _add_pieces(SPECIAL_KIND[Game.mix.special - 1], [4, 4, 4], 0.025, 0.030)
-	else:
-		_add_chips(26)
-		if Game.up.get("dough", false): _add_pieces("dough", [3, 3, 3], 0.026, 0.032)
-		if Game.up.get("honey", false): _add_pieces("honey", [3, 2, 2], 0.028, 0.032)
-		if Game.up.get("marsh", false): _add_pieces("marsh", [3, 2, 2], 0.024, 0.029)
+	# a plain vanilla bean pint, plus the newest mix-in of each line you've added (Liam, Dec 13)
+	if Game.mix.crunch > 0: _add_pieces(CRUNCH_KIND[Game.mix.crunch - 1], [5, 4, 4], 0.029, 0.034)
+	if Game.mix.special > 0: _add_pieces(SPECIAL_KIND[Game.mix.special - 1], [4, 4, 4], 0.025, 0.030)
 	_map_blobs()
 	vol0 = 0.0
 	for k in IM * IM:
@@ -131,13 +125,6 @@ func make_ice() -> void:
 			vol0 += h[k] - IBOT
 	vol = vol0; done = false; active = false
 	flush()
-
-## Chocolate chips: small enough to be spots in the ice's own picture
-func _add_chips(n: int) -> void:
-	for i in n:
-		var a := randf_range(0, TAU); var r := sqrt(randf()) * 0.11
-		blobs.append({"kind": "chip", "x": cos(a) * r, "z": sin(a) * r, "y": randf_range(IBOT + 0.03, ITOP - 0.015),
-			"r": randf_range(0.008, 0.012), "found": false, "node": null})
 
 ## Real pieces, half sunk in the ice (Liam, Dec 26: "they should feel like real items in the mix"). counts: how
 ## many poke out of the top when you lift the lid, and out of the floor of the first and second scoops' layers.
@@ -205,19 +192,13 @@ func ice_color(x: float, y: float, z: float) -> Color:
 	var c: Color = COL.vanDeep.lerp(COL.van, clampf(0.72 + wob * 0.55, 0.0, 1.0))
 	var van := c
 	_bump = 0.0
-	if Game.mode == "full":
-		# the swirl line's ribbon: chocolate, caramel, or salt lick caramel with flakes of salt
-		var sw := absf(sin(x * 26 + z * 9 - y * 30 + seeds[1] + wob))
-		if Game.mix.swirl > 0 and sw < 0.30:
-			c = COL[SWIRL_COL[Game.mix.swirl - 1]]
-			if sw > 0.21: c = c.lerp(COL.van, 0.3)
-			elif sw < 0.07: c = c.lightened(0.10)
-			if Game.mix.swirl == 3 and hash3(roundf(x * 300), roundf(y * 300), roundf(z * 300)) < 0.12: c = COL.salt
-	else:
-		var fd := absf(sin(z * 30 - x * 12 + y * 24 + seeds[0] + wob))
-		if fd < 0.30: c = COL.fudgeEdge if fd > 0.21 else (COL.fudge.lightened(0.09) if fd < 0.07 else COL.fudge)
-		var ca := absf(sin(x * 26 + z * 9 - y * 30 + seeds[1] + wob)) if Game.up.get("caramel", false) else 1.0
-		if ca < 0.28: c = COL.caramelEdge if ca > 0.19 else (COL.caramel.lightened(0.14) if ca < 0.06 else COL.caramel)
+	# the swirl line's ribbon: chocolate, caramel, or salt lick caramel with flakes of salt
+	var sw := absf(sin(x * 26 + z * 9 - y * 30 + seeds[1] + wob))
+	if Game.mix.swirl > 0 and sw < 0.30:
+		c = COL[SWIRL_COL[Game.mix.swirl - 1]]
+		if sw > 0.21: c = c.lerp(COL.van, 0.3)
+		elif sw < 0.07: c = c.lightened(0.10)
+		if Game.mix.swirl == 3 and hash3(roundf(x * 300), roundf(y * 300), roundf(z * 300)) < 0.12: c = COL.salt
 	var shade := 1.0
 	for bl in _near[clampi(int((z + R) / (2 * R) * 8), 0, 7) * 8 + clampi(int((x + R) / (2 * R) * 8), 0, 7)]:
 		var dx: float = x - bl.x; var dy: float = y - bl.y; var dz: float = z - bl.z; var r: float = bl.r
@@ -225,18 +206,10 @@ func ice_color(x: float, y: float, z: float) -> Color:
 			# the ice dips into shadow where a piece goes in
 			if not bl.found and absf(dy) < r * 1.2:
 				var q := Vector2(dx, dz).length() / r
-				if bl.kind in ["toffee", "marsh"]: q = maxf(q, 1.25 - q)       # (a horseshoe has a hole in it)
+				if bl.kind == "toffee": q = maxf(q, 1.25 - q)       # (a horseshoe has a hole in it)
 				shade = minf(shade, lerpf(0.72, 1.0, smoothstep(0.75, 1.2, q)))
-		elif dx * dx + dy * dy * 1.7 + dz * dz < r * r:
-			c = COL.chip
-			_bump = _dome(dx, dz, r)
-			break
 	if c == van and hash3(x, y, z) < 0.005: c = COL.fleck      # a vanilla bean fleck
 	return Color(c.r * shade, c.g * shade * (0.9 + 0.1 * shade), c.b * shade * (0.8 + 0.2 * shade))
-
-## A mix-in's rounded top: 1 over its middle, falling away at its edge
-static func _dome(dx: float, dz: float, r: float) -> float:
-	return 0.35 + 0.65 * sqrt(maxf(0.0, 1.0 - (dx * dx + dz * dz) / (r * r)))
 
 ## Place one grid point and colour it (demo: iceVert)
 func _vert(k: int) -> void:
@@ -377,8 +350,7 @@ func fullness() -> float:
 
 ## The colour of the swirl running through the ice, or null for none (for the ice cream on the spoon)
 func swirl_colour():
-	if Game.mode == "full": return COL[SWIRL_COL[Game.mix.swirl - 1]] if Game.mix.swirl > 0 else null
-	return COL.fudge
+	return COL[SWIRL_COL[Game.mix.swirl - 1]] if Game.mix.swirl > 0 else null
 
 ## The last smears melt off the bottom: t goes 0 -> 1 (demo: finishPint's tween)
 func melt(start: PackedFloat32Array, t: float) -> void:

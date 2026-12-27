@@ -1,6 +1,6 @@
 extends RefCounted
-## Look D of the people in the shop, "painted" (Dec 23): made in Blender (blender/family_people/build.py)
-## and drawn in big painted pixels. person.gd hands its work over to this file when look D is on.
+## The people in the shop: made in Blender (blender/family_people/build.py) and drawn in big painted pixels.
+## person.gd is what the ending talks to; it hands the moving over to this file.
 ##
 ## The models are loose parts that hang from each other (thigh > shin > foot, upper arm > forearm > hand,
 ## body > head). This file moves them. The trick it uses is called IK ("inverse kinematics"): instead of
@@ -17,25 +17,20 @@ const FACE_PX := 2.7
 const FACE_ROW := {"open": 0.0, "blink": 1.0 / 3.0, "grin": 2.0 / 3.0}   # where each face is in the face picture
 
 ## Each person's own way of standing. yaw: turned a little (radians, + = to their left); lean: which leg takes the
-## weight (+1 = their left); tilt: head tipped; cycle: metres walked in two steps; r / l: their right and left hand
+## weight (+1 = their left); tilt: head tipped; cycle: metres walked in two steps; r / l: their right and left hand;
+## head: how big the head is, against its model
 const WAYS := {
-	"kid": {"yaw": -0.10, "lean": -1.0, "tilt": 0.07, "cycle": 0.95, "head": 1.0,
+	"kid": {"yaw": -0.10, "lean": -1.0, "tilt": 0.07, "cycle": 0.95, "head": 0.88,
 		"r": {"w": Vector3(-0.245, 0.45, 0.05), "f": Vector3(0.1, -1, 0.35), "t": Vector3(0.35, 0.2, 1), "e": Vector3(-0.6, 0, -1)},
 		"l": {"w": Vector3(0.245, 0.45, 0.05), "f": Vector3(-0.1, -1, 0.35), "t": Vector3(-0.35, 0.2, 1), "e": Vector3(0.6, 0, -1)}},
-	"mom": {"yaw": 0.22, "lean": 1.0, "tilt": -0.05, "cycle": 1.25, "head": 1.12,
+	"mom": {"yaw": 0.22, "lean": 1.0, "tilt": -0.05, "cycle": 1.25, "head": 0.99,
 		"r": {"w": Vector3(-0.225, 1.02, 0.03), "f": Vector3(0.8, -0.35, 0.8), "t": Vector3(-0.3, 0.3, -1), "e": Vector3(-1, 0, -0.5)},
 		"l": {"w": Vector3(0.23, 0.80, 0.08), "f": Vector3(0, -1, 0.2), "t": Vector3(-0.2, 0.2, 1), "e": Vector3(0.4, 0, -1)}},
-	"dad": {"yaw": -0.20, "lean": -1.0, "tilt": 0.05, "cycle": 1.4, "head": 1.08,
+	"dad": {"yaw": -0.20, "lean": -1.0, "tilt": 0.05, "cycle": 1.4, "head": 0.96,
 		"r": {"w": Vector3(-0.30, 0.86, 0.07), "f": Vector3(0.05, -1, 0.15), "t": Vector3(0.3, 0.1, 1), "e": Vector3(-0.6, 0, -1)},
 		"l": {"w": Vector3(0.185, 0.93, 0.065), "f": Vector3(-0.22, -1, 0.05), "t": Vector3(-0.6, 0.1, 1), "e": Vector3(1, 0, -0.5)}},
 }
-## The same three people, less cartoonish (Liam, Dec 26). Which model each look uses, how big the head is on it
-## (against its model), and how tall the whole person is
-const VERSIONS := {
-	"d": {"file": "", "head": {}, "size": 1.0},
-	"e": {"file": "_natural", "head": {"kid": 0.76, "mom": 0.88, "dad": 0.86}, "size": 1.045},
-	"f": {"file": "_between", "head": {"kid": 0.88, "mom": 0.99, "dad": 0.96}, "size": 1.02},
-}
+const SIZE := 1.02           # how tall everyone is, against their models
 ## The kid's left hand held out for the cone, palm up; then closed round it, up by the cheek
 const ASK := {"w": Vector3(0.20, 0.905, 0.17), "f": Vector3(-0.15, 0.35, 1), "t": Vector3(1, 0.1, 0.1), "e": Vector3(1, -0.8, 0)}
 const HOLD := {"w": Vector3(0.235, 0.865, 0.13), "f": Vector3(-0.45, 0.0, 1), "t": Vector3(0, 1, 0), "e": Vector3(1, -0.7, -0.2)}
@@ -60,14 +55,12 @@ var last := Vector3.INF
 var head_q := Quaternion.IDENTITY
 
 
-func build(person: Node3D, o: Dictionary) -> void:
+func build(person: Node3D, name: String) -> void:
 	p = person
-	who = "kid" if o.get("kid", false) else ("mom" if o.get("chest", false) else "dad")
+	who = name
 	way = WAYS[who].duplicate()
-	var ver: Dictionary = VERSIONS[p.look]
-	way.head = ver.head.get(who, way.head)
-	rig = load("res://models/family_%s%s.glb" % [who, ver.file]).instantiate()
-	rig.scale = Vector3.ONE * float(ver.size)
+	rig = load("res://models/family_%s.glb" % who).instantiate()
+	rig.scale = Vector3.ONE * SIZE
 	p.add_child(rig)
 	for n in rig.find_children("*", "Node3D", true, false):
 		part[String(n.name)] = n
@@ -75,7 +68,7 @@ func build(person: Node3D, o: Dictionary) -> void:
 	for n in rig.find_children("*", "MeshInstance3D", true, false):
 		var is_face := String(n.name) == "face"
 		Pix.paint_model(n, FACE_PX if is_face else BODY_PX, {"rough": 0.9, "spec": 0.15, "dither": 0.2 if is_face else 0.4,
-			"levels": 16.0 if is_face else 12.0, "of": who + p.look if is_face else "body"})
+			"levels": 16.0 if is_face else 12.0, "of": who if is_face else "body"})
 		if is_face: face_mat = n.get_surface_override_material(0)
 	part.head.scale = Vector3.ONE * float(way.head)
 	if part.has("fist_l"): part.fist_l.visible = false
@@ -86,7 +79,7 @@ func build(person: Node3D, o: Dictionary) -> void:
 		arm.set_meta("hand", part["hand_" + side])
 		p.arms.append(arm)
 	p.head = part.head
-	p.head_top = (part.head.position.y + part.body.position.y + (part.head_top.position.y * float(way.head))) * float(ver.size) + 0.03
+	p.head_top = (part.head.position.y + part.body.position.y + (part.head_top.position.y * float(way.head))) * SIZE + 0.03
 	t = randf_range(0, 6)
 	turn = way.yaw
 	pose(0.0)

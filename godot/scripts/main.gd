@@ -5,13 +5,14 @@ extends Node
 ##   tool shed, the pause menu, the cover (title screen and day cards) and the intro.
 ## - The 3D is drawn at up to 1080 lines, so the painted pixels on the models (look/pix.gd) have clean
 ##   edges. (Until Dec 23 it was 520 lines, scaled up softly.) F4 flips the painted-pixel looks.
-## - The barn clock ticks here (demo: the clock part of loop()), and Esc opens the pause menu.
+## - Esc opens the pause menu.
 ##
 ## The game starts with the Lagan Studios intro and the title screen. For testing:
 ##   -- --scene=kitchen   jump straight into a scene (any other flag also skips the intro and title)
 ##   -- --test-ui         run the front-end self-test (scripts/ui/ui_test.gd)
 ##   -- --viewer          open the scene viewer straight away (--test-viewer=... runs its self-test)
 ##   -- --light / --dark  force the title screen's light or dark look
+##   -- --full            does nothing now (it picked the full game over the demo, cut Dec 26); still accepted
 
 const LOW_RES_HEIGHT := 1080.0
 const Look := preload("res://scripts/ui/look.gd")
@@ -38,16 +39,13 @@ var shed: Control
 var unlock: Control           # the new-animal sunburst moment
 var pause: Control
 var cover: Control
-var fader: ColorRect             # the full game's plain fade between scenes (Liam, Dec 5: no day cards)
+var fader: ColorRect             # the plain fade between scenes (Liam, Dec 5: no day cards)
 var fade_target := 0.0
 var intro: Control = null
 var viewer: CanvasLayer = null   # the scene viewer, while it's open
-var offered_home := false       # the glowing Head home has been offered for this shift
 
 
 func _ready() -> void:
-	# testing: -- --full runs on the full game's rules (until the title's Start button does this)
-	if "--full" in OS.get_cmdline_user_args(): Game.set_mode("full")
 	_bake_sounds()
 	RenderingServer.set_default_clear_color(Look.NIGHT)
 	Game.goto_requested.connect(_goto)
@@ -225,7 +223,6 @@ void fragment() {
 	cover = CoverScript.new()
 	cover.continue_pressed.connect(func(): Game.continue_game())
 	cover.start_pressed.connect(_on_start)
-	cover.demo_pressed.connect(_on_demo)
 	cover.kitchen_pressed.connect(_on_kitchen)
 	cover.ending_pressed.connect(_on_ending)
 	cover.viewer_pressed.connect(open_viewer)
@@ -280,29 +277,20 @@ func show_title(with_intro: bool) -> void:
 		intro = IntroScript.new()
 		ui.add_child(intro)
 
-## Start: the full game, into the barn (demo: startBtn)
+## Start: into the barn (demo: startBtn)
 func _on_start() -> void:
-	Game.set_mode("full")
 	cover.fade(false)
 	Game.enter_barn()
 
-## Play demo: today's version on the demo's numbers, into the barn
-func _on_demo() -> void:
-	Game.set_mode("demo")
-	cover.fade(false)
-	Game.enter_barn()
-
-## Kitchen: skip to the first evening with $260 (demo: skipBtn)
+## Kitchen: skip to the first evening (demo: skipBtn). A practice run, so your saved game is left alone.
 func _on_kitchen() -> void:
-	Game.set_mode("demo")
-	Game.coins = 260
+	Game.practice = true
 	cover.fade(false)
 	Game.enter_kitchen()
 
-## Ending: jump to opening day with the money saved (demo: endBtn)
+## Ending: jump to opening day (demo: endBtn). A practice run too.
 func _on_ending() -> void:
-	Game.set_mode("demo")
-	Game.coins = Game.SHOP_GOAL
+	Game.practice = true
 	Game.changed.emit()
 	Game.start_ending()
 
@@ -334,7 +322,6 @@ func _goto(name: String) -> void:
 		return
 	for c in world.get_children(): c.queue_free()
 	if name in ["barn", "kitchen", "ending", "olympus"]: Game.scene = name
-	offered_home = false
 	hud.set_actions([])
 	hud.on_scene(name)
 	var path := "res://scenes/%s.tscn" % name
@@ -371,7 +358,7 @@ func _placeholder(name: String) -> Node:
 
 # ---------- every frame ----------
 
-## A day card; one with no title is the plain fade to black and back (the full game's day changes)
+## A day card; one with no title is the plain fade to black and back (the day changes)
 func _on_card(kicker: String, title: String, body: String) -> void:
 	if title == "": _fade(true)
 	else: cover.show_card(kicker, title, body)
@@ -385,18 +372,6 @@ func _process(dt: float) -> void:
 	fader.color.a = move_toward(fader.color.a, fade_target, dt / 0.5)
 	hud.visible = not (Game.scene in ["cover", "olympus"]) and not (is_instance_valid(viewer) and not viewer.show_hud)      # Olympus has no money or cards on screen
 	fx.visible = Game.scene != "cover"
-	Game.tick_clock(minf(dt, 0.05), _hoof_done())
-	# the barn finished its last hoof after the bell: offer the way home (demo: endShift)
-	if Game.scene == "barn" and Game.shift_done and not offered_home:
-		offered_home = true
-		Game.hint.emit("")
-		Game.offer_home(true)
-
-## Is the barn between hooves right now? (the bell sends you home at once if so)
-func _hoof_done() -> bool:
-	for c in world.get_children():
-		if "done" in c: return bool(c.get("done"))
-	return false
 
 ## Fullscreen keys (see Game.toggle_fullscreen). Esc: skip the intro, close the pause menu or the tool shed, or open the pause menu
 func _input(e: InputEvent) -> void:

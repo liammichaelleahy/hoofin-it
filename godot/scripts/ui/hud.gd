@@ -2,11 +2,10 @@ extends Control
 ## The in-game HUD: the paper cards pinned to the corners of the screen, over the 3D.
 ## Ported from the demo's .ui markup and updateHUD, setMeter, setActions, say (the Hollis
 ## card), hint, toast and floatText.
-##   top left      the game name, "Saved of $1,500" and your money; in the barn the full game adds the
-##                 day's goal bar under the money, the demo the day and clock above it
+##   top left      your money, and in the barn the day's goal bar under it
 ##   top right     the Menu button
 ##   bottom left   Old Hollis and what he just said
-##   bottom right  the progress card (barn only) and the action buttons
+##   bottom right  the action buttons
 ##   bottom middle the hint bubble (day 1 tips); top middle the toasts; numbers floating up
 ## Everything here listens to Game's signals, so other scenes never touch the HUD directly.
 
@@ -15,8 +14,8 @@ const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 
 const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui padding)
-# The day's goal (Liam, Dec 5): a slim bar under your money with "$80 / $120", in place of the clock
-# (full game, barn). Liam picked it over a line of text and a filling Head home button.
+# The day's goal (Liam, Dec 5): a slim bar under your money with "$80 / $120", in place of a clock
+# (barn only). Liam picked it over a line of text and a filling Head home button.
 const FLOAT_BRIGHT := {"": Color("fff6df"), "gold": Color("ffd23f"), "cool": Color("7fe3ff"), "bad": Color("ff7a66")}     # the painted look's
 const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6")}
 
@@ -24,19 +23,10 @@ signal menu_pressed
 
 var stats: PanelContainer
 var coins_v: Label
-var clock_card: PanelContainer
-var day_v: Label
-var time_v: Label
-var shift_v: Label
 var menu_btn: Button
 var hollis: PanelContainer
-var demo_only: Array = []          # top-left bits the full game leaves out (the name, "Saved of $1,500")
 var hollis_line: Label
 var hollis_face: Control
-var meter_card: PanelContainer
-var meter_name: Label
-var meter_v: Label
-var meter_bar: Control
 var actions_box: HBoxContainer
 var hint_box: PanelContainer
 var hint_label: Label
@@ -47,9 +37,6 @@ var goal_bar: Control
 var goal_bar_v: Label
 var goal_shown := 0.0                 # where the bar is drawn (eases toward the real amount)
 
-var meter_frac := 0.0                 # where the bar is heading
-var meter_shown := 0.0                # where the bar is drawn (eases toward meter_frac)
-var meter_set := false                # a meter has been sent since we came into the barn
 var hollis_show := 0.0                # 0 = quiet, 1 = showing (eases)
 var hollis_target := 0.0
 var hollis_until := 0
@@ -57,7 +44,7 @@ var hint_alpha := 0.0
 var hint_target := 0.0
 var pulse_buttons: Array[Control] = []   # the glows behind urgent buttons
 var shed_dot: Control                 # the dot on the Tool shed button: something you can afford
-# the level card, bottom left (full game, Liam, Dec 9): the animal whose hoof is up, its level, a bar
+# the level card, bottom left (Liam, Dec 9): the animal whose hoof is up, its level, a bar
 var level_card: PanelContainer
 var level_name: Label
 var level_v: Label
@@ -81,7 +68,6 @@ func _ready() -> void:
 	Game.hint.connect(_on_hint)
 	Game.toast.connect(_on_toast)
 	Game.float_text.connect(_on_float)
-	Game.meter.connect(_on_meter)
 	Game.actions.connect(set_actions)
 	refresh()
 
@@ -94,22 +80,11 @@ func _build() -> void:
 	floats.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(floats)
 
-	# top left: the game's name | Saved of $1,500 / $40  (demo: .card.stats)
+	# top left: just the money (Liam, Dec 1), with the day's goal under it in the barn
 	stats = Look.card()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	stats.add_child(row)
-	var name_l := Look.label("Hoofin' It", Look.display(), 22, Look.INK)
-	name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(name_l)
-	var rule := Look.vrule(Color(Look.INK, 0.18))
-	row.add_child(rule)
 	var kv := VBoxContainer.new()
 	kv.add_theme_constant_override("separation", 0)
-	row.add_child(kv)
-	var saved_of := Look.label("Saved of " + Game.money(Game.SHOP_GOAL), Look.body(false), 13, Look.MUTED)
-	kv.add_child(saved_of)
-	demo_only = [name_l, rule, saved_of]      # the full game shows just the money (Liam, Dec 1)
+	stats.add_child(kv)
 	coins_v = Look.label("$40", Look.display(false, true), 20, Look.INK)
 	var cash := HBoxContainer.new()
 	cash.add_theme_constant_override("separation", 8)
@@ -128,20 +103,7 @@ func _build() -> void:
 	kv.add_child(goal_row)
 	add_child(stats)
 
-	# top left, above the money: the day and the clock (Liam, Dec 5; was top right). Then the Menu button, top right
-	clock_card = Look.card()
-	clock_card.get_theme_stylebox("panel").pad([16, 8, 16, 8], [14, 8, 14, 8])      # each card has its own box, so it can be changed
-	var when := VBoxContainer.new()
-	when.add_theme_constant_override("separation", 0)
-	clock_card.add_child(when)
-	day_v = Look.label("Day 1", Look.body(true), 13, Look.MUTED)
-	time_v = Look.label("9:00 AM", Look.display(false, true), 20, Look.INK)
-	shift_v = Look.label("", Look.body(false), 12, Look.MUTED)     # only after the bell: "Last hoof", "Shift over"
-	for l in [day_v, time_v, shift_v]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		when.add_child(l)
-	add_child(clock_card)
+	# the Menu button, top right
 	menu_btn = Look.button_pic(Look.button("Menu"), "icon_menu")
 	menu_btn.custom_minimum_size.y = 40
 	menu_btn.add_theme_font_size_override("font_size", 14)
@@ -164,7 +126,7 @@ func _build() -> void:
 	hcol.alignment = BoxContainer.ALIGNMENT_CENTER
 	hrow.add_child(hcol)
 	hcol.add_child(Look.plate("Old Hollis", "red", Look.body(true), 13, Look.INK))
-	hollis_line = Look.label(Game.LINES.intro, Look.speech(), 17, Look.INK)
+	hollis_line = Look.label("", Look.speech(), 17, Look.INK)
 	hollis_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hcol.add_child(hollis_line)
 	hollis.rotation_degrees = 0.0 if Look.painted() else -0.8      # (turned pixels would blur)
@@ -201,28 +163,7 @@ func _build() -> void:
 	Game.hoof_up.connect(_on_hoof_up)
 	Game.leveled.connect(_on_leveled)
 
-	# bottom right: the progress card (demo: .card.meter)
-	meter_card = Look.card()
-	meter_card.get_theme_stylebox("panel").pad([16, 8, 16, 12], [14, 8, 14, 8])
-	meter_card.custom_minimum_size.x = 260
-	var mcol := VBoxContainer.new()
-	mcol.add_theme_constant_override("separation", 4)
-	meter_card.add_child(mcol)
-	var top := HBoxContainer.new()
-	mcol.add_child(top)
-	meter_name = Look.label("Clean", Look.body(true), 14, Look.INK)
-	meter_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meter_v = Look.label("0%", Look.body(true), 14, Look.INK)
-	top.add_child(meter_name)
-	top.add_child(meter_v)
-	meter_bar = Control.new()
-	meter_bar.custom_minimum_size = Vector2(0, 16)
-	meter_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	meter_bar.draw.connect(_draw_bar)
-	mcol.add_child(meter_bar)
-	meter_card.visible = false
-	add_child(meter_card)
-
+	# bottom right: the buttons
 	actions_box = HBoxContainer.new()
 	actions_box.add_theme_constant_override("separation", 8)
 	actions_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -258,17 +199,10 @@ func _build() -> void:
 func refresh() -> void:
 	coins_v.text = Game.money(Game.coins)
 	_update_shed_dot()
-	for c in demo_only: c.visible = Game.mode == "demo"
 	stats.visible = not (Look.painted() and Game.scene == "ending")     # the shop is open: no more counting, and it sat under the speech bubbles
-	day_v.text = "Day %d" % Game.day
-	if Game.scene == "barn":
-		time_v.text = Game.clock_text()
-		shift_v.text = "Shift over" if Game.shift_done else ("Last hoof" if Game.shift_over else "")
-		shift_v.visible = shift_v.text != ""     # no "Shift ends" line (Liam, Dec 5)
 
 ## A new scene came up: show the cards that belong there (demo: enterBarn, enterKitchen, enterShop)
 func on_scene(name: String) -> void:
-	meter_set = false
 	_on_hint("")
 	if name != "barn":
 		hollis_target = 0.0          # Hollis goes quiet when you leave the barn
@@ -297,18 +231,6 @@ func _on_hint(text: String) -> void:
 	hint_label.text = text
 	hint_box.size = Vector2.ZERO
 	hint_target = 1.0
-
-
-# ---------- progress card (demo: setMeter) ----------
-
-func _on_meter(_label: String, title: String, frac: float) -> void:
-	meter_name.text = title
-	meter_v.text = "%d%%" % roundi(frac * 100.0)
-	meter_frac = clampf(frac, 0.0, 1.0)
-	meter_set = true
-
-func _draw_bar() -> void:
-	Look.draw_bar(meter_bar, meter_shown, "green")
 
 
 # ---------- action buttons (demo: setActions) ----------
@@ -452,8 +374,6 @@ func _process(dt: float) -> void:
 	hollis.modulate.a = hollis_show
 	hint_alpha = move_toward(hint_alpha, hint_target, dt / 0.4)
 	hint_box.modulate.a = hint_alpha
-	meter_shown = lerpf(meter_shown, meter_frac, minf(1.0, dt * 14.0))
-	meter_bar.queue_redraw()
 	for b in pulse_buttons:
 		if is_instance_valid(b): b.queue_redraw()
 	if is_instance_valid(shed_dot) and shed_dot.visible: shed_dot.queue_redraw()
@@ -461,7 +381,6 @@ func _process(dt: float) -> void:
 
 	_update_goal(dt)
 	_update_level(dt)
-	meter_card.visible = Game.scene == "barn" and meter_set and Game.mode == "demo"     # the full game has no cleaning bar (Liam, Dec 1)
 	_animate_floats(dt)
 	_animate_toasts(dt)
 	_layout()
@@ -535,7 +454,7 @@ func _on_leveled(breed: String, lv: int) -> void:
 	lv_target = 1.0
 
 func _update_level(dt: float) -> void:
-	level_card.visible = Game.scene == "barn" and Game.mode == "full" and lv_breed != ""
+	level_card.visible = Game.scene == "barn" and lv_breed != ""
 	if not level_card.visible: return
 	if lv_up_t >= 0.0:
 		var before := lv_up_t
@@ -574,11 +493,9 @@ func _draw_level_bar() -> void:
 func goal_frac() -> float:
 	return clampf(float(Game.today) / maxi(1, Game.day_goal), 0.0, 1.0)
 
-## In the barn the full game shows the goal bar and the demo keeps its clock
+## The goal bar shows in the barn
 func _update_goal(dt: float) -> void:
-	var barn := Game.scene == "barn"
-	clock_card.visible = barn and Game.mode != "full"
-	goal_row.visible = barn and Game.mode == "full"
+	goal_row.visible = Game.scene == "barn"
 	goal_bar_v.text = "%s / %s" % [Game.money(mini(Game.today, Game.day_goal)), Game.money(Game.day_goal)]
 	goal_shown = lerpf(goal_shown, goal_frac(), minf(1.0, dt * 8.0))
 	if goal_row.visible: goal_bar.queue_redraw()
@@ -594,17 +511,11 @@ func kit_changed() -> void:
 func _layout() -> void:
 	var w := size.x
 	var h := size.y
-	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box, level_card]:
+	for c in [stats, menu_btn, hollis, actions_box, hint_box, level_card]:
 		c.size = Vector2.ZERO          # shrink to fit what's inside
 	menu_btn.position = Vector2(w - PAD.x - menu_btn.size.x, PAD.y)
-	clock_card.position = PAD
-	stats.position = PAD + Vector2(0, clock_card.size.y + 10.0 if clock_card.visible else 0.0)     # the money sits under the clock
-	# bottom right: the meter and the buttons sit side by side, centred on each other
-	var row_h := maxf(actions_box.size.y, meter_card.size.y if meter_card.visible else 0.0)
-	var mid_y := h - PAD.y - row_h * 0.5
-	actions_box.position = Vector2(w - PAD.x - actions_box.size.x, mid_y - actions_box.size.y * 0.5)
-	var right_x := actions_box.position.x - (10.0 if actions_box.get_child_count() > 0 else 0.0)
-	meter_card.position = Vector2(right_x - meter_card.size.x, mid_y - meter_card.size.y * 0.5)
+	stats.position = PAD
+	actions_box.position = Vector2(w, h) - PAD - actions_box.size
 	# the level card in the bottom-left corner; Hollis sits just above it (Liam, Dec 9)
 	level_card.position = Vector2(PAD.x, h - PAD.y - level_card.size.y)
 	# Hollis: bottom left, dropping 8 px as he goes quiet
@@ -615,5 +526,5 @@ func _layout() -> void:
 	if hollis_show > 0.0:                    # step aside for Hollis, if his line is a long one
 		hint_box.position.x = maxf(hint_box.position.x, hollis.position.x + hollis.size.x + 24.0)
 	# whole points only, so no pixel straddles two of the screen's
-	for c in [stats, clock_card, menu_btn, hollis, meter_card, actions_box, hint_box, level_card]:
+	for c in [stats, menu_btn, hollis, actions_box, hint_box, level_card]:
 		c.position = c.position.round()

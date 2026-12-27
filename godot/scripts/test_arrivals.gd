@@ -1,15 +1,14 @@
 extends Node
 ## Self-test for who comes in next (no window needed). Run with:
 ##   Godot --headless --path godot -- --test-arrivals
-## Checks the full game's chance arrivals (Game.arrival_shares, Liam, Dec 5) against the design doc's
-## table, plays 2,000 pretend days to see when each animal first turns up and that the loose guarantee
-## holds, and that the demo still takes turns.
+## Checks the chance arrivals (Game.arrival_shares, Liam, Dec 5) against the design doc's
+## table, plays 2,000 pretend days to see when each animal first turns up and that the guarantee
+## holds.
 
 var fails := 0
 
 func _ready() -> void:
 	Game.reset_run()
-	Game.set_mode("full")
 	var A: Array = Game.ANIMALS
 
 	# the chances by hoof, as in the design doc's table (4 steps: day 1's horses)
@@ -83,15 +82,6 @@ func _ready() -> void:
 
 	# what's in their hooves (Liam, Dec 9): finds by day and by animal
 	_test_finds()
-
-	# the demo: they take turns
-	Game.set_mode("demo")
-	Game.horse = 0
-	var order := []
-	for n in 4:
-		Game.horse = Game.pick_next_animal()
-		order.append(Game.ANIMALS[Game.horse].id)     # the demo's own list (it still has the Draft Cross)
-	_check(order == ["draft", "clyde", "quarter", "draft"], "demo takes turns (%s)" % str(order))
 
 	print("ARRIVALS TEST DONE, %d failed" % fails)
 	get_tree().quit()

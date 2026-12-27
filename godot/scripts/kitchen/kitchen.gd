@@ -22,8 +22,7 @@ const ScooperScript = preload("res://scripts/kitchen/scooper.gd")
 const PickerScript = preload("res://scripts/kitchen/mix_picker.gd")
 const Pix = preload("res://scripts/look/pix.gd")
 
-const BIN_Y := [0.62, 0.22, -0.18, -0.56]      # heights of the four bins on the freezer door
-const MIX_BIN_Y := [0.55, 0.08, -0.39]          # the full game's three mix-in bins (look A)
+const MIX_BIN_Y := [0.55, 0.08, -0.39]          # heights of the three mix-in bins on the freezer door
 const W := 1.0                                  # freezer width, height, depth, wall thickness
 const H := 1.9
 const DP := 0.76
@@ -37,13 +36,12 @@ var painter: PainterScript
 var tw: TweensScript                     # tweens (little animations and timers)
 var scooper: ScooperScript
 var state := "closed"
-var full := false                  # built for the full game (the rules can change while this kitchen is still up)
 var time := 0.0
 
 var freezer: Node3D
 var door: Node3D                 # the door's hinge
-var bins := []                   # {group, tex, upg, items}, or {group, tex, line, items} in the full game
-var picker: PickerScript          # spending the pint's points (full game; three looks)
+var bins := []                   # {group, tex, line, items}
+var picker: PickerScript          # spending the pint's points (the points tag)
 var pint: Node3D
 var lid: Node3D
 var ice: IceScript
@@ -83,7 +81,6 @@ var last_actions: Array = []     # the buttons we last asked for (the self-test 
 
 
 func _ready() -> void:
-	full = Game.mode == "full"
 	visible = false              # hidden until the textures are drawn
 	painter = PainterScript.new(); add_child(painter)
 	tw = TweensScript.new(); add_child(tw)
@@ -99,13 +96,12 @@ func _ready() -> void:
 	scooper.setup(cam, ice)
 	scooper.scooped.connect(_on_scooped)
 	_build_mist()
-	if Game.mode == "full":
-		var layer := CanvasLayer.new()
-		layer.layer = 5
-		add_child(layer)
-		picker = PickerScript.new()
-		layer.add_child(picker)
-		Game.changed.connect(_refresh_bins)
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	picker = PickerScript.new()
+	layer.add_child(picker)
+	Game.changed.connect(_refresh_bins)
 	get_viewport().size_changed.connect(_on_resize)
 	_enter()
 	if painter.busy(): await painter.flushed
@@ -124,8 +120,6 @@ func _remember_actions(list: Array) -> void:
 ## Evening at home starts (demo: enterKitchen + resetKitchen)
 func _enter() -> void:
 	Game.scene = "kitchen"
-	Game.shift_over = true
-	Game.shift_done = true
 	state = "closed"
 	kitchen_cam("closed")
 	cur_pos = cam_pos; cur_look = cam_look
@@ -217,27 +211,9 @@ func _build_freezer() -> void:
 	note.rotation.z = 0.06
 	_add(Geo.mesh(Geo.sphere(0.014, 8, 5), Geo.phong(Color("d8432f"), 60)), Vector3(0.305, 0.375, 0.088), door)
 
-	# the bins on the inside of the door: the recipe shop
-	if Game.mode == "full":
-		_build_mix_bins()
-		return
-	for i in Game.UPG.size():
-		var u: Dictionary = Game.UPG[i]
-		var bg := Geo.group(door)
-		bg.position = Vector3(W / 2, BIN_Y[i], -0.075)
-		_part("goods", "bin", bg, Vector3.ZERO, 1.7, {"rough": 0.6})
-		var lt := painter.paint(256, 96, func(c): Tex.bin_label(c, u))
-		var lmat := Geo.lam(Color.WHITE, lt)
-		lmat.emission_enabled = true
-		lmat.emission = Color("222222")
-		var label := _add(Geo.mesh(Geo.plane(0.58, 0.2175), lmat), Vector3(0, 0, -0.062), bg)
-		label.rotation.y = PI
-		# a few of the goods sitting in the bin
-		var items := _goods(bg, {"dough": "good_dough", "caramel": "good_caramel", "marsh": "good_marsh", "honey": "good_honey"}[u.id])
-		bins.append({"group": bg, "tex": lt, "upg": u, "items": items})
-	_refresh_bins()
+	_build_mix_bins()
 
-## The full game's three mix-in bins on the door: a card each, and a few of the goods
+## The three mix-in bins on the inside of the door: a card each, and a few of the goods
 func _build_mix_bins() -> void:
 	for i in Game.MIX_LINES.size():
 		var line: Dictionary = Game.MIX_LINES[i]
@@ -382,21 +358,14 @@ func _update_mist(dt: float) -> void:
 #   labels on the bins and the pint
 # =====================================================================
 
-## Redraw the bin cards (prices change colour as your savings change) and empty bought bins (demo: refreshBins)
+## Redraw the bin cards and the pint for the mix-ins you have now
 func _refresh_bins() -> void:
-	if full != (Game.mode == "full"): return       # the rules just changed: this kitchen is on its way out
-	if full:
-		for b in bins:
-			var line: Dictionary = b.line
-			painter.paint(256, 96, func(c): Tex.mix_label(c, line), b.tex)
-			for j in 3: b.items[j].visible = j >= Game.mix[line.id]      # used ones went into the pint
-		_refresh_pint()
-		if ice and (state == "open" or state == "lid"): ice.make_ice()
-		return
 	for b in bins:
-		var u: Dictionary = b.upg
-		painter.paint(256, 96, func(c): Tex.bin_label(c, u), b.tex)
-		for item in b.items: item.visible = not Game.up.get(u.id, false)
+		var line: Dictionary = b.line
+		painter.paint(256, 96, func(c): Tex.mix_label(c, line), b.tex)
+		for j in 3: b.items[j].visible = j >= Game.mix[line.id]      # used ones went into the pint
+	_refresh_pint()
+	if ice and (state == "open" or state == "lid"): ice.make_ice()
 
 ## Redraw the pint's label and lid with the new flavour (demo: refreshPint)
 func _refresh_pint() -> void:
@@ -442,7 +411,7 @@ func _shelves() -> void:
 
 ## The first night, before anything's in it: time to meet the plain pint
 func first_look() -> bool:
-	if not full or Game.viewing or Game.day != 1 or Game.mix.values().max() > 0: return false
+	if Game.viewing or Game.day != 1 or Game.mix.values().max() > 0: return false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--test-mix") or a.begins_with("--pint-looks"): return false
 	return true
@@ -489,32 +458,17 @@ func _intro_back() -> void:
 				cam_light.light_energy = 0.9 * (1 - e),
 				_shelves))
 
-## Buy recipe i from its bin (demo: buy)
+## Spend a point on bin i's line (demo: buy)
 func buy(i: int) -> void:
 	var b: Dictionary = bins[i]
-	if b.has("line"):
-		var line: Dictionary = b.line
-		if Game.spend_mix(line.id):
-			Sfx.play("k_coin")
-			Game.float_text.emit(line.levels[Game.mix[line.id] - 1].name + "!", b.group.global_position, "gold")
-		elif Game.mix_points <= 0:
-			Game.float_text.emit("No points left", b.group.global_position, "")
-		elif Game.mix[line.id] < 3:
-			Game.float_text.emit("Next pint", b.group.global_position, "")
-		return
-	var u: Dictionary = b.upg
-	if Game.up.get(u.id, false): return
-	var at: Vector3 = b.group.global_position
-	if Game.coins < u.price:
-		Game.float_text.emit("Need $%d" % u.price, at, "")
-		return
-	Game.up[u.id] = true
-	Game.add_coins(-u.price)
-	Sfx.play("k_coin")
-	_refresh_pint()
-	Game.float_text.emit(u.name + "!", at, "gold")
-	_refresh_bins()
-	if state == "open" or state == "lid": ice.make_ice()
+	var line: Dictionary = b.line
+	if Game.spend_mix(line.id):
+		Sfx.play("k_coin")
+		Game.float_text.emit(line.levels[Game.mix[line.id] - 1].name + "!", b.group.global_position, "gold")
+	elif Game.mix_points <= 0:
+		Game.float_text.emit("No points left", b.group.global_position, "")
+	elif Game.mix[line.id] < 3:
+		Game.float_text.emit("Next pint", b.group.global_position, "")
 
 ## Take the pint out and hold it in front of you (demo: grabPint)
 func grab_pint() -> void:
@@ -815,7 +769,7 @@ func _hit_open(pos: Vector2) -> String:
 
 # =====================================================================
 #   self-test:  -- --scene=kitchen --test-kitchen
-#   Opens the freezer, buys two recipes, takes the pint, turns it, pops the lid, eats it all,
+#   Opens the freezer, spends three points, takes the pint, turns it, pops the lid, eats it all,
 #   and watches it go in the trash, saving pictures along the way to user://kitchen_*.png
 # =====================================================================
 
@@ -848,8 +802,6 @@ func _press_button(label_start: String) -> void:
 	print("TEST: no button starting with ", label_start, " in ", last_actions.map(func(x): return x.label))
 
 func _self_test() -> void:
-	Game.coins = 260
-	Game.changed.emit()
 	print("ACTIONS ", last_actions.map(func(x): return x.label))
 	await _wait(0.5)
 	await _shot("1_closed")
@@ -861,14 +813,13 @@ func _self_test() -> void:
 		_click(mid, true); _click(mid, false)
 		await _wait(1.4)
 	await _shot("2_open")
-	# demo: buy cookie dough ($60) and marshmallow ($150) by clicking their bins; honeycomb ($200) is now
-	# too dear. Full game: a point on each of the three bins
-	if bins.size() < 4: Game.mix_points = 3
-	for i in ([0, 3, 2] if bins.size() >= 4 else [0, 1, 2]):
+	# a point on each of the three bins
+	Game.mix_points = 3
+	for i in 3:
 		var p := cam.unproject_position(bins[i].group.global_position)
 		_click(p, true); _click(p, false)
 		await _wait(0.4)
-	print("COINS ", Game.coins, " UP ", Game.up)
+	print("MIX ", Game.mix, " POINTS ", Game.mix_points)
 	await _wait(0.3)
 	await _shot("3_bought")
 	var pp := cam.unproject_position(pint.global_position)

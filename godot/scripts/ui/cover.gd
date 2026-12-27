@@ -1,6 +1,6 @@
 extends Control
-## The full-screen cover: the title screen, the short day cards ("Day 2 / Evening / +$64 today",
-## "Day 3 / Morning", "Prairie Creamery / Opening day") and the end card. Like the demo's #cover,
+## The full-screen cover: the title screen, the "Prairie Creamery / Opening day" card
+## and the end card. Like the demo's #cover,
 ## it's one screen whose content is swapped, and it fades in and out over 0.55 s.
 ## It follows the computer's light or dark mode (demo: .cover and its prefers-color-scheme rule).
 ##
@@ -14,8 +14,7 @@ const Look := preload("res://scripts/ui/look.gd")
 const SceneScript := preload("res://scripts/ui/title_scene.gd")
 
 signal continue_pressed           # Continue: the saved full-game run
-signal start_pressed              # Start: the full game
-signal demo_pressed               # Play demo: today's version, unchanged
+signal start_pressed              # Start: a new run
 signal kitchen_pressed
 signal ending_pressed
 signal viewer_pressed            # the scene viewer (ui/scene_viewer.gd)
@@ -239,10 +238,8 @@ func _name_box() -> Control:
 func _title_buttons() -> Control:
 	var save: Dictionary = Game.read_save()
 	var start := Look.big_letters(Look.button("Start", "primary", dark))
-	var demo := Look.big_letters(Look.button("Play demo", "", dark))
-	start.name = "Start"; demo.name = "PlayDemo"
+	start.name = "Start"
 	start.pressed.connect(func(): Sfx.play("click"); _new_game())
-	demo.pressed.connect(func(): Sfx.play("click"); _take_name(); demo_pressed.emit())
 	var wrap := VBoxContainer.new()
 	wrap.name = "TitleButtons"
 	title_btns = wrap
@@ -253,21 +250,20 @@ func _title_buttons() -> Control:
 	match title_look:
 		0:  # A: everything on one row, like today
 			var row := _row(10)
-			for b in [start, demo]: row.add_child(b)
+			row.add_child(start)
 			for b in _testing_buttons(""): row.add_child(b)
 			wrap.add_child(row)
-		1:  # B: Start and Play demo, then a small testing row
+		1:  # B: Start, then a small testing row
 			var row := _row(10)
-			for b in [start, demo]: row.add_child(b)
+			row.add_child(start)
 			wrap.add_child(row)
 			wrap.add_child(_testing_row())
 		_:  # C: wide stacked buttons as wide as the name box, then the testing row
 			if not save.is_empty():
 				_add_continue(wrap, save, start)
-			for b in [start, demo]:
-				b.custom_minimum_size = Vector2(360, 54 if Look.painted() else 50)
-				b.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
-				wrap.add_child(b)
+			start.custom_minimum_size = Vector2(360, 54 if Look.painted() else 50)
+			start.size_flags_horizontal = Control.SIZE_FILL if Look.painted() else Control.SIZE_SHRINK_BEGIN
+			wrap.add_child(start)
 			wrap.add_child(_testing_row())
 	return gap_above
 
@@ -361,7 +357,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 ## The shop's name from the field: spaces tidied, at most 22 letters (demo: takeName).
-## With no field showing (there's a save), the demo and the test shortcuts use the saved shop's name.
+## With no field showing (there's a save), the test shortcuts use the saved shop's name.
 func _take_name() -> void:
 	if name_field == null:
 		Game.brand = str(Game.read_save().get("brand", "Prairie Creamery"))
@@ -374,7 +370,7 @@ func _take_name() -> void:
 ## A day card: small coloured line, big italic title, optional line under it (demo: cover())
 func show_card(kicker: String, title: String, body: String) -> void:
 	again = show_card.bind(kicker, title, body)
-	var time := "dawn" if title == "Opening day" or kicker.contains("Morning") else ("dusk" if kicker.contains("Evening") else "day")
+	var time := "dawn" if title == "Opening day" else "day"
 	_heading(kicker, title, time)
 	if body != "": sign_col.add_child(_para(body, true))
 	fade(true)

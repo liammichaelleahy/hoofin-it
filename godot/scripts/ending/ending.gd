@@ -23,7 +23,7 @@ const ScooperScript = preload("res://scripts/kitchen/scooper.gd")
 const PersonScript = preload("res://scripts/ending/person.gd")
 const ShopSet = preload("res://scripts/ending/shop_set.gd")            # the painted shop: models, lettering, lights
 const UIScript = preload("res://scripts/ending/ending_ui.gd")
-const PeopleLooks = preload("res://scripts/ending/person_looks.gd")   # looks A to D of the people (P key)
+const PeopleLooks = preload("res://scripts/ending/person_looks.gd")   # who they look at, and their picture sheet
 
 const SHOP_X := 0.0
 const FZ := -2.4                 # the street front wall
@@ -73,7 +73,6 @@ func _ready() -> void:
 	Game.actions.emit([])
 	Game.hint.emit("")
 	if SHOW_OPENING_CARD: ui.show_cover(KT.brand_name(), "Opening day")
-	PeopleLooks.from_args()
 	_build_shop()
 	scooper = ScooperScript.new(); add_child(scooper)
 	scooper.setup(cam, ice)
@@ -124,21 +123,16 @@ func _build_shop() -> void:
 	for col in [Color8(255, 226, 150), Color8(255, 180, 200), Color8(180, 230, 255)]:
 		glow_tex.append(KT.glow(col, 64))
 	# the family
-	kid = _person({"h": 1.32, "kid": true, "skin": Color("e8b48f"), "shirt": Color("f2c94c"), "pants": Color("4f7fa8"), "denim": true, "shorts": true, "shortSleeve": true, "hair": Color("5a3520"), "hairStyle": "mop",
-		"top": {"collar": "crew", "cone": true}, "iris": Color("4a7a9a"), "brow": Color("4a2a18"), "lip": Color("b4645a"), "lipFill": Color("d08a7a"), "blush": 0.45, "shoe": Color("f4efe6"), "sole": Color("ffffff"), "stripeShoe": Color("c0473a")})
-	mom = _person({"h": 1.66, "skin": Color("c98c64"), "shirt": Color("8fc7b4"), "pants": Color("3b3f5c"), "hair": Color("2a1a12"), "hairStyle": "long", "chest": true,
-		"top": {"collar": "v"}, "iris": Color("4a2e1a"), "brow": Color("2a1a12"), "lip": Color("a0524a"), "lipFill": Color("b0605a"), "lashes": true, "blush": 0.18, "shoe": Color("6a3a2a"), "sole": Color("3a2a20")})
-	dad = _person({"h": 1.8, "skin": Color("e0aa86"), "shirt": Color("c0473a"), "pants": Color("3d5a80"), "denim": true, "belt": true, "rolled": true, "hair": Color("8a6a48"), "hairStyle": "short",
-		"top": {"placket": true, "pocket": true}, "iris": Color("5a7a50"), "brow": Color("6a4a30"), "lip": Color("a86a5a"), "lipFill": Color("b07a6a"), "stubble": true, "shoe": Color("5a3a24"), "sole": Color("2a2018")})
+	kid = _person("kid"); mom = _person("mom"); dad = _person("dad")
 	spots = [[kid, Vector3(0.2, 0, -0.78)], [mom, Vector3(-0.35, 0, -1.05)], [dad, Vector3(0.75, 0, -1.15)]]
 	for s in spots:
 		s[0].visible = false
 		people.append(s[0])
 	PeopleLooks.introduce(self)
 
-func _person(o: Dictionary) -> PersonScript:
+func _person(who: String) -> PersonScript:
 	var p := PersonScript.new()
-	p.build(o, painter)
+	p.build(who)
 	shop.add_child(p)
 	return p
 
@@ -305,16 +299,12 @@ func _dress_cone() -> void:
 ## The kid hops and cheers, sparkles fly, the family grins (demo: kidHappy)
 func _kid_happy() -> void:
 	ui.clear_bubbles()
-	# how thick the cone is at each finger: it widens 0.3 per unit up from 0.0205 at its middle, and sits
-	# 0.012 above the middle of the grip; finger f is (f - 1.5) * 0.017 * scale above the grip
-	var radii := []
-	for f in 4: radii.append(maxf(0.004, 0.0205 + 0.3 * ((f - 1.5) * 0.017 * kid.s_ - 0.012)))
 	# the kid hugs the cone up by their face and hops
 	var c0: float = cone.global_basis.get_scale().x
 	tw.tween(0.4, func(k: float):
 		var e := Geo.ease_out(k)
 		kid.strike("hold", e)
-		kid.grip(1, e, radii)
+		kid.grip(e)
 		cone.global_basis = Basis.from_scale(Vector3.ONE * lerpf(c0, kid.cone_size(), e))      # upright, scoop on top
 		cone.global_position = kid.cone_spot())
 	for t in [0.0, 0.45]:
@@ -342,20 +332,6 @@ func _end_card() -> void:
 	ui.clear_bubbles()
 	state = "end"
 	Game.show_end_card()   # the front end's end card, with Play again (back to the intro)
-
-## The demo reloaded the page. Here: a fresh run, back to the start.
-func _play_again() -> void:
-	if Game.has_method("new_game"):
-		Game.new_game()
-		return
-	Game.coins = 40; Game.today = 0; Game.hooves = 0; Game.day = 1; Game.clock = 0.0
-	Game.hooves_total = 0; Game.animals_met = {}; Game.finds_found = {}
-	Game.shift_over = false; Game.shift_done = false; Game.finds_today.clear(); Game.said_today = {}
-	Game.horse = 0; Game.foot = 0; Game.flavor = 0
-	for k in Game.up.keys(): Game.up[k] = false
-	for k in Game.tools.keys(): Game.tools[k] = 0
-	Game.changed.emit()
-	get_tree().reload_current_scene()
 
 
 # =====================================================================
@@ -415,10 +391,9 @@ static func catmull_rom(pts: Array, t: float) -> Vector3:
 func _process(delta: float) -> void:
 	var dt := minf(0.05, delta)
 	tw.step(dt)
-	PeopleLooks.tick(self)
 	PeopleLooks.glance(self)
 	for p in [kid, mom, dad]: p.animate(dt)       # (the kid first: mom's hand follows the kid's shoulder)
-	if kid.painted and cone.get_parent() == kid.hand(1) and kid.pose_name == "hold":
+	if cone.get_parent() == kid.hand(1) and kid.pose_name == "hold":
 		cone.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * kid.cone_size()), kid.cone_spot())
 	if state != "shopIntro":
 		cur_pos = cur_pos.lerp(cam_pos, minf(1.0, dt * 3))
@@ -442,7 +417,6 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible: return
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P: PeopleLooks.next(self)
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			down = true
@@ -485,7 +459,7 @@ func _hit_tub(pos: Vector2) -> bool:
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	var path := "user://%s%s.png" % [PeopleLooks.shot_prefix(), name]
+	var path := "user://ending_%s.png" % name
 	img.save_png(path)
 	print("SHOT ", ProjectSettings.globalize_path(path), "  state=", state)
 

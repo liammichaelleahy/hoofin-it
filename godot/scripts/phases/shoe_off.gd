@@ -187,7 +187,7 @@ func _move(mouse: Vector2, press: bool) -> void:
 		return
 	nippers.visible = true
 	Kit.place_tool(nippers, barn.cam, p)
-	if barn.done or Game.shift_done or shoe == null: return
+	if barn.done or shoe == null: return
 	_peel(shoe.to_local(p), press)
 
 ## Follow the hand along the shoe from the heel you grabbed (demo: peelShoe)
@@ -363,7 +363,7 @@ func _b_move(mouse: Vector2, press: bool) -> void:
 		return
 	pulloffs.visible = true
 	Kit.place_tool(pulloffs, barn.cam, p)
-	if barn.done or Game.shift_done: return
+	if barn.done: return
 	var t = _b_nearest(mouse)
 	if bite <= 0.0: pulloffs.set_meta("want", Pulloffs.OPEN if t != null else Pulloffs.REST)
 	if not press: return

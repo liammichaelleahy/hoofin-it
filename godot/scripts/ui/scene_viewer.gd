@@ -14,7 +14,6 @@ const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 const Holder := preload("res://scripts/barn/holder.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
-const PersonScript := preload("res://scripts/ending/person.gd")
 const KTex := preload("res://scripts/kitchen/kitchen_textures.gd")
 
 const WIDE := 328.0                # the panel's width
@@ -25,10 +24,9 @@ const MOMENTS := {
 	"kitchen": [["room", "The room"], ["vanilla", "First night's plain pint"], ["open", "Freezer open"], ["hold", "Pint in hand"], ["lid", "Lid off"], ["half", "Half eaten"], ["bin", "Into the bin"]],
 	"ending": [["street", "From the street"], ["family", "Family walks in"], ["order", "Kid's order"], ["scoop", "Scooping"], ["happy", "Happy kid"], ["end", "The end"]],
 	"olympus": [["rise", "Rising up"], ["anvil", "At the anvil"], ["stars", "The stars"], ["end", "The end"]],
-	"cards": [["title", "Title"], ["opening", "Opening day"], ["evening", "Evening (demo)"], ["morning", "Morning (demo)"], ["end", "Shop ending"], ["olympus", "Olympus ending"]],
+	"cards": [["title", "Title"], ["opening", "Opening day"], ["end", "Shop ending"], ["olympus", "Olympus ending"]],
 	"finds": [["0", "Farm"], ["1", "Wild"], ["2", "Myth"]],
 }
-const PEOPLE := [["e", "Natural"], ["f", "In between"], ["d", "Cartoon"], ["c", "Low-poly"], ["b", "B"], ["a", "A"]]
 
 var main: Node
 var show_hud := false              # the money card, the level card, the buttons
@@ -39,8 +37,6 @@ var step := "muddy"
 var moment := {"kitchen": "room", "ending": "order", "olympus": "anvil", "cards": "title", "finds": "0"}
 var tools := {"pick": 0, "trim": 0, "hammer": 0}
 var mix := {"swirl": 1, "crunch": 0, "special": 1}
-var up := {"dough": true, "caramel": false, "honey": false, "marsh": false}
-var demo_freezer := false
 var earlier := false               # list the earlier days' animals too
 var busy := false                  # a jump is still getting there
 
@@ -58,7 +54,6 @@ func _ready() -> void:
 	layer = 40
 	Game.viewing = true
 	Game.reset_run()
-	Game.set_mode("full")
 	Game.brand = "Prairie Creamery"
 	blocker = Control.new()
 	blocker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -153,7 +148,6 @@ func render() -> void:
 		"ending":
 			_row("Moment", MOMENTS.ending, moment.ending, _set_moment)
 			_rows_flavour()
-			_row("The family", PEOPLE, PersonScript.look, func(v): PersonScript.look = v; go())
 		"cards":
 			_row("Screen", MOMENTS.cards, moment.cards, _set_moment)
 			_row("Time of day", [[false, "Day"], [true, "Night"]], main.cover.dark, func(v): main.cover.dark = v; go())
@@ -188,20 +182,16 @@ func _rows_barn() -> void:
 
 func _rows_kitchen() -> void:
 	_row("Moment", MOMENTS.kitchen, moment.kitchen, _set_moment)
-	_row("Freezer", [[false, "Full game"], [true, "Demo"]], demo_freezer, func(v): demo_freezer = v; go())
 	var labels := []
 	for i in KTex.LABELS.size(): labels.append([i, KTex.LABELS[i]])
-	_row("Pint label (keys 1 to 4)", labels, KTex.label_look, func(v):
+	_row("Pint label (keys 1 and 2)", labels, KTex.label_look, func(v):
 		if Game.scene == "kitchen": scene().set_label(v)
 		KTex.label_look = v
 		render())
 	_rows_flavour()
 
 func _rows_flavour() -> void:
-	if place == "kitchen" and demo_freezer:
-		for u in Game.UPG: _row(u.name, [[false, "No"], [true, "Yes"]], up[u.id], func(v): up[u.id] = v; go())
-		return
-	for line in Game.rules.MIX_LINES if Game.mode == "full" else []:
+	for line in Game.MIX_LINES:
 		var list := [[0, "None"]]
 		for i in line.levels.size(): list.append([i + 1, line.levels[i].name])
 		_row(line.title, list, mix[line.id], func(v): mix[line.id] = v; go())
@@ -350,11 +340,8 @@ func go() -> void:
 	_clear_over()
 	blocker.visible = place == "cards"
 	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
-	Game.set_mode("demo" if place == "kitchen" and demo_freezer else "full")
 	Game.day = day
 	Game.horse = Game.animal_index(animal)
-	Game.foot = 0
-	Game.clock = 0.0; Game.shift_over = false; Game.shift_done = false
 	Game.ending = false; Game.golden_found = false
 	Game.hooves = 5; Game.today = roundi(Game.day_goal * 0.4)
 	Game.coins = [260, 900, 1500, 9000][day - 1]
@@ -362,7 +349,6 @@ func go() -> void:
 	if not _steps().any(func(s): return s[0] == step): step = "muddy"
 	for k in tools: Game.tools[k] = tools[k]
 	for k in mix: Game.mix[k] = mix[k]
-	for k in up: Game.up[k] = up[k]
 	Game.mix_points = 0; Game.pint_day = 0
 	seed(SEED)
 	match place:
@@ -484,7 +470,6 @@ func _go_kitchen(me: int) -> void:
 	k.open_freezer(); _ahead(k, 3.0)
 	if m == "open": return
 	if m == "vanilla":
-		if demo_freezer: return
 		Game.mix = {"swirl": 0, "crunch": 0, "special": 0}
 		k.picker.set_open(false); k.ice.make_ice(); k._refresh_pint(); k.intro()
 		return
@@ -566,8 +551,6 @@ func _go_cards() -> void:
 	match moment.cards:
 		"title": main.cover.show_title()
 		"opening": main.cover.show_card(Game.brand, "Opening day", "")
-		"evening": main.cover.show_card("Day 1", "Evening", "+$64 today")
-		"morning": main.cover.show_card("Day 2", "Morning", "")
 		"end": main.cover.show_end()
 		"olympus": main.cover.show_olympus()
 	main.cover.snap(true)
@@ -731,8 +714,6 @@ func _test_scenes() -> void:
 			var want: String = {"kitchen open": "open", "kitchen hold": "lid", "kitchen lid": "scoop", "kitchen half": "scoop", "kitchen bin": "finishing",
 				"ending family": "shopWait", "ending order": "shopOrder", "ending scoop": "scoop", "ending happy": "served", "olympus anvil": "set", "olympus stars": "sky"}.get(p + " " + m[0], state)
 			_check(state == want, "%s, %s: %s (%d ms)" % [p, m[0], state, took])
-	place = "kitchen"; moment.kitchen = "open"; demo_freezer = true
-	go(); await _there(); await _shot("kitchen_demo")
 
 func _find_chip(words: String) -> Button:
 	for b in col.find_children("*", "Button", true, false):

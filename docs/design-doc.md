@@ -275,7 +275,7 @@ The target is a game you can beat in 4 to 5 hours. A day is about 10.5 real minu
 | **Spent** | | | | **\~$28,000** |
 | **Earned** (hooves, finds, stable hands) | \~$1,500 | \~$8,500 | \~$27,500 | **\~$37,500** |
 
-Buying everything fits in a full run, with money to spare. The shop isn't bought with savings: it's paid for by the gods' reward in the final scripted moment. Stable hands earn about $60, $250 and $700 a day. The demo uses compressed numbers (a $1,500 goal and cheaper tools) so the whole loop fits in a few minutes.
+Buying everything fits in a full run, with money to spare. The shop isn't bought with savings: it's paid for by the gods' reward in the final scripted moment. Stable hands earn about $60, $250 and $700 a day.
 
 ## Ideas for later
 

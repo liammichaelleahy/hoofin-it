@@ -74,7 +74,6 @@ const PLANS := {
 
 func _ready() -> void:
 	await get_tree().process_frame
-	Game.set_mode("full")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--runs="): RUNS = int(a.trim_prefix("--runs="))
 	var goals: Array = Game.rules.DAY_GOALS
@@ -157,7 +156,7 @@ func _pay_table(goals: Array) -> void:
 func _secs_mid(h: Dictionary) -> float:
 	var keep_day: int = Game.day; var keep: Dictionary = Game.tools.duplicate()
 	Game.day = {1: 1, 2: 3, 3: 4}[int(h.act)]
-	Game.tools = {"pick": 1, "trim": 1, "hard": 0, "hammer": 1}
+	Game.tools = {"pick": 1, "trim": 1, "hammer": 1}
 	var s: float = h.scale
 	var t: float = SECS.between + SECS.rag + Game.rules.FIND_CHANCE * SECS.tug
 	t += SECS.pick[1] * s * s * _mess(h)
@@ -224,7 +223,6 @@ func _report(plan: String, goals: Array) -> void:
 
 func _fresh() -> void:
 	Game.reset_run()
-	Game.set_mode("full")
 	Game.day = 1; Game.today = 0; Game.hooves = 0
 	Game.horse = Game.animal_index("quarter")
 

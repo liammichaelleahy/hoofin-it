@@ -15,7 +15,6 @@ func _ready() -> void:
 	if is_instance_valid(main.intro): main.intro.skip()
 	await _wait(0.5)
 	Game.reset_run()
-	Game.set_mode("full")
 	Game.animals_met = {"Quarter Horse": 1}
 	main.cover.fade(false)
 	Game.enter_barn()
@@ -130,23 +129,6 @@ func _ready() -> void:
 		await _wait(0.1)
 	_check(barn.done and f.get("lost", false) and not f.mesh.visible, "hoof finished without pulling it: the find is lost")
 
-	# the demo: finds still pop out by themselves
-	main.to_main_menu(false)
-	await _wait(0.3)
-	Game.set_mode("demo")
-	Game.horse = 0
-	main.cover.fade(false)
-	Game.enter_barn()
-	await _wait(1.0)
-	barn = main.world.get_child(0)
-	barn._start_phase("pick")
-	f = await _bare_find()
-	await _wait(0.3)
-	_check(f.popped, "the demo: a bare find pops out by itself")
-	barn.finds.bury(true)
-	f = barn.finds.buried[0]
-	barn.finish_wipe()
-	_check(f.popped and not f.get("lost", false), "the demo: one still buried pops out when the rag finishes")
 
 	print("TUG TEST DONE, %d failed" % fails)
 	get_tree().quit()
