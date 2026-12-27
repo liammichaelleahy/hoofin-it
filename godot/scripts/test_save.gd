@@ -107,6 +107,27 @@ func _ready() -> void:
 	_check(main.pause.leave_line.text == "Leave? This run isn't saved.", "and its leave line says so")
 	main.pause.close()
 
+	# --- day 1's goal already earned: Continue goes home to the pint, not back to work (Dec 26) ---
+	main.to_main_menu(false)
+	Game.today = Game.rules.DAY_GOALS[0]; Game.coins = Game.today
+	Game.autosave()
+	main.to_main_menu(false)
+	Game.continue_game()
+	await _wait(2.0)
+	_check(Game.scene == "kitchen" and Game.day == 1 and Game.plain_night(), "day 1 done: Continue goes home to the first pint")
+
+	# --- a save from before the short day 1 (version 1): its day moves back by one ---
+	var old := FileAccess.open(Game.save_path, FileAccess.WRITE)
+	old.store_string(JSON.stringify({"version": 1, "day": 3, "coins": 900, "today": 120, "hooves": 4, "brand": "Old Barn", "animal": "bison",
+		"tools": {"pick": 1, "trim": 0, "hammer": 2}, "mix": {"swirl": 2, "crunch": 3, "special": 1}, "mix_points": 0, "pint_day": 2,
+		"hooves_total": 60, "animals_met": {"Bison": 2}, "finds_found": {}}))
+	old.close()
+	main.to_main_menu(false)
+	_check(Game.load_game() and Game.day == 4 and Game.pint_day == 3 and Game.animal().id == "bison" and Game.tools.hammer == 2 and Game.act() == 2,
+		"an older save on day 3 comes back as day 4, with its animals and tools")
+	Game.autosave()
+	_check(int(Game.read_save().version) == 2 and int(Game.read_save().day) == 4, "... and saves in the new form, without moving again")
+
 	# --- no save: no Continue ---
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.save_path))
 	main.to_main_menu(false)

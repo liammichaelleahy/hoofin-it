@@ -18,4 +18,4 @@ Open `godot/project.godot` in Godot 4.7 and press **F5**. **Esc** (or the Menu b
 
 ## Status
 
-In progress: all four days and both endings are in and being play-tested. A demo comes when the full game is done.
+In progress: all five days and both endings are in and being play-tested. A demo comes when the full game is done.

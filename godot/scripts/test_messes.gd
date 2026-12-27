@@ -5,8 +5,8 @@ extends Node
 ## Pictures: user://<name>_*.png
 
 const Twists := preload("res://scripts/barn/twists.gd")
-const WHO := {"ice": ["reindeer", 3], "crust": ["donkey", 2], "weed": ["moose", 3], "arrows": ["centaur", 4], "moss": ["satyr", 4],
-	"cloud": ["pegasus", 4], "barnacles": ["hippocampus", 4], "rainbow": ["unicorn", 4], "maze": ["minotaur", 4], "magic": ["centaur", 4], "hands": ["reindeer", 3]}
+const WHO := {"ice": ["reindeer", 4], "crust": ["donkey", 3], "weed": ["moose", 4], "arrows": ["centaur", 5], "moss": ["satyr", 5],
+	"cloud": ["pegasus", 5], "barnacles": ["hippocampus", 5], "rainbow": ["unicorn", 5], "maze": ["minotaur", 5], "magic": ["centaur", 5], "hands": ["reindeer", 4]}
 
 var main: Node
 var barn: Node3D
@@ -219,7 +219,7 @@ func _maze() -> void:
 
 ## The tools' steam, lightning, embers and glitter, each caught at work
 func _magic() -> void:
-	for t in [[3, "pick", 3, "plow"], [4, "pick", 3, "trident"], [4, "pick", 2, "scraper"], [4, "trim", 2, "trimmer"], [3, "hammer", 2, "steam_nailer"], [4, "hammer", 2, "hephaestus"], [4, "hammer", 1, "silver"]]:
+	for t in [[4, "pick", 3, "plow"], [5, "pick", 3, "trident"], [5, "pick", 2, "scraper"], [5, "trim", 2, "trimmer"], [4, "hammer", 2, "steam_nailer"], [5, "hammer", 2, "hephaestus"], [5, "hammer", 1, "silver"]]:
 		Game.day = t[0]
 		fresh()
 		for s in barn.stuck.items: if not s.popped: barn.stuck.pull_out(s)

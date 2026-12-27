@@ -1,5 +1,5 @@
 extends RefCounted
-## The mythical animals' own messes that change how you scrape (Liam, Dec 26: day 4 has to feel special,
+## The mythical animals' own messes that change how you scrape (Liam, Dec 26: day 5 has to feel special,
 ## each mess coming off its own way). hoof.gd owns one of these and asks it about each point:
 ##
 ##   the unicorn's rainbow   six bands across the sole. Only one is loose at a time: red, then orange, then

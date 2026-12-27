@@ -1,7 +1,7 @@
 extends Node3D
 ## The tools' little bits of magic (Liam, Dec 26): steam from the steam tools, lightning from the trident
 ## and the lightning trimmer, embers from the Hammer of Hephaestus, and a glitter of gold behind every
-## other day 4 tool. All of it chunky pixel sprites, no soft blurs, so it matches the painted look.
+## other day 5 tool. All of it chunky pixel sprites, no soft blurs, so it matches the painted look.
 ## barn.gd owns one and tells it what the tools are doing (tools, strike).
 
 const PUFF := [

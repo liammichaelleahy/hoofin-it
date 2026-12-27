@@ -11,7 +11,7 @@ func _ready() -> void:
 	Game.reset_run()
 	var A: Array = Game.ANIMALS
 
-	# the chances by hoof, as in the design doc's table (4 steps: day 1's horses)
+	# the chances by hoof, as in the design doc's table (4 steps)
 	var want := {1: [99.2, 0.8, 0.0, 0.0], 2: [97.5, 2.5, 0.0, 0.0], 5: [88.7, 11.3, 0.0, 0.0],
 		10: [64.4, 30.1, 5.5, 0.0], 20: [26.3, 46.9, 23.5, 3.4], 30: [11.7, 46.4, 29.9, 12.0]}
 	for n in want:
@@ -20,65 +20,72 @@ func _ready() -> void:
 		for k in 4: ok = ok and absf(got[k] - want[n][k]) < 0.15
 		_check(ok, "after hoof %d: %s (the table says %s)" % [n, str(got), str(want[n])])
 
-	# day 1: the Quarter Horse first, then the pony and the Clydesdale climbing in (no Draft Cross, Dec 9)
+	# day 1 (Dec 26): only the Quarter Horse, however long you stay
 	Game.day = 1
+	var only := {}
+	for h in 60:
+		Game.hooves = h
+		for n in 20: only[A[Game.pick_next_animal()].id] = true
+	_check(only.keys() == ["quarter"], "day 1 is only Quarter Horses (%s)" % str(only.keys()))
+	# day 2: the Quarter Horse first, then the pony and the Clydesdale climbing in (no Draft Cross, Dec 9)
+	Game.day = 2
 	var ladder := Game.day_ladder()
 	_check(ladder.map(func(s): return s.map(func(i): return A[i].id)) == [["quarter"], ["pony"], ["clyde"]],
-		"day 1's ladder is the Quarter Horse, pony, Clydesdale (%s)" % str(ladder))
+		"day 2's ladder is the Quarter Horse, pony, Clydesdale (%s)" % str(ladder))
 	Game.animals_met = {"Quarter Horse": 4}
 	Game.hooves = 0
 	var seen := {}
 	for n in 200: seen[A[Game.pick_next_animal()].id] = true
-	_check(seen.keys() == ["quarter"], "at the start of day 1 only the Quarter Horse comes (%s)" % str(seen.keys()))
+	_check(seen.keys() == ["quarter"], "at the start of day 2 only the Quarter Horse comes (%s)" % str(seen.keys()))
 
 	# 2,000 pretend days of 40 hooves (10 animals): when does each one first come?
-	_simulate(1, 40, "Quarter Horse")
-	# day 2: a third of what comes in is horses (Dec 26); of the rest the donkey's the basic step, and goat,
+	_simulate(2, 40, "Quarter Horse")
+	# day 3: a third of what comes in is horses (Dec 26); of the rest the donkey's the basic step, and goat,
 	# cow and ox climb in
-	Game.day = 2
+	Game.day = 3
 	ladder = Game.day_ladder()
 	_check(ladder.map(func(s): return s.map(func(i): return A[i].id)) == [["donkey"], ["goat"], ["cow"], ["ox"]],
-		"day 2: the donkey first, then goat, cow, ox (%s)" % str(ladder))
-	for d in [1, 2, 3, 4]:
+		"day 3: the donkey first, then goat, cow, ox (%s)" % str(ladder))
+	for d in [2, 3, 4, 5]:
 		Game.day = d; Game.hooves = 5
 		for a in A: Game.animals_met[a.breed] = 4
 		var horses := 0
 		for n in 4000: horses += 1 if A[Game.pick_next_animal()].id in Game.rules.HORSES else 0
-		if d in [2, 3]: _check(absf(horses / 4000.0 - [0.33, 0.5][d - 2]) < 0.03, "day %d: %d%% of what comes in is horses" % [d, roundi(horses / 40.0)])
-	Game.day = 2; Game.animals_met = {"Quarter Horse": 3, "Donkey": 3}
+		if d in [3, 4]: _check(absf(horses / 4000.0 - [0.33, 0.5][d - 3]) < 0.03, "day %d: %d%% of what comes in is horses" % [d, roundi(horses / 40.0)])
+	Game.day = 3; Game.animals_met = {"Quarter Horse": 3, "Donkey": 3}
 	_check(Game.level("Quarter Horse") == 3 and is_equal_approx(Game.level_pay("Quarter Horse"), 1.9) and is_equal_approx(Game.level_pay("Donkey"), 1.1),
 		"horses gain levels overnight, worth more each (level %d, pay x%.1f)" % [Game.level("Quarter Horse"), Game.level_pay("Quarter Horse")])
-	_simulate(2, 40, "")
-	_simulate(3, 50, "")
+	_simulate(3, 40, "")
 	_simulate(4, 50, "")
+	_simulate(5, 50, "")
 	# every new animal of every day has its own "comes in by" hoof (Dec 13: the minotaur had none)
-	for d in range(1, 5):
-		var newcomers: int = Game.rules.DAY_ANIMALS[d - 1].size() - (1 if d <= 2 else 0)
+	for d in range(1, 6):
+		var newcomers: int = Game.rules.DAY_ANIMALS[d - 1].size() - (1 if d in [1, 3] else 0)
 		_check(Game.rules.GUARANTEE_BY[d - 1].size() == newcomers, "day %d: a 'comes in by' hoof for each of its %d new animals" % [d, newcomers])
 
-	# day 3 (Dec 13): half horses (Dec 26), then the farm animals and the ox, then reindeer, bison, water buffalo, moose
-	Game.day = 3
+	# day 4 (Dec 13): half horses (Dec 26), then the farm animals and the ox, then reindeer, bison, water buffalo, moose
+	Game.day = 4
 	ladder = Game.day_ladder()
-	var day3 := []
-	for st in range(1, ladder.size()): day3.append(Game.ANIMALS[ladder[st][0]].id)
-	_check(ladder[0].size() == 4 and day3 == Game.rules.DAY_ANIMALS[2] and day3.slice(0, 3) == ["reindeer", "bison", "buffalo"],
-		"day 3: day 2's four animals, then %s (%s)" % [", ".join(day3), str(ladder)])
-	# act 2's tool shed: day 3 sells its own tools, and the tools you own start over at the bottom
-	Game.day = 2
+	var wild := []
+	for st in range(1, ladder.size()): wild.append(Game.ANIMALS[ladder[st][0]].id)
+	_check(ladder[0].size() == 4 and wild == Game.rules.DAY_ANIMALS[3] and wild.slice(0, 3) == ["reindeer", "bison", "buffalo"],
+		"day 4: day 3's four animals, then %s (%s)" % [", ".join(wild), str(ladder)])
+	# act 2's tool shed: day 4 sells its own tools, and the tools you own start over at the bottom
+	Game.day = 3
 	for k in Game.tools: Game.tools[k] = 2
 	Game.start_day()
-	_check(Game.day == 3 and Game.TOOLS.pick.tiers[0].name == "Trail pick" and Game.tools.pick == 0 and Game.tools.hammer == 0,
-		"day 3: act 2's shed (%s) and the tools start over (%s)" % [Game.TOOLS.pick.tiers[0].name, str(Game.tools)])
+	_check(Game.day == 4 and Game.TOOLS.pick.tiers[0].name == "Trail pick" and Game.tools.pick == 0 and Game.tools.hammer == 0,
+		"day 4: act 2's shed (%s) and the tools start over (%s)" % [Game.TOOLS.pick.tiers[0].name, str(Game.tools)])
 	Game.start_day()
-	_check(Game.day == 4 and Game.TOOLS.pick.tiers[0].name == "Bronze pick" and Game.tools.pick == 0,
-		"day 4: act 3's shed (%s), the tools start over again" % Game.TOOLS.pick.tiers[0].name)
+	_check(Game.day == 5 and Game.TOOLS.pick.tiers[0].name == "Bronze pick" and Game.tools.pick == 0,
+		"day 5: act 3's shed (%s), the tools start over again" % Game.TOOLS.pick.tiers[0].name)
 	ladder = Game.day_ladder()
-	var day4 := []
-	for st in range(1, ladder.size()): day4.append(Game.ANIMALS[ladder[st][0]].id)
-	_check(ladder[0].size() == 7 + Game.rules.DAY_ANIMALS[2].size() and day4 == ["centaur", "satyr", "pegasus", "hippocampus", "unicorn", "minotaur"],
-		"day 4: everything before, then %s (%s)" % [", ".join(day4), str(ladder)])
+	var myths := []
+	for st in range(1, ladder.size()): myths.append(Game.ANIMALS[ladder[st][0]].id)
+	_check(ladder[0].size() == 7 + Game.rules.DAY_ANIMALS[3].size() and myths == ["centaur", "satyr", "pegasus", "hippocampus", "unicorn", "minotaur"],
+		"day 5: everything before, then %s (%s)" % [", ".join(myths), str(ladder)])
 	for k in Game.tools: Game.tools[k] = 0
-	Game.day = 3
+	Game.day = 4
 
 	# what's in their hooves (Liam, Dec 9): finds by day and by animal
 	_test_finds()
@@ -162,7 +169,7 @@ func _test_finds() -> void:
 			_check(counts.keys().all(func(k): return k in allowed[lv]), "special level %d: only %s" % [lv, ", ".join(allowed[lv])])
 	Game.mix.special = 0
 	# finds by type of animal (Liam, Dec 13): a wild animal's finds come from the wild set, a mythical one's
-	# from the myth set, and a horse keeps horse finds even on day 4
+	# from the myth set, and a horse keeps horse finds even on day 5
 	var keep_horse := Game.horse
 	Game.mix.special = 3
 	for pair in [["reindeer", 1, 3.0], ["unicorn", 2, 6.0], ["quarter", 0, 1.0]]:

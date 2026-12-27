@@ -8,7 +8,7 @@ extends CanvasLayer
 ##   Tab            hide or show the panel
 ##   left / right   the next animal (in the barn), or the next moment (everywhere else)
 ## To add something: a new moment goes in MOMENTS and in that place's _go_... function; a new row of
-## choices goes in _rows_... . Self-test: -- --test-viewer=1, =2, =3, =4, =scenes and =rest.
+## choices goes in _rows_... . Self-test: -- --test-viewer=1 to =5, =scenes and =rest.
 
 const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
@@ -20,8 +20,9 @@ const WIDE := 328.0                # the panel's width
 const SEED := 1234                 # the same mud every time
 const PLACES := [["barn", "Barn"], ["kitchen", "Kitchen"], ["ending", "Shop"], ["olympus", "Olympus"], ["cards", "Title and cards"], ["finds", "Finds"]]
 const STEPS := [["shoe", "Old shoe"], ["muddy", "Muddy"], ["half", "Half clean"], ["rag", "Rag"], ["trim", "Trimming"], ["nail", "New shoe"], ["done", "Finished"], ["golden", "Golden nail"]]
+const LAST_DAY := 5
 const MOMENTS := {
-	"kitchen": [["room", "The room"], ["vanilla", "First night's plain pint"], ["open", "Freezer open"], ["hold", "Pint in hand"], ["lid", "Lid off"], ["half", "Half eaten"], ["bin", "Into the bin"]],
+	"kitchen": [["room", "The room"], ["plain", "First night's freezer"], ["vanilla", "First night's plain pint"], ["open", "Freezer open"], ["hold", "Pint in hand"], ["lid", "Lid off"], ["half", "Half eaten"], ["bin", "Into the bin"]],
 	"ending": [["street", "From the street"], ["family", "Family walks in"], ["order", "Kid's order"], ["scoop", "Scooping"], ["happy", "Happy kid"], ["end", "The end"]],
 	"olympus": [["rise", "Rising up"], ["anvil", "At the anvil"], ["stars", "The stars"], ["end", "The end"]],
 	"cards": [["title", "Title"], ["opening", "Opening day"], ["end", "Shop ending"], ["olympus", "Olympus ending"]],
@@ -161,7 +162,7 @@ func render() -> void:
 	_note("Nothing here touches your saved game.")
 
 func _rows_barn() -> void:
-	_row("Day", [[1, "1"], [2, "2"], [3, "3"], [4, "4"]], day, func(v): set_day(v); go())
+	_row("Day", [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], day, func(v): set_day(v); go())
 	_row("New on day %d" % day, _names(Game.rules.DAY_ANIMALS[day - 1]), animal, _set_animal)
 	if day > 1:
 		if earlier:
@@ -256,9 +257,9 @@ func _names(ids: Array) -> Array:
 func _shod() -> bool:
 	return Game.ANIMALS[Game.animal_index(animal)].shod
 
-## The steps this animal has (no shoes, no shoe steps; the golden nail is day 4's)
+## The steps this animal has (no shoes, no shoe steps; the golden nail is the last day's)
 func _steps() -> Array:
-	return STEPS.filter(func(s): return (_shod() or not s[0] in ["shoe", "nail"]) and (s[0] != "golden" or day == 4))
+	return STEPS.filter(func(s): return (_shod() or not s[0] in ["shoe", "nail"]) and (s[0] != "golden" or day == LAST_DAY))
 
 func set_day(d: int) -> void:
 	day = d
@@ -294,11 +295,11 @@ func _input(e: InputEvent) -> void:
 		_: return
 	get_viewport().set_input_as_handled()
 
-## The next animal (days in order, so day 1's last goes on to day 2's first), or the next moment
+## The next animal (days in order, so each day's last goes on to the next day's first), or the next moment
 func next(by: int) -> void:
 	if place == "barn":
 		var all := []
-		for d in 4:
+		for d in LAST_DAY:
 			for id in Game.rules.DAY_ANIMALS[d]: all.append([d + 1, id])
 		var at := all.map(func(x): return x[1]).find(animal)
 		var to: Array = all[posmod(at + by, all.size())]
@@ -344,7 +345,7 @@ func go() -> void:
 	Game.horse = Game.animal_index(animal)
 	Game.ending = false; Game.golden_found = false
 	Game.hooves = 5; Game.today = roundi(Game.day_goal * 0.4)
-	Game.coins = [260, 900, 1500, 9000][day - 1]
+	Game.coins = [40, 260, 900, 1500, 9000][day - 1]
 	for a in Game.ANIMALS: Game.animals_met[a.breed] = 4       # met them all: no arrival badges
 	if not _steps().any(func(s): return s[0] == step): step = "muddy"
 	for k in tools: Game.tools[k] = tools[k]
@@ -462,21 +463,19 @@ func _drawn(s: Node, me: int) -> bool:
 	return me == job and is_instance_valid(s)
 
 func _go_kitchen(me: int) -> void:
+	var m: String = moment.kitchen
+	Game.day = 1 if m in ["vanilla", "plain"] else maxi(2, day)       # the first night has no mix-ins
+	if Game.day == 1: Game.mix = {"swirl": 0, "crunch": 0, "special": 0}
 	Game.goto("kitchen")
 	var k := scene()
 	if not await _drawn(k, me): return
-	var m: String = moment.kitchen
 	if m == "room": return
 	k.open_freezer(); _ahead(k, 3.0)
-	if m == "open": return
-	if m == "vanilla":
-		Game.mix = {"swirl": 0, "crunch": 0, "special": 0}
-		k.picker.set_open(false); k.ice.make_ice(); k._refresh_pint(); k.intro()
-		return
+	if m in ["open", "plain"]: return
 	k.grab_pint(); _ahead(k, 2.0)
 	if m == "hold": return
 	k.pop_lid(); _ahead(k, 2.0)
-	if m == "lid": return
+	if m in ["lid", "vanilla"]: return
 	for n in 60:
 		if k.state != "scoop" or k.ice.vol / k.ice.vol0 < 0.5: break
 		_scoop(k)
@@ -612,7 +611,7 @@ func _follow() -> void:
 	if busy or place == "cards" or Game.scene == ("barn" if place == "finds" else place): return
 	if not Game.scene in ["barn", "kitchen", "ending", "olympus"]: return
 	place = Game.scene
-	day = clampi(Game.day, 1, 4)
+	day = clampi(Game.day, 1, LAST_DAY)
 	if place == "barn":
 		animal = Game.animal().id
 		step = "shoe" if _shod() else "muddy"
@@ -642,7 +641,7 @@ func popup(which: String) -> void:
 
 # =====================================================================
 #   self-test, in parts that can run side by side:
-#     -- --test-viewer=1        every animal, step and tool on day 1   (=2, =3 and =4: those days)
+#     -- --test-viewer=1        every animal, step and tool on day 1   (=2 to =5: those days)
 #     -- --test-viewer=scenes   every moment of the kitchen, the shop, Olympus, the cards and the finds (needs a window)
 #     -- --test-viewer=rest     the popups, the save, the keys, fast changes, Close (needs a window)
 #   Prints PASS and FAIL lines and saves pictures to user://view_*.png
@@ -669,6 +668,7 @@ func _self_test(part: String) -> void:
 		"2": await _test_barn([2])
 		"3": await _test_barn([3])
 		"4": await _test_barn([4])
+		"5": await _test_barn([5])
 		"scenes": await _test_scenes()
 		_: await _test_rest()
 	print("VIEWER TEST %s: %d failed" % [part, _fails])
@@ -691,7 +691,7 @@ func _test_barn(days: Array) -> void:
 				_check(Game.animal().id == id and b.phase == want and Game.day == d, "day %d, %s, %s" % [d, id, step])
 				if step in ["muddy", "half", "rag"]: _check(tool_showing(b), "day %d, %s, %s: the tool shows" % [d, id, step])
 				if id in ["quarter", "goat", "ox", "satyr"] or step in ["muddy", "golden"]: await _shot("%d_%s_%s" % [d, id, step])
-		animal = {1: "quarter", 2: "donkey", 3: "ox", 4: "centaur"}[d]
+		animal = {1: "quarter", 2: "pony", 3: "ox", 4: "reindeer", 5: "centaur"}[d]
 		for line in Game.TOOL_LINES:
 			for n in Game.TOOLS[line].tiers.size():
 				set_tool(line, n)
@@ -711,7 +711,7 @@ func _test_scenes() -> void:
 			await _shot("%s_%s" % [p, m[0]])
 			var s := scene()
 			var state: String = s.state if s and "state" in s else ""
-			var want: String = {"kitchen open": "open", "kitchen hold": "lid", "kitchen lid": "scoop", "kitchen half": "scoop", "kitchen bin": "finishing",
+			var want: String = {"kitchen open": "open", "kitchen plain": "open", "kitchen vanilla": "scoop", "kitchen hold": "lid", "kitchen lid": "scoop", "kitchen half": "scoop", "kitchen bin": "finishing",
 				"ending family": "shopWait", "ending order": "shopOrder", "ending scoop": "scoop", "ending happy": "served", "olympus anvil": "set", "olympus stars": "sky"}.get(p + " " + m[0], state)
 			_check(state == want, "%s, %s: %s (%d ms)" % [p, m[0], state, took])
 
@@ -760,15 +760,16 @@ func _test_rest() -> void:
 	_check(FileAccess.get_file_as_string(Game.save_path) == GUARD, "finishing a hoof doesn't touch the save")
 	show_hud = false
 	show_panel(false); await _shot("no_panel"); show_panel(true)
-	animal = "minotaur"; day = 4
+	animal = "minotaur"; day = LAST_DAY
 	next(1)
 	_check(animal == "quarter" and day == 1, "arrows go round from the last animal to the first")
 	# real clicks and keys
 	step = "muddy"; go(); await _there()
+	await _click(_find_chip("2"))
 	await _click(_find_chip("Pony"))
 	_check(animal == "pony" and Game.animal().id == "pony", "clicking Pony shows the pony")
-	await _click(_find_chip("3"))
-	_check(day == 3 and Game.animal().id == "reindeer", "clicking day 3 shows its first animal")
+	await _click(_find_chip("4"))
+	_check(day == 4 and Game.animal().id == "reindeer", "clicking day 4 shows its first animal")
 	await _key(KEY_RIGHT)
 	_check(animal == "bison", "the right arrow goes to the next animal")
 	await _key(KEY_TAB)

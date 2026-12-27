@@ -105,6 +105,8 @@ Finds are buried in the deepest mud. They start glinting once you're one layer a
 
 ## End of the day: the kitchen
 
+**A short first day (Liam, Dec 26):** play-testers thought the first ice cream scene should come sooner, so the game is now **five days and four pints**. **Day 1** is only Quarter Horses, "because they are the OGs", and at **$50** (about 4 hooves) you go home by yourself to a **plain vanilla pint with no mix-ins**. The four days below follow as **days 2 to 5**, and the three mix-in pints come after days 2, 3 and 4. The day numbers from here on are the old ones.
+
 **New direction (Liam, Dec 5): four days, three pints.** The timed shifts below are being replaced. The game is **four days**, each with its own animals, and there's no clock:
 
 - **Day 1:** horses only: the Quarter Horse, then the pony, then the Clydesdale. The Draft Cross is dropped (Liam, Dec 9): it was only a slightly bigger Quarter Horse with nothing of its own, and the Clydesdale is the big horse.
@@ -244,6 +246,8 @@ Opening the shop is one of two endings (see **Story arc** above; the other endin
 **Character art target:** Metal Gear Solid 2-level humanoids: realistic proportions, jointed limbs with hands and fingers, shaped heads with real noses and ears, painted faces with expressions (eyes that blink, a grin when happy), and clothing details like collars, buttons, belts, denim seams, and sneakers. The demo's customers are built from simple shapes in code as a stand-in. The Godot version needs modeled, rigged, and textured character assets (made in Blender or bought as a low-poly pack) to actually hit that bar.
 
 ## Pacing: a 4–5 hour game
+
+**Replaced again (Liam, Dec 26): about 2 and a half hours**, because play-testers were taking longer than planned. Five days of about 5, 21, 32, 41 and 45 minutes, with goals of $50, $500, $3,000, $10,500 and $28,000, and the last day's tools at half price. It should still stay over 2 hours, because of Steam's refunds.
 
 **Replaced (Liam, Dec 13): the target is now about 3 hours** for the four days. **The days grow longer** (Liam, Dec 13): about 20, 40, 55 and 65 minutes, so each day feels bigger than the last and day 4 is the finale. **It must stay well over 2 hours** (Liam): Steam refunds games played under 2 hours, and nobody should be able to finish it and get their money back. The day goals get tuned to these times with the balancing test (`-- --balance`, below).
 

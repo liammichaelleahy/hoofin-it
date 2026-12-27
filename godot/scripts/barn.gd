@@ -227,7 +227,14 @@ func finish_hoof() -> void:
 	Game.autosave()           # saves after every hoof, so quitting mid-day loses nothing (Dec 5)
 	later(1.3, func():
 		if Game.golden_found: return       # the golden nail's moment has taken over
-		next_hoof())
+		if Game.home_time(): _off_home()
+		else: next_hoof())
+
+## Day 1's goal is earned: home to the first pint (Liam, Dec 26). It waits for an open menu to shut.
+func _off_home() -> void:
+	if Game.scene != "barn": return
+	if Game.paused: later(0.3, _off_home)
+	else: Game.go_home()
 
 ## The finished hoof drops away and the next one rises into place (demo nextHoof)
 func next_hoof() -> void:
@@ -612,7 +619,7 @@ func _test_args() -> void:
 		if a.begins_with("--pick="): Game.tools.pick = int(a.trim_prefix("--pick="))
 		if a.begins_with("--trim="): Game.tools.trim = int(a.trim_prefix("--trim="))   # 1 = the hoof rasp
 		if a.begins_with("--hammer="): Game.tools.hammer = int(a.trim_prefix("--hammer="))   # 1 driving hammer, 2 power nailer
-		if a.begins_with("--day="): Game.day = int(a.trim_prefix("--day="))   # e.g. 3: act 2's tool shed
+		if a.begins_with("--day="): Game.day = int(a.trim_prefix("--day="))   # e.g. 4: act 2's tool shed
 		if a.begins_with("--talk="): Game.talk_style = a.trim_prefix("--talk=")   # card or moment (ui/day_talk.gd)
 		if a.begins_with("--hoof="):          # one animal's hoof, by id, or "all" for the sheet
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
@@ -837,6 +844,7 @@ func _hoof_sheet() -> void:
 ## It scrapes, hurts the sole, digs up a find, scrubs with the rag, gets paid, and saves
 ## screenshots to user://barncore_*.png, then quits.
 func _self_test() -> void:
+	Game.day = 2                  # (day 1 would go home by itself)
 	await _wait(0.6)
 	_start_phase("pick")          # skip the old shoe (another phase's job)
 	finds.bury(true)              # make sure there's something to find
@@ -969,7 +977,7 @@ func _shot(name: String) -> void:
 	img.save_png("user://%s.png" % name)
 	print("SHOT ", ProjectSettings.globalize_path("user://%s.png" % name))
 
-## Self-test: -- --full --hoof=reindeer --day=3 --ice-test
+## Self-test: -- --full --hoof=reindeer --day=4 --ice-test
 ## The reindeer's iced hoof fresh, after two strokes of the trail pick, and after one stroke of the
 ## ice chisel, to user://ice_<fresh|trail|chisel>.png, with how much ice each stroke took off.
 func _ice_test() -> void:
@@ -999,7 +1007,7 @@ func _grid_k(px: float, py: float) -> int:
 	var i := roundi((px - 30.0) / 240.0 * (hoof.N - 1)); var j := roundi((py - 28.0) / 246.0 * (hoof.N - 1))
 	return j * hoof.N + i
 
-## Self-test: -- --full --hoof=bison --day=3 --clay-test
+## Self-test: -- --full --hoof=bison --day=4 --clay-test
 ## The bison's dry clay fresh, after one stroke (cracked), and after a second stroke (a chunk breaks
 ## out), to user://clay_<fresh|cracked|chunk>.png
 func _clay_test() -> void:
@@ -1022,7 +1030,7 @@ func _clay_test() -> void:
 	await _wait(1.0)
 	get_tree().quit()
 
-## Self-test: -- --full --hoof=pegasus --day=4 --flutter-test
+## Self-test: -- --full --hoof=pegasus --day=5 --flutter-test
 ## The pegasus's hoof fresh (user://pegasus_fresh.png), then a too-fast stroke: it flutters
 ## (user://pegasus_flutter.png)
 func _flutter_test() -> void:
@@ -1037,7 +1045,7 @@ func _flutter_test() -> void:
 	print("FLUTTER chattering=", chattering)
 	get_tree().quit()
 
-## Self-test: -- --full --hoof=buffalo --day=3 --buffalo-test
+## Self-test: -- --full --hoof=buffalo --day=4 --buffalo-test
 ## The buffalo's wet mud fresh, after a few strokes of the trail pick (it smears beside the pick), and
 ## after the same strokes with the mud scraper (no smearing), to user://buffalo_<fresh|trail|scraper>.png
 func _buffalo_test() -> void:
@@ -1066,7 +1074,7 @@ func _buffalo_test() -> void:
 	await _wait(1.0)
 	get_tree().quit()
 
-## Self-test: -- --full --hoof=unicorn --day=4 --unicorn-test
+## Self-test: -- --full --hoof=unicorn --day=5 --unicorn-test
 ## The unicorn's rainbow crust fresh, after strokes with the bronze pick, then one stroke with the
 ## golden scraper peeling a sheet, to user://unicorn_<fresh|bronze|sheet>.png
 func _unicorn_test() -> void:
@@ -1089,7 +1097,7 @@ func _unicorn_test() -> void:
 	await _wait(1.0)
 	get_tree().quit()
 
-## Self-test: -- --full --hoof=ox --day=3 --ox-test
+## Self-test: -- --full --hoof=ox --day=4 --ox-test
 ## The ox's two-piece shoe (Liam, Dec 13): the old halves on (ox_shod), peeling the first half
 ## (ox_peel), one half off and the other's heels glowing (ox_half_off), the new halves on
 ## (ox_new_shoe), a nail driven with the sledge, its partner left alone (ox_sledge), then a fresh
@@ -1198,7 +1206,7 @@ func _ox_tap(on: Node3D, s: Dictionary) -> void:
 	_ox_mouse(at, true, true)
 	_ox_mouse(at, true, false)
 
-## Self-test: -- --full --hoof=moose --day=3 --moose-test
+## Self-test: -- --full --hoof=moose --day=4 --moose-test
 ## The moose's bog muck and pond weed fresh, after three strokes of the trail pick (the weed blocks
 ## them), halfway through pulling a strand out with the tweezers, and once it's out and the muck under
 ## it is picked, to user://moose_<fresh|strokes|pulling|weed_out>.png. Then one sweep of the steam plow.
@@ -1279,8 +1287,8 @@ func _finds_gallery() -> void:
 	get_tree().quit()
 
 
-## Self-test: -- --full --day=4 --golden-test   (add --golden-return to take the shop ending)
-## Day 4's goal is reached, so the hoof holds the golden nail. It's uncovered and pulled (or, with
+## Self-test: -- --full --day=5 --golden-test   (add --golden-return to take the shop ending)
+## Day 5's goal is reached, so the hoof holds the golden nail. It's uncovered and pulled (or, with
 ## --golden-miss, the hoof is finished with it still in, and it lifts itself out), the nail's
 ## moment plays, and a button is pressed. Saves user://golden_*.png and prints FAIL lines.
 func _golden_test() -> void:

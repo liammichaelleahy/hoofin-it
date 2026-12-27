@@ -112,7 +112,7 @@ var crack := PackedByteArray()     # dry clay (the bison's): 1 once a stroke has
 var smear := PackedByteArray()     # wet mud (the buffalo's): how many times the pick has smeared mud over this point
 var blocked := PackedByteArray()   # 1 = under a stuck stone: can't be scraped or wiped until it's out (barn/stuck.gd)
 var seed3 := [0.0, 0.0, 0.0]
-var twists := Twists.new(self)     # day 4's bands, maze and cloud (barn/twists.gd)
+var twists := Twists.new(self)     # day 5's bands, maze and cloud (barn/twists.gd)
 var stack: Array = Mud.DEFAULT     # this animal's mud materials, top first (from Mud.stack_for)
 
 var mud0 := 0                # mud points at the start

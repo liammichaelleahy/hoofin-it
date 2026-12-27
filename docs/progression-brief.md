@@ -2,6 +2,8 @@
 
 Dec 12, 2026. A one-page summary of how the full game's progression works **now**, for a model picking up the work. Where this disagrees with older docs, this wins; the house rules in `CLAUDE.md` still apply (design decisions go to Liam, one idea at a time, Liam play-tests each piece).
 
+**Dec 26: this page is behind.** The game is now five days (a short $50 first day with a plain pint, then the four days below, each one later) and about 2 and a half hours long. See [project-notes.md](project-notes.md).
+
 ## Read with care: what's out of date
 
 - **`docs/ladder-draft.md`** is the old 25-day, three-act plan: animals unlocked by hoof count, the wide pick / broad scraper / hoof plow, recipes bought with money, stable hands. Its **animal lists and act 2/3 tool themes** are still useful raw material; its arrival thresholds, act 1 tools, day numbers and prices are not.

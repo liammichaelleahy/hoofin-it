@@ -148,18 +148,23 @@ func _run() -> void:
 	main.pause.close()
 	_check(not Game.paused, "unpaused")
 
-	# earning the day's goal: Head home appears, glowing
+	# day 1's goal (Liam, Dec 26): no Head home; the hoof you're on is the last, then the game takes you home
 	Game.add_coins(Game.day_goal - Game.today)
 	await _wait(0.5)
-	_check(Game.goal_reached() and hud.action_button("Head home") != null, "goal earned: Head home appears")
-	await _shot("goal_reached")
-
-	# head home: a plain fade, then the kitchen
-	_press(hud.action_button("Head home"), "Head home")
-	await _wait(0.75)
-	_check(main.fader.color.a > 0.9, "a fade to black, no card")
-	await _wait(1.6)
-	_check(Game.scene == "kitchen", "in the kitchen")
+	_check(Game.goal_reached() and hud.action_button("Head home") == null and Game.scene == "barn", "day 1's goal: no Head home, and you finish the hoof")
+	await _shot("goal_day1")
+	main.world.get_child(0).finish_hoof()
+	Game.open_tool_shed()
+	await _wait(2.2)
+	_check(Game.scene == "barn", "it waits while the tool shed is open")
+	Game.close_tool_shed()
+	var darkest := 0.0
+	for i in 60:
+		await _wait(0.02)
+		darkest = maxf(darkest, main.fader.color.a)
+	_check(darkest > 0.9 and not main.cover.visible, "a fade to black, no card (%.2f)" % darkest)
+	await _wait(1.4)
+	_check(Game.scene == "kitchen" and Game.day == 1 and Game.mix_points == 0, "home to the first pint by itself, no mix-in points")
 	await _shot("kitchen")
 
 	# to bed: a plain fade, then day 2 in the barn
@@ -167,12 +172,18 @@ func _run() -> void:
 	await _wait(2.0)
 	_check(Game.day == 2 and Game.scene == "barn" and Game.today == 0 and Game.day_goal == Game.rules.DAY_GOALS[1], "day 2 in the barn, a new goal ($%d)" % Game.day_goal)
 	await _shot("day2")
+	# every later day: Head home appears, glowing, and you go when you like
+	Game.add_coins(Game.day_goal - Game.today)
+	await _wait(0.5)
+	_check(hud.action_button("Head home") != null, "day 2's goal: Head home appears")
+	await _shot("goal_reached")
+	_press(hud.action_button("Head home"), "Head home")
+	await _wait(2.4)
+	_check(Game.scene == "kitchen" and Game.mix_points == 3, "in the kitchen on day 2, with 3 points for mix-ins")
 
 	# however much you've saved, home only offers bed: the gods' reward pays for the shop
 	Game.coins = 9000
 	Game.changed.emit()
-	Game.go_home()
-	await _wait(2.4)
 	var acts: Array = Game.night_actions()
 	_check(acts.size() == 1 and acts[0].label == "Sleep · Start day 3", "home offers bed: " + acts[0].label)
 	await _shot("kitchen_rich")

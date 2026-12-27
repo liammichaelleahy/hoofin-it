@@ -25,7 +25,7 @@ func _ready() -> void:
 	main.cover.snap(false)
 	Game.enter_barn()
 	await _wait(1.2)
-	for day in [1, 3, 4]:
+	for day in [1, 4, 5]:
 		Game.day = day
 		for t in ["new", "poor", "done"]:
 			Game.coins = 10 if t == "poor" else 99999

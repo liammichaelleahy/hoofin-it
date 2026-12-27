@@ -70,8 +70,6 @@ var base_q := Quaternion.IDENTITY
 var spin_a := 0.0
 var spin_v := 0.0
 
-var intro_left := -1.0           # seconds left of the first look at the plain pint (below 0: not on)
-
 # the mouse
 var down := false
 var start_pos := Vector2.ZERO
@@ -86,6 +84,8 @@ func _ready() -> void:
 	tw = TweensScript.new(); add_child(tw)
 	KitchenSfx.bake_all()
 	Game.actions.connect(_remember_actions)
+	for a in OS.get_cmdline_user_args():
+		if a in ["--test-kitchen", "--test-mix", "--pint-labels", "--pint-looks"]: Game.day = 2      # a night with mix-ins
 	_build_room()
 	_build_freezer()
 	_build_pint()
@@ -107,6 +107,7 @@ func _ready() -> void:
 	if painter.busy(): await painter.flushed
 	visible = true
 	if "--test-kitchen" in OS.get_cmdline_user_args(): _self_test()
+	if "--test-plain" in OS.get_cmdline_user_args(): _test_plain()
 	if "--test-mix" in OS.get_cmdline_user_args(): _test_mix()
 	if "--pint-labels" in OS.get_cmdline_user_args(): _pint_labels()
 	if "--pint-looks" in OS.get_cmdline_user_args(): _pint_looks()
@@ -127,10 +128,7 @@ func _enter() -> void:
 	Game.hint.emit("")
 	Game.give_pint_points()
 	# (the demo also set the progress card to the pint, but kept it hidden at home: no pint meter)
-	Game.actions.emit([
-		{"label": "Open the freezer", "fn": open_freezer, "primary": true},
-		{"label": "Go to bed", "fn": Game.go_to_bed},
-	])
+	Game.actions.emit([{"label": "Open the freezer", "fn": open_freezer, "primary": true}] + _bed())
 	Game.changed.emit()
 
 
@@ -362,6 +360,7 @@ func _update_mist(dt: float) -> void:
 func _refresh_bins() -> void:
 	for b in bins:
 		var line: Dictionary = b.line
+		b.group.visible = not Game.plain_night()                     # the bins arrive with the second night's pint
 		painter.paint(256, 96, func(c): Tex.mix_label(c, line), b.tex)
 		for j in 3: b.items[j].visible = j >= Game.mix[line.id]      # used ones went into the pint
 	_refresh_pint()
@@ -397,66 +396,20 @@ func open_freezer() -> void:
 		fz_light.light_energy = 0.7 * e
 		cur_pos = from.lerp(to_p, Geo.ease_in_out(k))
 		cur_look = from_l.lerp(to_l, Geo.ease_in_out(k)),
-		func():
-			if first_look(): intro()
-			else: _shelves())
+		_shelves)
 	for i in mist.size(): _spawn_mist(i, true)
-	if not first_look(): Game.actions.emit([{"label": "Go to bed", "fn": Game.go_to_bed}])
+	Game.actions.emit(_bed())
 
-## The freezer is yours: pick mix-ins, or take the pint
+## The freezer is yours: pick mix-ins, or take the pint. The first night there's just the plain pint
+## (Liam, Dec 26), so no bins on the door and no points.
 func _shelves() -> void:
 	state = "open"
-	if picker: picker.set_open(true)
-	Game.actions.emit([{"label": "Go to bed", "fn": Game.go_to_bed}])
+	if picker: picker.set_open(not Game.plain_night())
+	Game.actions.emit(_bed())
 
-## The first night, before anything's in it: time to meet the plain pint
-func first_look() -> bool:
-	if Game.viewing or Game.day != 1 or Game.mix.values().max() > 0: return false
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--test-mix") or a.begins_with("--pint-looks"): return false
-	return true
-
-## The plain vanilla pint comes out, the lid lifts so you can see in, and it goes back on its shelf (Liam,
-## Dec 26: "so you can see the basic vanilla pint before you upgrade, because that looks good!"). A click hurries it.
-func intro() -> void:
-	state = "intro"
-	Game.actions.emit([])
-	Sfx.play("k_pop")
-	pint.reparent(cam, true)
-	var p0 := pint.position; var q0 := pint.quaternion
-	var near := 1.0 / minf(1.0, _aspect() * 1.1)
-	var p1 := Vector3(0, -0.02, -1.0 * near); var q1 := Geo.quat(PI / 2 - 0.42, 0, 0)
-	var l0 := lid.position; var l1 := Vector3(0.36, 0.19, -0.10)
-	tw.tween(0.9, func(k: float):
-		var e := Geo.ease_in_out(k)
-		pint.position = p0.lerp(p1, e); pint.quaternion = q0.slerp(q1, e)
-		cam_light.light_energy = 0.9 * e,
-		func():
-			Sfx.play("k_pop")
-			Game.hint.emit("Plain vanilla bean. What could it use?")
-			tw.tween(0.45, func(k: float):
-				var e := Geo.ease_out(k)
-				lid.position = l0.lerp(l1, e) + Vector3(0, sin(k * PI) * 0.06, 0)
-				lid.rotation.z = -0.5 * e,
-				func(): intro_left = 2.4))
-
-## ... and back it goes
-func _intro_back() -> void:
-	intro_left = -1.0
-	Game.hint.emit("")
-	var l0 := Vector3(0, 0.15, 0); var l1 := lid.position
-	tw.tween(0.35, func(k: float):
-		var e := Geo.ease_in_out(k)
-		lid.position = l1.lerp(l0, e); lid.rotation.z = -0.5 * (1 - e),
-		func():
-			Sfx.play("k_pop")
-			pint.reparent(freezer, true)
-			var p0 := pint.position; var q0 := pint.quaternion
-			tw.tween(0.7, func(k: float):
-				var e := Geo.ease_in_out(k)
-				pint.position = p0.lerp(home_pos, e); pint.quaternion = q0.slerp(home_quat, e)
-				cam_light.light_energy = 0.9 * (1 - e),
-				_shelves))
+## The way to skip the pint, on every night but the first: nobody should miss that one
+func _bed() -> Array:
+	return [] if Game.plain_night() else [{"label": "Go to bed", "fn": Game.go_to_bed}]
 
 ## Spend a point on bin i's line (demo: buy)
 func buy(i: int) -> void:
@@ -490,7 +443,7 @@ func grab_pint() -> void:
 			state = "lid"
 			base_q = to_q; spin_a = 0.0; spin_v = 0.0
 			if Game.day == 1: Game.hint.emit("Drag up on the lid")
-			Game.actions.emit([{"label": "Go to bed", "fn": Game.go_to_bed}]))
+			Game.actions.emit(_bed()))
 
 ## The lid pops off and flies away; the pint tips toward you, ready to eat (demo: popLid)
 func pop_lid() -> void:
@@ -655,9 +608,6 @@ func _process(delta: float) -> void:
 		cur_pos = cur_pos.lerp(cam_pos, minf(1.0, dt * 3))
 		cur_look = cur_look.lerp(cam_look, minf(1.0, dt * 3))
 	_place_cam()
-	if intro_left >= 0.0:
-		intro_left -= dt
-		if intro_left < 0.0: _intro_back()
 	if state == "lid":
 		if not down:
 			spin_a += spin_v
@@ -694,8 +644,6 @@ func _press(pos: Vector2) -> void:
 		var what := _hit_open(pos)
 		if what == "pint": grab_pint()
 		elif what.begins_with("bin"): buy(int(what.substr(3)))
-	elif state == "intro":
-		if intro_left > 0.0: intro_left = 0.0
 	elif state == "scoop":
 		scooper.move(pos, true, true)
 
@@ -807,11 +755,6 @@ func _self_test() -> void:
 	await _shot("1_closed")
 	_press_button("Open the freezer")
 	await _wait(1.6)
-	if state == "intro":              # the first night's look at the plain pint
-		await _wait(1.6)
-		var mid := get_viewport().get_visible_rect().size / 2
-		_click(mid, true); _click(mid, false)
-		await _wait(1.4)
 	await _shot("2_open")
 	# a point on each of the three bins
 	Game.mix_points = 3
@@ -894,20 +837,65 @@ func _test_mix() -> void:
 	get_tree().quit()
 
 
+## Self-test: -- --scene=kitchen --test-plain
+## The first night: no mix-ins to buy, no way to skip it, and the plain pint eaten to the bottom by mouse.
+## Pictures: user://kitchen_plain_*.png
+func _test_plain() -> void:
+	var fails := [0]              # (a list, so the little function below can change it)
+	var check := func(ok: bool, what: String) -> void:
+		if not ok: fails[0] += 1
+		print(("PASS " if ok else "FAIL ") + what)
+	var labels := func() -> Array: return last_actions.map(func(x): return x.label)
+	await _wait(0.5)
+	check.call(Game.day == 1 and Game.plain_night() and Game.mix_points == 0, "the first night: a plain pint, no points")
+	check.call(labels.call() == ["Open the freezer"], "only the freezer to open (%s)" % str(labels.call()))
+	_press_button("Open the freezer")
+	await _wait(1.8)
+	await _shot("plain_1_open")
+	check.call(state == "open" and labels.call() == [], "freezer open, no Go to bed")
+	check.call(bins.all(func(b): return not b.group.visible) and picker.box == null, "no bins on the door, no points tag")
+	var at := cam.unproject_position(bins[0].group.global_position)
+	_click(at, true); _click(at, false)
+	check.call(state == "open" and Game.mix.values().max() == 0, "clicking where a bin would be does nothing")
+	at = cam.unproject_position(pint.global_position)
+	_click(at, true); _click(at, false)
+	await _wait(1.3)
+	await _shot("plain_2_hold")
+	var c := get_viewport().get_visible_rect().size / 2
+	_click(c, true)
+	for i in 12: _drag(c - Vector2(0, i * 14 * _px()))
+	_click(c, false)
+	await _wait(1.4)
+	await _shot("plain_3_lid_off")
+	check.call(state == "scoop", "the lid's off (%s)" % state)
+	var n := 0
+	while state == "scoop" and n < 400:
+		var best := 0; var top := -1.0
+		for k in ice.IM * ice.IM:
+			if ice.used[k] and ice.h[k] > top and Vector2(ice.gx[k], ice.gz[k]).length() < 0.11: top = ice.h[k]; best = k
+		var p := cam.unproject_position(ice.global_transform * Vector3(ice.gx[best], top, ice.gz[best]))
+		_drag(p); _click(p, true)
+		for i in range(1, 24): _drag(p + Vector2(i * 4, i) * _px())
+		_click(p, false)
+		n += 1
+		if n == 8: await _shot("plain_4_eating")
+		await get_tree().process_frame
+	check.call(state != "scoop", "eaten to the bottom (%d scoops)" % n)
+	for i in 80:
+		if state == "done": break
+		await _wait(0.1)
+	await _shot("plain_5_done")
+	check.call(state == "done" and labels.call() == ["Sleep · Start day 2"], "then bed: %s" % str(labels.call()))
+	print("PLAIN TEST DONE, %d failed" % fails[0])
+	get_tree().quit()
+
+
 ## Self-test: -- --full --scene=kitchen --pint-labels
-## Every pint label, plain and with everything in it, in your hand and from above, to user://kitchen_label_<n>_<mix>.png;
-## then the first night's look at the plain pint, to user://kitchen_intro.png
+## Every pint label, plain and with everything in it, in your hand and from above, to user://kitchen_label_<n>_<mix>.png
 func _pint_labels() -> void:
 	await _wait(0.4)
 	open_freezer()
 	await _wait(1.5)
-	if state == "intro":
-		await _wait(1.6)
-		await _shot("intro")
-		var c := get_viewport().get_visible_rect().size / 2
-		_click(c, true); _click(c, false)
-		await _wait(1.4)
-	print("INTRO " + ("ok" if state == "open" and pint.position.distance_to(home_pos) < 0.001 else "FAILED " + state))
 	await _shot("shelf")
 	grab_pint()
 	await _wait(1.1)

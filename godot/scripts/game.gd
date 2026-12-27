@@ -81,7 +81,7 @@ var FINDS: Dictionary:
 	get: return rules.FINDS
 var MIX_LINES: Array:          # the pint's mix-in lines
 	get: return rules.MIX_LINES
-var TOOLS: Dictionary:         # tools sold in the tool shed: today's act's (act 2 on day 3, act 3 on day 4)
+var TOOLS: Dictionary:         # tools sold in the tool shed: today's act's (act 2 on day 4, act 3 on day 5)
 	get:
 		if act() >= 3: return rules.TOOLS_ACT3
 		if act() >= 2: return rules.TOOLS_ACT2
@@ -110,7 +110,7 @@ func animal_index(id: String, fallback := 0) -> int:
 
 
 # ---------- who comes in next ----------
-# (Liam, Dec 5) Each day starts with its most basic animal at 100% (day 1: the Quarter
+# (Liam, Dec 5) Each day starts with its most basic animal at 100% (days 1 and 2: the Quarter
 # Horse; later days: any animal from the days before, as a breather). With every hoof you finish today
 # the next animal up gets a little likelier, by a growing step (1%, 3%, 6%, 10%... of the weights),
 # and once it's about 15% of what comes in, the one after it starts climbing too. Older ones fade on
@@ -125,7 +125,7 @@ const CLIMB := 0.85
 const NEXT_STARTS_AT := 0.15     # share at which the next animal up starts to climb
 
 ## Today's ladder: the steps that can come in, each a list of indexes into ANIMALS. Step 0 is the
-## basic step (day 1's first animal; on later days every animal from the days before), then each of
+## basic step (day 1's only animal; on later days every animal from the days before), then each of
 ## today's new animals in order.
 func day_ladder(d := -1) -> Array:
 	if d < 0: d = day
@@ -146,7 +146,7 @@ func day_ladder(d := -1) -> Array:
 	for id in today_new: ladder.append([animal_index(id)])
 	return ladder
 
-## How much of what comes in is horses (Liam, Dec 26: a fixed part of days 2 and 3)
+## How much of what comes in is horses (Liam, Dec 26: a fixed part of days 3 and 4)
 func horse_share(d := -1) -> float:
 	return rules.HORSE_SHARE[clampi((day if d < 0 else d) - 1, 0, rules.HORSE_SHARE.size() - 1)]
 
@@ -267,6 +267,15 @@ func add_coins(n: int) -> void:
 func goal_reached() -> bool:
 	return today >= day_goal
 
+## Day 1 is short: a few Quarter Horse hooves, then the game takes you home to the first pint by itself (Liam,
+## Dec 26). Every later day waits for you to press Head home.
+func short_day() -> bool:
+	return day == 1
+
+## The short day's goal is earned, so the hoof you're on is its last (barn.gd finish_hoof asks)
+func home_time() -> bool:
+	return short_day() and goal_reached() and not viewing
+
 ## The moment you reach it: Head home appears and glows; you can still keep working.
 ## On the last day the day doesn't end: the golden nail is in the next hoof.
 func _goal_hit() -> void:
@@ -274,6 +283,9 @@ func _goal_hit() -> void:
 	if golden_day():
 		toast.emit("Goal reached!")
 		offer_home(false)
+		return
+	if short_day():
+		toast.emit("Goal reached! Time for ice cream")
 		return
 	toast.emit("Goal reached! Head home any time")
 	offer_home(true)
@@ -332,10 +344,10 @@ func goto(name: String) -> void:
 
 # ---------- the day ----------
 ## The barn's buttons (demo: barnActions, offerHome). urgent: Head home pulses.
-## Head home is only there once today's goal is earned.
+## Head home is only there once today's goal is earned (and never on day 1, which ends by itself).
 func barn_actions(urgent := false) -> Array:
 	var list: Array = [{"label": "Tool shed", "fn": open_tool_shed}]
-	if goal_reached() and not golden_day():     # the last day ends with the golden nail
+	if goal_reached() and not golden_day() and not short_day():     # the last day ends with the golden nail
 		list.append({"label": "Head home", "fn": go_home, "primary": true, "pulse": urgent})
 	return list
 
@@ -367,11 +379,16 @@ func drop_card() -> void:
 	card_hidden.emit()
 
 # ---------- the pint's mix-ins ----------
+## The first night's pint is plain vanilla: no mix-ins to choose yet (Liam, Dec 26)
+func plain_night() -> bool:
+	return rules.PINT_POINTS[clampi(day - 1, 0, rules.PINT_POINTS.size() - 1)] == 0
+
 ## Tonight's pint gives its points, once per evening
 func give_pint_points() -> void:
 	if pint_day == day: return
 	pint_day = day
-	mix_points += rules.MIX_POINTS
+	var points: Array = rules.PINT_POINTS
+	mix_points += points[clampi(day - 1, 0, points.size() - 1)]
 	changed.emit()
 
 ## The next level of a mix-in line ({name, effect}), or {} once it's full
@@ -379,7 +396,7 @@ func mix_next(line: Dictionary) -> Dictionary:
 	var lv: int = mix[line.id]
 	return line.levels[lv] if lv < line.levels.size() else {}
 
-## The highest level a line can reach with tonight's pint (MIX_CAP: level 3 opens with the second pint)
+## The highest level a line can reach with tonight's pint (MIX_CAP: level 3 opens with the second mix-in pint)
 func mix_cap() -> int:
 	var caps: Array = rules.MIX_CAP
 	return caps[clampi(pint_day - 1, 0, caps.size() - 1)] if not caps.is_empty() else 3
@@ -574,7 +591,8 @@ func buy_tool(line: String) -> bool:
 # ---------- saving ----------
 # One save, written as the shift starts each day (day 1 and every morning), so Continue picks
 # up at the start of that day. Self-tests write to a separate file so they never touch yours.
-const SAVE_VERSION := 1
+# Version 2 (Dec 26): the new short day 1 moved every other day back by one, so an older save's days move too.
+const SAVE_VERSION := 2
 var save_path := "user://save.json"
 
 func _ready() -> void:
@@ -601,7 +619,12 @@ func autosave() -> void:
 func read_save() -> Dictionary:
 	if not FileAccess.file_exists(save_path): return {}
 	var d = JSON.parse_string(FileAccess.get_file_as_string(save_path))
-	if not (d is Dictionary) or int(d.get("version", 0)) != SAVE_VERSION: return {}
+	if not (d is Dictionary): return {}
+	if int(d.get("version", 0)) == 1:
+		d.version = 2
+		d.day = int(d.day) + 1
+		if int(d.get("pint_day", 0)) > 0: d.pint_day = int(d.pint_day) + 1
+	if int(d.get("version", 0)) != SAVE_VERSION: return {}
 	return d
 
 func has_save() -> bool:
@@ -629,7 +652,7 @@ func load_game() -> bool:
 	changed.emit()
 	return true
 
-## Continue on the title: load, then a plain fade into the barn
+## Continue on the title: load, then a plain fade into the barn (or home, if day 1 was already done)
 func continue_game() -> void:
 	if not load_game(): return
-	cover("", "", "", 0.2, enter_barn)
+	cover("", "", "", 0.2, enter_kitchen if home_time() else enter_barn)

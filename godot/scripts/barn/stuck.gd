@@ -205,7 +205,7 @@ func _weed_mesh(hoof: Node3D, path: Array, cells: Array) -> void:
 		"popped": false, "stuck": true, "need": WEED_NEED, "cells": cells, "grab": grab, "ci": cells[0] % hoof.N, "cj": cells[0] / hoof.N})
 
 
-# ---------- arrows, mushrooms and barnacles (day 4) ----------
+# ---------- arrows, mushrooms and barnacles (day 5) ----------
 
 func _plant(hoof: Node3D, kind: String) -> void:
 	var R: int = MOUND[kind]

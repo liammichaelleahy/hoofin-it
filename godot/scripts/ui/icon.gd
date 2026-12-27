@@ -100,7 +100,7 @@ func _draw() -> void:
 		"nugget":
 			_shape([Vector2(7, 19), Vector2(11, 10), Vector2(20, 8), Vector2(26, 14), Vector2(24, 23), Vector2(14, 25)], Color("e0b13c"), INK, 2)
 			_line(Vector2(12, 13), Vector2(17, 12), Color("fff1b0"), 2)
-		# the wild animals' finds (day 3)
+		# the wild animals' finds (day 4)
 		"pinecone":
 			_shape([Vector2(16, 4), Vector2(23, 13), Vector2(21, 25), Vector2(16, 29), Vector2(11, 25), Vector2(9, 13)], Color("8a5a32"), INK, 2)
 			_line(Vector2(11, 14), Vector2(21, 18), INK, 1.2); _line(Vector2(21, 14), Vector2(11, 18), INK, 1.2)
@@ -128,7 +128,7 @@ func _draw() -> void:
 		"pannugget":
 			_shape([Vector2(4, 20), Vector2(9, 8), Vector2(21, 5), Vector2(28, 13), Vector2(26, 25), Vector2(12, 27)], Color("e0b13c"), INK, 2)
 			_line(Vector2(10, 12), Vector2(17, 10), Color("fff1b0"), 2)
-		# the mythical animals' finds (day 4)
+		# the mythical animals' finds (day 5)
 		"seaglass":
 			_shape([Vector2(7, 17), Vector2(12, 8), Vector2(23, 10), Vector2(26, 19), Vector2(17, 25)], Color("8fd0b4"), INK, 2)
 		"olivepit":

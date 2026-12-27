@@ -1,8 +1,7 @@
 extends Node
-## The balancing test (milestone 6, Dec 13): plays pretend runs of all four days with the game's
+## The balancing test (milestone 6, Dec 13): plays pretend runs of all five days with the game's
 ## real numbers and reports how long each day takes, and what day goals would hit the target
-## lengths (Liam, Dec 13: about 20, 40, 55 and 65 minutes; the whole game about 3 hours, and well
-## over 2). No window needed:
+## lengths (TARGET_MIN; Liam, Dec 26: the whole game about 2 and a half hours, and well over 2). No window needed:
 ##   Godot --headless --path godot -- --balance
 ## Or, to try act 3's tool prices at several levels (with today's goals):
 ##   Godot --headless --path godot -- --balance --price-sweep
@@ -13,7 +12,7 @@ extends Node
 ##
 ## What's real: who comes in (Game.pick_next_animal), each animal's pay, levels and mud, the finds
 ## (barn/finds.gd roll, at the special mix-in's level), the mix-in perks, each act's tool shed and
-## prices, the shed starting over on days 3 and 4, and the day goals (data/full.gd).
+## prices, the shed starting over on days 4 and 5, and the day goals (data/full.gd).
 ## What's guessed: how many seconds each step of a hoof takes (SECS), and how much slower each mess
 ## is to pick (MESS). These are the numbers to check against a real play-test: time a few hooves
 ## and change them here.
@@ -61,7 +60,7 @@ var tally := {}
 var swirl_try := []                           # the mix sweep: a swirl table to try instead of SWIRL_PAY
 var find_x := [1.0, 1.0, 1.0]
 var crunch_try := []                          # the mix sweep: crunch also pays this much more on a hoof with no gouge                 # the mix sweep: finds worth this much more in acts 1-3                               # the pay table: id -> [hooves, seconds, base pay]
-const TARGET_MIN := [20.0, 40.0, 55.0, 65.0]  # days 1-4 (Liam, Dec 13)
+const TARGET_MIN := [5.0, 20.0, 32.0, 40.0, 45.0]  # days 1-5 (from Liam's 2 and a half hours, Dec 26, with 8 for the evenings)
 
 # Ways to spend each pint's 3 points. A point a line can't take (full, or MIX_CAP) goes to the next
 # line that can.
@@ -89,14 +88,15 @@ func _ready() -> void:
 		_price_sweep(goals)
 		get_tree().quit()
 		return
-	print("\nBALANCE: all four days, %d pretend runs each. Hoof and mess times are guesses (SECS, MESS in balance.gd)." % RUNS)
+	print("\nBALANCE: all five days, %d pretend runs each. Hoof and mess times are guesses (SECS, MESS in balance.gd)." % RUNS)
 	print("\n1) With today's goals (%s):" % ", ".join(goals.map(func(g): return "$%d" % g)))
 	for plan in PLANS: _report(plan, goals)
 
 	# what goals would hit the targets, day by day: what's been earned by the target minute
 	print("\n2) Goals that would hit about %s minutes (one of each in the pint):" % ", ".join(TARGET_MIN.map(func(m): return str(int(m)))))
 	var found := []
-	for d in 4:
+	for d in goals.size():
+		if d == 0: found.append(goals[0]); continue          # the short first day is set by hand
 		var g := _median(_many(func(): return _earned_by(d + 1, TARGET_MIN[d] * 60.0, PLANS["one of each"], found)))
 		found.append(g)
 		print("   day %d: about $%d" % [d + 1, g])
@@ -114,18 +114,18 @@ func _mix_sweep(goals: Array) -> void:
 		["swirl +60/+120/+180%", [0.6, 1.2, 1.8], [1.0, 1.0, 1.0], []],
 		["swirl +60/+120/+180%, finds x1, x3, x6", [0.6, 1.2, 1.8], [1.0, 3.0, 6.0], []],
 	]
-	print("\nMIX SWEEP: the whole game's minutes (days 2 and 3 in brackets: where the pints count) with each way of spending the pints")
+	print("\nMIX SWEEP: the whole game's minutes (days 3 and 4 in brackets: where the pints count) with each way of spending the pints")
 	for tr in tries:
 		swirl_try = tr[1]; find_x = tr[2]; crunch_try = tr[3]
 		var line := "   %-58s" % tr[0]
 		for plan in PLANS:
-			var tot := []; var d2 := []; var d3 := []
+			var tot := []; var d2 := []; var d3 := []; var d4 := []
 			for i in RUNS:
 				var r := _run(goals, PLANS[plan])
 				var sum := 0.0
-				for d in 4: sum += r.secs[d]
-				tot.append(sum / 60.0); d2.append(r.secs[1] / 60.0); d3.append(r.secs[2] / 60.0)
-			line += " | %s %d (%d, %d, day 4 %d)" % [plan.get_slice(" ", 0), roundi(_pct(tot, 0.5)), roundi(_pct(d2, 0.5)), roundi(_pct(d3, 0.5)), roundi(_pct(tot, 0.5) - _pct(d2, 0.5) - _pct(d3, 0.5) - 27)]
+				for s in r.secs: sum += s
+				tot.append(sum / 60.0); d2.append(r.secs[2] / 60.0); d3.append(r.secs[3] / 60.0); d4.append(r.secs[4] / 60.0)
+			line += " | %s %d (%d, %d, day 5 %d)" % [plan.get_slice(" ", 0), roundi(_pct(tot, 0.5)), roundi(_pct(d2, 0.5)), roundi(_pct(d3, 0.5)), roundi(_pct(d4, 0.5))]
 		print(line)
 	swirl_try = []; find_x = [1.0, 1.0, 1.0]; crunch_try = []
 
@@ -134,7 +134,7 @@ func _swirl_pay() -> float:
 	return 1.0 + swirl_try[Game.mix.swirl - 1]
 
 ## Each animal's average hoof time and base pay (before levels and the swirl), with the tools you
-## really have when it comes in, over many runs of all four days (one of each in the pint)
+## really have when it comes in, over many runs of all five days (one of each in the pint)
 func _pay_table(goals: Array) -> void:
 	tally = {}
 	for i in RUNS: _run(goals, PLANS["one of each"])
@@ -155,7 +155,7 @@ func _pay_table(goals: Array) -> void:
 ## One hoof's average seconds with its own act's second rung of every tool (stones and finds averaged in)
 func _secs_mid(h: Dictionary) -> float:
 	var keep_day: int = Game.day; var keep: Dictionary = Game.tools.duplicate()
-	Game.day = {1: 1, 2: 3, 3: 4}[int(h.act)]
+	Game.day = {1: 2, 2: 4, 3: 5}[int(h.act)]
 	Game.tools = {"pick": 1, "trim": 1, "hammer": 1}
 	var s: float = h.scale
 	var t: float = SECS.between + SECS.rag + Game.rules.FIND_CHANCE * SECS.tug
@@ -166,7 +166,7 @@ func _secs_mid(h: Dictionary) -> float:
 	Game.day = keep_day; Game.tools = keep
 	return t
 
-## Act 3's shed at several price levels: when on day 4 it's all bought, and how long day 4 takes
+## Act 3's shed at several price levels: when on day 5 it's all bought, and how long day 5 takes
 func _price_sweep(goals: Array) -> void:
 	print("\nPRICE SWEEP: act 3's shed (now $%d in all) at several price levels, with goals %s" % [_act3_total(), str(goals)])
 	for x in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]:
@@ -176,10 +176,10 @@ func _price_sweep(goals: Array) -> void:
 			var d4 := []; var shed := []; var left := []
 			for i in RUNS:
 				var r := _run(goals, PLANS[plan])
-				d4.append(r.secs[3] / 60.0); shed.append(r.shed_min[3]); left.append(r.coins_d4)
+				d4.append(r.secs[4] / 60.0); shed.append(r.shed_min[4]); left.append(r.coins_last)
 			var bought: Array = shed.filter(func(v): return v >= 0.0)
 			var shed_txt := ("the whole shed bought by minute %d" % roundi(_pct(bought, 0.5))) if bought.size() > RUNS / 2 else "the shed NOT finished in most runs"
-			print("      %-18s day 4: %d min; %s (pocket money at day 4's start: $%d)" % [plan, roundi(_pct(d4, 0.5)), shed_txt, roundi(_pct(left, 0.5))])
+			print("      %-18s day 5: %d min; %s (pocket money at day 5's start: $%d)" % [plan, roundi(_pct(d4, 0.5)), shed_txt, roundi(_pct(left, 0.5))])
 	act3_x = 1.0
 
 func _act3_total() -> int:
@@ -202,18 +202,19 @@ func _pct(a: Array, p: float) -> float:
 	var s := a.duplicate(); s.sort()
 	return s[clampi(roundi(p * (s.size() - 1)), 0, s.size() - 1)]
 
-## Plays RUNS runs of all four days with these goals and prints how they go
+## Plays RUNS runs of all five days with these goals and prints how they go
 func _report(plan: String, goals: Array) -> void:
-	var mins := [[], [], [], []]; var hooves := [[], [], [], []]; var shed := [[], [], [], []]; var total := []
+	var mins := []; var hooves := []; var shed := []; var total := []
+	for d in goals.size(): mins.append([]); hooves.append([]); shed.append([])
 	for i in RUNS:
 		var r := _run(goals, PLANS[plan])
 		var sum := 0.0
-		for d in 4:
+		for d in goals.size():
 			mins[d].append(r.secs[d] / 60.0); hooves[d].append(r.hooves[d]); shed[d].append(r.shed_min[d])
 			sum += r.secs[d] / 60.0
-		total.append(sum + 3 * SECS.evening / 60.0)
+		total.append(sum + (goals.size() - 1) * SECS.evening / 60.0)
 	print("   %s: the whole game %d min (%d-%d)" % [plan, roundi(_pct(total, 0.5)), roundi(_pct(total, 0.1)), roundi(_pct(total, 0.9))])
-	for d in 4:
+	for d in goals.size():
 		var bought: Array = shed[d].filter(func(x): return x >= 0.0)
 		var shed_txt := ("the whole shed bought by minute %d" % roundi(_pct(bought, 0.5))) if bought.size() > RUNS / 2 else "the shed NOT finished in most runs"
 		print("      day %d: %d min (%d-%d), %d hooves; %s" % [d + 1, roundi(_pct(mins[d], 0.5)), roundi(_pct(mins[d], 0.1)), roundi(_pct(mins[d], 0.9)), roundi(_pct(hooves[d], 0.5)), shed_txt])
@@ -226,14 +227,14 @@ func _fresh() -> void:
 	Game.day = 1; Game.today = 0; Game.hooves = 0
 	Game.horse = Game.animal_index("quarter")
 
-## All four days with these goals; returns seconds and hooves per day, and the minute of each day the
-## whole shed was bought (-1: never; 0: already bought, as on day 2 when day 1 finished act 1's shed)
+## All the days with these goals; returns seconds and hooves per day, and the minute of each day the
+## whole shed was bought (-1: never; 0: already bought, as on day 3 when day 2 finished act 1's shed)
 func _run(goals: Array, plan: Array) -> Dictionary:
 	_fresh()
-	var out := {"secs": [], "hooves": [], "shed_min": [], "coins_d4": 0}
-	for d in 4:
+	var out := {"secs": [], "hooves": [], "shed_min": [], "coins_last": 0}
+	for d in goals.size():
 		if d > 0: _next_day(plan)
-		if d == 3: out.coins_d4 = Game.coins
+		if d == goals.size() - 1: out.coins_last = Game.coins
 		var t := 0.0
 		var shed_at := 0.0 if _all_tools() else -1.0
 		while Game.today < goals[d] and t < 4 * 3600:
