@@ -69,6 +69,7 @@ var chunk_last = null
 var debris := []             # bits of mud flying off: {node, vel, spin, life}
 var layer_mats := {}
 var tweezers: Node          # the extraction tool (barn/tweezers.gd), full game
+var magic: Node3D            # steam, lightning, embers and glitter off the tools (look/magic.gd)
 var stuck: Node             # stones wedged in the mud (barn/stuck.gd), full game
 var feather_mat: StandardMaterial3D     # the pegasus's feathers (_flutter)
 
@@ -100,6 +101,10 @@ func _ready() -> void:
 	stuck.name = "Stuck"
 	stuck.barn = self
 	add_child(stuck)
+	magic = preload("res://scripts/look/magic.gd").new()
+	magic.name = "Magic"
+	magic.barn = self
+	add_child(magic)
 	tweezers = TweezersScript.new()
 	tweezers.name = "Tweezers"
 	tweezers.barn = self
@@ -323,6 +328,12 @@ func _process(dt: float) -> void:
 	pick.rotation = Vector3(-0.16 * lean, 0.0, 0.10 * lean)
 	pick.scale = Vector3.ONE * (1.0 - 0.07 * lean)
 	_update_debris(dt)
+	# the magic: what's in your hand, and is it at work?
+	var trim: Node3D = phases.trim
+	if phase == "trim" and trim.tool() != null and trim.tool().visible:
+		magic.tools(Game.tool_tier("trim").name, trim.tool().global_position, trim.down and trim.active and not Game.paused, dt)
+	else:
+		magic.tools(Game.tool_tier("pick").name, pick.global_position, down and phase == "pick" and pick.visible and not done and not Game.paused, dt)
 
 
 # ---------- the hoof pick, held in the camera's space ----------

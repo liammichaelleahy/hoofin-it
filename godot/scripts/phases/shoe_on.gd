@@ -154,6 +154,7 @@ func _move(mouse: Vector2, press: bool) -> void:
 	if tier.get("twin", false) and best.pair != null and not best.pair.done:
 		_drive(best.pair, need)
 		_flash(best); _flash(best.pair)
+	barn.magic.strike(tier.name, best.shoe.to_global(best.p + Vector3(0, 0, 0.02)), hammer)
 	Sfx.play("nail", 0.5, 1.0 + 0.12 * (best.hits - 1))
 	fx.jolt(0.06 + (0.04 if left <= 0 else 0.0))
 	for s in spots:

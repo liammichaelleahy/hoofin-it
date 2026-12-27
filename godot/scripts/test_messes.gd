@@ -1,12 +1,12 @@
 extends Node
 ## Self-test for the special messes (Dec 26): really plays each one with mouse moves, checks it comes off
 ## its own way, and that the hoof can be finished. Needs a window for the pictures:
-##   Godot --path godot -- --full --test-messes=ice      (ice, crust, weed, arrows, moss, cloud, barnacles, rainbow, maze)
+##   Godot --path godot -- --full --test-messes=ice      (ice, crust, weed, arrows, moss, cloud, barnacles, rainbow, maze, magic)
 ## Pictures: user://<name>_*.png
 
 const Twists := preload("res://scripts/barn/twists.gd")
 const WHO := {"ice": ["reindeer", 3], "crust": ["donkey", 2], "weed": ["moose", 3], "arrows": ["centaur", 4], "moss": ["satyr", 4],
-	"cloud": ["pegasus", 4], "barnacles": ["hippocampus", 4], "rainbow": ["unicorn", 4], "maze": ["minotaur", 4]}
+	"cloud": ["pegasus", 4], "barnacles": ["hippocampus", 4], "rainbow": ["unicorn", 4], "maze": ["minotaur", 4], "magic": ["centaur", 4]}
 
 var main: Node
 var barn: Node3D
@@ -194,6 +194,44 @@ func _maze() -> void:
 	fresh(3)
 	await _stroke(60, 150, 244, 150)
 	_check(hoof.layers[_k(100, 150)] == 0 or hoof.blocked[_k(100, 150)] == 0, "the trident smashes through")
+
+
+## The tools' steam, lightning, embers and glitter, each caught at work
+func _magic() -> void:
+	for t in [[3, "pick", 3, "plow"], [4, "pick", 3, "trident"], [4, "pick", 2, "scraper"], [4, "trim", 2, "trimmer"], [3, "hammer", 2, "steam_nailer"], [4, "hammer", 2, "hephaestus"], [4, "hammer", 1, "silver"]]:
+		Game.day = t[0]
+		fresh()
+		for s in barn.stuck.items: if not s.popped: barn.stuck.pull_out(s)
+		Game.tools = {"pick": 0, "trim": 0, "hard": 0, "hammer": 0}
+		Game.tools[t[1]] = t[2]
+		if t[1] == "pick":
+			var a: Vector2 = barn._screen(90, 130); var b: Vector2 = barn._screen(170, 160)
+			_event(a, true, true)
+			for n in 14:
+				_event(a.lerp(b, n / 13.0)); await _wait(0.03)
+			await _shot("2_" + t[3])
+			_event(b, true, false)
+		else:
+			hoof.clear_mud()
+			barn._start_phase("trim" if t[1] == "trim" else "shoeOn")
+			await _wait(0.6)
+			if t[1] == "trim":
+				var rim = barn.phases.trim.rim
+				var pts := []
+				for n in range(40, 56): pts.append(barn.cam.unproject_position(hoof.to_global(Vector3(rim.mid[n].x, rim.mid[n].y, hoof.z0))))
+				_event(pts[0], true, true)
+				for p in pts: _event(p); await _wait(0.03)
+				await _shot("2_" + t[3])
+				_event(pts[-1], true, false)
+			else:
+				var s: Dictionary = barn.phases.shoeOn.spots[2]
+				_event(barn.cam.unproject_position(s.shoe.to_global(s.p)))
+				await _wait(0.1)
+				_event(barn.cam.unproject_position(s.shoe.to_global(s.p)), true, true)
+				await _wait(0.12)
+				await _shot("2_" + t[3])
+		_check(barn.magic.bits.size() > 0, "%s: %d bits in the air" % [t[3], barn.magic.bits.size()])
+		await _wait(0.2)
 
 
 # ---------- helpers ----------
