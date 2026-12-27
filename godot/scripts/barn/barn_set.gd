@@ -46,7 +46,7 @@ func _ready() -> void:
 	_window()
 	_lantern()
 	_dust()
-	# what holds the hoof up (the farrier's knees or a stand; L flips the versions): barn/holder.gd
+	# what holds the hoof up (a cast-iron stand): barn/holder.gd
 	var holder := Holder.new()
 	holder.name = "Holder"
 	add_child(holder)

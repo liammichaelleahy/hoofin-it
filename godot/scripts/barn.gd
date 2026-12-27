@@ -1271,7 +1271,7 @@ func _moose_test() -> void:
 	await _wait(0.3)
 	_shot("moose_strokes")
 	# grab the first strand near one end and drag it away
-	var w: Dictionary = left[0]
+	var w: Dictionary = left.filter(func(x): return "grab" in x)[0]      # (a stone can be wedged in too)
 	var at: Vector2 = cam.unproject_position(w.mesh.to_global(w.grab[0]))
 	var mv := InputEventMouseMotion.new(); mv.position = at
 	_unhandled_input(mv)

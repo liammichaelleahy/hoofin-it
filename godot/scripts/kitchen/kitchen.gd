@@ -855,9 +855,16 @@ func _self_test() -> void:
 	await _shot("1_closed")
 	_press_button("Open the freezer")
 	await _wait(1.6)
+	if state == "intro":              # the first night's look at the plain pint
+		await _wait(1.6)
+		var mid := get_viewport().get_visible_rect().size / 2
+		_click(mid, true); _click(mid, false)
+		await _wait(1.4)
 	await _shot("2_open")
-	# buy cookie dough ($60) and marshmallow ($150) by clicking their bins; honeycomb ($200) is now too dear
-	for i in [0, 3, 2]:
+	# demo: buy cookie dough ($60) and marshmallow ($150) by clicking their bins; honeycomb ($200) is now
+	# too dear. Full game: a point on each of the three bins
+	if bins.size() < 4: Game.mix_points = 3
+	for i in ([0, 3, 2] if bins.size() >= 4 else [0, 1, 2]):
 		var p := cam.unproject_position(bins[i].group.global_position)
 		_click(p, true); _click(p, false)
 		await _wait(0.4)
@@ -932,7 +939,7 @@ func _test_mix() -> void:
 	await _wait(0.6)
 	await _shot("mix_1")
 	print("POINTS ", Game.mix_points, " MIX ", Game.mix, " FLAVOR ", Tex.flavor_name())
-	print("MIX " + ("ok" if Game.mix_points == 1 and Game.mix.swirl + Game.mix.special == 2 else "FAILED"))
+	print("MIX " + ("ok" if Game.mix_points == 0 and Game.mix.swirl == 2 and Game.mix.special == 1 else "FAILED"))
 	get_tree().quit()
 
 

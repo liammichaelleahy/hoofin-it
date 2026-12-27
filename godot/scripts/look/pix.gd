@@ -9,9 +9,6 @@ extends RefCounted
 ## opts: tint (Color), uv (Vector2 repeat), levels (steps of light and dark), dither (0..1.5), rough,
 ##   metal, spec, two_sided, vcol (vertex colours), on_top (tools in hand), glow (Color), alpha (0..1)
 
-const LOOKS := ["Painted pixels", "Chunky pixels", "Smooth"]
-static var look := 0
-
 static var _shaders := {}
 static var _made := {}
 
@@ -140,8 +137,7 @@ static func paint_model(n: Node, per_cm: float, opts := {}) -> void:
 				_made[key] = mat(sm.albedo_texture, maxf(8.0, roundf(cm * per_cm)), {"rough": 0.75, "spec": 0.35}.merged(opts, true))
 			mi.set_surface_override_material(s, _made[key])
 
-## Flip the whole game between the looks (F4)
-static func set_look(n: int) -> void:
-	look = posmod(n, LOOKS.size())
-	RenderingServer.global_shader_parameter_set("pix_mode", 0.0 if look == 2 else 1.0)
-	RenderingServer.global_shader_parameter_set("pix_size", 1.6 if look == 1 else 1.0)
+## Smooth pictures instead of pixels: only for taking the little pictures of tools and finds, where the
+## shrinking makes the pixels (look/sprite_shoot.gd)
+static func set_smooth(on: bool) -> void:
+	RenderingServer.global_shader_parameter_set("pix_mode", 0.0 if on else 1.0)

@@ -1,7 +1,8 @@
 # Liam's review of the art overhaul (Dec 26)
 
 Liam went through every scene. Verdict: **make it the main game, then fix these** (merged into
-`main` on Dec 26; the fixes are on the branch `review-fixes`). Tick things off as they land.
+`main` on Dec 26; the fixes are on the branch `review-fixes`). **All built Dec 26, waiting for Liam's play-test.** What each fix turned into is in "What Liam should
+look at" below.
 
 ## Settled: keep as is
 Painted pixels, brightness and colour, the cast-iron hoof stand (final), the new shoe, the golden
@@ -11,41 +12,50 @@ sit, popups. The other pixel styles, holders, menu styles and fonts can go.
 
 ## Fix
 **Barn and tools**
-- [ ] No tool may vanish when it's off the hoof (the rag blinks out between hoof halves).
-- [ ] The rag should be painted pixels like everything else.
-- [ ] Picks should pull mud from where the blade is rounded, not the tip (hoof pick, loop knife, trail
+- [x] No tool may vanish when it's off the hoof (the rag blinks out between hoof halves).
+- [x] The rag should be painted pixels like everything else.
+- [x] Picks should pull mud from where the blade is rounded, not the tip (hoof pick, loop knife, trail
   pick, bronze and silver picks). The hoof knife, ice chisel and mud scraper already feel right.
-- [ ] A slight pressing-in movement while a pick is held down.
-- [ ] Far too wide: hoof grinder, electric trimmer, steam plow, angle grinder, trident, lightning trimmer.
-- [ ] Steam from the steam plow; lightning on the trident; magic on the lightning trimmer and the
+- [x] A slight pressing-in movement while a pick is held down.
+- [x] Far too wide: hoof grinder, electric trimmer, steam plow, angle grinder, trident, lightning trimmer.
+- [x] Steam from the steam plow; lightning on the trident; magic on the lightning trimmer and the
   Hammer of Hephaestus; maybe a little on every day 4 tool.
-- [ ] The draw rasp's red ball: make it read as a handle, or remove it.
-- [ ] A new day 3 hammer between the Sledge and the Twin nailer.
-- [ ] The silver shears look like clippers but file like a rasp: make them a rasp.
+- [x] The draw rasp's red ball: make it read as a handle, or remove it.
+- [x] A new day 3 hammer between the Sledge and the Twin nailer.
+- [x] The silver shears look like clippers but file like a rasp: make them a rasp.
 
 **Animals**
-- [ ] Ox moves to day 2.
-- [ ] Reindeer wears (split) shoes.
-- [ ] Horses are a fixed share of arrivals, about 33% on day 2 and 50% on day 3, until day 4, with their
+- [x] Ox moves to day 2.
+- [x] Reindeer wears (split) shoes.
+- [x] Horses are a fixed share of arrivals, about 33% on day 2 and 50% on day 3, until day 4, with their
   levels raised so they pay about as well as the new animals.
-- [ ] Ice is tougher: tap to crack and loosen it, a pain until you upgrade. Every special mess should
+- [x] Ice is tougher: tap to crack and loosen it, a pain until you upgrade. Every special mess should
   come off in its own way.
-- [ ] Donkey: something like the Bison's baked clay, but easier.
-- [ ] Moose: about 4 strands of weed, not 3, and it should vary.
-- [ ] Every day 4 animal needs its own twist, as day 3's have. Claude builds a first version of all of
+- [x] Donkey: something like the Bison's baked clay, but easier.
+- [x] Moose: about 4 strands of weed, not 3, and it should vary.
+- [x] Every day 4 animal needs its own twist, as day 3's have. Claude builds a first version of all of
   them (Liam, Dec 26). Hippocampus: hard to tell when it's clean.
 
 **Kitchen, shop, family**
-- [ ] Scene viewer: Demo in the kitchen crashed.
-- [ ] Take "Tonight's pint" off the freezer's tag.
-- [ ] Pint: less detailed art, closer to the old style; no rotating in the freezer; the label breaks when
+- [x] Scene viewer: Demo in the kitchen crashed.
+- [x] Take "Tonight's pint" off the freezer's tag.
+- [x] Pint: less detailed art, closer to the old style; no rotating in the freezer; the label breaks when
   every mix-in is maxed. Liam is unsure, so show versions.
-- [ ] The scoop is far bigger than the spoon, like a lollipop.
-- [ ] Crunch and special mix-ins should look like real pieces, a little visible when the lid comes off.
-- [ ] See the plain vanilla pint before any upgrades.
-- [ ] Shop: other tubs flat, no scoops on top; the custom flavour's label is too small and runs off; the
+- [x] The scoop is far bigger than the spoon, like a lollipop.
+- [x] Crunch and special mix-ins should look like real pieces, a little visible when the lid comes off.
+- [x] See the plain vanilla pint before any upgrades.
+- [x] Shop: other tubs flat, no scoops on top; the custom flavour's label is too small and runs off; the
   tub goes through the counter when picked up and is see-through when held.
-- [ ] Family: less cartoonish; they walk through the door; their lines are silly.
+- [x] Family: less cartoonish; they walk through the door; their lines are silly.
+
+## What Liam should look at
+- **Pick one:** the pint's label (keys **1 to 4** with the freezer open: classic red band, stripes, flavor
+  color, farm picture) and the family (**P** at the shop: E natural, the one that shows; F in between; D the
+  cartoon one; then the older three). Both are rows in the scene viewer too. Delete the rest once picked.
+- **Claude's choices, Liam's to change:** each day 4 animal's twist, the day 2 goal ($3,000 to $3,500), the
+  horses' numbers, the Steam nailer and Silver rasp's prices, and the family's new lines (Claude read "their
+  lines are silly" as what they say).
+- `--test-ui`'s fullscreen line fails on the MacBook when nobody is at it; ask Liam to try F11.
 
 ## Talk through with Liam first
 - Mud: more consistent layers. One-piece hooves: how the frog looks, where the nail clippings end.

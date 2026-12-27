@@ -14,7 +14,6 @@ extends Node
 ##   -- --light / --dark  force the title screen's light or dark look
 
 const LOW_RES_HEIGHT := 1080.0
-const Pix := preload("res://scripts/look/pix.gd")
 const Look := preload("res://scripts/ui/look.gd")
 const HudScript := preload("res://scripts/ui/hud.gd")
 const IntroScript := preload("res://scripts/ui/intro.gd")
@@ -26,14 +25,14 @@ const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const TestScript := preload("res://scripts/ui/ui_test.gd")
 const ViewerScript := preload("res://scripts/ui/scene_viewer.gd")
 const FontSwitchScript := preload("res://scripts/ui/font_switch.gd")
-const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--test-messes", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--font-sheet", "--paper", "--ui-gallery", "--viewer"]
+const OWN_FLAGS := ["--test-ui", "--light", "--dark", "--full", "--test-save", "--test-arrivals", "--test-unlock", "--test-unshod", "--test-tug", "--test-messes", "--balance", "--price-sweep", "--pay-table", "--mix-sweep", "--ui-gallery", "--viewer"]
 
 @onready var world: Node = $World
 @onready var ui: CanvasLayer = $UI
 
 var fx: ColorRect
 var hud: Control
-var fonts: Node                # fonts, and F6's flip between the menus' looks
+var fonts: Node                # evens out the lettering (ui/font_switch.gd)
 var day_talk: Control
 var shed: Control
 var unlock: Control           # the new-animal sunburst moment
@@ -49,9 +48,6 @@ var offered_home := false       # the glowing Head home has been offered for thi
 func _ready() -> void:
 	# testing: -- --full runs on the full game's rules (until the title's Start button does this)
 	if "--full" in OS.get_cmdline_user_args(): Game.set_mode("full")
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--pixels="): Pix.set_look(int(a.trim_prefix("--pixels=")))     # 0 painted, 1 chunkier, 2 smooth
-	if "--paper" in OS.get_cmdline_user_args(): Look.set_kit(1)     # the menus' look before the painted pixels (F6)
 	_bake_sounds()
 	RenderingServer.set_default_clear_color(Look.NIGHT)
 	Game.goto_requested.connect(_goto)
@@ -130,7 +126,7 @@ func _direct_scene() -> String:
 	var direct := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--scene="): return a.trim_prefix("--scene=")
-		if not (a in OWN_FLAGS or a.begins_with("--font=") or a.begins_with("--text-fx=") or a.begins_with("--pixels=") or a.begins_with("--test-viewer=") or a.begins_with("--test-messes=")): direct = "barn"
+		if not (a in OWN_FLAGS or a.begins_with("--test-viewer=") or a.begins_with("--test-messes=")): direct = "barn"
 	return direct
 
 ## The front end's own sounds, made in code like the demo's (demo: sfx.coin, sfx.click)
@@ -191,13 +187,6 @@ func _rescale() -> void:
 static func ui_scale(h: float, w := INF) -> float:
 	var k := maxf(1.0, h / 720.0)
 	return maxf(1.0, floorf(minf(k, w / 940.0) * 2.0 + 0.02) / 2.0) if Look.painted() else k
-
-## The menus' look was switched (F6): the screens that are laid out differently draw themselves again
-func kit_changed() -> void:
-	_rescale()
-	shed.render()
-	_tooltips()
-	(fader.material as ShaderMaterial).set_shader_parameter("dots", 1.0 if Look.painted() else 0.0)
 
 
 # ---------- the screens on top ----------
@@ -262,11 +251,9 @@ void fragment() {
 """
 	fader.material = fm
 	ui.add_child(fader)
-	# trying out fonts (Dec 13): F2 / F3, --font=N and the pause menu's Fonts and Text buttons
+	# the lettering's sizes: ui/font_switch.gd
 	fonts = FontSwitchScript.new()
-	fonts.main = self
 	add_child(fonts)
-	fonts.add_menu_buttons(pause.main_btns)
 	_tooltips()
 
 ## The little boxes that name a button when you rest the mouse on it: a dark plate, like the hints
@@ -418,11 +405,6 @@ func _input(e: InputEvent) -> void:
 	if e.keycode == KEY_F11 or (e.keycode == KEY_F and e.meta_pressed and e.ctrl_pressed) \
 			or (e.keycode in [KEY_ENTER, KEY_KP_ENTER] and e.alt_pressed):
 		Game.toggle_fullscreen()
-		get_viewport().set_input_as_handled()
-		return
-	if e.keycode == KEY_F4:                      # the painted-pixel looks: painted, chunkier, smooth
-		Pix.set_look(Pix.look + 1)
-		Game.toast.emit("Pixels: " + Pix.LOOKS[Pix.look])
 		get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(intro):

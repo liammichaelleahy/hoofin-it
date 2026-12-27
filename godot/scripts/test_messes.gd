@@ -1,12 +1,12 @@
 extends Node
 ## Self-test for the special messes (Dec 26): really plays each one with mouse moves, checks it comes off
 ## its own way, and that the hoof can be finished. Needs a window for the pictures:
-##   Godot --path godot -- --full --test-messes=ice      (ice, crust, weed, arrows, moss, cloud, barnacles, rainbow, maze, magic)
+##   Godot --path godot -- --full --test-messes=ice      (ice, crust, weed, arrows, moss, cloud, barnacles, rainbow, maze, magic, hands)
 ## Pictures: user://<name>_*.png
 
 const Twists := preload("res://scripts/barn/twists.gd")
 const WHO := {"ice": ["reindeer", 3], "crust": ["donkey", 2], "weed": ["moose", 3], "arrows": ["centaur", 4], "moss": ["satyr", 4],
-	"cloud": ["pegasus", 4], "barnacles": ["hippocampus", 4], "rainbow": ["unicorn", 4], "maze": ["minotaur", 4], "magic": ["centaur", 4]}
+	"cloud": ["pegasus", 4], "barnacles": ["hippocampus", 4], "rainbow": ["unicorn", 4], "maze": ["minotaur", 4], "magic": ["centaur", 4], "hands": ["reindeer", 3]}
 
 var main: Node
 var barn: Node3D
@@ -74,6 +74,29 @@ func _ice() -> void:
 	before = _count("ice")
 	await _stroke(60, 170, 130, 170)
 	_check(_count("ice") < before - 40, "the ice chisel goes straight through")
+
+## The tool stays in your hand wherever the mouse goes: over the hoof, the gap between its halves, the
+## barn round it. Real mouse moves, sent through the window like yours
+func _hands() -> void:
+	var room := get_viewport().get_visible_rect().size
+	var ph: Dictionary = barn.phases
+	var hands := {"pick": func(): return barn.pick, "wipe": func(): return ph.wipe.rag, "trim": func(): return ph.trim.tool(), "shoeOn": func(): return ph.shoeOn.hammer}
+	for step in hands:
+		barn.new_hoof()
+		for x in ph.values(): x.reset()
+		barn._start_phase(step)
+		var lost := []
+		var spots := {"the hoof": barn._screen(95, 150), "the gap": barn._screen(150, 190), "the hay": Vector2(room.x * 0.12, room.y * 0.6), "the window": Vector2(room.x * 0.85, room.y * 0.2), "the floor": Vector2(room.x * 0.6, room.y * 0.95)}
+		for w in spots:
+			var e := InputEventMouseMotion.new()
+			e.position = spots[w]
+			get_viewport().push_input(e, true)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var t: Node3D = hands[step].call()
+			if t == null or not t.is_visible_in_tree(): lost.append(w)
+			if w == "the gap": await _shot("%s_gap" % step)
+		_check(lost.is_empty(), "%s: the tool is in your hand everywhere %s" % [step, "" if lost.is_empty() else "(lost over " + ", ".join(lost) + ")"])
 
 func _crust() -> void:
 	await _stroke(60, 120, 240, 120)

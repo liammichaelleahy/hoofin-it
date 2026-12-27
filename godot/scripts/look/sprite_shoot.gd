@@ -28,7 +28,7 @@ func _ready() -> void:
 	var out := "user://"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): out = a.trim_prefix("out=")
-	Pix.set_look(2)                      # smooth: the shrinking makes the pixels
+	Pix.set_smooth(true)                      # smooth: the shrinking makes the pixels
 	vp = SubViewport.new()
 	vp.size = Vector2i(PX, PX); vp.transparent_bg = true; vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_4X

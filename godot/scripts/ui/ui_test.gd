@@ -95,7 +95,8 @@ func _run() -> void:
 	await _shot("level_up")
 	await _wait(0.8)
 	_check(ups == [[breed, 1]] and hud.level_v.text == "Lv 2", "3 hooves: levelled up (%s, card %s)" % [str(ups), hud.level_v.text])
-	_check(is_equal_approx(Game.level_pay(breed), 1.1), "level 2 pays 10%% more (x%.2f)" % Game.level_pay(breed))
+	var more: float = Game.rules.HORSE_LEVEL_PAY if Game.is_horse(breed) else Game.rules.LEVEL_PAY
+	_check(is_equal_approx(Game.level_pay(breed), 1.0 + more), "level 2 pays more (x%.2f)" % Game.level_pay(breed))
 	Game.count_hoof(breed); Game.count_hoof(breed); Game.count_hoof(breed)
 	_check(Game.level(breed) == 1, "4 more needed for the next: still Lv 2 after 6 hooves")
 	Game.count_hoof(breed)
@@ -132,7 +133,9 @@ func _run() -> void:
 	# fullscreen and back (the Mac slides the window, so give it time)
 	var small := DisplayServer.window_get_size()
 	_press(main.pause.full_btn, "Fullscreen")
-	await _wait(1.5)
+	for i in 12:
+		await _wait(0.5)
+		if DisplayServer.window_get_size().y > small.y: break
 	var big := DisplayServer.window_get_size()
 	_check(Game.is_fullscreen() and big.y > small.y, "fullscreen: %s -> %s" % [small, big])
 	_check(main.pause.full_btn.text == "Fullscreen on", "button says " + main.pause.full_btn.text)

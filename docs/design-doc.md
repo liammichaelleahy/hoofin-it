@@ -74,7 +74,7 @@ The tweezers (the extraction tool) don't upgrade (Liam, Dec 1): one tool, all ga
 
 **Act 3's lineup** (Liam, Dec 13; same idea, bronze then silver then gold; ★ = made for a day 4 mess):
   - Pick: bronze pick (start) → ★ silver pick (wider; pops barnacles in one tap) → ★ golden scraper (wider; peels the unicorn's rainbow crust off in one sheet) → ★ trident (three prongs, the widest path, clears every layer, even the minotaur's extra stone-dust layers).
-  - Trimming: bronze shears (start) → silver shears (like the hoof rasp) → lightning trimmer (like the electric trimmer, with a crackle).
+  - Trimming: bronze shears (start) → silver rasp (like the hoof rasp; it was shears until Dec 26) → lightning trimmer (like the electric trimmer, with a crackle).
   - Shoeing: bronze hammer (start) → silver hammer (two hits per nail) → Hammer of Hephaestus (one hit per nail; each nail glows hot, a hint of the gods before the golden nail).
   - The satyr's moss and the pegasus's grit and feathers are ordinary mess; the pegasus's twist is about working slowly. Prices come from the balancing test.
 
@@ -170,7 +170,7 @@ Still open: each later day's goal; what happens to the evening and morning cards
 Play runs in shifts on a clock (9 AM to 5 PM). When the clock runs out you finish the hoof you're on, and no new one comes in. There is no stamina: the pint is the end-of-day ritual, and the freezer is where upgrades are bought. Stable hands keep earning while you're away. Money is a single cash value in dollars, and the evening card sums up the day (hooves cleaned, finds, what you made).
 
 1. Open the freezer. The inside of the door holds the upgrade bins.
-2. Tap tonight's pint. It slides to center screen, label forward. Drag sideways to turn it and see the whole carton. Long shop names and flavor names stack onto extra lines rather than shrinking, and the carton carries no other text.
+2. Tap the pint. It slides to center screen, label forward. Drag sideways to turn it and see the whole carton. Long shop names and flavor names stack onto extra lines rather than shrinking, and the carton carries no other text.
 3. Drag up on the lid to pop it off. The pint tips toward you so you can see down into it.
 4. Eat it in a handful of big scoops: press, drag, lift. The pint eats in three layers: a scoop only digs down one layer from where the spoon goes in, leaving a flat shelf, so you work down through the top, the middle, and the bottom. Where you reach the bottom, the empty carton shows through. Once only the last crumbs are left (about 2.5% of the pint), the rest melts away and the pint is done, so you get to scoop nearly all of it yourself.
 5. When the pint is empty, the lid snaps back on (turned so its lettering reads upright) and holds for a beat so you can read it, then the carton is tossed into the pedal trash can beside the fridge.

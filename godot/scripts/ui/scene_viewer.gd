@@ -11,10 +11,8 @@ extends CanvasLayer
 ## choices goes in _rows_... . Self-test: -- --test-viewer=1, =2, =3, =4, =scenes and =rest.
 
 const Look := preload("res://scripts/ui/look.gd")
-const Pix := preload("res://scripts/look/pix.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 const Holder := preload("res://scripts/barn/holder.gd")
-const HoofScript := preload("res://scripts/hoof.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
 const PersonScript := preload("res://scripts/ending/person.gd")
 const KTex := preload("res://scripts/kitchen/kitchen_textures.gd")
@@ -31,7 +29,6 @@ const MOMENTS := {
 	"finds": [["0", "Farm"], ["1", "Wild"], ["2", "Myth"]],
 }
 const PEOPLE := [["e", "Natural"], ["f", "In between"], ["d", "Cartoon"], ["c", "Low-poly"], ["b", "B"], ["a", "A"]]
-const LEGS := [[3, "Painted"], [2, "Old, detailed"], [1, "Oldest"]]
 
 var main: Node
 var show_hud := false              # the money card, the level card, the buttons
@@ -164,8 +161,6 @@ func render() -> void:
 		"finds": _row("Finds from", MOMENTS.finds, moment.finds, _set_moment)
 		_: _row("Moment", MOMENTS[place], moment[place], _set_moment)
 	_rule()
-	_row("3D pixels", [[0, "Painted"], [1, "Chunkier"], [2, "Smooth"]], Pix.look, func(v): Pix.set_look(v); render())
-	_row("Menu style", [[0, "Painted"], [1, "Old paper"]], Look.kit(), func(v): set_kit(v))
 	if place in ["barn", "kitchen", "ending"]:
 		_row("Game's cards and buttons", [[false, "Hidden"], [true, "Showing"]], show_hud, func(v): show_hud = v; render())
 	_note("Tab hides this panel. Left and right arrows go to the %s." % ("next animal" if place == "barn" else "next one"))
@@ -190,11 +185,6 @@ func _rows_barn() -> void:
 		_row(Game.TOOLS[line].title, list, tools[line], func(v): set_tool(line, v))
 	var popups := [["shed", "Tool shed"], ["arrive", "New animal"], ["talk", "Hollis's talk"], ["says", "Hollis's card"], ["find", "Find card"], ["pause", "Pause menu"]]
 	_row("Menus and popups", popups, null, popup)
-	_rule()
-	var holders := []
-	for i in [5, 4, 3, 2, 1, 0]: holders.append([i, Holder.LOOKS[i].get_slice(" · ", 1).capitalize()])
-	_row("Holding the hoof", holders, Holder.look, func(v): Holder.look = v; render())
-	_row("Animal's leg", LEGS, HoofScript.leg_detail, func(v): HoofScript.leg_detail = v; go())
 
 func _rows_kitchen() -> void:
 	_row("Moment", MOMENTS.kitchen, moment.kitchen, _set_moment)
@@ -301,11 +291,6 @@ func set_tool(line: String, n: int) -> void:
 		"trim": step = "trim"
 		"hammer": step = "nail"
 	go()
-
-func set_kit(n: int) -> void:
-	if n != Look.kit(): main.fonts.switch_kit()
-	_inset()
-	render()
 
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed): return
@@ -793,7 +778,6 @@ func _test_rest() -> void:
 	_check(Game.animal().id == animal, "the same animal comes back")
 	_check(FileAccess.get_file_as_string(Game.save_path) == GUARD, "finishing a hoof doesn't touch the save")
 	show_hud = false
-	set_kit(1); await _shot("paper"); set_kit(0)
 	show_panel(false); await _shot("no_panel"); show_panel(true)
 	animal = "minotaur"; day = 4
 	next(1)

@@ -138,8 +138,12 @@ room, the counter, the till and props, the cone and your tub, each as `godot/mod
 `godot/scripts/ending/shop_set.gd` puts them in place and adds the lettering (always sharp, never in
 pixels), the glass, the sky and the lights.
 
-**Switching:** press **P** in the ending (D, A, B, C, D...; if someone is mid-move it waits until they
-stop), or start with `-- --people=b` (or a, c, d). Pictures of every look from a few angles:
+**Less cartoonish (Liam, Dec 26: "a bit too cartoonish for my liking"):** look E, natural, is the one that shows: smaller,
+narrower heads, small eyes, longer noses, quiet mouths. F is halfway to it, D the cartoon one. All three come from
+`blender/family_people/build.py`: put `LOOK=natural` or `LOOK=between` in front of the command.
+
+**Switching:** press **P** in the ending (E, F, D, C, B, A, E...; if someone is mid-move it waits until they
+stop), or start with `-- --people=b` (or any of a to f). Pictures of every look from a few angles:
 `-- --full --scene=ending --people-shots` (saves `people_shot_<look>_<view>.png`).
 
 Where it lives: `godot/scripts/ending/person_lowpoly.gd` (the bodies and the numbers for each look,

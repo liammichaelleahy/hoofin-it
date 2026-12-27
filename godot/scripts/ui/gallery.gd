@@ -1,7 +1,7 @@
 extends Node
 ## Self-test:  -- --ui-gallery   Pictures of menu states the main menu test doesn't reach (user://gal_*.png):
 ## each act's tool shed (new, too dear, fully upgraded), one popup of every kind of find, every face
-## Hollis has, the demo's cards, the day cards, and F6's flip to the paper look and back.
+## Hollis has, the demo's cards and the day cards.
 
 var main: Node
 
@@ -10,10 +10,6 @@ func _ready() -> void:
 	if is_instance_valid(main.intro): main.intro.skip()
 	await _wait(0.8)
 	await _shot("title")
-	main.fonts.switch_kit()
-	await _shot("title_paper")
-	main.fonts.switch_kit()
-	await _shot("title_back")
 	for c in [["Moonpie Dairy", "Opening day", ""], ["Day 2 · Evening", "Quittin' time", "+$64 today"]]:
 		main.cover.show_card(c[0], c[1], c[2])
 		main.cover.snap(true)
@@ -39,8 +35,6 @@ func _ready() -> void:
 			main.shed.render()
 			await _wait(0.1)
 			await _shot("shed_day%d_%s" % [day, t])
-			if day == 1 and t == "new":
-				main.fonts.switch_kit(); await _wait(0.1); await _shot("shed_paper"); main.fonts.switch_kit()
 			Game.close_tool_shed()
 	Game.day = 1
 	for line in Game.TOOL_LINES: Game.tools[line] = 0
@@ -55,7 +49,7 @@ func _ready() -> void:
 		await _wait(1.7)
 		await _shot("hollis_" + line)
 	Game.actions.emit([{"label": "Tool shed", "fn": func(): pass}, {"label": "Head home", "fn": func(): pass, "primary": true, "pulse": true}])
-	main.fonts.switch_kit(); await _wait(0.2); await _shot("barn_paper"); main.fonts.switch_kit(); await _wait(0.2); await _shot("barn_back")
+	await _wait(0.2); await _shot("barn")
 	Game.set_mode("demo")
 	Game.changed.emit()
 	Game.meter.emit("", "Clean", 0.62)

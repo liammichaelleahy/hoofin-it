@@ -19,7 +19,9 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 - Milestones 0–3 (rule sets, title, save/load, animals as data, hoof variety, the tweezers and stones), act 1's tool shed with its Blender tools (milestone 4 for act 1), and a Blender leg for every act 1 animal (milestone 5 for act 1).
 - From the change of plan: days end at a money goal (stand-ins $120, $600, $1,500, $3,000 in `data/full.gd` `DAY_GOALS`), shown as a goal bar under the money; Head home appears once it's earned; no clock or bell; a run starts with $0. Animals arrive by chance (`DAY_ANIMALS`, `Game.arrival_shares()`, `pick_next_animal()`); the next-animal card and the hoof-count unlocks are gone. The game saves after every hoof. Day changes are a plain fade to black, not Evening and Morning cards. **Waiting for Liam's play-test.**
 
-**Next, in order (suggested):**
+**Next (Dec 26):** Liam play-tests the branch `review-fixes`, picks a pint label and a family, and talks through the list at the end of `docs/art-review-dec26.md`. The list below is from before days 3 and 4 were built.
+
+**Next, in order (suggested, Dec 5):**
 1. **The kitchen's mix-in points:** replace the freezer's recipe shop with 3 points a pint for three mix-in lines, 3 levels each: swirl (chocolate, caramel, salt lick caramel), crunch (peanut brittle, honeycomb, horseshoe toffee) and special (cookie dough, marshmallows, mud pie brownies), named by Liam Dec 13. Perks: swirl pay, crunch tougher hoof, special finds (Liam, Dec 13). Numbers and find tiers settled Dec 13 (design doc). The look is chosen (A, the freezer bins, Dec 13) and built, and the perks are wired in (Dec 13, waiting for Liam's play-test).
 2. **The tool shed starting over after day 2**, and the Hoof care line moving into the kitchen.
 3. **Balancing act 1** (milestone 6): ✅ the balancing test is built (`-- --balance`, Dec 13) for days 1 and 2. Level 3 now opens with the second pint, and the goals are $500 and $2,500 (Liam, Dec 13). Still to do: real hoof times from a play-test.
