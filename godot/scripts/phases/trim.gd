@@ -164,7 +164,7 @@ func _move(mouse: Vector2, press: bool) -> void:
 	if not down or barn.done or Game.shift_done: return
 	var lp: Vector3 = barn.hoof.global_transform.affine_inverse() * p
 	var near: Dictionary = rim.nearest(lp)
-	if near.d > 0.11:
+	if near.d > (0.06 if electric_on() else 0.11):       # the powered trimmers only cut where they touch (Liam, Dec 26)
 		last_n = -1
 		if rasp_on(): _end_stroke()
 		return
@@ -183,14 +183,14 @@ func _move(mouse: Vector2, press: bool) -> void:
 	dn = mini(dn, Rim.M - dn)
 	travel += mini(dn, 12)
 	last_n = near.n
-	if travel >= 4:
+	if travel >= 3:
 		travel = 0
 		_bite(near.n)
 
 ## One bite at wall point n (demo: biteAt).
-## Starter nippers take 3 either side, Wide nippers 7 (the original width), the electric trimmer 5.
+## Starter nippers take 3 either side, Wide nippers 7 (the original width), the electric trimmer 2 (it was 5, far too wide: Liam, Dec 26).
 func _bite(n: int) -> void:
-	var w := 5 if electric_on() else (7 if Game.tools.trim >= 1 else 3)
+	var w := 2 if electric_on() else (7 if Game.tools.trim >= 1 else 3)
 	var removed: float = rim.bite(n, w)
 	if electric_on(): electric.set_meta("kick", 0.15)
 	else: nippers.set_meta("snap", 0.14)

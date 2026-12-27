@@ -8,7 +8,7 @@ extends CanvasLayer
 ##   Tab            hide or show the panel
 ##   left / right   the next animal (in the barn), or the next moment (everywhere else)
 ## To add something: a new moment goes in MOMENTS and in that place's _go_... function; a new row of
-## choices goes in _rows_... . Self-test: -- --test-viewer=12, =3, =4, =scenes and =rest.
+## choices goes in _rows_... . Self-test: -- --test-viewer=1, =2, =3, =4, =scenes and =rest.
 
 const Look := preload("res://scripts/ui/look.gd")
 const Pix := preload("res://scripts/look/pix.gd")
@@ -662,7 +662,7 @@ func popup(which: String) -> void:
 
 # =====================================================================
 #   self-test, in parts that can run side by side:
-#     -- --test-viewer=12       every animal, step and tool on days 1 and 2   (=3 and =4: those days)
+#     -- --test-viewer=1        every animal, step and tool on day 1   (=2, =3 and =4: those days)
 #     -- --test-viewer=scenes   every moment of the kitchen, the shop, Olympus, the cards and the finds (needs a window)
 #     -- --test-viewer=rest     the popups, the save, the keys, fast changes, Close (needs a window)
 #   Prints PASS and FAIL lines and saves pictures to user://view_*.png
@@ -685,7 +685,8 @@ func _there() -> void:
 func _self_test(part: String) -> void:
 	await _there()
 	match part:
-		"12": await _test_barn([1, 2])
+		"1": await _test_barn([1])
+		"2": await _test_barn([2])
 		"3": await _test_barn([3])
 		"4": await _test_barn([4])
 		"scenes": await _test_scenes()

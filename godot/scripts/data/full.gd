@@ -234,7 +234,7 @@ const TOOLS := {
 		{"name": "Hoof knife", "r": 9.5, "price": 150, "effect": "Pares a broad swath"},
 		# the old plow's power, kept (Liam, Dec 4): clears every layer, never cuts the sole; its motor
 		# spins up, buzzes and shakes while you hold the button (barn/spinner.gd)
-		{"name": "Hoof grinder", "r": 20, "price": 300, "effect": "Clears every layer in one sweep", "plow": true}]},
+		{"name": "Hoof grinder", "r": 11, "price": 300, "effect": "Clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Nippers"},
 		{"name": "Hoof rasp", "price": 60, "effect": "File the wall level"},     # scrub back and forth along the wall (trim.gd)
@@ -260,7 +260,7 @@ const TOOLS_ACT2 := {
 		{"name": "Mud scraper", "r": 9.5, "price": 800, "effect": "Wider still; wet mud comes off clean", "ice": true, "mud": true},
 		# the steam plow softens the moose's bog muck too: "plow" clears every layer, bog included (the
 		# pond weed still has to be pulled out by hand)
-		{"name": "Steam plow", "r": 20, "price": 1500, "effect": "Clears every layer in one sweep", "plow": true}]},
+		{"name": "Steam plow", "r": 11, "price": 1500, "effect": "Clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Field nippers"},
 		{"name": "Draw rasp", "price": 350, "effect": "File the wall level"},
@@ -283,7 +283,7 @@ const TOOLS_ACT3 := {
 		{"name": "Bronze pick", "r": 5.2},
 		{"name": "Silver pick", "r": 6.8, "price": 1800, "effect": "Wider, and pops barnacles in one tap", "barnacle": true},
 		{"name": "Golden scraper", "r": 9.5, "price": 4800, "effect": "Wider still; peels rainbow crust in one sheet", "barnacle": true, "sheet": true},
-		{"name": "Trident", "r": 20, "price": 9000, "effect": "Three prongs: clears every layer in one sweep", "plow": true}]},
+		{"name": "Trident", "r": 11, "price": 9000, "effect": "Three prongs: clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Bronze shears"},
 		{"name": "Silver shears", "price": 2000, "effect": "File the wall level"},

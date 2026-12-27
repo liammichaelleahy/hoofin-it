@@ -37,6 +37,7 @@ var painter: PainterScript
 var tw: TweensScript                     # tweens (little animations and timers)
 var scooper: ScooperScript
 var state := "closed"
+var full := false                  # built for the full game (the rules can change while this kitchen is still up)
 var time := 0.0
 
 var freezer: Node3D
@@ -80,6 +81,7 @@ var last_actions: Array = []     # the buttons we last asked for (the self-test 
 
 
 func _ready() -> void:
+	full = Game.mode == "full"
 	visible = false              # hidden until the textures are drawn
 	painter = PainterScript.new(); add_child(painter)
 	tw = TweensScript.new(); add_child(tw)
@@ -379,7 +381,8 @@ func _update_mist(dt: float) -> void:
 
 ## Redraw the bin cards (prices change colour as your savings change) and empty bought bins (demo: refreshBins)
 func _refresh_bins() -> void:
-	if Game.mode == "full":
+	if full != (Game.mode == "full"): return       # the rules just changed: this kitchen is on its way out
+	if full:
 		for b in bins:
 			var line: Dictionary = b.line
 			painter.paint(256, 96, func(c): Tex.mix_label(c, line), b.tex)

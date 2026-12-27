@@ -79,10 +79,10 @@ func _wipe(mouse: Vector2, press: bool) -> void:
 	last_mouse = mouse
 	var cam: Camera3D = barn.cam
 	var hoof: Node3D = barn.hoof
-	var h: Dictionary = hoof.hit(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
-	if h.is_empty():
-		rag.visible = false
-		return
+	var from := cam.project_ray_origin(mouse); var dir := cam.project_ray_normal(mouse)
+	var h: Dictionary = hoof.hit(from, dir)
+	if h.is_empty(): h = hoof.over(from, dir)        # off the hoof, or between its halves: it stays in your hand
+	if h.is_empty(): return
 	rag.visible = true
 	rag.position = cam.to_local(h.point) + Vector3(0, 0, 0.025 + 0.05)
 	if not press: vel += (d * 60.0 - vel) * 0.35

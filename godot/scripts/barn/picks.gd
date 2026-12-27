@@ -1,6 +1,6 @@
 extends RefCounted
 ## The hoof picks you can own, one model each: four in every act (see Game.TOOLS.pick).
-## The working tip of every pick sits at its origin, which is put right under the mouse.
+## The spot each pick cuts with ("bite") sits at its origin, which is put right under the mouse.
 ##   const Picks := preload("res://scripts/barn/picks.gd")
 
 const Spinner := preload("res://scripts/barn/spinner.gd")
@@ -19,27 +19,31 @@ const ActSwap := preload("res://scripts/look/act_swap.gd")
 ##   face: which side shows: "x" for a hook or curved blade (its curve side-on; the starter pick's
 ##     hook opens down and left, Liam), "y" for a flat working end that faces you, "-y" for the
 ##     grinder, held turned over so its underside shows (Liam)
+##   bite: where on the blade it cuts, in sole grid steps right and up from the model's tip: the bend of
+##     a hook, the middle of a loop or a disc (Liam, Dec 26: mud should come off where the blade is
+##     rounded, not at the tip). That spot is what sits under the mouse. None: the tip or edge itself.
 ##   spin: the name of a part that spins about its own Z (the grinder's disc); spin_with: parts
 ##     that turn with it
+const GRID := 0.00639       # one step of the sole's grid, in the hoof's units (hoof.gd: 240 / 119 / 300 * HS)
 const PICKS := [
-	{"name": "wooden hoof pick", "file": "res://models/hoof_pick_wood.glb", "scale": 2.3, "face": "x"},
-	{"name": "loop knife", "file": "res://models/loop_knife.glb", "scale": 2.2, "face": "y"},
+	{"name": "wooden hoof pick", "bite": Vector2(-4, 9), "file": "res://models/hoof_pick_wood.glb", "scale": 2.3, "face": "x"},
+	{"name": "loop knife", "bite": Vector2(5, -6), "file": "res://models/loop_knife.glb", "scale": 2.2, "face": "y"},
 	{"name": "hoof knife", "file": "res://models/hoof_knife.glb", "scale": 2.2, "face": "x"},
-	{"name": "hoof grinder", "file": "res://models/hoof_grinder.glb", "scale": 1.6, "face": "-y",
+	{"name": "hoof grinder", "bite": Vector2(8, -7), "file": "res://models/hoof_grinder.glb", "scale": 1.6, "face": "-y",
 		"spin": "disc", "spin_with": ["washer"]},
 ]
 const PICKS_ACT2 := [
-	{"name": "trail pick", "file": "res://models/trail_pick.glb", "scale": 2.3, "face": "x"},
+	{"name": "trail pick", "bite": Vector2(-4, 9), "file": "res://models/trail_pick.glb", "scale": 2.3, "face": "x"},
 	{"name": "ice chisel", "file": "res://models/ice_chisel.glb", "scale": 2.2, "face": "y"},
 	{"name": "mud scraper", "file": "res://models/mud_scraper.glb", "scale": 2.2, "face": "y"},
-	{"name": "steam plow", "file": "res://models/steam_plow.glb", "scale": 1.6, "face": "y",
+	{"name": "steam plow", "bite": Vector2(8, -7), "file": "res://models/steam_plow.glb", "scale": 1.6, "face": "y",
 		"spin": "disc", "spin_with": ["washer"]},
 ]
 const PICKS_ACT3 := [
-	{"name": "bronze pick", "file": "res://models/bronze_pick.glb", "scale": 2.3, "face": "x"},
-	{"name": "silver pick", "file": "res://models/silver_pick.glb", "scale": 2.2, "face": "x"},
+	{"name": "bronze pick", "bite": Vector2(-4, 9), "file": "res://models/bronze_pick.glb", "scale": 2.3, "face": "x"},
+	{"name": "silver pick", "bite": Vector2(6, 4), "file": "res://models/silver_pick.glb", "scale": 2.2, "face": "x"},
 	{"name": "golden scraper", "file": "res://models/golden_scraper.glb", "scale": 2.2, "face": "y"},
-	{"name": "trident", "file": "res://models/trident.glb", "scale": 1.6, "face": "y", "spin": "gem"},
+	{"name": "trident", "bite": Vector2(3, -4), "file": "res://models/trident.glb", "scale": 1.6, "face": "y", "spin": "gem"},
 ]
 
 ## An act's four picks
@@ -91,4 +95,6 @@ static func _blender(g: Node3D, spec: Dictionary) -> void:
 					part.add_child(rider)
 					rider.transform = part.transform.affine_inverse() * at
 	m.basis = Kit.posed(spec.face, spec.scale)
+	var bite: Vector2 = spec.get("bite", Vector2.ZERO) * GRID
+	m.position = -Vector3(bite.x, bite.y, 0.0)
 	g.add_child(m)

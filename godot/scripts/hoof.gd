@@ -1121,6 +1121,19 @@ func hit(ray_from: Vector3, ray_dir: Vector3) -> Dictionary:
 	var local := Vector3(p.x, p.y, z0 + _h[j * N + i])
 	return {"ci": ci, "cj": cj, "point": global_transform * local}
 
+## Where a ray crosses the sole's plane, on the hoof or not: the grid position and the point. For tools
+## that stay in your hand off the hoof, and a rag big enough to rub both claws from the gap between them.
+func over(ray_from: Vector3, ray_dir: Vector3) -> Dictionary:
+	var inv := global_transform.affine_inverse()
+	var lf: Vector3 = inv * ray_from
+	var ld: Vector3 = (inv.basis * ray_dir).normalized()
+	if absf(ld.z) < 1e-5: return {}
+	var t := (z0 - 0.02 - lf.z) / ld.z
+	if t < 0: return {}
+	var p := lf + ld * t
+	return {"ci": (p.x / HS * 300.0 + 120.0) / 240.0 * (N - 1), "cj": (-p.y / HS * 300.0 + 122.0) / 246.0 * (N - 1),
+		"point": global_transform * p}
+
 ## One step of the pick at grid position (ci, cj) (demo scrapeAt).
 ## Each point loses at most one layer per stroke. Where the mud is gone, only the very tip of
 ## the pick (the middle quarter, at most 3 points across) shaves the sole itself.

@@ -344,7 +344,8 @@ static func spaced_points(cmds: Array, m: int, hs: float) -> PackedVector2Array:
 # ---------- where the mouse points ----------
 
 ## The point (in world space) where the mouse ray crosses a flat sheet just above the wall,
-## or null if it misses. The demo used an invisible 1.5 x 1.5 plane at hoof z0 + 0.02 (RIM.plane).
+## or null if it misses. The sheet goes on past the hoof, so a tool never vanishes from your hand when
+## it leaves the hoof (Liam, Dec 26); what a tool can reach is each phase's own check.
 static func plane_hit(barn: Node3D, mouse: Vector2):
 	var hoof: Node3D = barn.hoof
 	var cam: Camera3D = barn.cam
@@ -355,7 +356,7 @@ static func plane_hit(barn: Node3D, mouse: Vector2):
 	var t: float = (hoof.z0 + 0.02 - o.z) / d.z
 	if t < 0: return null
 	var p := o + d * t
-	if absf(p.x) > 0.75 or absf(p.y) > 0.75: return null
+	if absf(p.x) > 4.0 or absf(p.y) > 4.0: return null
 	return hoof.global_transform * p
 
 ## Put a hand tool where the mouse is (demo: placeTool): just in front of the point, in camera space

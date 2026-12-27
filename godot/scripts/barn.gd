@@ -50,6 +50,8 @@ var down := false
 var last_uv = null           # the grid point the pick was last at during this stroke (or null)
 var last_mouse := Vector2.ZERO
 var last_ms := 0
+var mouse_at := Vector2.INF  # where the mouse was last seen in the barn
+var press := 0.0             # 0..1: the pick pressed into the hoof while you hold the button (Liam, Dec 26)
 var chattering := false
 var stroke_raw := 0          # sole points scraped raw in this stroke (5 = the horse feels it)
 var stroke_hurt := false
@@ -168,6 +170,14 @@ func _start_phase(name: String) -> void:
 		update_meter()
 	else:
 		phases[name].begin()
+	_in_hand()
+
+## The new step's tool is in your hand straight away, where the mouse already is
+func _in_hand() -> void:
+	if mouse_at == Vector2.INF or done or Game.paused: return
+	var e := InputEventMouseMotion.new()
+	e.position = mouse_at
+	_unhandled_input(e)
 
 ## A phase calls this when it's finished
 func next_phase() -> void:
@@ -307,6 +317,11 @@ func _process(dt: float) -> void:
 	# the grinder's motor runs while you hold the button down on the hoof
 	Picks.set_running(pick, pick_tier, down and phase == "pick" and pick.visible and not done
 		and not Game.paused and Game.scene == "barn")
+	# pressing in: the pick leans into the hoof while you hold the button, and springs back when you let go
+	press = move_toward(press, 1.0 if down and phase == "pick" and not done else 0.0, dt * (14.0 if down else 8.0))
+	var lean := press * press * (3.0 - 2.0 * press)
+	pick.rotation = Vector3(-0.16 * lean, 0.0, 0.10 * lean)
+	pick.scale = Vector3.ONE * (1.0 - 0.07 * lean)
 	_update_debris(dt)
 
 
@@ -334,6 +349,7 @@ func layer_mat(layer: String, on_top := false) -> Material:
 func _unhandled_input(e: InputEvent) -> void:
 	if Game.paused: return
 	if not (e is InputEventMouseButton or e is InputEventMouseMotion): return
+	mouse_at = e.position
 	if tweezers.on_input(e): return          # the tweezers have it (full game)
 	if phase != "pick":
 		phases[phase].on_input(e)
@@ -361,8 +377,14 @@ func _unhandled_input(e: InputEvent) -> void:
 func _move(mouse: Vector2) -> void:
 	var h: Dictionary = hoof.hit(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
 	if h.is_empty():
-		pick.visible = false
+		# off the hoof: the pick stays in your hand (Liam, Dec 26), it just has nothing to scrape
 		last_uv = null
+		chunk_last = null
+		h = hoof.over(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
+		pick.visible = not done and not h.is_empty()
+		if pick.visible:
+			pick.position = cam.to_local(h.point) + Vector3(0, 0, 0.025)
+			_place_chunk()
 		return
 	pick.visible = not done
 	var lp := cam.to_local(h.point) + Vector3(0, 0, 0.025)

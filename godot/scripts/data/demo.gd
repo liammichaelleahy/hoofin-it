@@ -54,7 +54,7 @@ const TOOLS := {
 		{"name": "Hoof pick", "r": 5.2},
 		{"name": "Wide pick", "r": 6.8, "price": 80, "effect": "Scrapes a wider path"},
 		{"name": "Broad scraper", "r": 9.5, "price": 300, "effect": "Scrapes a broad swath"},
-		{"name": "Hoof plow", "r": 20, "price": 900, "effect": "Clears every layer in one sweep", "plow": true}]},
+		{"name": "Hoof plow", "r": 11, "price": 900, "effect": "Clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Nippers"},
 		{"name": "Wide nippers", "price": 90, "effect": "Bigger bite per snip"},
