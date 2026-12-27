@@ -217,6 +217,7 @@ const LESSONS := {
 	"mushroom": "That moss grows back while its mushrooms are in. Pluck them first.",
 	"barnacle": "Barnacles. Tap them with the pick to knock them off.",
 	"rasp": "That's a rasp. Hold it down and file back and forth. Whatever glows still needs a pass.",
+	"keepsake": "Well, look at that. Do right by an animal, and its folks leave you a little something for the barn.",
 	"electric": "Hold it down and glide around the wall. It does the hard part.",
 }
 # ... and in the tool shed, the first time you open it (ui/tool_shed.gd). %s is the next pick.

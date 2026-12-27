@@ -25,6 +25,7 @@ const ToolLayer := preload("res://scripts/barn/tool_layer.gd")
 const Tools := preload("res://scripts/shoes/tools.gd")
 const Mud := preload("res://scripts/barn/mud.gd")
 const TweezersScript := preload("res://scripts/barn/tweezers.gd")
+const KeepsakesScript := preload("res://scripts/barn/keepsakes.gd")
 const CarrotsScript := preload("res://scripts/barn/carrots.gd")
 const StuckScript := preload("res://scripts/barn/stuck.gd")
 const BarnSounds := preload("res://scripts/barn/barn_sounds.gd")
@@ -69,6 +70,7 @@ var chunk_last = null
 
 var debris := []             # bits of mud flying off: {node, vel, spin, life}
 var layer_mats := {}
+var keepsakes: Node3D       # what the animals leave you, your old tools on the wall, the season (barn/keepsakes.gd)
 var carrots: Node3D         # the pail of carrots on the shelf (barn/carrots.gd)
 var tweezers: Node          # the extraction tool (barn/tweezers.gd), full game
 var magic: Node3D            # steam, lightning, embers and glitter off the tools (look/magic.gd)
@@ -111,6 +113,10 @@ func _ready() -> void:
 	carrots.name = "Carrots"
 	carrots.barn = self
 	add_child(carrots)
+	keepsakes = KeepsakesScript.new()
+	keepsakes.name = "Keepsakes"
+	keepsakes.barn = self
+	add_child(keepsakes)
 	tweezers = TweezersScript.new()
 	tweezers.name = "Tweezers"
 	tweezers.barn = self
@@ -136,6 +142,7 @@ func _ready() -> void:
 	if "--finds-gallery" in OS.get_cmdline_user_args(): _finds_gallery()
 	if "--golden-test" in OS.get_cmdline_user_args(): _golden_test()
 	if "--carrot-test" in OS.get_cmdline_user_args(): carrots.run_test()
+	if "--keepsake-test" in OS.get_cmdline_user_args(): keepsakes.run_test()
 	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
 
 
@@ -234,6 +241,7 @@ func finish_hoof() -> void:
 	Game.horse = Game.pick_next_animal()
 	if Game.animal().id == "clyde" and h.id != "clyde": Game.say("clyde")    # "Clydesdale next"
 	Game.changed.emit()
+	later(0.5, keepsakes.hoof_done)      # a new animal's thank-you turns up on the wall
 	Game.autosave()           # saves after every hoof, so quitting mid-day loses nothing (Dec 5)
 	later(1.3, func():
 		if Game.golden_found: return       # the golden nail's moment has taken over

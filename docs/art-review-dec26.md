@@ -64,6 +64,7 @@ sit, popups. The other pixel styles, holders, menu styles and fonts can go.
 - The barn building up between days, and more to interact with in it.
   - Dec 27: four rough sketches in `docs/barn-ideas.jpg`: A thank-you presents from the animals, B fixing up the barn with your earnings, C the barn takes after each day's animals, D your old tools go up on the wall.
   - **Liam's pick (Dec 27): A and D, with some of C.** "Maybe each time you discover a new animal you get something new that hangs in the back. And the old tools hanging up also looks/feels good. But C is also nice. Maybe they can all fit in somehow." So: every new animal brings a keepsake for the back wall, each tool you replace goes up on the wall, and the seasons show only as small touches round the edges, so the wall stays dark enough to see the hoof.
+  - (Built Dec 27, see project-notes.md; waiting for Liam's play-test.)
 - (Built Dec 27, see project-notes.md; waiting for Liam's play-test.) Olympus: hammering a constellation into the sky with the barn's own steps (pull the old stars,
   scrape off stardust, pull out an asteroid belt, hammer in new stars), taking divine tools from the
   table first. What's wrong today: one nail for five holes, too big, struck from below, never sinks.

@@ -155,6 +155,7 @@ func _run() -> void:
 	_check(main.pause.full_btn.text == "Fullscreen on", "button says " + main.pause.full_btn.text)
 	_check(is_equal_approx(get_window().content_scale_factor, main.ui_scale(big.y)), "text and cards grew (x%.2f)" % get_window().content_scale_factor)
 	await _shot("pause_fullscreen")
+	await _wait(1.5)           # a Mac ignores a second switch while the window's still sliding
 	_press(main.pause.full_btn, "Fullscreen again")
 	await _wait(1.5)
 	_check(not Game.is_fullscreen() and main.pause.full_btn.text == "Fullscreen off", "back to a window: %s" % DisplayServer.window_get_size())

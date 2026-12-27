@@ -56,6 +56,12 @@ Working notes for Hoofin' It: where things live, how changes get made, what's se
   - **Claude's choices, Liam's to change:** which tools do what, the horseshoe as the constellation, how far you drag, and all the words.
   - **Old or new:** the scene viewer's Olympus page has a Version row (`Game.olympus_old`; `--old-olympus`). Delete `olympus.gd`'s own steps, `scenes/olympus.tscn` and the old anvil if Liam keeps the new one.
   - Self-test: `--scene=olympus --test-olympus`; the barn's `--day=5 --golden-test` runs on into it.
+- **The barn fills up as you play (Dec 27, Liam's pick of ideas A and D with a little C; waiting for a play-test).** `barn/keepsakes.gd`, models `blender/keepsakes/`.
+  - **Keepsakes:** finish the first hoof of a new kind of animal and it leaves something for the barn, each in its own spot (`PLACES`). Quarter Horse a blue rosette, Pony a drawing, Clydesdale a giant shoe with a bow, Donkey a straw hat, Goat a chewed tin of daisies, Cow a cowbell, Ox a yoke, Reindeer sleigh bells, Bison a blanket, Water buffalo a paper lantern, Moose antlers, Centaur a shield, Satyr reed pipes, Pegasus a feather, Hippocampus a conch, Unicorn coloured glass in the window, Minotaur the maze's ball of red thread. Hollis explains the first one only (`LESSONS.keepsake`).
+  - **Old tools:** each tool you replace goes on the peg rail under the shelf when the tool shed shuts. When the shed starts over (days 4 and 5), those come down and the best three move to a favourites' rail under the window, so there's room. `Game.old_best` remembers them and is saved.
+  - **Season:** day 2 meadow flowers, day 3 pumpkins, day 4 icicles and a little snow, day 5 ivy with star flowers. Edges only: the wall behind the hoof stays dark.
+  - **Claude's choices, Liam's to change:** what each animal leaves and where, that it comes after the first hoof (not on arrival), the favourites' rule, the seasons, Hollis's line.
+  - See it: the scene viewer shows everything up to the day it's on. Test: `-- --day=2 --hoof=pony --keepsake-test`. `--full-barn` shows it all.
 - **The shop on opening day, from Liam's list (Dec 27):**
   - The family walks in along the pavement from out of sight, instead of popping up in the doorway. The kid no longer holds a hand up while ordering; they reach out only when the cone is coming, and it comes down beside the palm before the fingers close.
   - The spoon rests on the mix-in chunks instead of sinking through them, here and in the kitchen (`ice.top_at()`).

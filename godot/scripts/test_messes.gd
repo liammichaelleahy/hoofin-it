@@ -47,6 +47,7 @@ func fresh(tier := 0) -> void:
 	_away()
 
 func _ice() -> void:
+	_pull_stones()             # a tap on a stone grabs it, and the ice under it can only be tapped once it's out, as in play
 	var ice0 := _count("ice")
 	await _stroke(60, 150, 240, 150)
 	_check(_count("ice") == ice0, "a stroke of the pick takes no solid ice")
@@ -56,9 +57,9 @@ func _ice() -> void:
 	for n in 3: _tap_at(95, 130 + n * 8)
 	_check(hoof.crack.count(2) > 60, "more taps work it loose (%d points)" % hoof.crack.count(2))
 	await _shot("3_loose")
-	var before := _count("ice")
+	var before := _layers()    # layers, not points: the ice is three deep, so a scrape often leaves ice below
 	await _stroke(70, 140, 120, 150)
-	_check(_count("ice") < before - 40, "loose ice scrapes off (%d points)" % (before - _count("ice")))
+	_check(_layers() < before - 40, "loose ice scrapes off (%d layers)" % (before - _layers()))
 	_away(); await _shot("4_scraped")
 	var taps := 0
 	while _count("ice") > 0 and taps < 200:
@@ -69,6 +70,7 @@ func _ice() -> void:
 	print("   taps to loosen the rest: ", taps)
 	await _sweep_clean("the reindeer")
 	fresh(1)
+	_pull_stones()
 	before = _count("ice")
 	await _stroke(60, 170, 130, 170)
 	_check(_count("ice") < before - 40, "the ice chisel goes straight through")
@@ -270,9 +272,12 @@ func _scrape_where(want: Callable, stop: Callable) -> void:
 		if n % 60 == 0: await get_tree().process_frame
 
 ## Everything else can be scraped off, and the rag comes out: the hoof can be finished
-func _sweep_clean(who: String) -> void:
+func _pull_stones() -> void:
 	for s in barn.stuck.items:
 		if not s.popped: barn.stuck.pull_out(s)
+
+func _sweep_clean(who: String) -> void:
+	_pull_stones()
 	for n in 40:
 		if hoof.clean_fraction() >= 0.96: break
 		for y in range(20, 120, 5):
