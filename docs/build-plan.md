@@ -30,7 +30,7 @@ What has to be built to turn the Godot port of the demo into the full game, in o
 4. **Acts 2 and 3** (days 3 and 4): their animals, materials, sheds and legs (milestones 1, 2, 4 and 5 again).
 5. Story and endings (8), sound (9), shipping (10), and the field guide (7) last.
 
-**Later, not now (Liam, Dec 26):** mending the boo-boos when you hurt an animal (design doc, ideas).
+**Built Dec 28, waiting for Liam's play-test:** patching up an animal you hurt (spray, powder, bandage, and the medicine out of that hoof's pay; see project-notes.md).
 
 **Still to design with Liam:** stable hands (they were for overnight earnings); what the day number on the title's Continue shows; Hollis's lines for the new days.
 

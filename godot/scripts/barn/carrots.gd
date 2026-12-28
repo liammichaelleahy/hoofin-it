@@ -114,6 +114,7 @@ func _hide_tools() -> void:
 		if t: t.visible = false
 	if barn.phase == "trim": barn.phases.trim.hide_tools()
 	if barn.phase == "shoeOn" and barn.phases.shoeOn.hammer: barn.phases.shoeOn.hammer.visible = false
+	barn.phases.mend.hide_tools()
 
 ## ...and back in your hand after
 func _tools_back() -> void:

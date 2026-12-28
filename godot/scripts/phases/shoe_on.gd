@@ -26,6 +26,7 @@ const ShoeScript := preload("res://scripts/shoes/shoe.gd")
 var barn: Node3D
 var rim: Node3D
 var fx: Node3D
+var drops := []                   # the new shoe's fall onto the hoof
 var hammer: Node3D
 var shoe: Node3D = null   # the new shoe (shoe.gd), a child of the hoof (the first half of a two-piece one)
 var shoes := []           # every piece: [shoe], or the ox's two halves
@@ -81,6 +82,7 @@ func begin() -> void:
 		var z1: float = hoof.z0
 		sh.position.z = z1 + 0.5
 		var tw := sh.create_tween()
+		drops.append(tw)
 		tw.tween_property(sh, "position:z", z1, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if l == 0: tw.tween_callback(func(): Sfx.play("settle", 0.5))
 		# glowing spots where the nails go
@@ -166,6 +168,12 @@ func _move(mouse: Vector2, press: bool) -> void:
 
 
 ## One hit on spot s: its nail sinks a step (need hits in all). Returns how far it still stands proud (0..1).
+## The shoe straight into place, without its drop (the scene viewer)
+func land() -> void:
+	for t in drops:
+		if t.is_valid(): t.custom_step(1.0)
+	drops.clear()
+
 func _drive(s: Dictionary, need: int) -> float:
 	if s.nail == null:
 		s.nail = _nail_mesh()

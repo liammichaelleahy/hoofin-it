@@ -20,7 +20,7 @@ const KTex := preload("res://scripts/kitchen/kitchen_textures.gd")
 const WIDE := 328.0                # the panel's width
 const SEED := 1234                 # the same mud every time
 const PLACES := [["barn", "Barn"], ["kitchen", "Kitchen"], ["ending", "Shop"], ["olympus", "Olympus"], ["cards", "Title and cards"], ["finds", "Finds"]]
-const STEPS := [["shoe", "Old shoe"], ["muddy", "Muddy"], ["half", "Half clean"], ["rag", "Rag"], ["trim", "Trimming"], ["nail", "New shoe"], ["done", "Finished"], ["golden", "Golden nail"]]
+const STEPS := [["shoe", "Old shoe"], ["muddy", "Muddy"], ["half", "Half clean"], ["rag", "Rag"], ["trim", "Trimming"], ["nail", "New shoe"], ["sore", "Sore spots"], ["wrapped", "Bandaged"], ["done", "Finished"], ["golden", "Golden nail"]]
 const LAST_DAY := 5
 const MOMENTS := {
 	"kitchen": [["room", "The room"], ["plain", "First night's freezer"], ["vanilla", "First night's plain pint"], ["open", "Freezer open"], ["hold", "Pint in hand"], ["lid", "Lid off"], ["half", "Half eaten"], ["bin", "Into the bin"]],
@@ -422,16 +422,26 @@ func _go_barn() -> void:
 				return
 			var rim: Node = b.phases.trim.rim
 			for n in rim.M: rim.bite(n, 5)
-			if not _shod():
+			var mend := step in ["sore", "wrapped"]
+			if not _shod() and not mend:
 				b.done = true
 				return
-			b._start_phase("shoeOn")
+			if _shod(): b._start_phase("shoeOn")
 			if step == "nail":
 				_hold(b, 90, 180)
 				return
 			# finished: every nail in
-			for s in b.phases.shoeOn.spots: b.phases.shoeOn._drive(s, 1)
-			b.phases.shoeOn.active = false
+			if _shod():
+				b.phases.shoeOn.land()
+				for s in b.phases.shoeOn.spots: b.phases.shoeOn._drive(s, 1)
+				b.phases.shoeOn.active = false
+				b.phases.shoeOn.hammer.visible = false
+			if mend:
+				b.add_sore(36, 64); b.add_sore(80, 36)
+				b._start_phase("mend")
+				if step == "sore": _hold(b, 105, 160)
+				else: b.phases.mend.finish_now()
+				return
 			b.done = true
 
 ## All the mud, stones and finds off
@@ -665,7 +675,7 @@ func popup(which: String) -> void:
 
 # =====================================================================
 #   self-test, in parts that can run side by side:
-#     -- --test-viewer=1        every animal, step and tool on day 1   (=2 to =5: those days)
+#     -- --test-viewer=1        every animal, step and tool on day 1   (=2 to =5: those days; needs a window)
 #     -- --test-viewer=scenes   every moment of the kitchen, the shop, Olympus, the cards and the finds (needs a window)
 #     -- --test-viewer=rest     the popups, the save, the keys, fast changes, Close (needs a window)
 #   Prints PASS and FAIL lines and saves pictures to user://view_*.png
@@ -711,7 +721,7 @@ func _test_barn(days: Array) -> void:
 				slowest = maxi(slowest, Time.get_ticks_msec() - t0)
 				await get_tree().process_frame
 				var b := scene()
-				var want: String = {"shoe": "shoeOff", "muddy": "pick", "half": "pick", "golden": "pick", "rag": "wipe", "trim": "trim", "nail": "shoeOn", "done": "shoeOn" if _shod() else "pick"}[step]
+				var want: String = {"shoe": "shoeOff", "muddy": "pick", "half": "pick", "golden": "pick", "rag": "wipe", "trim": "trim", "nail": "shoeOn", "sore": "mend", "wrapped": "mend", "done": "shoeOn" if _shod() else "pick"}[step]
 				_check(Game.animal().id == id and b.phase == want and Game.day == d, "day %d, %s, %s" % [d, id, step])
 				if step in ["muddy", "half", "rag"]: _check(tool_showing(b), "day %d, %s, %s: the tool shows" % [d, id, step])
 				if id in ["quarter", "goat", "ox", "satyr"] or step in ["muddy", "golden"]: await _shot("%d_%s_%s" % [d, id, step])

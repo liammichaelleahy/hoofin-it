@@ -37,7 +37,7 @@ The hoof sole is a 3D surface packed with mud in layers. The player drags the ho
 
 - **Chunks:** scraped material builds into a clump on the pick and breaks off when you lift or it gets too big.
 - **Too fast:** whipping the pick across skips over the surface and removes nothing.
-- **Too deep:** only the tip of the pick cuts clean sole. Extra passes pare it paler, then pink as a warning, then raw. A real gouge makes the horse flinch and cuts that hoof's pay by 15% (floor 40%). The frog is more sensitive.
+- **Too deep:** only the tip of the pick cuts clean sole. Extra passes pare it paler, then pink as a warning, then raw. A real gouge makes the horse flinch and leaves a sore spot, which you spray, powder and bandage before the animal goes; the medicine comes out of that hoof's pay, down to $0 at worst (Liam, Dec 28; it was 15% off, floor 40%). The frog is more sensitive.
 - **Neat trim:** a hoof finished with no gouge and little pink pays a small bonus.
 - **Pay:** per hoof, scaled by horse tier and upgrades. A full horse (four hooves) pays a bonus. (There is no reputation stat.)
 
@@ -285,7 +285,7 @@ Buying everything fits in a full run, with money to spare. The shop isn't bought
 
 - **Art on the back of the pint:** the carton's back should have its own art (not built yet), so turning the pint in your hand rewards a look.
 
-- **Mending boo-boos** (Liam, Dec 26; for later): when you hurt an animal, you have to fix up the sore spot, so there's more reason to be careful. How it works isn't designed yet.
+- **Mending boo-boos** (Liam, Dec 26): built Dec 28, see "Too deep" above.
 
 **After the ending (ideas, not built):**
 

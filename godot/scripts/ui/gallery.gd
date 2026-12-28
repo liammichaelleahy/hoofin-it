@@ -43,7 +43,7 @@ func _ready() -> void:
 		for k in kinds: Game.toast.emit(k)
 		await _wait(0.6)
 		await _shot("finds_" + kinds[0])
-	for line in ["fast", "hurt", "rare"]:
+	for line in ["fast", "pink", "rare"]:
 		Game.say_text(Game.LINES[line], 4000)
 		await _wait(1.7)
 		await _shot("hollis_" + line)

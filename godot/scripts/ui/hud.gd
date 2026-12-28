@@ -16,8 +16,10 @@ const Icon := preload("res://scripts/ui/icon.gd")
 const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui padding)
 # The day's goal (Liam, Dec 5): a slim bar under your money with "$80 / $120", in place of a clock
 # (barn only). Liam picked it over a line of text and a filling Head home button.
-const FLOAT_BRIGHT := {"": Color("fff6df"), "gold": Color("ffd23f"), "cool": Color("7fe3ff"), "bad": Color("ff7a66")}     # the painted look's
-const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6")}
+const FLOAT_BRIGHT := {"": Color("fff6df"), "gold": Color("ffd23f"), "cool": Color("7fe3ff"), "bad": Color("ff7a66"), "cost": Color("ff4438")}     # the painted look's
+const PAID_LIFE := 2.3        # seconds a hoof's pay stays up when there's medicine to read under it
+const MEDICINE_LINES := 4     # at most this many lines of it
+const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6"), "cost": Color("ff6a58")}
 
 signal menu_pressed
 
@@ -68,6 +70,7 @@ func _ready() -> void:
 	Game.hint.connect(_on_hint)
 	Game.toast.connect(_on_toast)
 	Game.float_text.connect(_on_float)
+	Game.paid.connect(_on_paid)
 	Game.actions.connect(set_actions)
 	refresh()
 
@@ -348,6 +351,20 @@ func _on_toast(text: String) -> void:
 
 # ---------- floating numbers (demo: floatText) ----------
 
+func _on_paid(text: String, kind: String, medicine: int, spots: int, world_pos: Vector3) -> void:
+	_on_float(text, world_pos, kind)
+	if spots == 0: return
+	floaters[-1].life = PAID_LIFE
+	# the medicine under it, a line for each sore spot. A real mess is added up on the last line.
+	var lines := mini(spots, MEDICINE_LINES)
+	for n in lines:
+		var more := spots - lines + 1 if n == lines - 1 else 1
+		_on_float("-$%d medicine" % (medicine * more) + (" ×%d" % more if more > 1 else ""), world_pos, "cost")
+		var f: Dictionary = floaters[-1]
+		f.at.y += 34.0 * (n + 1)
+		f.life = PAID_LIFE
+		f.wait = 0.22 * (n + 1)
+
 func _on_float(text: String, world_pos: Vector3, kind: String) -> void:
 	var at := size * 0.5
 	var cam := get_viewport().get_camera_3d()
@@ -390,14 +407,16 @@ func _animate_floats(dt: float) -> void:
 	for i in range(floaters.size() - 1, -1, -1):
 		var f: Dictionary = floaters[i]
 		f.t += dt
-		var k := minf(1.0, f.t / 1.4)
+		var life: float = f.get("life", 1.4)
+		var k := minf(1.0, f.t / life)
 		var l: Label = f.node
 		var rise := 8.0 - 78.0 * (1.0 - pow(1.0 - k, 3))
 		l.size = Vector2.ZERO
 		l.position = (f.at - l.size * 0.5 + Vector2(0, rise)).round()
 		l.modulate.a = k / 0.12 if k < 0.12 else 1.0 - (k - 0.12) / 0.88
 		if Look.painted(): l.modulate.a = minf(1.0, minf(k / 0.06, (1.0 - k) / 0.3))     # it holds, then goes
-		if f.t > 1.5:
+		if f.t < f.get("wait", 0.0): l.modulate.a = 0.0       # its turn hasn't come
+		if f.t > life + 0.1:
 			l.queue_free()
 			floaters.remove_at(i)
 

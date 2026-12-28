@@ -118,6 +118,13 @@ var stack: Array = Mud.DEFAULT     # this animal's mud materials, top first (fro
 var mud0 := 0                # mud points at the start
 var mud := 0                 # mud points left
 var hurt := 0                # times the horse was hurt on this hoof (each costs 15% of the pay)
+var wounds := []             # the sore spots: {k: the grid point to treat, at: the same as a Vector2} (phases/mend.gd)
+var sore := PackedFloat32Array()   # 0..1: how raw this point is, and how much green spray
+var mist := PackedFloat32Array()   # and powder is on it. Only looked at when there are wounds.
+var dust := PackedFloat32Array()
+const MINT := Color("61ffd8")      # the spray (Liam, Dec 28: close to the one in Nate the Hoof Guy's videos)
+const POWDER := Color("fffaf0")
+const WOUND_IN := [9.0, 17.0]      # a sore spot is at least this far from the wall; further with a shoe to clear
 var pink := 0                # strokes that thinned the sole to pink (3 or more = not a neat job)
 
 var leg_mat: StandardMaterial3D
@@ -934,6 +941,8 @@ func setup_mud() -> void:
 		if randf() < 0.8: blobs.append([s[0] + randf_range(-10, 10), s[1] + randf_range(-10, 10), randf_range(26, 46)])
 	blobs.append([150, 192, 36])
 	mud0 = 0; hurt = 0; pink = 0
+	wounds.clear()
+	for a in [sore, mist, dust]: a.resize(N * N); a.fill(0.0)
 	blocked.fill(0); crack.fill(0); smear.fill(0)
 	var extra: int = Game.sole_extra()
 	for j in N:
@@ -1076,6 +1085,16 @@ func vertex_look(k: int) -> void:
 		elif S < st:
 			c = COL.frogPared if frog[k] else COL.pared.lerp(COL.bar, bar[k] * 0.5)
 		else: c = clean_color(k)
+		if L == 0 and not wounds.is_empty():
+			# a sore spot: raw in the middle, tender round it. Then the green spray on it, and the powder on that
+			var h := fposmod(sin(k * 12.9898) * 43758.5453, 1.0)
+			if sore[k] > 0.0: c = c.lerp(COL.raw if sore[k] > 0.6 else COL.pink, 0.9)
+			if mist[k] > 0.0:
+				c = c.lerp(MINT, clampf(mist[k] * 1.2 - h * 0.3, 0.0, 0.88))
+				wet = 0.6 * mist[k]
+			if dust[k] > h * 0.8 + 0.1:
+				c = c.lerp(POWDER, 0.92)
+				z += 0.003; wet = 0.0
 	var jt := lerpf(1.0, jit[k], 0.5) * (maxf(0.62, 1.0 + base[k] * 5.5) if inside[k] else 1.0)
 	_h[k] = z if inside[k] else 9.0
 	_col[k] = Color(c.r * jt, c.g * jt, c.b * jt)
@@ -1293,6 +1312,55 @@ func tap_at(ci: float, cj: float) -> Dictionary:
 			vertex_look(k)
 	if out.hit: _dirty = true
 	return out
+
+## The animal was hurt here: a raw scrape. It runs in from the wall if it has to, so there's always a part of
+## it that the shoe won't cover.
+func add_wound(ci: float, cj: float) -> void:
+	var from := Vector2(ci, cj)
+	var mid := Vector2.INF                 # the middle of the claw it's on
+	for c in claws:
+		var m := Vector2((c.c.x - 30.0) / 240.0, (c.c.y - 28.0) / 246.0) * (N - 1)
+		if m.distance_to(from) < mid.distance_to(from): mid = m
+	var to := from
+	for n in 60:
+		var k := roundi(to.y) * N + roundi(to.x)
+		if inside[k] and wall_d[k] >= WOUND_IN[1 if Game.animal().shod else 0]: break
+		to = to.move_toward(mid, 1.0)
+	wounds.append({"k": roundi(to.y) * N + roundi(to.x), "at": to})
+	for k in N * N:
+		if not inside[k]: continue
+		var p := Vector2(k % N, k / N)
+		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, from, to)) + (jit[k] - 0.98) * 18.0
+		if d < 6.5: sore[k] = maxf(sore[k], 1.0 if d < 3.4 and p.distance_to(to) < 7.0 else 0.5)
+	refresh_all()
+
+const SPOT_R := 7.0            # how big a sore spot is to treat, in grid points
+
+## How much of sore spot n has spray (or powder) on it, 0..1
+func covered(n: int, powder: bool) -> float:
+	var a := dust if powder else mist
+	var at: Vector2 = wounds[n].at
+	var sum := 0.0; var all := 0
+	for j in range(floori(at.y - SPOT_R), ceili(at.y + SPOT_R) + 1):
+		for i in range(floori(at.x - SPOT_R), ceili(at.x + SPOT_R) + 1):
+			if i < 0 or j < 0 or i >= N or j >= N or not inside[j * N + i] or at.distance_to(Vector2(i, j)) > SPOT_R: continue
+			all += 1
+			sum += minf(1.0, a[j * N + i])
+	return sum / maxi(1, all)
+
+## Spray (or powder) lands round (ci, cj): thick in the middle, speckled at the edge
+func dust_disc(ci: float, cj: float, R: float, amt: float, powder: bool) -> void:
+	for j in range(maxi(0, floori(cj - R)), mini(N - 1, ceili(cj + R)) + 1):
+		for i in range(maxi(0, floori(ci - R)), mini(N - 1, ceili(ci + R)) + 1):
+			var k := j * N + i
+			if not inside[k]: continue
+			var d := Vector2(i - ci, j - cj).length() / R
+			if d > 1.0 or randf() < d * d * 0.9: continue
+			var add := amt * (1.25 - 0.6 * d) * randf_range(0.6, 1.4)
+			if powder: dust[k] = minf(1.0, dust[k] + add)
+			else: mist[k] = minf(1.0, mist[k] + add)
+			vertex_look(k)
+	_dirty = true
 
 ## Where a grid point is in the world, just above the mud
 func at_grid(k: int) -> Vector3:

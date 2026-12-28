@@ -80,7 +80,7 @@ func on_input(e: InputEvent) -> bool:
 ## The tweezers can be used now: from scraping until the last nail is in
 ## (Liam, Dec 1: anything still bare can be pulled right up to then), hoof not finished
 func usable() -> bool:
-	return barn.phase in ["pick", "wipe", "trim", "shoeOn"] and not barn.done
+	return (barn.phase in ["pick", "wipe", "trim", "shoeOn"] or barn.phase == "mend" and barn.phases.mend.step < 2) and not barn.done
 
 func _in_hand(mouse: Vector2) -> bool:
 	if look == 0: return not barn.down and nearest(mouse) != null
@@ -112,6 +112,7 @@ func _show_at(mouse: Vector2) -> void:
 	if rag: rag.visible = false
 	if barn.phase == "trim": barn.phases.trim.hide_tools()
 	if barn.phase == "shoeOn": barn.phases.shoeOn.hammer.visible = false
+	barn.phases.mend.hide_tools()
 
 func _hide() -> void:
 	if model: model.visible = false

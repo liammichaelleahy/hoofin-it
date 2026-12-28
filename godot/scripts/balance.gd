@@ -30,6 +30,7 @@ const SECS := {
 	"rag": 5.0,
 	"trim": [16.0, 11.0, 6.0],                # the three trimming tiers
 	"shoe_on": {3: 15.0, 2: 10.0, 1: 5.0},    # by how many hits a nail takes
+	"mend": 9.0,                              # spray, powder and bandage, if you slipped
 	"between": 4.0,                           # the hoof swings away, the next one comes in
 	"tug": 4.0,                               # pulling out a find or a stone
 	"evening": 120.0,                         # the kitchen: spend the points, eat the pint
@@ -293,9 +294,11 @@ func _hoof() -> float:
 		t += SECS.shoe_off + on
 	t += _stuck_secs(h, false)
 	var hurt := 1.0
-	if randf() < HURT_CHANCE * (1.0 - Game.mix.crunch / 3.0): hurt = 1.0 - h.get("hurt_cost", 0.15)
+	var sore: bool = randf() < HURT_CHANCE * (1.0 - Game.mix.crunch / 3.0)
+	if sore: t += SECS.mend
 	elif not crunch_try.is_empty() and Game.mix.crunch > 0: hurt = 1.0 + crunch_try[Game.mix.crunch - 1]
-	var pay := roundi(h.pay * Game.level_pay(h.breed) * _swirl_pay() * hurt) + (4 if randf() < NEAT_CHANCE else 0)
+	var pay := roundi(h.pay * Game.level_pay(h.breed) * _swirl_pay() * hurt) + (4 if not sore and randf() < NEAT_CHANCE else 0)
+	if sore: pay = maxi(0, pay - Game.med_cost(h, pay))
 	if randf() < Game.rules.FIND_CHANCE:
 		t += SECS.tug
 		pay += roundi(Game.FINDS[Finds.roll()].v * find_x[Game.act() - 1])

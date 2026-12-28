@@ -31,6 +31,7 @@ const StuckScript := preload("res://scripts/barn/stuck.gd")
 const BarnSounds := preload("res://scripts/barn/barn_sounds.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
 const DayTalk := preload("res://scripts/ui/day_talk.gd")
+const MendScript := preload("res://scripts/phases/mend.gd")
 const GoldenScript := preload("res://scripts/barn/golden.gd")
 const BarnSet := preload("res://scripts/barn/barn_set.gd")
 
@@ -121,6 +122,9 @@ func _ready() -> void:
 	tweezers.name = "Tweezers"
 	tweezers.barn = self
 	add_child(tweezers)
+	phases["mend"] = MendScript.new()         # patching up a sore spot, if you hurt the animal
+	phases.mend.name = "Mend"
+	$Phases.add_child(phases.mend)
 	for ph in phases.values(): ph.barn = self
 	Game.scene = "barn"
 	_test_args()
@@ -141,6 +145,7 @@ func _ready() -> void:
 	if "--moose-test" in OS.get_cmdline_user_args(): _moose_test()
 	if "--finds-gallery" in OS.get_cmdline_user_args(): _finds_gallery()
 	if "--golden-test" in OS.get_cmdline_user_args(): _golden_test()
+	if "--mend-test" in OS.get_cmdline_user_args(): add_child(preload("res://scripts/test_mend.gd").new())
 	if "--carrot-test" in OS.get_cmdline_user_args(): carrots.run_test()
 	if "--keepsake-test" in OS.get_cmdline_user_args(): keepsakes.run_test()
 	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
@@ -229,11 +234,13 @@ func finish_hoof() -> void:
 	Game.hint.emit("")
 	var h: Dictionary = Game.animal()
 	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
-	var pay := roundi(h.pay * pay_mult() * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if neat else 0)
-	Game.add_coins(pay)
+	var pay := roundi(h.pay * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if neat else 0)
+	var medicine := Game.med_cost(h, pay)      # for each sore spot; the pay never goes below $0 (Liam, Dec 28)
+	Game.add_coins(maxi(0, pay - medicine * hoof.hurt))
+	if hoof.hurt > 0: Game.teach("medicine")
 	Game.count_hoof(h.breed)
 	Sfx.play("coin")
-	Game.float_text.emit("+$%d" % pay + (" · neat trim" if neat else ""), hoof.global_position + Vector3(0, 0.1, 0.3), "gold" if neat else "")
+	Game.paid.emit("+$%d" % pay + (" · neat trim" if neat else ""), "gold" if neat else "", medicine, hoof.hurt, hoof.global_position + Vector3(0, 0.1, 0.3))
 	# Move on to the next hoof's animal right away, so if you head home now,
 	# tomorrow starts on the next one, not this one again. The hoof on screen keeps its look until
 	# it swings away (next_hoof calls set_horse).
@@ -243,7 +250,7 @@ func finish_hoof() -> void:
 	Game.changed.emit()
 	later(0.5, keepsakes.hoof_done)      # a new animal's thank-you turns up on the wall
 	Game.autosave()           # saves after every hoof, so quitting mid-day loses nothing (Dec 5)
-	later(1.3, func():
+	later(1.3 if hoof.hurt == 0 else 1.9, func():       # (a moment longer to read what the medicine cost)
 		if Game.golden_found: return       # the golden nail's moment has taken over
 		if Game.home_time(): _off_home()
 		else: next_hoof())
@@ -514,7 +521,7 @@ func _move(mouse: Vector2) -> void:
 		Game.say("frog" if out.frog else "pink")
 	if stroke_raw >= 5 and not stroke_hurt:
 		stroke_hurt = true
-		hurt_horse(h.point)
+		hurt_horse(h.point, h.ci, h.cj)
 	# scraped it all in one go: no rag needed. Otherwise the rag waits until you let go.
 	if phase == "pick" and hoof.mud <= maxi(2, int(hoof.mud0 * 0.002)):
 		break_chunk(false)
@@ -532,13 +539,19 @@ func _flutter(at: Vector3) -> void:
 		spawn_crumb(at + Vector3(randf_range(-0.04, 0.04), randf_range(-0.02, 0.04), 0.02),
 			Vector3(randf_range(-0.7, 0.7), randf_range(0.4, 1.1), randf_range(0.2, 0.6)), feather_mat, randf_range(1.2, 2.0))
 
-## Scraped the sole raw: the horse winces and jerks its hoof, and this hoof pays 15% less.
-## The stroke ends there (demo hurtHorse)
-func hurt_horse(at: Vector3) -> void:
+## A sore spot at this point of the sole: it needs patching up before the animal goes (phases/mend.gd)
+func add_sore(ci: float, cj: float) -> void:
 	hoof.hurt += 1
+	hoof.add_wound(ci, cj)
+	if not "mend" in order: order = order + ["mend"]
+
+## Scraped the sole raw: the horse winces and jerks its hoof, and you'll have to patch it up, medicine and
+## all (Liam, Dec 28; before that the hoof just paid 15% less). The stroke ends there (demo hurtHorse)
+func hurt_horse(at: Vector3, ci: float, cj: float) -> void:
+	add_sore(ci, cj)
 	BarnSounds.wince()
-	Game.say("hurt")
-	Game.float_text.emit("Ouch! Pay ×%.1f" % pay_mult(), at, "bad")
+	Game.teach("hurt")
+	Game.float_text.emit("Ouch!", at, "bad")
 	shake = 0.35 * Game.animal().get("hurt_shake", 1.0)    # the minotaur stamps hard (Liam, Dec 13)
 	var rx: float = hoof.rotation.x
 	hoof_moving += 1
@@ -559,12 +572,6 @@ func _rag_if_ready() -> void:
 	break_chunk(false)
 	next_phase()
 
-
-# ---------- pay ----------
-
-## 15% less pay for each time the horse was hurt on this hoof, never below 40% (demo payMult)
-func pay_mult() -> float:
-	return maxf(0.4, 1.0 - Game.animal().get("hurt_cost", 0.15) * hoof.hurt)
 
 # ---------- the chunk on the pick ----------
 

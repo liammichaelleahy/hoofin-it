@@ -188,6 +188,12 @@ const FIND_ODDS := [[1.0], [0.5, 0.5], [0.2, 0.3, 0.5], [0.05, 0.15, 0.3, 0.5]]
 const SWIRL_PAY := [0.6, 1.2, 1.8]
 const CRUNCH_SOLE := [1, 2, 3]
 
+# Hurt an animal and the medicine comes out of that hoof's pay, once for each sore spot (Liam, Dec 28), down to
+# $0 at worst. A spot costs this share of what the hoof pays ("hurt_cost" on an animal changes it: the minotaur's
+# is dearer), and at least this many dollars.
+const MEDICINE := 0.15
+const MEDICINE_MIN := 3
+
 # everything Old Hollis says while you work (his start-of-day talks are below)
 # (Each is said once a run, the first time it happens: Liam, Dec 26, "he doesn't need to talk unless there's a new
 # thing". He isn't in the shop on opening day: Liam, Dec 27.)
@@ -198,7 +204,6 @@ const LINES := {
 	"fast": "Slow down.",
 	"pink": "Easy, that sole's thin.",
 	"frog": "Mind the frog.",
-	"hurt": "Whoa! That comes out of your pay.",
 }
 
 # What Hollis teaches, once a run each, the first time you meet it (Game.teach; Liam, Dec 26: "more tutorial and
@@ -216,6 +221,11 @@ const LESSONS := {
 	"arrow": "Broken arrows. Pull each one straight out along its shaft.",
 	"mushroom": "That moss grows back while its mushrooms are in. Pluck them first.",
 	"barnacle": "Barnacles. Tap them with the pick to knock them off.",
+	"hurt": "Easy! You got a sore spot. It happens. Finish the hoof, and then we'll patch it up.",
+	"step_spray": "Now for that sore spot. Spray it till it's good and green. That gets it clean.",
+	"step_powder": "Powder next. That keeps it dry.",
+	"step_wrap": "Last, the bandage. Drag it back and forth across the hoof.",
+	"medicine": "Good as new. The medicine comes out of what that hoof pays, so easy does it.",
 	"rasp": "That's a rasp. Hold it down and file back and forth. Whatever glows still needs a pass.",
 	"keepsake": "Well, look at that. Do right by an animal, and its folks leave you a little something for the barn.",
 	"electric": "Hold it down and glide around the wall. It does the hard part.",
