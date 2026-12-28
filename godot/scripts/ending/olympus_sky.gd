@@ -3,7 +3,8 @@ extends "res://scripts/ending/olympus.gd"
 ## mechanics you've been using. You pop out the old stars, scrape off the stardust, pull out an asteroid belt, then
 ## hammer in the new stars. You grab your divine tools from that table beforehand."
 ## Liam's notes on it, also Dec 27: no tool names on the table, six stars like every horseshoe's six nails, the hammer
-## goes where your hand goes, one hit a nail, and it all just looks like the night sky.
+## goes where your hand goes, one hit a nail, and it all just looks like the night sky. Then: the stars and dust are up
+## there before the camera is, you clear every bit of the dust yourself, and the nails face you.
 ## The details (which tools, the words, how long it takes) are Claude's stand-ins.
 ## The first go is olympus.gd, which this builds on (the rise, the temple, the sky); the scene viewer flips
 ## between them (Game.olympus_old).
@@ -27,14 +28,15 @@ const FAR := 1.95                          # how far off the patch is, like the 
 const SIZE := 1.9                          # the patch's square, in the hoof's units
 const GRID := 114                          # the dust's points each way
 const SWEEP := 0.17                        # how wide the trident clears
-const ENOUGH := 0.05                       # this little left blows away by itself
+const WISP := 10.0                         # a cut-off bit of dust smaller than this (in dust points) blows away by itself
 const STAR_NEED := 105.0                   # pixels of drag to pull an old star (a find in the barn takes 120)
 const BELT_NEED := 330.0                   # ... and the whole asteroid belt
 const NEAR := 0.055                        # how close the hammer must land, as a share of the screen's height (as in the barn)
 const DEEP := {"top": Color("080a24"), "horizon": Color("28357c"), "low": Color("0e1230")}      # the night sky
 const GROW := 10.0
 const GOLDEN := Color(1.18, 0.86, 0.36)     # the pincers' steel, turned to gold
-const NAIL_AXIS := Vector3(0.36, 0.40, 0.84)      # the star nails lean up and to the right, toward the hammer
+const NAIL_BOW := 0.0                      # the star nails point straight at you (being near, they already look bowed out a touch, left ones left and right ones right); more leans them out further
+const LAST_BIT := 700                      # with fewer points of dust than this left, what's left shines brighter
 const NAIL_OUT := [0.17, 0.012]            # how far a star's head stands off the sky, before and after its one hit
 const HOLES := [-30, 10, 50, 130, 170, 210]              # round the shoe, three a side like every shoe in the barn
 const OLD_AT := [Vector2(-0.33, 0.30), Vector2(0.06, 0.40), Vector2(0.37, 0.20), Vector2(-0.12, 0.07), Vector2(-0.40, -0.14), Vector2(0.22, -0.24)]
@@ -50,7 +52,12 @@ var patch: ShaderMaterial
 var dust := PackedFloat32Array()  # how thick the stardust is at each point, 0..1
 var dust_im: Image
 var dust_tex: ImageTexture
-var dust_first := 1.0
+var dust_left := GRID * GRID                # points of dust still there, but for the wisps
+var wisps := {}                   # points of cut-off scraps, blowing away
+var next_look := 0.0              # when to look for scraps again ...
+var look_due := false             # ... if any dust has gone since the last look
+var last_bit := 0.0               # 0..1: how much the last of it shines
+var dust_gone := false            # all clear: the next step comes when you lift the mouse
 var dust_dirty := false
 var trident: Node3D
 var pincers: Node3D
@@ -155,21 +162,25 @@ func _climb() -> void:
 	_build_stars()
 	_build_work()
 	voice.anchor_top = 0.93; voice.anchor_bottom = 0.93
+	# the sky you'll work on is up there from the start, ten times bigger and ten times further off; from where you
+	# end up it looks just the same as close by, so it can be swapped for the near one unseen
+	_hang(GROW)
+	work.visible = true
 	var path := [cur_pos, Vector3(0, 1.95, 4.6), Vector3(0, 3.2, 9.6), WORK_CAM]
 	var look := [cur_look, Vector3(0, 1.8, 0), Vector3(0, 4.2, -2.0), WORK_CAM + _ahead_dir() * 14.0]
 	tw.tween(5.6, func(k: float):
 		var e := Geo.ease_in_out(k)
 		cur_pos = catmull(path, e)
 		cur_look = catmull(look, e)
-		_night(e),
+		_night(smoothstep(0.0, 0.5, e)),               # night has fallen before you look up
 		func():
-			work.visible = true
-			Sfx.play("grit_dust", 0.8, 0.6)
-			tw.tween(1.2, func(k: float): patch.set_shader_parameter("fade", k))
-			for i in old.size(): tw.later(0.5 + i * 0.12, func():
-				Sfx.play("k_clink", 0.35, 0.7 + i * 0.05)
-				tw.tween(0.3, func(k: float): old[i].node.scale = Vector3.ONE * Geo.ease_out(k)))
-			tw.later(1.5, _begin.bind("oldstars")))
+			_hang(1.0)
+			tw.later(0.3, _begin.bind("oldstars")))
+
+## Hang the patch this many times bigger and further off (from WORK_CAM it always looks the same)
+func _hang(times: float) -> void:
+	work.basis = Basis(Vector3.RIGHT, PITCH).scaled(Vector3.ONE * times)
+	work.position = WORK_CAM + (_ahead_dir() * FAR + Basis(Vector3.RIGHT, PITCH).y * 0.045) * times
 
 static func _ahead_dir() -> Vector3:
 	return Vector3(0, sin(PITCH), -cos(PITCH))
@@ -186,6 +197,7 @@ func _night(e: float) -> void:
 	sun.light_color = Color("ffe2b0").lerp(Color("ffdfae"), e)
 	sun.light_energy = 1.25 * (1 - 0.45 * e)
 	for s in stars: s.a = e * s.bright
+	if patch: patch.set_shader_parameter("fade", e)
 
 ## The big stars, smaller and dimmer where you'll be working so they don't get mixed up with yours
 func _build_stars() -> void:
@@ -205,22 +217,18 @@ func _begin(what: String) -> void:
 func _build_work() -> void:
 	work = Node3D.new()
 	add_child(work)
-	work.basis = Basis(Vector3.RIGHT, PITCH)
-	work.position = WORK_CAM + _ahead_dir() * FAR + work.basis.y * 0.045
+	_hang(1.0)
 	work.visible = false
 	var rng := RandomNumberGenerator.new(); rng.seed = 5
-	# a soft bank of the Milky Way, thinning out to nothing all round, lying the way the asteroid belt does
+	# a thin, roundish cloud of stardust, soft at the rim. Anything too faint to see is left out, so none of it hides
 	var noise := FastNoiseLite.new(); noise.seed = 4; noise.frequency = 0.035
 	dust.resize(GRID * GRID)
-	dust_first = 0.0
 	for j in GRID:
 		for i in GRID:
 			var p := _spot(i, j)
-			var q := (p + Vector2(0, 0.03)).rotated(0.45)
-			var out := Vector2(q.x / 0.88, q.y / 0.56).length() + noise.get_noise_2d(i, j) * 0.38
-			var k := j * GRID + i
-			dust[k] = smoothstep(1.0, 0.45, out)
-			dust_first += dust[k]
+			var out := Vector2(p.x / 0.74, (p.y - 0.01) / 0.64).length() + noise.get_noise_2d(i, j) * 0.13
+			var thick := smoothstep(1.0, 0.45, out)
+			dust[j * GRID + i] = thick if thick > 0.2 else 0.0
 	dust_im = Image.create(GRID, GRID, false, Image.FORMAT_R8)
 	dust_tex = ImageTexture.create_from_image(dust_im)
 	_paint_dust()
@@ -246,7 +254,6 @@ func _build_work() -> void:
 		var g := Geo.group(work)
 		g.position = Vector3(at.x, at.y, 0.035)
 		g.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3), rng.randf() * TAU)
-		g.scale = Vector3.ONE * 0.001
 		var mi: MeshInstance3D = make.call("old_star", {"glow": Color(0.10, 0.06, 0.12)})
 		mi.basis = face.scaled(Vector3.ONE * rng.randf_range(1.0, 1.25))
 		g.add_child(mi)
@@ -269,7 +276,7 @@ func _build_work() -> void:
 		var w := deg_to_rad(a + 180.0)
 		var root := Geo.group(work)
 		root.position = Vector3(cos(w) * 0.40, sin(w) * 0.40 * 1.15 + 0.02, 0.0)
-		root.quaternion = Quaternion(Vector3.UP, NAIL_AXIS.normalized())
+		root.quaternion = Quaternion(Vector3.UP, Vector3(NAIL_BOW * signf(root.position.x), 0, 1).normalized())
 		root.visible = false
 		var shank: MeshInstance3D = make.call("star_shank", {"glow": Color(0.30, 0.19, 0.05)})
 		var head: MeshInstance3D = make.call("star_head", {"glow": Color(0.30, 0.20, 0.04)})
@@ -462,6 +469,7 @@ func _sweep(to: Vector2) -> void:
 				if d >= 1.0: continue
 				var take_off := minf(dust[k], 1.5 * (1.0 - d * d))
 				dust[k] -= take_off
+				if dust[k] < 0.15: dust[k] = 0.0          # no film left behind that you can't see
 				got += take_off
 	if got <= 0.0: return
 	dust_dirty = true
@@ -473,26 +481,63 @@ func _sweep(to: Vector2) -> void:
 			magic.bit(MagicScript.DOT, at + _any3(0.09), Vector3(randf_range(-0.7, 0.7), randf_range(0.1, 0.8), 0.2), [Color("e8ecff"), Color("a9b6ea"), Color("7585cc"), Color("4a59a4")].pick_random(),
 				randf_range(0.012, 0.03), randf_range(0.5, 0.9), 1.6)
 		if randf() < 0.5: magic.glitter(at, Color("dfe6ff"), 2, 0.10)
-	if _dust_left() < ENOUGH: _dust_done()
 
 static func _any3(r: float) -> Vector3:
 	return Vector3(randf_range(-r, r), randf_range(-r, r), 0)
 
-func _dust_left() -> float:
-	var n := 0.0
-	for d in dust: n += d
-	return n / dust_first
+## You clear all of it (Liam, Dec 27). Only a scrap that's been cut off, too small to spot, blows away by itself.
+## It never ends mid-stroke: the belt comes once it's all gone and you've lifted the mouse.
+func _dust_tick(dt: float) -> void:
+	for k in wisps.keys():
+		dust[k] = maxf(0.0, dust[k] - dt * 2.5)
+		dust_dirty = true
+		if dust[k] <= 0.0: wisps.erase(k)
+	next_look -= dt
+	if dust_dirty: look_due = true
+	if look_due and next_look <= 0.0:
+		look_due = false
+		next_look = 0.12
+		_find_wisps()
+	last_bit = move_toward(last_bit, 1.0 if dust_left < LAST_BIT and not look_due else last_bit, dt * 1.5)
+	patch.set_shader_parameter("last_bit", last_bit)
+	if look_due or dust_left > 0 or not wisps.is_empty(): return
+	if not dust_gone:
+		dust_gone = true
+		hush()
+		Sfx.play("ding", 0.6, 1.2)
+	if not down: _dust_done()
 
-## The last wisps blow away, and there's the belt
+## Go over the dust piece by piece (points that touch), and let the tiny pieces go
+func _find_wisps() -> void:
+	var seen := PackedByteArray(); seen.resize(GRID * GRID)
+	dust_left = 0
+	for k0 in GRID * GRID:
+		if dust[k0] <= 0.0 or seen[k0] or wisps.has(k0): continue
+		var piece := PackedInt32Array([k0]); seen[k0] = 1
+		var much := 0.0
+		var at := 0
+		while at < piece.size():
+			var k := piece[at]; at += 1
+			much += dust[k]
+			var i := k % GRID
+			for q in [k - 1 if i > 0 else -1, k + 1 if i < GRID - 1 else -1, k - GRID, k + GRID]:
+				if q < 0 or q >= GRID * GRID or seen[q] or dust[q] <= 0.0 or wisps.has(q): continue
+				seen[q] = 1
+				piece.append(q)
+		if much < WISP:
+			for k in piece: wisps[k] = true
+		else: dust_left += piece.size()
+
+## On to the belt (any dust still there goes: only when the scene viewer skips ahead)
 func _dust_done() -> void:
 	state = "wait"
 	last_p = Vector2.INF
-	Sfx.play("ding", 0.6, 1.2)
+	wisps.clear()
 	var was := dust.duplicate()
 	tw.tween(0.5, func(k: float):
 		for i in dust.size(): dust[i] = was[i] * (1.0 - k)
 		dust_dirty = true)
-	tw.later(1.1, _begin.bind("belt"))
+	tw.later(0.8, _begin.bind("belt"))
 
 # ---------- 3: the asteroid belt ----------
 
@@ -723,9 +768,10 @@ func _process(delta: float) -> void:
 			streaks.remove_at(i)
 	if work == null: return
 	next_streak -= dt
-	if next_streak <= 0.0 and work.visible:
+	if next_streak <= 0.0 and state != "climb":
 		next_streak = randf_range(5.0, 9.0)
 		_shoot()
+	if state == "dust": _dust_tick(dt)
 	if dust_dirty:
 		dust_dirty = false
 		_paint_dust()
@@ -860,9 +906,23 @@ func _self_test() -> void:
 		_send(mouse, true); _send(mouse, false)
 		await _wait(0.3)
 		if p.id == "trident": await _shot("b_table_taking")
-	await _wait(2.6)
-	await _shot("c_climb")
-	await _until("oldstars")
+	await _until("climb", 3.0)
+	while work == null: await get_tree().process_frame
+	# before any of the patch comes into view, the night, the dust and the old stars are all there already
+	var seen := false; var n_climb := 0
+	while state == "climb":
+		var room := get_viewport().get_visible_rect()
+		if not seen and (old.any(func(o): return not cam.is_position_behind(o.node.global_position) and room.has_point(cam.unproject_position(o.node.global_position)))
+				or [Vector3(0, -0.6, 0), Vector3(-0.5, -0.45, 0), Vector3(0.5, -0.45, 0)].any(func(p): return not cam.is_position_behind(work.to_global(p)) and room.has_point(_px(p)))):
+			seen = true
+			bad += check.call(work.visible and patch.get_shader_parameter("fade") >= 0.99 and old.all(func(o): return o.node.scale.x > 0.9), "the sky is all there as it comes into view (%.2f)" % patch.get_shader_parameter("fade"))
+			await _shot("c_climb_first")
+		if n_climb % 45 == 0: await _shot("c_climb_%d" % (n_climb / 45))
+		n_climb += 1
+		if cur_pos.distance_to(WORK_CAM) < 0.004 and work.scale.x > 2.0: await _shot("c_swap_before")
+		await get_tree().process_frame
+	bad += check.call(seen, "the sky comes into view on the way up")
+	await _shot("c_swap_after")
 	await _wait(0.8)
 	await _shot("d_old")
 	# too short a pull: it settles back
@@ -884,16 +944,34 @@ func _self_test() -> void:
 	await _shot("e_dust")
 	var row := 0
 	_send(_px(Vector3(-0.7, 0.6, 0))); _send(mouse, true)
-	while state == "dust" and row < 9:
-		var y := 0.55 - row * 0.15
+	while not dust_gone and row < 14:
+		var y := 0.62 - row * 0.11
 		for i in 16:
-			_send(_px(Vector3(lerpf(-0.7, 0.7, i / 15.0) * (1 if row % 2 == 0 else -1), y, 0)))
+			_send(_px(Vector3(lerpf(-0.85, 0.85, i / 15.0) * (1 if row % 2 == 0 else -1), y, 0)))
 			await get_tree().process_frame
-			if row == 3 and i == 9: await _shot("e_dust_half")
-			if state != "dust": break
+			if row == 5 and i == 9: await _shot("e_dust_half")
+			if row == 3 and i == 0:
+				# stop with most of it left, let go, and it all stays; a small cut-off scrap goes by itself
+				_send(mouse, false)
+				for k in dust.size(): if _spot(k % GRID, k / GRID).distance_to(Vector2(0, -0.42)) < 0.12 and _spot(k % GRID, k / GRID).distance_to(Vector2(0, -0.42)) > 0.025: dust[k] = 0.0
+				dust_dirty = true
+				var scrap := _dust_at(Vector3(0, -0.42, 0)); var big := _dust_at(Vector3(0.3, -0.2, 0))
+				await _wait(1.2)
+				bad += check.call(scrap > 0.1 and _dust_at(Vector3(0, -0.42, 0)) == 0.0, "a tiny cut-off scrap blows away")
+				bad += check.call(big > 0.1 and is_equal_approx(_dust_at(Vector3(0.3, -0.2, 0)), big) and state == "dust", "the rest waits for you")
+				_send(mouse, true)
+			if row == 8 and i == 3: await _shot("e_dust_last")
+			if row == 7 and i == 0:
+				var here := 0
+				for d in dust: if d > 0.0: here += 1
+				bad += check.call(here > 0 and state == "dust", "it doesn't finish early (%d points left)" % here)
 		row += 1
+	await _wait(1.0)
+	bad += check.call(dust_gone and Array(dust).max() <= 0.0, "every bit of the stardust clears, in %d sweeps" % row)
+	bad += check.call(state == "dust" and trident.visible, "nothing moves on while the mouse is still down")
 	_send(mouse, false)
-	bad += check.call(state != "dust", "the stardust clears in %d sweeps" % row)
+	await get_tree().process_frame; await get_tree().process_frame
+	bad += check.call(state != "dust", "lifting it goes on to the belt")
 	await _until("belt")
 	await _wait(0.8)
 	await _shot("f_belt")

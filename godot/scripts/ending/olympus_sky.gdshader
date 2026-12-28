@@ -1,5 +1,5 @@
 // What lies over the night sky while you work on it (ending/olympus_sky.gd). It's see-through: the sky itself is
-// look/pix_sky.gdshader. The stardust is a soft bank of the Milky Way in the night's own blues (dust_tex says how
+// look/pix_sky.gdshader. The stardust is a thin, round cloud in the night's own blues (dust_tex says how
 // thick, point by point); wiping it away leaves the clear sky. Then the faint outline of a horseshoe, which fills
 // with gold at the end. All in the game's painted pixels.
 shader_type spatial;
@@ -8,6 +8,7 @@ render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never, shadows_dis
 uniform sampler2D dust_tex : filter_linear, repeat_disable;   // r: how thick the dust is
 uniform float size = 1.9;          // how wide the square is, in the hoof's units
 uniform float fade = 0.0;          // 0 = not there yet, 1 = there
+uniform float last_bit = 0.0;      // 1 = only a little dust left: it shines so you can find it
 uniform float ghost = 0.0;         // the horseshoe's faint outline
 uniform float shoe = 0.0;          // 0..1: it fills with gold, from the toe up both sides
 uniform float settle = 0.0;        // the gold thins to a drawing behind the stars, as in an old star chart
@@ -32,8 +33,9 @@ void fragment() {
 	float lane = exp(-pow((b.y + 0.10 * sin(b.x * 5.0) - 0.02) * 9.0, 2.0)) * n1(b * 6.0 + 2.0);
 	float v = clamp(thick * (0.25 + 1.05 * m) - 0.42 * lane * thick, 0.0, 1.0);
 	v = floor(v * 7.0 + 0.5 + dith * 0.9) / 7.0;
-	vec3 c = v < 0.5 ? mix(vec3(0.018, 0.026, 0.120), vec3(0.075, 0.105, 0.330), v * 2.0) : mix(vec3(0.075, 0.105, 0.330), vec3(0.330, 0.390, 0.700), v * 2.0 - 1.0);
-	float a = floor(clamp(thick * 1.25, 0.0, 1.0) * 6.0 + 0.5 + dith * 0.95) / 6.0 * 0.94;
+	vec3 c = v < 0.5 ? mix(vec3(0.045, 0.062, 0.215), vec3(0.085, 0.115, 0.350), v * 2.0) : mix(vec3(0.085, 0.115, 0.350), vec3(0.300, 0.360, 0.660), v * 2.0 - 1.0);
+	float a = floor(clamp(thick * 1.15, 0.0, 1.0) * (0.16 + 0.62 * m) * (1.0 + 0.9 * last_bit) * 8.0 + 0.5 + dith * 0.95) / 8.0;      // thin enough to see the night through
+	c += vec3(0.10, 0.12, 0.16) * last_bit;
 	float s = h(cell);
 	if (s > 0.988 && thick > 0.15) { c += vec3(0.42, 0.46, 0.62) * (0.3 + 0.7 * h(cell + 5.0)); a = max(a, 0.6); }
 	// the horseshoe, open end up: a bar bent round, a groove along it
