@@ -271,7 +271,7 @@ static func hammer() -> Node3D:
 ## -Z); the nailer fires along -Y (Godot +Z) with its grip hanging down -Z (Godot -Y).
 static func _hammer_blender() -> Node3D:
 	var root := Node3D.new()
-	root.set_meta("swing_axis", Kit.TOOL_FACE)            # toward you: the side-on view
+	root.set_meta("swing_axis", Kit.strike_face())            # toward you: the side-on view
 	root.set_meta("swing", 0.0)
 	root.set_meta("bodies", [])
 	root.set_meta("tier", 0)
@@ -281,7 +281,7 @@ static func _hammer_blender() -> Node3D:
 		var pivots := []
 		for spec in HAMMERS[act - 1]:
 			# hammers: head up the model's Y, handle down its -Z; nailers: grip down its -Y
-			var b := Kit.posed(spec.face, spec.scale)
+			var b := Kit.posed_strike(spec.face, spec.scale)
 			var h: Vector3 = spec.hand
 			var hand := b * (Vector3(h.x, h.z, -h.y) * 0.01)   # Blender cm -> Godot metres, then into the hand
 			var pivot := Node3D.new()

@@ -19,6 +19,9 @@ const TOOL_ANGLE := 40.0
 const TOOL_ROLL := 0.45
 const TOOL_DIR := Vector3(0.766044, -0.642788, 0.0)      # the handle's direction: cos and -sin of TOOL_ANGLE
 const TOOL_FACE := Vector3(-0.263778, -0.314358, 0.911922) # the side that faces you: (0,0,1) + TOOL_ROLL * (TOOL_DIR x (0,0,1)), normalized
+# The hammers and nailers lean in more, so they strike into the hoof and not across it (Liam, Dec 28)
+const STRIKE_ROLL := 1.25  # as TOOL_ROLL: about 51 degrees, where the rest have 24
+const STRIKE_LIFT := 0.3   # and the end of the handle comes up toward you, in radians
 const TOOL_Z_CLIP := 0.2   # hand tools are drawn squeezed toward the camera so they never sink into the hoof
 
 ## A Blender tool's turn in the hand. All of them have their working point at the origin and their
@@ -26,7 +29,20 @@ const TOOL_Z_CLIP := 0.2   # hand tools are drawn squeezed toward the camera so 
 ## "x" (hooks, knives, hammers), "y" (flat working ends: loop knife, nippers, rasp, trimmer),
 ## "-y" (the grinder, held turned over), "grip" (the nailer: its grip hangs along -Y instead).
 static func posed(face: String, s: float) -> Basis:
-	var h := TOOL_DIR; var u := TOOL_FACE
+	return _pose(face, s, TOOL_DIR, TOOL_FACE)
+
+## The same for a tool that strikes: the hammers and nailers
+static func posed_strike(face: String, s: float) -> Basis:
+	return _pose(face, s, strike_turn() * TOOL_DIR, strike_face())
+
+## The side of a hammer that faces you. The tap swings about it.
+static func strike_face() -> Vector3:
+	return strike_turn() * (Vector3(0, 0, 1) + STRIKE_ROLL * TOOL_DIR.cross(Vector3(0, 0, 1))).normalized()
+
+static func strike_turn() -> Basis:
+	return Basis(TOOL_DIR.cross(Vector3(0, 0, 1)).normalized(), STRIKE_LIFT)
+
+static func _pose(face: String, s: float, h: Vector3, u: Vector3) -> Basis:
 	var x: Vector3; var y: Vector3; var z: Vector3
 	match face:
 		"x": x = u; z = -h; y = z.cross(x)

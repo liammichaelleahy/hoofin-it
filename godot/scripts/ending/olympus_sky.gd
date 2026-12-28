@@ -293,7 +293,7 @@ func _build_work() -> void:
 		m.set_shader_parameter("tint", GOLDEN)
 		mi.set_surface_override_material(0, m)
 	hammer_tool = Node3D.new(); cam.add_child(hammer_tool)
-	var b := Kit.posed("x", 1.45)
+	var b := Kit.posed_strike("x", 1.45)
 	var hand := b * Vector3(0, 0.065, -0.21)
 	hammer_pivot = Node3D.new(); hammer_tool.add_child(hammer_pivot)
 	hammer_pivot.position = hand
@@ -791,7 +791,7 @@ func _process(delta: float) -> void:
 	# the hammer comes down and lifts again (the barn's swing)
 	swing = maxf(0.0, swing - dt)
 	var t := 1.0 - swing / 0.16
-	hammer_pivot.basis = Basis(Kit.TOOL_FACE, -0.24 * (1.0 - t / 0.3 if t < 0.3 else minf(1.0, (t - 0.3) / 0.7)))
+	hammer_pivot.basis = Basis(Kit.strike_face(), -0.24 * (1.0 - t / 0.3 if t < 0.3 else minf(1.0, (t - 0.3) / 0.7)))
 	Pulloffs.anim(pincers, dt)
 	_show_tools()
 	if trident.visible:

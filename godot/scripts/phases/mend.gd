@@ -403,8 +403,8 @@ func _build() -> void:
 		barn.cam.add_child(root)
 		tools.append(root)
 	trigger = tools[0].find_child("trigger", true, false)
-	tools[0].rotation = Vector3(0.12, 0.35, 0.22)         # nozzle down and to the left, a little into the hoof
-	tools[1].rotation = Vector3(-0.35, 0, 2.25)           # tipped over
+	tools[0].rotation = Vector3(-0.2, -0.65, 0.2)         # nozzle to the left and in, at the hoof, not out at you (Liam)
+	tools[1].rotation = Vector3(0.6, 0, 2.25)             # tipped over, lid in toward the hoof
 	tools[2].rotation.x = 0.5                             # so you can see it's a roll
 
 ## Straight to the end, for the scene viewer: treated and bandaged, and it stays there
