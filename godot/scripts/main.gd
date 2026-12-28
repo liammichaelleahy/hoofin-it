@@ -324,7 +324,7 @@ func _goto(name: String) -> void:
 	if name in ["barn", "kitchen", "ending", "olympus"]: Game.scene = name
 	hud.set_actions([])
 	hud.on_scene(name)
-	var path := "res://scenes/%s.tscn" % ("olympus_sky" if name == "olympus" and not Game.olympus_old else name)
+	var path := "res://scenes/%s.tscn" % ("olympus_sky" if name == "olympus" else name)
 	if ResourceLoader.exists(path):
 		var packed: PackedScene = load(path)
 		world.add_child(packed.instantiate())

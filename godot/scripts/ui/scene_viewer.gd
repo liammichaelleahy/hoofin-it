@@ -21,7 +21,6 @@ const WIDE := 328.0                # the panel's width
 const SEED := 1234                 # the same mud every time
 const PLACES := [["barn", "Barn"], ["kitchen", "Kitchen"], ["ending", "Shop"], ["olympus", "Olympus"], ["cards", "Title and cards"], ["finds", "Finds"]]
 const STEPS := [["shoe", "Old shoe"], ["muddy", "Muddy"], ["half", "Half clean"], ["rag", "Rag"], ["trim", "Trimming"], ["nail", "New shoe"], ["done", "Finished"], ["golden", "Golden nail"]]
-const OLD_OLYMPUS := [["rise", "Rising up"], ["anvil", "At the anvil"], ["stars", "The stars"], ["end", "The end"]]      # the first version of that ending
 const LAST_DAY := 5
 const MOMENTS := {
 	"kitchen": [["room", "The room"], ["plain", "First night's freezer"], ["vanilla", "First night's plain pint"], ["open", "Freezer open"], ["hold", "Pint in hand"], ["lid", "Lid off"], ["half", "Half eaten"], ["bin", "Into the bin"]],
@@ -164,12 +163,8 @@ func render() -> void:
 			_note("Night only changes the title. The buttons here are just for looking at.")
 		"finds": _row("Finds from", MOMENTS.finds, moment.finds, _set_moment)
 		"olympus":
-			_row("Version", [[false, "New"], [true, "Old"]], Game.olympus_old, func(v):
-				Game.olympus_old = v
-				if not moment.olympus in ["rise", "stars", "end"]: moment.olympus = "anvil" if v else "table"
-				go())
-			_row("Moment", OLD_OLYMPUS if Game.olympus_old else MOMENTS.olympus, moment.olympus, _set_moment)
-			if not Game.olympus_old: _note("You can play it from any of these.")
+			_row("Moment", MOMENTS.olympus, moment.olympus, _set_moment)
+			_note("You can play it from any of these.")
 		_: _row("Moment", MOMENTS[place], moment[place], _set_moment)
 	_rule()
 	if place in ["barn", "kitchen", "ending"]:
@@ -547,18 +542,11 @@ func _go_olympus(_me: int) -> void:
 	var s := scene()
 	var m: String = moment.olympus
 	if m == "rise": return                         # this one plays
-	if Game.olympus_old:
-		_ahead(s, 15.0, func(): return s.state == "set")
-		_ahead(s, 1.2)
-		if m == "anvil": return
-		for i in s.HITS:
-			s.strike(); _ahead(s, 0.6)
-	else:
-		for what in ["table", "oldstars", "dust", "belt", "nails"]:
-			_ahead(s, 15.0, func(): return s.state == what)
-			_ahead(s, 1.0)
-			if m == what: return
-			s.finish_step()
+	for what in ["table", "oldstars", "dust", "belt", "nails"]:
+		_ahead(s, 15.0, func(): return s.state == what)
+		_ahead(s, 1.0)
+		if m == what: return
+		s.finish_step()
 	_ahead(s, 25.0, func(): return s.lines != null)
 	_ahead(s, 1.8)
 	if m == "end":

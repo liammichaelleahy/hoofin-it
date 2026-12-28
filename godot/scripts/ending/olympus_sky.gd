@@ -1,13 +1,12 @@
 extends "res://scripts/ending/olympus.gd"
-## The Olympus ending, second go (Dec 27), from Liam's idea: "you hammer the constellation into the sky using the
+## The Olympus ending (Dec 27), from Liam's idea: "you hammer the constellation into the sky using the
 ## mechanics you've been using. You pop out the old stars, scrape off the stardust, pull out an asteroid belt, then
 ## hammer in the new stars. You grab your divine tools from that table beforehand."
 ## Liam's notes on it, also Dec 27: no tool names on the table, six stars like every horseshoe's six nails, the hammer
 ## goes where your hand goes, one hit a nail, and it all just looks like the night sky. Then: the stars and dust are up
 ## there before the camera is, you clear every bit of the dust yourself, and the nails face you.
 ## The details (which tools, the words, how long it takes) are Claude's stand-ins.
-## The first go is olympus.gd, which this builds on (the rise, the temple, the sky); the scene viewer flips
-## between them (Game.olympus_old).
+## The place itself (the temple, the clouds, the sky, the voice) is olympus.gd, which this builds on.
 ##
 ## state: rise -> table (take the four things) -> climb -> oldstars -> dust -> belt -> nails -> sky -> end
 ##
@@ -82,12 +81,11 @@ var next_streak := 4.0
 
 func _ready() -> void:
 	KSfx.bake_all()
-	islands = false
 	super()
 
 # ---------- the table ----------
 
-func _build_anvil() -> void:
+func _build_table() -> void:
 	add_child(Pix.model("res://models/olympus_table.glb", 2.4, {"dither": 0.4, "spec": 0.2}))
 	# the tools lie with their working ends away from you
 	var lie := Basis(Vector3.UP, PI)

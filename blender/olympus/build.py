@@ -1,10 +1,10 @@
-"""The Olympus ending's temple, anvil, golden shoe, hammer and clouds, in the painted-pixel style (Dec 23, 2026).
+"""The Olympus ending's temple, clouds, table, old stars and asteroids, in the painted-pixel style (Dec 23, 2026).
 
-    ONLY=<group> Blender -b --factory-startup --python blender/olympus/build.py      (groups: temple anvil clouds table sky)
+    ONLY=<group> Blender -b --factory-startup --python blender/olympus/build.py      (groups: temple clouds table sky)
 
 Writes godot/models/olympus_<group>.glb. Game units are metres here (the temple is 6 m across), so everything
-is in cm; Blender's -Y faces the camera. The places are scripts/ending/olympus.gd's own: the floor at 60, the
-top of the anvil at 108. shoe, hammer, column, cloud_* and islet are built round their own origins.
+is in cm; Blender's -Y faces the camera. The places are scripts/ending/olympus.gd's own: the floor at 60.
+column, cloud_* and islet are built round their own origins. (The game doesn't use the islet since Dec 27.)
 """
 import math
 import os
@@ -130,45 +130,8 @@ def temple():
     return [sector, P.join("middle", o)], 2048
 
 
-def anvil():
-    o = [L("base", [(58, 46), (66, 46), (68, 42), (72.4, 42), (72.6, 40)], marble, 16),
-         L("bg", [(68.5, 42.4), (69.5, 43.4), (71.5, 43.4), (72.2, 42.2)], gold, 16, caps=(None, None))]
-    o.append(P.box("foot", (40, 32, 8), marble, at=(0, 0, 76), bevel=2, taper=(0.86, 0.86)))
-    o.append(P.box("waist", (24, 20, 16), marble, at=(0, 0, 87), bevel=2.5))
-    o.append(P.box("wb", (25.5, 21.5, 2.4), gold, at=(0, 0, 87), bevel=0.7))
-    o.append(P.loft("body", [[(x * sx, y * 14.5, z) for x, y in ((-1, -0.9), (-0.9, -1), (0.9, -1), (1, -0.9), (1, 0.9), (0.9, 1), (-0.9, 1), (-1, 0.9))] for z, sx in ((93, 14), (98, 27), (104, 31), (107.3, 31), (108, 30))], marble, caps=("flat", "flat"), sharp=25))
-    o.append(P.sweep("horn", [(-29, 0, 102.4), (-38, 0, 103.0), (-48, 0, 104.4), (-56, 0, 106.4)], [(12, 5.4), (9, 4.4), (5, 3), (1.2, 1.0)], marble, sides=12))
-    o.append(P.box("inlay", (55, 30.6, 1.6), gold, at=(0, 0, 103.6), bevel=0.4))
-    sun = [(math.cos(math.pi * i / 10) * (4.6 if i % 2 else 2.6), 98.6 + math.sin(math.pi * i / 10) * (4.6 if i % 2 else 2.6)) for i in range(20)]
-    o.append(P.prism("sunburst", sun, 1.4, gold, plane="XZ", at=(0, -14.0, 0)))
-    o.append(P.lathe("boss", [(-13.6, 2.2), (-15.3, 2.0), (-15.8, 1.0), (-15.9, 0.1)], blue, sides=10, axis="Y", centre=(0, 0, 98.6)))
-    body = P.join("anvil", o)
-    # the golden shoe, lying flat, its open end toward you (-Y): a fullered bar with eight nail holes
-    sg = P.paint("gold", size=2.2, base=0.40, edge=0.25, light=0.18)
-    hole = P.paint("wood_dark", kind="plain", size=1, base=0.2)
-    pts = [math.radians(-90 + 36 + 288 * i / 28) for i in range(29)]
-    prof = [(-2.3, -1.2), (2.2, -1.2), (2.5, 0.7), (2.1, 1.3), (0.9, 1.4), (0.6, 0.8), (-0.3, 0.8), (-0.6, 1.4), (-2.0, 1.3), (-2.4, 0.6)]
-    rings = []
-    for a in pts:
-        d = Vector((math.cos(a), math.sin(a) * 1.15, 0))
-        rings.append([tuple(d * 13 + Vector((math.cos(a), math.sin(a), 0)) * u + Vector((0, 0, v))) for u, v in prof])
-    so = [P.loft("bar", rings, sg, caps=("flat", "flat"), sharp=25)]
-    for a in (-26, 2, 30, 56, 124, 150, 178, 206):
-        q = math.radians(a)
-        so.append(P.box("hole", (1.1, 1.6, 0.5), hole, at=(math.cos(q) * 13.15, math.sin(q) * 13.15 * 1.15, 0.75), rot=(0, 0, a)))
-    shoe = P.join("shoe", so)
-    w = P.paint("wood", axis="X", size=1.6, base=0.5)
-    ho = [P.sweep("handle", [(1, 0, 0), (-3, 0, 0), (-10, 0, 0.2), (-22, 0, 0), (-37, 0, 0)], [(1.6, 2.2), (1.9, 2.5), (1.4, 1.9), (1.2, 1.7), (1.3, 1.8)], w, sides=8, up=(0, 0, 1)),
-          P.box("head", (7, 7, 11), gold, at=(-34, 0, 0), bevel=1.1),
-          L("face", [(-9.4, 3.6), (-8.8, 4.1), (-6.2, 4.1), (-5.2, 3.2)], gold, 10, (-34, 0, 0)),
-          L("peen", [(5.2, 3.2), (6.4, 4.0), (8.2, 3.6), (9.6, 1.6)], gold, 10, (-34, 0, 0)),
-          P.box("hb", (7.5, 7.5, 1.8), blue, at=(-34, 0, 0), bevel=0.4),
-          P.sweep("collar", [(-28.8, 0, 0), (-30.8, 0, 0)], (2.3, 2.6), gold, sides=10)]
-    return [body, shoe, P.join("hammer", ho)], 1024
-
-
 def table():
-    """The marble table the divine tools wait on (the new Olympus, Dec 27): a long slab on two scrolled legs, a gold
+    """The marble table the divine tools wait on (Dec 27): a long slab on two scrolled legs, a gold
     edge, and a blue cloth with gold hems down the middle. Its top is at 100."""
     cloth = P.paint("teal", kind="cloth", ramp_colors=["#141c4a", "#1f3474", "#31559c", "#4a7cc0", "#7fb0dc", "#c8e6f2"], size=6, base=0.5, light=0.14)
     o = [P.box("slab", (150, 62, 7), marble, at=(0, 0, 95.5), bevel=1.6),
@@ -296,7 +259,7 @@ def clouds():
     return out, 1024
 
 
-obs, px = {"temple": temple, "anvil": anvil, "clouds": clouds, "table": table, "sky": sky}[ONLY]()
+obs, px = {"temple": temple, "clouds": clouds, "table": table, "sky": sky}[ONLY]()
 P.report(obs)
 for i, q in enumerate(obs):              # lift them apart while they're painted
     q.location = Vector((i * 6.0, 0, 0))
