@@ -8,6 +8,7 @@ Working notes for Hoofin' It: where things live, how changes get made, what's se
 |---|---|
 | The game (Godot 4.7) | `godot/` in this repo. Open `godot/project.godot` in Godot and press F5 (or the ▶ button) to play. Code is in `godot/scripts/`, scenes in `godot/scenes/`, sounds the game uses in `godot/sounds/` (copied from `sounds/`) |
 | Design doc (live, editable) | ["Hoof Cleaning Idle Game – Design Doc" in Claude](https://claude.ai/artifact/5UKjHfLx59ygYNRac2e9ZA); [design-doc.md](design-doc.md) here is a snapshot |
+| Changes review (live; Liam's verdicts on every change, not only art) | ["Hoofin' It changes review" in Claude](https://claude.ai/artifact/BiMxe93noNGGEdatpPqAYJ) |
 | Art style concepts | ["Hoof Game Art Style Concepts" design canvas in Claude](https://claude.ai/artifact/GysN4tjEbQ8mfbajKu7TwX) |
 | Intro logo source | ["Lagan Studios Splash" design in Claude](https://claude.ai/artifact/2yeqSZec8zkf1kBvAQMkGq) (refined tower buoy, light and dark) |
 | Progression brief (current) | [progression-brief.md](progression-brief.md): how progression works now, what's out of date elsewhere, and the open questions; start here for a handoff |

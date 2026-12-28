@@ -52,7 +52,7 @@ sit, popups. The other pixel styles, holders, menu styles and fonts can go.
 - **Picked (Dec 26):** the in-between family (the others are deleted). The pint's label is down to the red band
   and the farm picture, keys **1 and 2** with the freezer open: **one still to pick**.
 - **Second round:** Liam is reviewing the fixes in the
-  [art review doc](https://claude.ai/artifact/BiMxe93noNGGEdatpPqAYJ); their first answers are its second tab.
+  [changes review doc](https://claude.ai/artifact/BiMxe93noNGGEdatpPqAYJ); their first answers are its second tab.
   Refreshed Dec 28: five-day numbers, and rows for the barn, kitchen, shop and Olympus changes of Dec 26 and 27. Also approved by then:
   the tub that lifts clear of the counter.
 - **Claude's choices, Liam's to change:** each day 4 animal's twist, the day 2 goal ($3,000 to $3,500), the
