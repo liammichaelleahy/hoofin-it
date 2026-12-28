@@ -363,7 +363,7 @@ func _strip(n: int, way: int, k: float) -> void:
 	st.generate_normals()
 	strips[n].mesh = st.commit()
 
-## The cloth: cream crepe with a woven rib, and a mint thread along each edge
+## The cloth: plain cream crepe with a woven rib (no mint stripes: Liam, Dec 28)
 func _cloth_tex() -> Texture2D:
 	if _cloth: return _cloth
 	var img := Image.create(96, 24, false, Image.FORMAT_RGB8)
@@ -373,7 +373,7 @@ func _cloth_tex() -> Texture2D:
 			if (x + (y / 2) % 2) % 4 == 0: c = Color("dfcba6")
 			if (x * 7 + y * 13) % 23 == 0: c = Color("fffaf0")
 			if y in [0, 23]: c = Color("a88672")
-			elif y in [3, 20]: c = Color("6fdcc0") if x % 4 < 3 else Color("46b8a0")       # the spray's mint, woven in
+			elif y in [1, 22]: c = Color("d9c29c")
 			img.set_pixel(x, y, c)
 	img.generate_mipmaps()
 	_cloth = ImageTexture.create_from_image(img)

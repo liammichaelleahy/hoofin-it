@@ -71,9 +71,6 @@ def wrap():
     edge = P.paint("cream", size=.7, base=.36, light=.2, crease=.7)
     obs = [P.lathe("roll", [(-3.3, 2.3), (-3.1, 2.55), (3.1, 2.55), (3.3, 2.3)], cloth, 16, "Z", caps=("flat", "flat"), sharp=40),
            P.lathe("core", [(-3.42, .75), (3.42, .75)], core, 10, "Z", caps=("flat", "flat"))]
-    mint = P.paint("mint", size=1, base=.5, light=.3)
-    for z in (-2.45, 2.45):
-        obs.append(P.lathe("thread", [(z - .16, 2.53), (z - .14, 2.62), (z + .14, 2.62), (z + .16, 2.53)], mint, 16, "Z", caps=(None, None)))
     for s in (-1, 1):                               # the wound layers, showing at each end
         for r in (1.15, 1.6, 2.05):
             obs.append(P.sweep("coil", [(r * math.cos(2 * math.pi * k / 14), r * math.sin(2 * math.pi * k / 14), s * 3.34) for k in range(15)], (.12, .12), edge, sides=4))

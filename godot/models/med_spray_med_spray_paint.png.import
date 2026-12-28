@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl6dqphwpq7dw"
-path="res://.godot/imported/med_spray_med_spray_paint.png-00885efadc4c0ee90271c3de19e7a9ee.ctex"
+path.s3tc="res://.godot/imported/med_spray_med_spray_paint.png-00885efadc4c0ee90271c3de19e7a9ee.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1b19592a8dda43b41e54990b345be652"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/med_spray_med_spray_paint.png"
-dest_files=["res://.godot/imported/med_spray_med_spray_paint.png-00885efadc4c0ee90271c3de19e7a9ee.ctex"]
+dest_files=["res://.godot/imported/med_spray_med_spray_paint.png-00885efadc4c0ee90271c3de19e7a9ee.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
