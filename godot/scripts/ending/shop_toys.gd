@@ -105,6 +105,8 @@ func _boxes(t: Dictionary) -> Array:
 		var tall: float = p.head_top; var w := 0.24 if t.id == "kid" else 0.27
 		return [AABB(p.global_position + Vector3(-w * 0.5, tall - 0.34, -0.14), Vector3(w, 0.34, 0.28)), AABB(p.global_position + Vector3(-w * 0.75, tall * 0.45, -0.12), Vector3(w * 1.5, tall * 0.55 - 0.32, 0.24))]
 	if t.id in out: return t.boxes.map(func(b): return AABB(b.position, b.size + Vector3(0, 0, OPEN)))
+	if t.id == "towel" and "drawer_d" in out: return t.boxes.map(func(b): return AABB(b.position + Vector3(0, 0, OPEN), b.size))
+	if t.id == "till" and drawer_out: return t.boxes + [_part("drawer").global_transform * _part("drawer").get_aabb()]
 	return t.boxes
 
 func _mid(t: Dictionary) -> Vector3:
