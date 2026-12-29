@@ -171,6 +171,7 @@ func _process(dt: float) -> void:
 		0:
 			trigger.position = trigger.position.lerp(trigger_up + Vector3(0, -0.006 if at_work else 0.0, 0), minf(1.0, dt * 24.0))
 			if at_work: _spray()
+			elif dinged and not down and not Game.paused: _go(1)      # (you let go while the game was stopped, so _let_go never heard)
 		1:
 			var k := clampf(since / SHAKE, 0.0, 1.0)              # down hard, and back up
 			tools[1].rotation.z = 2.25 + sin(k * TAU) * 0.42 * (1.0 - k)
