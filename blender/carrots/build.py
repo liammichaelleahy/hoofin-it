@@ -53,6 +53,8 @@ COW = ([(-125, 2, 23, 38), (-106, 12, 19, 31), (-88, 20, 16, 25), (-74, 24, 14, 
        [(-60, 4, 9, 11), (-46, -2, 8, 8), (-32, -5.5, 6.8, 5), (-20, -7, 6, 3.6), (-10, -7.6, 5.8, 3.1), (-3, -7.4, 5, 2.9), (0, -6.8, 3, 1.8)])
 MOOSE = ([(-125, 0, 20, 36), (-106, 10, 17, 30), (-88, 18, 14, 24), (-74, 21, 12.5, 20), (-60, 18, 12.5, 18), (-46, 13, 10.5, 15), (-34, 10, 9, 12.8), (-23, 8, 8.8, 12.4), (-13, 5.6, 9.6, 13), (-5, 2.4, 10, 12.6), (0, -.2, 9.2, 11), (3.6, -2.4, 6.8, 7.6), (5, -3.4, 3.5, 4)],
          [(-60, 3, 8, 10), (-46, -3, 7, 7.4), (-32, -7, 6, 4.6), (-20, -9, 5.4, 3.4), (-12, -9.6, 5, 3), (-7, -9.4, 4, 2.6), (-4, -9, 2.6, 1.8)])
+# The neck goes on down to the chest, off the edge of the screen: it used to stop in mid-air. (x, z, then this much wider and taller than its last ring)
+CHEST = [(-250, -80, 9, 48), (-205, -60, 7, 42), (-176, -37, 5, 30), (-150, -15, 3, 14)]
 KINDS = {
     "horse": dict(like=HORSE), "donkey": dict(like=HORSE, k=.72, w=.98, h=.96), "unicorn": dict(like=HORSE, w=.95), "pegasus": dict(like=HORSE), "hippocampus": dict(like=HORSE, w=.95),
     "cow": dict(like=COW), "ox": dict(like=COW, w=1.06, h=1.04), "bison": dict(like=COW, k=.72, w=1.12, h=1.12), "buffalo": dict(like=COW, w=1.04), "minotaur": dict(like=COW, k=.66, w=1.1, h=1.08),
@@ -65,6 +67,7 @@ def head(kind):
     k, w, h = spec.get("k", .78), spec.get("w", 1), spec.get("h", 1)      # a bit shorter than life: more of it fits on the screen
     horsey = spec["like"] is HORSE
     up, lo = [[(x, z * h, a * w, b * h) for x, z, a, b in rows] for rows in spec["like"]]
+    if kind != "minotaur": up = [(x, z * h, up[0][2] + a * w, up[0][3] + b * h) for x, z, a, b in CHEST] + up      # (he has shoulders)
     V = Vector
     coat = P.paint("coat", kind="hair", axis="X", size=6, base=.56, light=.24, crease=.5, grain=.2)
     skin = P.paint("coat", kind="leather", size=3, base=.5, light=.3, edge=.2, grain=.12)
@@ -237,7 +240,7 @@ def two_tone(name, body, jaw, hinge):
     for ob in out:
         if ob.name.startswith("jaw"): ob.location = Vector(hinge) * P.CM
     bpy.context.view_layer.update()
-    P.finish_model(out, name, 512, LIGHT, samples=12)
+    P.finish_model(out, name, 512 if name == "head_minotaur" else 768, LIGHT, samples=12)      # (the long necks take up more of the picture)
 
 
 P.reset()
