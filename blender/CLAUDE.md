@@ -136,3 +136,9 @@ Every correction Liam gives goes here, so later models don't repeat it.
   30 cm from the hoof, so true-to-life legs filled the screen and read as "way too big". Shrinking their
   length as well showed the open tops of the thighs like boots, until the seat closed them (the thighs are
   now 20 cm, so the crotch shows at the top of the view).
+- **Working things look practical, not cutesy** (Dec 29, the medicine): the spray is a plain spray can, like a
+  WD-40 can without the long nozzle, and the powder a plain tin. **Labels are flat print** on the side of the can,
+  with no raised edges or depth.
+- **No gold down the sides of the Silver rasp** (Dec 29): gold is fine, just not along the sides.
+- **Things that hang on a wall hang clear of it** (Dec 29): the old tools were sinking into the board behind them.
+- **Each animal has its own head** (Dec 29), and so do the centaur and satyr: never one horse's head recoloured.
