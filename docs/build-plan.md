@@ -179,7 +179,8 @@ Nothing here is built or decided yet: ask Liam first.
   earlier too. It might be another place to reuse the mechanics from the horseshoe steps.
   Liam's photos for the maker's shape, and what they share, are in `blender/ice_cream_maker/ref/`. Storyboards to pick from: `docs/ideas/ice-cream-ideas.md`.
 - **The shop uses all the mechanics**, the way the Olympus ending does.
-- **A made-up brand for the medicine** (the spray can and powder tin). The three dark lines on their labels are only
+- **A made-up brand for the medicine** (the spray can and powder tin). Three to pick from: `docs/ideas/medicine-brands.png`
+  (`BRAND=a`, `b` or `c` in `blender/medicine/build.py`; the game still has the plain labels). The three dark lines on their labels are only
   stand-in small print, and Liam isn't sure about them.
 
 ## Milestone 9: Sound and music
