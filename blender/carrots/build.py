@@ -79,6 +79,7 @@ def head(kind):
         return P.loft(name, [P.ring((x * k, 0, z), (1, 0, 0), a + grow, b + grow, 12, power=2.3) for x, z, a, b in rows], m, sharp=45)
     def cap(name, rows, x0, m, back=7):            # the bare skin over the end, a hair proud of the coat
         rows = [q for q in rows if q[0] > x0 - back]
+        while len(rows) > 2 and rows[1][0] <= x0: rows = rows[1:]      # (start from the last ring before x0, or the skin folds back inside out: the moose's chin did)
         first = rows[0]; second = rows[1]; t = max(0, (x0 - first[0]) / (second[0] - first[0]))
         rows = [tuple(first[i] + (second[i] - first[i]) * t for i in range(4))] + rows[1:]
         rows = [(q[0] + .9 * j / (len(rows) - 1), *q[1:]) for j, q in enumerate(rows)]
