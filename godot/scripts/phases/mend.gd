@@ -177,6 +177,7 @@ func _process(dt: float) -> void:
 			tools[1].rotation.z = 2.25 + sin(k * TAU) * 0.42 * (1.0 - k)
 			if dinged and not down and since > SHAKE + 0.1: _go(2)
 		2:
+			if dinged and not down and not Game.paused: _wrapped()      # (the same, if you let go of the bandage while stopped)
 			tools[2].rotation.z = lerp_angle(tools[2].rotation.z, atan(way.y / way.x) if absf(way.x) > 0.01 else PI / 2, minf(1.0, dt * 14.0))
 			if cloth_dirty:
 				cloth_dirty = false
