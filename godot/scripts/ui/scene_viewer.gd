@@ -416,6 +416,7 @@ func _go_barn() -> void:
 			_hold_clear(b)
 		"find":
 			if not find in _kinds(): find = _kinds()[0]
+			b.stuck.clear()                         # (or it can end up under a stone)
 			b.finds.bury(true, find)
 			_hold(b, 90, 100)                       # (the pick well out of its way)
 		"wall": _show_wall(b)
