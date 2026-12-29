@@ -700,6 +700,7 @@ func popup(which: String) -> void:
 		"carrot":
 			if step == "wall": step = "muddy"; go()
 			var c: Node3D = scene().carrots
+			c.held = false; c.new_animal()          # (still eating the last one? start again, or the new carrot is invisible)
 			c.mouse = get_viewport().get_visible_rect().size * Vector2(0.45, 0.35)
 			c._take()
 		"pause": main.pause.open()
