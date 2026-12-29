@@ -11,24 +11,27 @@ const Pix := preload("res://scripts/look/pix.gd")
 const KitchenSfx := preload("res://scripts/kitchen/kitchen_sfx.gd")
 
 const PAIL_AT := Vector3(-2.975, 0.70, -3.47)     # on the shelf (blender/barn_set/build.py: x -352..-286, z 68)
-const CM := 0.0178                                # the head's size: units for each of its real cm
+const CM := 0.0138                                # the head's size: units for each of its real cm (HEADS can say another)
+const TURN := 0.72                                # how far it turns toward you, so you see its ears and horns
 const HEAD_FAR := 2.5                             # how far from the camera the head is
 const HAND_FAR := 1.45                            # ...and the carrot in your hand
-## Each animal's head: which model, its coat, mane and nose. One with a person's top half (the centaur, the
-## satyr) has no entry: someone out of sight takes the carrot.
+## Each animal's head (Liam, Dec 29: each its own): which model, its coat, mane and nose, and its size if not CM.
+## The centaur and satyr are people to the waist, with their own colours already painted on.
 const HEADS := {
-	"quarter": ["horse", "b5703f", "f3ead8", "6b4436"], "clyde": ["horse", "8a5230", "3a2620", "d9b5a4"], "pony": ["horse", "c9a26b", "f0dfb8", "6b4a34"],
-	"donkey": ["horse", "8a7f74", "4f4745", "e6dccb"], "pegasus": ["horse", "f2efe8", "fffdf6", "dcb8ae"], "unicorn": ["horse", "f6d3dc", "fff3f8", "e79ab4"],
-	"hippocampus": ["horse", "5e8f8a", "a5dcc4", "3f6f78"],
-	"goat": ["cow", "d9cfbf", "f0e8d8", "a08078"], "cow": ["cow", "ebe7df", "35302f", "e8a79c"], "ox": ["cow", "8a4a2c", "ecdcc2", "dba88a"],
-	"reindeer": ["cow", "8d7b68", "efe8da", "4a3c38"], "bison": ["cow", "4a3426", "5b3f2c", "2f2528"], "buffalo": ["cow", "4c5358", "2f3336", "2a2b30"],
-	"moose": ["cow", "4f4036", "7d7063", "3a3030"], "minotaur": ["cow", "503a2d", "2a1c17", "241a1c"],
+	"quarter": ["horse", "b5703f", "f3ead8", "6b4436"], "clyde": ["horse", "8a5230", "3a2620", "d9b5a4", 0.0148], "pony": ["horse", "c9a26b", "f0dfb8", "6b4a34", 0.0128],
+	"donkey": ["donkey", "8a7f74", "4f4745", "e6dccb"], "pegasus": ["pegasus", "f2efe8", "fffdf6", "dcb8ae"], "unicorn": ["unicorn", "f6d3dc", "fff3f8", "e79ab4"],
+	"hippocampus": ["hippocampus", "5e8f8a", "a5dcc4", "3f6f78"],
+	"goat": ["goat", "d9cfbf", "f0e8d8", "a08078", 0.0162], "cow": ["cow", "ebe7df", "35302f", "e8a79c"], "ox": ["ox", "8a4a2c", "ecdcc2", "dba88a"],
+	"reindeer": ["reindeer", "8d7b68", "efe8da", "4a3c38", 0.0142], "bison": ["bison", "4a3426", "5b3f2c", "2f2528"], "buffalo": ["buffalo", "4c5358", "2f3336", "2a2b30"],
+	"moose": ["moose", "4f4036", "7d7063", "3a3030", 0.0125], "minotaur": ["minotaur", "503a2d", "2a1c17", "241a1c", 0.0132],
+	"centaur": ["centaur", "", "", "", 0.0165], "satyr": ["satyr", "", "", "", 0.0155],
 }
+const PEOPLE := ["centaur", "satyr"]              # they face you, not sideways, and chew with a painted mouth
 
 var barn: Node3D
 var pail: Node3D
 var carrot: Node3D                  # the one in your hand
-var heads := {}                     # "horse" / "cow": the models, made when first needed
+var heads := {}                     # the models, made when first needed
 var head: Node3D                    # the one that's in, or null
 var held := false
 var eating := false
@@ -38,6 +41,9 @@ var chew := 0.0                     # how far the jaw is open
 var time := 0.0
 var mouse := Vector2.ZERO
 var _tint := ""                     # whose colours the head has on
+var size := CM                      # how big this head is
+var person := false
+var face: ShaderMaterial            # a person's face picture: slides between eyes open, a blink and mouth open
 var _run := 0                       # goes up each time, so an old meal's timers can tell they're stale
 static var _heart: Texture2D
 
@@ -150,16 +156,17 @@ func _call_head() -> void:
 	if head: head.visible = false
 	head = null
 	lean = 0.0
-	if not HEADS.has(id):
-		lean = 1.0                                  # nobody to see: hold it out to the left
-		return
+	if not HEADS.has(id): return
 	var h: Array = HEADS[id]
 	if not heads.has(h[0]):
 		heads[h[0]] = load("res://models/head_%s.glb" % h[0]).instantiate()
 		add_child(heads[h[0]])
 	head = heads[h[0]]
 	head.visible = true
-	if _tint != id:
+	size = h[4] if h.size() > 4 else CM
+	person = id in PEOPLE
+	if person: _dress_person()
+	elif _tint != id:
 		_tint = id
 		for n in head.find_children("*", "MeshInstance3D", true, false):
 			var sm: StandardMaterial3D = n.mesh.surface_get_material(0)
@@ -177,10 +184,21 @@ func _place_head() -> void:
 	var s := _size()
 	var at := _lips() + Vector2(-(1.0 - e) * s.y * 0.75, (1.0 - e) * s.y * 0.10 + sin(time * 1.7) * s.y * 0.006)
 	var nod := sin(time * 1.7) * 0.02 + (sin(time * 11.0) * 0.02 if chew > 0.01 else 0.0)
-	head.global_transform = Transform3D(barn.cam.global_basis * Basis(Vector3.UP, -0.16) * Basis(Vector3.BACK, nod) * Basis.from_scale(Vector3.ONE * CM * 100.0),
+	# a person stands facing you, turned to the carrot; an animal faces the carrot, turned to you
+	var turn := Basis(Vector3.UP, 0.62 if person else -TURN)
+	head.global_transform = Transform3D(barn.cam.global_basis * Basis(Vector3.BACK, nod * (0.5 if person else 1.0)) * turn * Basis.from_scale(Vector3.ONE * size * 100.0),
 		barn.cam.project_position(at, HEAD_FAR))
-	var jaw := _jaw()
-	for j in jaw: j.rotation.z = -chew * 0.19
+	if person:                                       # (its origin is inside its head: bring the mouth to the lips)
+		head.global_position -= head.global_basis * Vector3(0, 0, 0.11)
+		face.set_shader_parameter("uv_offset", Vector2(0, 2.0 / 3.0 if chew > 0.3 or eating and carrot.visible else (1.0 / 3.0 if fmod(time, 3.4) < 0.12 else 0.0)))
+	for j in _jaw(): j.rotation.z = -chew * 0.19
+
+func _dress_person() -> void:
+	for n in head.find_children("*", "MeshInstance3D", true, false):
+		var is_face := String(n.name) == "face"
+		if n.get_surface_override_material(0) == null:
+			Pix.paint_model(n, 2.0 if is_face else 2.5, {"rough": 0.9, "spec": 0.15, "dither": 0.2 if is_face else 0.4, "levels": 16.0 if is_face else 12.0, "of": String(head.name)})
+		if is_face: face = n.get_surface_override_material(0)
 
 func _jaw() -> Array:
 	return head.find_children("jaw_*", "MeshInstance3D", true, false) if head else []
@@ -197,8 +215,8 @@ func _feed() -> void:
 	var from := carrot.global_transform
 	var lips: Vector3 = barn.cam.project_position(_lips(), HEAD_FAR - 0.02)
 	# into its mouth, the leaves still sticking out
-	var to := Transform3D(barn.cam.global_basis * Basis(Vector3.BACK, 0.05) * Basis.from_scale(Vector3.ONE * CM * 100.0),
-		lips + barn.cam.global_basis * (Vector3(8.0, -5.6, 0) * CM if head else Vector3(-26.0, -4.0, 0) * CM))
+	var to := Transform3D(barn.cam.global_basis * Basis(Vector3.BACK, 0.05) * Basis.from_scale(Vector3.ONE * CM * 128.0),
+		lips + barn.cam.global_basis * (Vector3(9.0, -5.2, 1.0) if not person else Vector3(13.0, -1.0, 3.0)) * size)
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
 		if run != _run: return
@@ -216,10 +234,9 @@ func _chomp(n: int) -> void:
 	var at: Vector3 = barn.cam.project_position(_lips() + Vector2(0, _size().y * 0.03), HEAD_FAR - 0.25)
 	for i in 7:
 		barn.spawn_crumb(at, barn.cam.global_basis * Vector3(randf_range(-0.2, 0.8), randf_range(0.0, 0.7), randf_range(0.0, 0.3)), _crumb_mat(), randf_range(0.8, 1.5))
-	if n == 1 and head: _show(false)
+	if n == 1: _show(false)
 	else:
 		carrot.visible = false
-		if n == 1: return                           # (nobody to see: just the crunch, then the rest)
 		Sfx.play("k_munch", 0.9, 1.0, false, 0.12)
 		Sfx.play("k_munch", 0.7, 0.9, false, 0.5)
 		for i in 3: _float_heart(i)
@@ -300,6 +317,26 @@ func _process(dt: float) -> void:
 #   Takes a carrot, puts it back, takes another, feeds it, and checks the tool comes back.
 # =====================================================================
 
+## -- --heads-test : a picture of every animal's head as it leans in, and one of it biting
+func heads_test() -> void:
+	await get_tree().create_timer(1.0).timeout
+	for id in HEADS:
+		Game.horse = Game.animal_index(id)
+		barn.new_hoof()
+		await get_tree().create_timer(0.9).timeout
+		held = true
+		mouse = _size() * Vector2(0.55, 0.32)
+		_show(true); _call_head(); lean = 1.0
+		await get_tree().create_timer(0.15).timeout
+		await Game.drawn()
+		barn.get_viewport().get_texture().get_image().save_png("user://head_%s.png" % id)
+		_feed(); await get_tree().create_timer(0.5).timeout
+		await Game.drawn()
+		barn.get_viewport().get_texture().get_image().save_png("user://head_%s_bite.png" % id)
+		_run += 1; eating = false; carrot.visible = false
+	print("HEADS TEST DONE, %d heads" % HEADS.size())
+	get_tree().quit()
+
 func run_test() -> void:
 	var fails := [0]
 	var check := func(ok: bool, what: String):
@@ -330,7 +367,7 @@ func run_test() -> void:
 	click.call(middle); check.call(not held and not carrot.visible, "a click elsewhere puts it back")
 	await wait.call(0.4)
 	click.call(at); mv.call(middle * Vector2(1.0, 0.7)); await wait.call(0.8)
-	check.call(held and (head != null) == HEADS.has(Game.animal().id), "it leans in")
+	check.call(held and head != null, "it leans in")
 	var tools: Array = [barn.pick, barn.phases.shoeOff.nippers, barn.phases.shoeOff.pulloffs, barn.phases.wipe.rag]
 	check.call(tools.all(func(t): return t == null or not t.visible), "the tool is out of the way")
 	await shot.call("2_held")

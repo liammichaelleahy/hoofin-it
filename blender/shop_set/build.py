@@ -230,9 +230,10 @@ def front():
         for y in (Y1 + 23, Y1 + 45):
             bx(x - 2.4, x + 2.4, y - 2.4, y + 2.4, 0, 35, "black", 0.6, **METAL)
     # inside: opening-day flags on a string, and pictures on the wall
+    flags = []
     for (xa, za), (xb, zb2), sag in (((-296, 226), (-178, 226), 16), ((-4, 226), (40, 226), 10), ((140, 226), (296, 226), 20)):
         k = max(3, int(abs(xb - xa) / 16))
-        last = None
+        last, n0 = None, len(obs)
         for i in range(k + 1):
             t = i / k
             x, z = xa + (xb - xa) * t, za - sag * 4 * t * (1 - t)
@@ -242,6 +243,7 @@ def front():
                 w = abs(x - last[0]) * 0.42
                 add(H.slab("flag", [(-w, 0), (0, -17), (w, 0)], 0.6, "flag%d" % (i % 4), at=(xm, Y0 - 5, zm), rot=(0, -math.degrees(math.atan2(z - last[1], x - last[0])), 0), **SMALL))
             last = (x, z)
+        flags.append(part("flags%d" % len(flags), len(obs) - n0, ((xa + xb) / 2, Y0 - 5, za - sag / 2)))
     # a lucky horseshoe over a plaque, and a framed picture of a pony
     fr = lambda x, z, w, h: [bx(x - w / 2, x + w / 2, Y0 - 3, Y0 + 1, z - h / 2, z + h / 2, "picture", 0.0, **SMALL)] + \
         [bx(*q, "frame", 0.8, **SMALL) for q in ((x - w / 2 - 3, x - w / 2 + 1, Y0 - 5, Y0 + 1, z - h / 2 - 3, z + h / 2 + 3), (x + w / 2 - 1, x + w / 2 + 3, Y0 - 5, Y0 + 1, z - h / 2 - 3, z + h / 2 + 3),
@@ -308,7 +310,7 @@ def front():
         for i, r in enumerate((RED, YEL, MINT, PINK)):
             S.ramp(S.is_("flag%d" % i), r, dv=0.1)
         pony(S, S.is_("picture"), 192, 165)
-    finish("front", 2048, paint, light=(-0.25, 0.35, 0.9), keep=((door, (42, 240, 0)), pony_pic, lucky))
+    finish("front", 2048, paint, light=(-0.25, 0.35, 0.9), keep=[(door, (42, 240, 0)), pony_pic, lucky, *flags])
 
 
 def pony(S, m, cx, cz):
@@ -441,6 +443,7 @@ def far():
     bx(-120, -20, 996, 1001, 66, 104, "vansign", **TRIM)
     for x in (-168, -30):
         add(H.lathe("wheel", [(20, -4), (20, 4), (10, 5)], "tyre", n=10, at=(x, 998, 20), rot=(90, 0, 0), **SMALL))
+    van = part("van", 7, (-80, 1038, 0))
 
     def paint(S):
         S.ramp(S.is_("pave"), PAVE, dv=0.02)
@@ -468,7 +471,7 @@ def far():
         S.ramp(S.is_("vanline"), RED, dv=0.05)
         S.ramp(S.is_("vansign"), MINT, dv=0.05)
         S.ramp(S.is_("tyre"), "black", dv=0.05)
-    finish("far", 2048, paint, light=(-0.3, -0.5, 0.8))
+    finish("far", 2048, paint, light=(-0.3, -0.5, 0.8), keep=[van])
 
 
 def sky_picture():
@@ -561,12 +564,14 @@ def room():
     for i, (dx, dy, dz) in enumerate(((-4, 1, 27), (4, -2, 30), (0, 4, 24), (6, 3, 25))):
         rod((tx, ty, 86), (tx + dx, ty + dy, 75 + dz), 0.45, "leaf", n=3)
         add(H.blob("bloom", 3.4, "fl%d" % (i % 3), at=(tx + dx, ty + dy, 76 + dz), **SMALL))
+    vase = part("vase", 9, (tx, ty, 75))
     # a pot plant on the window ledge
     add(H.lathe("pot", [(6, 0), (8, 11), (9, 11), (9, 14), (7, 14)], "pot", n=8, at=(-158, 222, 77), **SMALL))
     for i in range(7):
         a = i * 0.9
         q = Vector((-158 + math.cos(a) * 9, 220 + math.sin(a) * 6, 103 + (i % 3) * 5))
         add(H.limb("lf", [(-158, 222, 90), ((-158 + q.x) / 2, (222 + q.y) / 2, 99), tuple(q)], [(0.8, 0.5), (3.6, 0.8), (0.4, 0.2)], "leaf", n=4, up=(0, 0, 1), flat=True, **LEAFY))
+    plant = part("plant", 7, (-158, 222, 89))
     # the door mat
     bx(44, 136, 165, 222, 0, 1.6, "mat", 0.6, **TRIM)
 
@@ -609,7 +614,7 @@ def room():
         m = S.is_("mat")
         S.ramp(m, WOOD, dv=-0.14 + (H.noise2(S.x / 2, S.y / 2, 6) - 0.5) * 0.2)
         S.ramp(m & ((np.abs(np.abs(S.x - 90) - 40) < 2) | (np.abs(np.abs(S.y - 193.5) - 23) < 2)), CREAM, dv=-0.05)
-    finish("room", 2048, paint, light=(0.05, -0.1, 1.0))
+    finish("room", 2048, paint, light=(0.05, -0.1, 1.0), keep=[vase, plant])
 
 
 def ringplate(cx, cy, half, r, z0, z1, tag, n=24, **kw):
@@ -649,12 +654,38 @@ def counter():
         bx(x0 + 7, x1 - 7, -30.2, -28, 19, 59 if x0 < 60 else 79, "inset", 1.0, **TRIM)
         kx = x1 - 4 if x0 != -130 else x0 + 4
         add(H.blob("knob", 1.9, "brass", at=(kx, -31.5, 46), **METAL))
-    for x0, x1, z0, z1 in ((-176, -132, 68, 86), (-130, -86, 68, 86), (-84, -40, 68, 86), (-38, 16, 64, 86), (18, 72, 64, 86), (-38, 16, 40, 62), (18, 72, 40, 62), (-38, 16, 12, 38), (18, 72, 12, 38)):
+    # four drawers that open (Liam, Dec 29: more to play with). Each is painted while it's 15 cm out, in the light; the game shuts it
+    keep = []
+    for name, x0, x1, z0, z1 in (("drawer_a", -130, -86, 68, 86), ("drawer_b", -84, -40, 68, 86), ("drawer_c", -38, 16, 64, 86), ("drawer_d", 18, 72, 64, 86)):
+        bx(x0 + 1.5, x1 - 1.5, -26.8, -25.8, z0 + 1.5, z1 - 1.5, "hole", 0.0, **SMALL)
+        n0, cx, cz, o = len(obs), (x0 + x1) / 2, (z0 + z1) / 2, -15
+        bx(x0, x1, -29 + o, -25 + o, z0, z1, "panel", 1.4, **TRIM)
+        add(H.limb("pull", [(cx - 6, -29 + o, cz), (cx - 5, -32 + o, cz), (cx + 5, -32 + o, cz), (cx + 6, -29 + o, cz)], (1.0, 1.0), "brass", n=5, up=(0, 0, 1), **METAL))
+        bx(x0 + 2.5, x1 - 2.5, -26 + o, 2 + o, z0 + 2.5, z0 + 3.5, "boxwood", 0.0, **SMALL)
+        for q in (x0 + 2.5, x1 - 4):
+            bx(q, q + 1.5, -26 + o, 2 + o, z0 + 2.5, z1 - 3.5, "boxwood", 0.0, **SMALL)
+        z = z0 + 3.5
+        if name in ("drawer_a", "drawer_b"):                      # little jars of toppings
+            for i, tg in enumerate((("bit_straw", "mint", "choc"), ("mint", "straw", "bit_straw"))[name == "drawer_b"]):
+                q = x0 + 9.5 + i * 12.5
+                add(H.lathe("pot", [(4.2, 0), (4.6, 1), (4.6, 7), (3.8, 8.4)], tg, n=9, at=(q, -17.5 + o, z), **SMALL))
+                add(H.lathe("lid", [(4.4, 0), (4.4, 1.6), (3.6, 2.2)], "steel", n=9, at=(q, -17.5 + o, z + 8), **METAL))
+        elif name == "drawer_c":                                  # paper cups, in stacks
+            for i in range(4):
+                for j in range(3):
+                    add(H.lathe("cup", [(3.6, 0), (4.8, 6), (5.4, 6.2), (5.4, 7), (4.6, 7), (3.4, 1)], "towel" if (i + j) % 2 else "case", n=9, at=(x0 + 10 + i * 11.4, -17.5 + o, z + j * 2.6), **SMALL))
+        else:                                                     # a spare scoop, and napkins
+            bx(x0 + 7, x0 + 22, -24 + o, -9 + o, z, z + 7, "case", 0.6, **SMALL)
+            add(H.limb("sh", [(x0 + 48, -13 + o, z + 3), (x0 + 36, -17 + o, z + 3.4)], (1.4, 1.4), "straw", n=6, up=(0, 0, 1), **SMALL))
+            add(H.blob("bowl", 4.4, "steel", at=(x0 + 31, -18.6 + o, z + 4.2), stretch=(1, 1, .7), **METAL))
+        keep.append(part(name, len(obs) - n0, (cx, -27 + o, cz)))
+    for x0, x1, z0, z1 in ((-176, -132, 68, 86), (-38, 16, 40, 62), (18, 72, 40, 62), (-38, 16, 12, 38), (18, 72, 12, 38)):
         bx(x0, x1, -29, -25, z0, z1, "panel", 1.4, **TRIM)
         cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
         add(H.limb("pull", [(cx - 6, -29, cz), (cx - 5, -32, cz), (cx + 5, -32, cz), (cx + 6, -29, cz)], (1.0, 1.0), "brass", n=5, up=(0, 0, 1), **METAL))
     # a tea towel over a drawer pull
-    add(H.slab("towel", [(-9, 0), (9, 0), (8.4, -30), (-8.6, -28)], 1.6, "towel", at=(45, -33.4, 76), bevel=0.5, **TRIM))
+    add(H.slab("towel", [(-9, 0), (9, 0), (8.4, -30), (-8.6, -28)], 1.6, "towel", at=(45, -48.4, 76), bevel=0.5, **TRIM))      # (on its drawer, painted open too)
+    keep.append(part("towel", 1, (45, -47, 76)))
     # the case: a cream enamel top with a steel edge, one hole per tub
     x0, x1, z0, z1 = -167.5, -22.5, 92, 98
     holes = [-150, -114, -78, hx]
@@ -672,6 +703,8 @@ def counter():
     # the other tubs: full and level like yours, smoothed over with a paddle (Liam, Dec 26: flat, no extra scoops)
     rng = np.random.RandomState(3)
     for cx, tg in zip(holes[:3], ("choc", "straw", "mint")):
+        n0 = len(obs)
+        add(H.lathe("wall", [(13.6, -12), (14.4, -2.4)], "tubrim", n=20, at=(cx, hy, 101.4), caps=(True, False), **SMALL))
         add(H.lathe("tubrim", [(14.95, -2.2), (16.0, -2.0), (16.3, -1.0), (16.0, 0.0), (15.0, 0.2), (14.5, -0.2), (14.3, -2.0)], "tubrim", n=28, at=(cx, hy, 101.4), caps=(False, False), **SMALL))
         rings, n = [], 28
         for r in (14.5, 12.4, 10.0, 7.6, 5.2, 2.8, 0.8):          # a shallow wave runs round in a spiral
@@ -685,6 +718,7 @@ def counter():
         for k in range(15 if tg != "straw" else 11):               # bits half sunk in it
             a, r = rng.uniform(0, 6.283), 12.6 * math.sqrt(rng.uniform(0.02, 1))
             add(H.box("bit", (2.0, 1.4, 1.2), "bit_" + tg, at=(cx + math.cos(a) * r, hy + math.sin(a) * r, 100.1), rot=(rng.uniform(-30, 30), rng.uniform(-30, 30), rng.uniform(0, 180)), **SMALL))
+        keep.append(part("tub_" + tg, len(obs) - n0, (cx, hy, 99.7)))
     # the glass's frame: posts, a rail along the top (the panes themselves are made in the game)
     for x in (-166, -94.5, -23):
         add(H.limb("post", [(x, 28.5, 97), (x, 29.0, 118), (x, 25.0, 130)], (1.2, 1.2), "steel", n=6, up=(0, 1, 0), **METAL))
@@ -700,6 +734,8 @@ def counter():
         S.ramp(S.is_("panel"), PINK, dv=0.05)
         S.ramp(S.is_("inset"), PINK, dv=0.12)
         S.ramp(S.is_("kick"), MAROON, dv=-0.1)
+        S.ramp(S.is_("hole"), MAROON, dv=-0.36)
+        S.ramp(S.is_("boxwood"), OAK, dv=-0.05)
         wood(S, S.is_("top"), S.x, S.y, OAK, w=7.6, vary=0.10, gap=0.7, dv=-0.24)
         S.ramp(S.is_("case"), CREAM, dv=-0.16)
         S.ramp(S.is_("steel"), "steel", dv=0.08)
@@ -716,7 +752,7 @@ def counter():
         t = S.is_("towel")
         S.ramp(t, CREAM, dv=0.05)
         S.ramp(t & (((S.x % 6) < 1.6) | ((S.z % 6) < 1.6)), RED, dv=0.12)
-    finish("counter", 2048, paint, light=(0.1, -0.35, 0.95))
+    finish("counter", 2048, paint, light=(0.1, -0.35, 0.95), keep=keep)
 
 
 def props():
@@ -785,12 +821,13 @@ def props():
     bell = part("bell", 1, (24, -14, T + 1.6))
     add(H.lathe("plunger", [(0.8, 4.6), (0.8, 6.4), (1.3, 6.6), (0.8, 7.4)], "brass", n=12, at=(24, -14, T), **METAL))
     plunger = part("plunger", 1, (24, -14, T + 5))
-    bx(60, 72, -18, -9, T, T + 2, "steel", 0.4, **METAL)
-    bx(60.8, 71.2, -16.4, -10.6, T + 1, T + 9.5, "napkin", 0.5, **SMALL)
-    bx(61, 71, -13.7, -13.4, T + 12, T + 21, "napkin", 0.0, **SMALL)      # one to pull out
-    napkin = part("napkin", 1, (66, -13.5, T + 12))
+    # (between the cones and the till, touching neither: Liam, Dec 29)
+    bx(53.6, 65.6, -18, -9, T, T + 2, "steel", 0.4, **METAL)
+    bx(54.4, 64.8, -16.4, -10.6, T + 1, T + 9.5, "napkin", 0.5, **SMALL)
+    bx(54.6, 64.6, -13.7, -13.4, T + 12, T + 21, "napkin", 0.0, **SMALL)      # one to pull out
+    napkin = part("napkin", 1, (59.6, -13.5, T + 12))
     for yy in (-17.4, -9.6):
-        bx(60, 72, yy - 0.5, yy + 0.5, T + 1, T + 7.4, "steel", 0.3, **METAL)
+        bx(53.6, 65.6, yy - 0.5, yy + 0.5, T + 1, T + 7.4, "steel", 0.3, **METAL)
     # --- the step stool
     x, y = 20.0, 78.0
     bx(x - 24, x + 24, y - 15, y + 15, 15.6, 19.0, "stool", 0.9, **TRIM)

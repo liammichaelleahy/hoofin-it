@@ -15,12 +15,12 @@ const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 const Holder := preload("res://scripts/barn/holder.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
-const KTex := preload("res://scripts/kitchen/kitchen_textures.gd")
 
 const WIDE := 328.0                # the panel's width
 const SEED := 1234                 # the same mud every time
 const PLACES := [["barn", "Barn"], ["kitchen", "Kitchen"], ["ending", "Shop"], ["olympus", "Olympus"], ["cards", "Title and cards"], ["finds", "Finds"]]
-const STEPS := [["shoe", "Old shoe"], ["muddy", "Muddy"], ["half", "Half clean"], ["rag", "Rag"], ["trim", "Trimming"], ["nail", "New shoe"], ["sore", "Sore spots"], ["wrapped", "Bandaged"], ["done", "Finished"], ["golden", "Golden nail"]]
+const STEPS := [["shoe", "Old shoe"], ["muddy", "Muddy"], ["half", "Half clean"], ["rag", "Rag"], ["trim", "Trimming"], ["nail", "New shoe"], ["sore", "Sore spots"], ["wrapped", "Bandaged"], ["done", "Finished"], ["find", "A find in the mud"], ["wall", "Things on the wall"], ["golden", "Golden nail"]]
+const WALLS := [["all", "All of it"], ["left", "Left, close up"], ["right", "Right, close up"]]
 const LAST_DAY := 5
 const MOMENTS := {
 	"kitchen": [["room", "The room"], ["plain", "First night's freezer"], ["vanilla", "First night's plain pint"], ["open", "Freezer open"], ["hold", "Pint in hand"], ["lid", "Lid off"], ["half", "Half eaten"], ["bin", "Into the bin"]],
@@ -36,6 +36,8 @@ var place := "barn"
 var day := 1
 var animal := "quarter"
 var step := "muddy"
+var find := ""                      # which find is in the mud ("" = the first of this day's)
+var wall := "all"
 var moment := {"kitchen": "room", "ending": "order", "olympus": "table", "cards": "title", "finds": "0"}
 var tools := {"pick": 0, "trim": 0, "hammer": 0}
 var mix := {"swirl": 1, "crunch": 0, "special": 1}
@@ -182,6 +184,12 @@ func _rows_barn() -> void:
 			_row("From earlier days", _names(old), animal, _set_animal)
 		_row("", [[true, "Hide earlier animals" if earlier else "Show earlier animals"]], null, func(_v): earlier = not earlier; render())
 	_row("Step", _steps(), step, func(v): step = v; go())
+	if step == "find":
+		_row("Which find", _kinds().map(func(k): return [k, Game.FINDS[k].n]), find, func(v): find = v; go())
+		_note("It's peeping out already: grab it and pull. Click its name to bury it again.")
+	if step == "wall":
+		_row("Look at", WALLS, wall, func(v): wall = v; go())
+		_note("Every animal up to day %d has left its keepsake, and your old tools are up. Pick a later day to see more." % day)
 	for line in Game.TOOL_LINES:
 		if line == "hammer" and not _shod():
 			_note("No hammers: this animal doesn't wear shoes.")
@@ -189,17 +197,11 @@ func _rows_barn() -> void:
 		var list := []
 		for i in Game.TOOLS[line].tiers.size(): list.append([i, Game.TOOLS[line].tiers[i].name])
 		_row(Game.TOOLS[line].title, list, tools[line], func(v): set_tool(line, v))
-	var popups := [["shed", "Tool shed"], ["lesson", "First shed visit"], ["arrive", "New animal"], ["talk", "Hollis's talk"], ["says", "Hollis's card"], ["find", "Find card"], ["pause", "Pause menu"]]
+	var popups := [["shed", "Tool shed"], ["lesson", "First shed visit"], ["arrive", "New animal"], ["talk", "Hollis's talk"], ["says", "Hollis's card"], ["find", "Find card"], ["carrot", "Feed a carrot"], ["pause", "Pause menu"]]
 	_row("Menus and popups", popups, null, popup)
 
 func _rows_kitchen() -> void:
 	_row("Moment", MOMENTS.kitchen, moment.kitchen, _set_moment)
-	var labels := []
-	for i in KTex.LABELS.size(): labels.append([i, KTex.LABELS[i]])
-	_row("Pint label (keys 1 and 2)", labels, KTex.label_look, func(v):
-		if Game.scene == "kitchen": scene().set_label(v)
-		KTex.label_look = v
-		render())
 	_rows_flavour()
 
 func _rows_flavour() -> void:
@@ -279,6 +281,7 @@ func set_day(d: int) -> void:
 
 func _set_animal(id: String) -> void:
 	animal = id
+	if step == "wall": step = "muddy"
 	go()
 
 func _set_moment(v: String) -> void:
@@ -411,6 +414,11 @@ func _go_barn() -> void:
 			b.pick.visible = false
 			b._start_phase("wipe")
 			_hold_clear(b)
+		"find":
+			if not find in _kinds(): find = _kinds()[0]
+			b.finds.bury(true, find)
+			_hold(b, 90, 100)                       # (the pick well out of its way)
+		"wall": _show_wall(b)
 		"golden":
 			b.finds.bury()
 			if not b.finds.buried.is_empty(): b.finds.pop(b.finds.buried[0])
@@ -443,6 +451,24 @@ func _go_barn() -> void:
 				else: b.phases.mend.finish_now()
 				return
 			b.done = true
+
+## The finds that turn up on this day
+func _kinds() -> Array:
+	var out := []
+	for tier in Game.rules.FIND_TIERS[Game.act() - 1]: out.append_array(tier)
+	return out
+
+## The hoof out of the way, to see what's on the barn's wall; close up on either side
+func _show_wall(b: Node) -> void:
+	b.done = true
+	b.hoof.visible = false
+	b.pick.visible = false
+	for h in b.get_node("Set").get_children():
+		if h.get_script() == Holder: h.visible = false
+	b.keepsakes.refresh()
+	if wall != "all":
+		b.cam.fov = 23.0
+		b.cam_look = Vector3(-1.95 if wall == "left" else 1.75, 0.55, -3.4)      # (the barn points its camera here every frame)
 
 ## All the mud, stones and finds off
 func _clean(b: Node) -> void:
@@ -670,6 +696,11 @@ func popup(which: String) -> void:
 			for tier in Game.rules.FIND_TIERS[Game.act() - 1]: kinds.append_array(tier)
 			Game.toast.emit(kinds[_find_n % kinds.size()])
 			_find_n += 1
+		"carrot":
+			if step == "wall": step = "muddy"; go()
+			var c: Node3D = scene().carrots
+			c.mouse = get_viewport().get_visible_rect().size * Vector2(0.45, 0.35)
+			c._take()
 		"pause": main.pause.open()
 
 
@@ -721,10 +752,16 @@ func _test_barn(days: Array) -> void:
 				slowest = maxi(slowest, Time.get_ticks_msec() - t0)
 				await get_tree().process_frame
 				var b := scene()
-				var want: String = {"shoe": "shoeOff", "muddy": "pick", "half": "pick", "golden": "pick", "rag": "wipe", "trim": "trim", "nail": "shoeOn", "sore": "mend", "wrapped": "mend", "done": "shoeOn" if _shod() else "pick"}[step]
+				var want: String = {"shoe": "shoeOff", "muddy": "pick", "half": "pick", "golden": "pick", "find": "pick", "wall": "pick", "rag": "wipe", "trim": "trim", "nail": "shoeOn", "sore": "mend", "wrapped": "mend", "done": "shoeOn" if _shod() else "pick"}[step]
 				_check(Game.animal().id == id and b.phase == want and Game.day == d, "day %d, %s, %s" % [d, id, step])
+				if step == "find": _check(b.finds.buried.size() == 1 and b.finds.buried[0].kind == find and b.hoof.layers[b.finds.buried[0].k] <= 1, "day %d, %s: a %s peeps out" % [d, id, find])
+				if step == "wall" and id == Game.rules.DAY_ANIMALS[d - 1][0]:
+					for w in ["left", "right"]:
+						wall = w; go(); await _shot("%d_wall_%s" % [d, w])
+					wall = "all"; go(); b = scene()
+				if step == "wall": _check(b.keepsakes.things.values().any(func(n): return n.visible) and not b.hoof.visible, "day %d: the wall shows" % d)
 				if step in ["muddy", "half", "rag"]: _check(tool_showing(b), "day %d, %s, %s: the tool shows" % [d, id, step])
-				if id in ["quarter", "goat", "ox", "satyr"] or step in ["muddy", "golden"]: await _shot("%d_%s_%s" % [d, id, step])
+				if id in ["quarter", "goat", "ox", "satyr"] or step in ["muddy", "golden"] or step in ["find", "wall"] and id == Game.rules.DAY_ANIMALS[d - 1][0]: await _shot("%d_%s_%s" % [d, id, step])
 		animal = {1: "quarter", 2: "pony", 3: "ox", 4: "reindeer", 5: "centaur"}[d]
 		for line in Game.TOOL_LINES:
 			for n in Game.TOOLS[line].tiers.size():

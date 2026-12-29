@@ -9,7 +9,7 @@ Sizes and places are in parts.json; colours and painting helpers in barnpaint.py
 import json, math, os, random, sys, time
 import bpy, bmesh
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import barnpaint as B
@@ -310,10 +310,7 @@ def shoe(name, r0, m, open_deg=62, thick=1.6, wide=3.6):
         rs.append([tuple(o + Vector((0, -t / 2 + .5, 0))), tuple(o - nrm * .5 + Vector((0, -t / 2, 0))), tuple(g + Vector((0, -t / 2, 0)) + nrm * .55), tuple(g + Vector((0, -t / 2 + .9, 0))), tuple(g + Vector((0, -t / 2, 0)) - nrm * .55), tuple(i2 + Vector((0, -t / 2, 0))), tuple(i2 + Vector((0, t / 2, 0))), tuple(o + Vector((0, t / 2, 0)))])
     return P.loft(name, rs, m, ("flat", "flat"), sharp=30)
 shoe_m = B.mat("galv", "wall_cool", base=0.44, ao=(4, .55), edge=(.8, .7), light=.28, blotch=(.12, .4))
-hs = S["horseshoe"]
-add(B.move(shoe("Horseshoe", hs["r"], shoe_m, thick=2.4, wide=5), at=(hs["at"][0], hs["at"][1] - 5.5, hs["at"][2]), rot=(-3, 6, 0)), 0.55, 0.1)
-add(P.lathe("shoenail", [(-3.4, 1.2), (-2.8, 2.0), (4, 1.2)], iron_m, 6, "Y", (hs["at"][0] - 10, hs["at"][1] - 7, hs["at"][2] + 3)), .5)
-add(P.lathe("shoenail2", [(-3.4, 1.2), (-2.8, 2.0), (4, 1.2)], iron_m, 6, "Y", (hs["at"][0] + 11, hs["at"][1] - 7, hs["at"][2] + 4)), .5)
+# (the one on the wall is the first Quarter Horse's keepsake now: blender/keepsakes, Liam, Dec 29)
 add(B.move(shoe("shoe2", 11, shoe_m, thick=2.2, wide=4.4), at=(ax - 27, ay - 15, az + 12), rot=(-24, 0, 24)), 0.5, 0.3)
 
 # --- a sack of oats against the stall door
@@ -370,13 +367,17 @@ add(P.sweep("ropeend", [(px + 5, pf - 9, 50), (px + 7, pf - 6, 34), (px + 5, pf 
 add(P.lathe("snap", [(-26, .8), (-24, 1.6), (-18, 1.9), (-13, 2.3), (-11, 1.6)], B.mat("gold", base=.5, ao=(3, .4), edge=(.6, .5), light=.3), 6, "Z", (px + 6, pf - 3, 0)))
 
 # --- the pitchfork, leaning on the wall behind the bales
-fkx = -256
-ft = Vector((fkx, WY - 8, 34)); fb = Vector((fkx - 10, WY - 46, FZ))
+# clear of the peg rail (which ends at x -252), its head in line with its shaft (Liam, Dec 29)
+fkx = -236
+ft = Vector((fkx, WY - 19, 34)); fb = Vector((fkx - 7, WY - 46, FZ))
 add(P.sweep("Forkshaft", [fb, fb.lerp(ft, .5), ft], [(2, 2), (1.9, 1.9), (2.1, 2.1)], handle_m, 6), .5)
-add(P.lathe("ferrule", [(-2, 2.8), (12, 2.4), (15, 1.2)], steel_m, 6, "Z", ft - Vector((0, 0, 6))), .55)
+fork = [(P.lathe("ferrule", [(-8, 2.8), (6, 2.4), (9, 1.2)], steel_m, 6, "Z"), .55)]
 for k in (-1.5, -.5, .5, 1.5):
     d = Vector((k * 6.5, 0, 0)); q = 1 if abs(k) > 1 else .55
-    add(P.sweep("tine%d" % (k * 10), [ft + Vector((0, 0, 6)), ft + d * .7 + Vector((0, -1.5, 11)), ft + d + Vector((0, -2.5, 20)), ft + d + Vector((0, 1, 44)), ft + d * .97 + Vector((0, 3, 50))], [(1.3, 1.3), (1.3, 1.3), (1.2, 1.2), (1, 1), (.3, .3)], steel_m, 5), .58)
+    fork.append((P.sweep("tine%d" % (k * 10), [Vector((0, 0, 6)), d * .7 + Vector((0, -1.5, 11)), d + Vector((0, -2.5, 20)), d + Vector((0, 1, 44)), d * .97 + Vector((0, 3, 50))], [(1.3, 1.3), (1.3, 1.3), (1.2, 1.2), (1, 1), (.3, .3)], steel_m, 5), .58))
+along = Matrix.Translation(ft * P.CM) @ Vector((0, 0, 1)).rotation_difference((ft - fb).normalized()).to_matrix().to_4x4()
+for ob, tone in fork:
+    ob.data.transform(along); add(ob, tone)
 
 # --- an apple and a carrot waiting on the window sill
 sz = wz0 + .4
@@ -490,5 +491,6 @@ straw.hide_render = False; glass.hide_render = False
 for g, m, n in jobs:
     B.write(g, m, n)
 if "view" in WANT:
-    import view; view.paint(os.path.join(P.ROOT, "godot", "models", "barn_view.png"))
+    import view
+    for name in view.LOOKS: view.paint(os.path.join(P.ROOT, "godot", "models", "barn_view%s.png" % name), name)
 print("ALL DONE %.1fs" % (time.time() - T0))

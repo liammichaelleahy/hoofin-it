@@ -18,7 +18,7 @@ const POST := -3.185               # the front of the posts
 const WALL := -3.585               # the back wall
 ## animal id -> [where, how it's turned (degrees), size]
 const PLACES := {
-	"quarter": [Vector3(2.32, 1.05, POST), Vector3.ZERO, 0.95],            # a blue rosette, top of the right post
+	"quarter": [Vector3(-1.72, 0.77, WALL), Vector3(0, 0, -3), 1.0],       # its old shoe, by the left post (Liam, Dec 29)
 	"pony": [Vector3(-1.60, 1.02, WALL), Vector3(0, 0, -2), 0.92],         # a drawing of it, by the left post
 	"clyde": [Vector3(2.94, 0.46, WALL + 0.06), Vector3(0, 0, 4), 0.9],    # one of its giant shoes, over the stall
 	"donkey": [Vector3(-2.72, -0.03, -2.44), Vector3(6, 20, 0), 0.78],     # a straw hat, on the hay
@@ -41,6 +41,7 @@ const PEGS := 8
 const PEG_STEP := 0.134
 const BEST_RAIL := Vector3(1.70, 0.13, WALL)      # ... and for your favourites from the last sheds: 6
 const BEST_STEP := 0.146
+const CLEAR := 0.045               # the backs of the tools hang this far off the wall, in front of the rail's board (Liam, Dec 29)
 const LINES := ["pick", "trim", "hammer"]
 
 var barn: Node3D
@@ -53,6 +54,7 @@ var _late := false                 # tools changed while the shed was open: they
 
 
 func _ready() -> void:
+	Game.changed.connect(_season)      # (the day can jump, in the scene viewer say, without a refresh)
 	var all := Pix.model("res://models/keepsakes.glb", 0.95, {"spec": 0.25, "rough": 0.75, "dither": 0.42, "levels": 12.0})
 	for id in PLACES:
 		var n: Node3D = all.get_node(id)
@@ -123,7 +125,7 @@ func refresh(show := false) -> void:
 		if rail == 0: small[key] = true
 		var n: int = at[rail]; at[rail] += 1
 		var x := (n - (PEGS - 1) / 2.0) * PEG_STEP if rail == 0 else (n - 2.5) * BEST_STEP
-		want[key] = (RAIL if rail == 0 else BEST_RAIL) + Vector3(x, 0, 0.05)
+		want[key] = (RAIL if rail == 0 else BEST_RAIL) + Vector3(x, 0, CLEAR)
 	for key in hung.keys():
 		if not want.has(key):
 			hung[key].queue_free()
@@ -184,7 +186,7 @@ func _hang(act: int, line: String, tier: int, most: Vector2) -> Node3D:
 	if up == 2: b = Basis(Vector3.BACK, PI) * b
 	var size := minf(most.y / s[up], most.x / s[side])
 	Pix.paint_model(n, snappedf(0.95 * size, 0.05), {"dither": 0.42, "spec": 0.3, "levels": 12.0})
-	n.transform = Transform3D(b.scaled(Vector3.ONE * size), -(b * box.get_center()) * size - Vector3(0, s[up] * size * 0.5 - 0.03, 0))
+	n.transform = Transform3D(b.scaled(Vector3.ONE * size), -(b * box.get_center()) * size - Vector3(0, s[up] * size * 0.5 - 0.03, -s[thin] * size * 0.5))
 	g.add_child(n)
 	g.rotation.z = 0.05 * sin(tier * 9.0 + act * 4.0 + LINES.find(line) * 2.0)
 	return g
@@ -196,6 +198,7 @@ func _hang(act: int, line: String, tier: int, most: Vector2) -> Node3D:
 func _season() -> void:
 	if season_day == Game.day: return
 	season_day = Game.day
+	if barn and barn.has_node("Set"): barn.get_node("Set").set_season(Game.day)      # ... and out of the window
 	if season: season.queue_free(); season = null
 	if Game.day < 2: return
 	season = Node3D.new(); add_child(season)

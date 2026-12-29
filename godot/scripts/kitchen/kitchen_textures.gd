@@ -192,29 +192,9 @@ static func stripe(c: CanvasItem) -> void:
 ## 1024x512 (drawn on a 512x256 plan, twice the size): the label around the pint. A striped awning, a sunset
 ## over prairie hills with windmills, the shop's name on a red ribbon, the flavour below. Only about a third
 ## of it faces you, so the words keep to the middle; the hills run all the way round.
+## A farm at sunset (Liam's pick, Dec 29, over the first label's classic red band). The farmhouse and windmill are on
+## the front only; the back has its own pictures and a panel saying what's in it.
 static func pint_label(c: CanvasItem) -> void:
-	[_label_classic, _label_farm][label_look].call(c)
-
-## The two labels Liam likes best (Dec 26), to flip between with 1 and 2 while the freezer is open, until one is picked
-const LABELS := ["Classic red band", "Farm picture"]
-static var label_look := 0
-
-## 1, the pint's first label, in crisp pixels: cream paper, a red line of hills and a broad red band
-static func _label_classic(c: CanvasItem) -> void:
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-	D.rect(c, 0, 0, 512, 256, Color("fbeccb"))
-	for r in 4:                                   # the hills run all the way round
-		var x := r * 128.0
-		c.draw_polyline(PackedVector2Array([Vector2(x, 37), Vector2(x + 24, 37), Vector2(x + 44, 21), Vector2(x + 58, 31), Vector2(x + 76, 15), Vector2(x + 102, 37), Vector2(x + 129, 37)]), Color("a82a30"), 4)
-	D.rect(c, 0, 52, 512, 106, Color("a82a30"))
-	D.rect(c, 0, 52, 512, 4, Color("7a1a2c")); D.rect(c, 0, 154, 512, 4, Color("7a1a2c"))
-	D.stack_text(c, brand_name().to_upper(), 256, 96, 158, 36, 15, D.POSTER, Color("fff3d6"), 2, 0.98)
-	D.text(c, SMALL, 10, "ICE CREAM", 256, 147, Color("f4c65a"))
-	flavor_block(c, 256, 199, 152, 66, 28, Color("3a1d24"))
-	c.draw_set_transform(Vector2.ZERO)
-
-## 2, the art overhaul's: a farm at sunset all the way round (Dec 23)
-static func _label_farm(c: CanvasItem) -> void:
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	D.lin_grad(c, Rect2(0, 0, 512, 100), Vector2(0, 14), Vector2(0, 84), [[0.0, Color("6fc0c0")], [0.55, Color("f7dc9c")], [1.0, Color("f9b36a")]])
 	for r in [[34, Color("fbd98a")], [26, Color("fff0b0")], [19, Color("fffbe0")]]: D.dot(c, 256, 66, r[0], r[1])
@@ -223,13 +203,24 @@ static func _label_farm(c: CanvasItem) -> void:
 		D.rect(c, x, 62 + sin(w * 3 + 0.6) * 7 + sin(w * 7) * 3, 2, 60, Color("d98a4e"))
 		D.rect(c, x, 73 + sin(w * 4 + 2.4) * 5 + sin(w * 9 + 1) * 2, 2, 60, Color("8a9a4a"))
 		D.rect(c, x, 82 + sin(w * 5 + 4.0) * 3, 2, 60, Color("4f7a4a"))
-	for bx in [190, 20, 432]: _barn(c, bx, 84)
-	for bx in [318, 96, 372]:                  # a water windmill: a tall lattice tower, a round fan and its tail
+	_barn(c, 190, 84)
+	for bx in [318]:                           # a water windmill: a tall lattice tower, a round fan and its tail
 		for q in [-7.0, 7.0]: D.line(c, bx + q, 90, bx + q * 0.15, 50, Color("6a3a3e"), 1.8)
 		for q in 4: D.line(c, bx - 6.5 + q * 1.4, 86 - q * 9, bx + 6.5 - q * 1.4, 86 - q * 9, Color("6a3a3e"), 1.2)
 		D.poly(c, PackedVector2Array([Vector2(bx, 48), Vector2(bx + 15, 43), Vector2(bx + 15, 52), Vector2(bx, 50)]), Color("c33a34"))
 		D.dot(c, bx, 49, 8.5, Color("6a3a3e")); D.dot(c, bx, 49, 7, Color("fff3d6"))
 		for a in 8: D.line(c, bx, 49, bx + cos(a * TAU / 8) * 7, 49 + sin(a * TAU / 8) * 7, Color("6a3a3e"), 1.4)
+	# round the back: two trees, a mare and foal by their fence, hay bales, and birds going home
+	_tree(c, 372, 82, 1.0); _tree(c, 392, 85, 0.72); _tree(c, 134, 83, 0.85)
+	for x in [[414, 512], [0, 58]]:
+		for q in [71.0, 78.0]: D.rect(c, x[0], q, x[1] - x[0], 1.8, Color("fff3d6"))
+	for x in [414, 434, 454, 474, 494, 2, 22, 42, 57]: D.rect(c, x, 67, 2.6, 18, Color("fff3d6"))
+	_horse(c, 462, 84, 1.0, Color("7a3d28"), Color("3a1d24")); _horse(c, 24, 85, 0.66, Color("a8602f"), Color("5a2a24"))
+	for x in [[84, 82, 8.0], [104, 84, 6.5]]:
+		D.dot(c, x[0], x[1] - x[2] * 0.6, x[2], Color("8a5a24")); D.dot(c, x[0], x[1] - x[2] * 0.6, x[2] - 1.4, Color("e8b84a"))
+		D.ring(c, x[0], x[1] - x[2] * 0.6, x[2] * 0.45, Color("b8802c"), 1.4)
+	for b in [[404, 34], [418, 29], [430, 36], [70, 32], [82, 37]]:
+		D.line(c, b[0] - 4, b[1] - 2, b[0], b[1] + 1, Color("5a3a4a"), 1.6); D.line(c, b[0], b[1] + 1, b[0] + 4, b[1] - 2, Color("5a3a4a"), 1.6)
 	for i in 32:                               # the awning along the top
 		var col := Color("c33a34") if i % 2 else Color("fff3d6")
 		D.rect(c, i * 16, 0, 16, 16, col)
@@ -244,8 +235,65 @@ static func _label_farm(c: CanvasItem) -> void:
 	D.rect(c, 0, 240, 512, 16, Color("a82a30")); D.rect(c, 0, 237, 512, 3, Color("f4c65a"))
 	D.text(c, SMALL, 10, "ICE CREAM", 256, 180, Color("a82a30"))
 	flavor_block(c, 256, 211, 150, 52, 28, Color("3a1d24"))
-	for x in [40, 128, 384, 472]: _cone(c, x, 200, 1.0)
+	# a gold horseshoe between two stars, on the ribbon either side
+	for x in [126.0, 386.0]:
+		c.draw_arc(Vector2(x, 122), 14, deg_to_rad(125), deg_to_rad(415), 16, Color("7a1a2c"), 9.5); c.draw_arc(Vector2(x, 122), 14, deg_to_rad(125), deg_to_rad(415), 16, Color("f4c65a"), 6.5)
+		for a in 7: D.dot(c, x + cos(deg_to_rad(140 + a * 43.3)) * 14, 122 + sin(deg_to_rad(140 + a * 43.3)) * 14, 1.3, Color("7a1a2c"))
+		for q in [-27.0, 27.0]: _star(c, x + q, 124, 6.0, Color("fff3d6"))
+		for q in [[-14, 214, 1.0], [6, 222, 0.8], [18, 206, 0.9]]: _daisy(c, x + q[0], q[1], q[2])
+	# and the panel on the back: what's in it, and a barcode (it goes over the seam, so it's drawn from both ends)
+	for x in [0.0, 512.0]: _back_panel(c, x)
 	c.draw_set_transform(Vector2.ZERO)
+
+## What's in the pint, from the mix-ins you've really put in
+static func _back_panel(c: CanvasItem, x: float) -> void:
+	D.rect(c, x - 62, 96, 124, 136, Color("7a1a2c")); D.rect(c, x - 60, 98, 120, 132, Color("f4c65a")); D.rect(c, x - 58, 100, 116, 128, Color("fff6e0"))
+	var ink := Color("3a1d24")
+	D.text(c, SMALL, 10, "WHAT'S IN IT", x, 114, Color("a82a30"))
+	D.rect(c, x - 50, 118, 100, 1.5, Color("e0b04a"))
+	var y := 130.0
+	var words := ("Cream, milk, sugar, vanilla" + "".join(mix_names().map(func(m): return ", " + m.to_lower())) + ".").split(" ")
+	var row := ""
+	for w in words:
+		if D.width(SMALL, row + w, 10) > 104 and row != "":
+			D.text(c, SMALL, 10, row.strip_edges(), x - 51, y, ink, "left"); y += 11; row = ""
+		row += w + " "
+	D.text(c, SMALL, 10, row.strip_edges(), x - 51, y, ink, "left")
+	var at := x - 50
+	for i in 26:                               # the barcode
+		var wide: float = [1.0, 2.0, 1.0, 3.0, 1.0, 1.0, 2.0][(i * 5 + i / 3) % 7]
+		D.rect(c, at, 204, wide, 18, ink)
+		at += wide + [1.0, 2.0, 1.0][i % 3]
+		if at > x + 6: break
+	D.text(c, SMALL, 10, "ONE PINT", x + 32, 217, Color("a82a30"))
+
+static func _tree(c: CanvasItem, x: float, y: float, s: float) -> void:
+	D.rect(c, x - 2 * s, y - 14 * s, 4 * s, 16 * s, Color("5a3230"))
+	for d in [[0, -26, 11, "2f5c40"], [-8, -20, 9, "2f5c40"], [8, -19, 9, "2f5c40"], [-3, -28, 7, "5c9048"], [-9, -22, 5, "5c9048"]]: D.dot(c, x + d[0] * s, y + d[1] * s, d[2] * s, Color(d[3]))
+
+## A horse from the side, head down to graze, facing left
+static func _horse(c: CanvasItem, x: float, y: float, s: float, coat: Color, mane: Color) -> void:
+	var p := func(a: Array) -> PackedVector2Array:
+		var o := PackedVector2Array()
+		for i in range(0, a.size(), 2): o.append(Vector2(x + a[i] * s, y + a[i + 1] * s))
+		return o
+	for l in [-9.5, -5.5, 8.0, 12.0]: D.rect(c, x + l * s, y - 13 * s, 2.7 * s, 14 * s, coat.darkened(0.22 if l in [-5.5, 8.0] else 0.0))
+	D.poly(c, p.call([15, -20, 20, -16, 20, -5, 17, -8, 15, -14]), mane)
+	D.poly(c, p.call([-12, -20, -4, -22, 8, -23, 15, -21, 16, -14, 13, -10, 2, -9, -9, -10, -13, -14]), coat)
+	D.poly(c, p.call([-12, -20, -5, -21, -9, -12, -17, -4, -21, -1, -25, -1, -25, -4, -20, -10]), coat)
+	D.poly(c, p.call([-5, -22, -12, -21.5, -20, -11, -17, -11, -9, -18]), mane)
+	D.poly(c, p.call([-19, -10, -17.5, -13.5, -16.5, -10]), coat)
+
+static func _star(c: CanvasItem, x: float, y: float, r: float, col: Color) -> void:
+	for i in 5:
+		var a := -PI / 2 + i * TAU / 5
+		D.poly(c, PackedVector2Array([Vector2(x, y), Vector2(x, y) + Vector2.from_angle(a - TAU / 10) * r * 0.45, Vector2(x, y) + Vector2.from_angle(a) * r, Vector2(x, y) + Vector2.from_angle(a + TAU / 10) * r * 0.45]), col)
+
+static func _daisy(c: CanvasItem, x: float, y: float, s: float) -> void:
+	D.line(c, x, y, x + 1, y + 16 * s, Color("5f9a48"), 1.8)
+	D.dot(c, x + 4 * s, y + 10 * s, 2.4 * s, Color("5f9a48"))
+	for i in 7: D.dot(c, x + cos(i * TAU / 7) * 4.6 * s, y + sin(i * TAU / 7) * 4.6 * s, 2.5 * s, Color("e2677a"))
+	D.dot(c, x, y, 2.9 * s, Color("f4c65a"))
 
 ## A little red barn with a silo, for the label
 static func _barn(c: CanvasItem, x: float, y: float) -> void:
@@ -254,28 +302,17 @@ static func _barn(c: CanvasItem, x: float, y: float) -> void:
 	c.draw_polyline(PackedVector2Array([Vector2(x - 16, y - 11), Vector2(x - 10, y - 21), Vector2(x, y - 26.5), Vector2(x + 10, y - 21), Vector2(x + 16, y - 11)]), Color("6a2430"), 2.6, true)
 	D.rect(c, x - 5, y - 10, 10, 12, Color("fff3d6")); D.rect(c, x - 3.6, y - 8.6, 7.2, 10.6, Color("8a2630"))
 
-## A little ice cream cone, for the label
-static func _cone(c: CanvasItem, x: float, y: float, s: float) -> void:
-	D.poly(c, PackedVector2Array([Vector2(x - 11 * s, y), Vector2(x + 11 * s, y), Vector2(x, y + 28 * s)]), Color("d98f3e"))
-	D.line(c, x - 6 * s, y + 2, x + 4 * s, y + 16 * s, Color("a8622c"), 1.6)
-	D.line(c, x + 6 * s, y + 2, x - 4 * s, y + 16 * s, Color("a8622c"), 1.6)
-	D.dot(c, x, y - 5 * s, 12 * s, Color("e8a878")); D.dot(c, x - 2 * s, y - 8 * s, 9 * s, Color("fff6dc"))
-
 ## 512x512 (drawn on a 256x256 plan, twice the size): the top of the lid
 static func lid_top(c: CanvasItem) -> void:
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var m := Vector2(128, 128)
 	D.rect(c, 0, 0, 256, 256, Color("fbeccb"))
-	match label_look:
-		0:                                         # two red rings, like the first lid
-			D.ring(c, 128, 128, 112, Color("a82a30"), 14); D.ring(c, 128, 128, 97, Color("a82a30"), 3)
-		_:                                         # stripes round the edge, like the awning
-			for i in 24:
-				var a0 := i * TAU / 24; var a1 := a0 + TAU / 24; var am := (a0 + a1) / 2
-				var col := Color("c33a34") if i % 2 else Color("fff3d6")
-				D.poly(c, PackedVector2Array([m + Vector2.from_angle(a0) * 130, m + Vector2.from_angle(a1) * 130, m + Vector2.from_angle(a1) * 104, m + Vector2.from_angle(a0) * 104]), col)
-				D.dot(c, 128 + cos(am) * 104, 128 + sin(am) * 104, 13.4, col)
-			D.dot(c, 128, 128, 88, Color("e0b04a")); D.dot(c, 128, 128, 85, Color("fbeccb"))
+	for i in 24:                               # stripes round the edge, like the awning
+		var a0 := i * TAU / 24; var a1 := a0 + TAU / 24; var am := (a0 + a1) / 2
+		var col := Color("c33a34") if i % 2 else Color("fff3d6")
+		D.poly(c, PackedVector2Array([m + Vector2.from_angle(a0) * 130, m + Vector2.from_angle(a1) * 130, m + Vector2.from_angle(a1) * 104, m + Vector2.from_angle(a0) * 104]), col)
+		D.dot(c, 128 + cos(am) * 104, 128 + sin(am) * 104, 13.4, col)
+	D.dot(c, 128, 128, 88, Color("e0b04a")); D.dot(c, 128, 128, 85, Color("fbeccb"))
 	D.text(c, SMALL, 10, "ICE CREAM", 128, 70, Color("a82a30"))
 	D.stack_text(c, brand_name().to_upper(), 128, 98, 142, 27, 11, D.POSTER, Color("a82a30"), 2, 0.92)
 	D.rect(c, 78, 124, 100, 2, Color("e0b04a"))

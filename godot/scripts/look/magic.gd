@@ -19,6 +19,7 @@ var bits := []                 # {node, frames, t, life, vel, fall, size, grow}
 var bolts: MeshInstance3D      # the lightning, redrawn a few times a second
 var bolt_mat: StandardMaterial3D
 var bolt_in := 0.0
+var bolt_left := 0.0           # how much longer this flash shows
 var steam_in := 0.0
 var glint_in := 0.0
 var last := Vector3.ZERO
@@ -88,6 +89,25 @@ func embers(at: Vector3, n := 14) -> void:
 static func _any(r: float) -> Vector3:
 	return Vector3(randf_range(-r, r), randf_range(-r, r), randf_range(0, r * 0.5))
 
+## Steam out of a tool's own chimney, the way it points (Liam, Dec 29: it came from beside the tool, and hid your work)
+func steam(tool: Node3D, n := 1) -> void:
+	var m: MeshInstance3D = null
+	for c in tool.find_children("chimney", "MeshInstance3D", true, false):
+		if c.is_visible_in_tree(): m = c
+	if m == null:                                  # (the Twin nailer has no chimney: out of the end of its air tank)
+		for c in tool.find_children("tank", "MeshInstance3D", true, false):
+			if c.is_visible_in_tree(): m = c
+	if m == null: return
+	var b := m.get_aabb(); var ax := b.size.max_axis_index()
+	var end := b.get_center(); var foot := end
+	var far: float = b.end[ax] if absf(b.end[ax]) > absf(b.position[ax]) else b.position[ax]      # (its mouth is the end away from the boiler)
+	end[ax] = far
+	var at := m.global_transform * end
+	var way := (at - m.global_transform * foot).normalized()
+	for i in n:
+		bit(PUFF, at + _any(0.004), way * randf_range(0.16, 0.30) + Vector3(randf_range(-0.03, 0.03), 0.06, 0.0), Color("f4f6fb") if randf() < 0.7 else Color("cfd8e6"),
+			randf_range(0.022, 0.034), randf_range(0.35, 0.6), -0.12, 1.1)
+
 ## A handful of lightning: jagged bolts from here to these places
 func lightning(from: Array, to: Array, col: Color) -> void:
 	var im: ImmediateMesh = bolts.mesh
@@ -99,7 +119,7 @@ func lightning(from: Array, to: Array, col: Color) -> void:
 		var pts := [a]
 		for s in range(1, 6): pts.append(a.lerp(b, s / 6.0) + side * randf_range(-0.22, 0.22) * a.distance_to(b))
 		pts.append(b)
-		for w in [[0.0095, col], [0.004, Color("ffffff")]]:
+		for w in [[0.0058, col], [0.0024, Color("ffffff")]]:
 			for s in pts.size() - 1:
 				var u: Vector3 = (pts[s + 1] - pts[s]).cross(barn.cam.global_basis.z).normalized() * w[0]
 				for v in [pts[s] - u, pts[s] + u, pts[s + 1] + u, pts[s] - u, pts[s + 1] + u, pts[s + 1] - u]:
@@ -107,19 +127,21 @@ func lightning(from: Array, to: Array, col: Color) -> void:
 					im.surface_add_vertex(v)
 	im.surface_end()
 	bolts.visible = true
+	bolt_left = 0.08
 
 ## A hammer blow: what flies off depends on the hammer
 func strike(tool_name: String, at: Vector3, hammer: Node3D) -> void:
 	match tool_name:
-		"Steam nailer", "Twin nailer": puff(hammer.to_global(Vector3(0.06, 0.1, 0)), 5)
+		"Steam nailer", "Twin nailer": steam(hammer, 3)
 		"Hammer of Hephaestus":
 			embers(at, 20)
 			glitter(at, Color("ffb347"), 4, 0.05)
 		"Bronze hammer", "Silver hammer": glitter(at, Color("ffe9a0"), 5, 0.05)
 
 ## Every frame, what's in your hand: its name, where its working end is, and whether it's at work
-func tools(tool_name: String, at: Vector3, working: bool, dt: float) -> void:
-	bolts.visible = bolts.visible and working and tool_name in ["Trident", "Lightning trimmer"]
+func tools(tool_name: String, at: Vector3, working: bool, dt: float, tool: Node3D = null) -> void:
+	bolt_left -= dt
+	bolts.visible = bolts.visible and working and bolt_left > 0.0 and tool_name in ["Trident", "Lightning trimmer"]
 	if not working:
 		last = at
 		return
@@ -127,25 +149,26 @@ func tools(tool_name: String, at: Vector3, working: bool, dt: float) -> void:
 	match tool_name:
 		"Steam plow":
 			if steam_in <= 0.0:
-				steam_in = 0.05
-				puff(at + barn.cam.global_basis * Vector3(0.11, -0.06, 0.02))
+				steam_in = 0.09
+				if tool: steam(tool)
 		"Trident":
-			if bolt_in <= 0.0:
-				bolt_in = 0.055
+			if bolt_in <= 0.0:                    # a flash now and then, not a storm (Liam, Dec 29)
+				bolt_in = randf_range(0.14, 0.34)
 				var b: Basis = barn.cam.global_basis
 				var prongs := [at + b * Vector3(-0.05, 0.02, 0.01), at + b * Vector3(-0.01, 0.055, 0.01), at + b * Vector3(0.035, 0.07, 0.01)]
 				var ends := []
-				for n in 4:
+				for n in randi_range(1, 2):
 					var a := randf() * TAU
-					ends.append(at + b * Vector3(cos(a) * randf_range(0.1, 0.19), sin(a) * randf_range(0.1, 0.19), 0.0))
+					ends.append(at + b * Vector3(cos(a) * randf_range(0.08, 0.14), sin(a) * randf_range(0.08, 0.14), 0.0))
+				prongs.shuffle()
 				lightning(prongs, ends, Color("4fd0ff"))
 				glitter(ends[0], Color("bff2ff"), 1, 0.01)
 		"Lightning trimmer":
 			if bolt_in <= 0.0:
-				bolt_in = 0.055
+				bolt_in = randf_range(0.14, 0.34)
 				var b: Basis = barn.cam.global_basis
 				var ends := []
-				for n in 3: ends.append(at + b * Vector3(randf_range(-0.14, 0.05), randf_range(0.02, 0.15), 0.0))
+				for n in randi_range(1, 2): ends.append(at + b * Vector3(randf_range(-0.14, 0.05), randf_range(0.02, 0.15), 0.0))
 				lightning([at, at + b * Vector3(0.03, -0.02, 0.01)], ends, Color("ffd84a"))
 				glitter(ends[0], Color("fff3b0"), 1, 0.01)
 		_:

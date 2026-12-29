@@ -231,13 +231,18 @@ static func _electric_code() -> Node3D:
 	Kit.as_hand_tool(root)
 	return root
 
+const MOST_TURN := 0.34            # radians: a bit over a third of the way from one tooth to the next
+
 ## Spin up while you hold the button, buzz in the hand (demo: animElectric, without the hum)
 static func anim_electric(el: Node3D, on: bool, dt: float) -> void:
 	var spin: float = el.get_meta("spin")
 	spin += ((60.0 if on else 0.0) - spin) * minf(1.0, dt * (8.0 if on else 2.0))
 	el.set_meta("spin", spin)
 	var disc: Node3D = el.get_meta("disc")
-	if el.has_meta("disc_axis"): disc.rotate_object_local(el.get_meta("disc_axis"), spin * dt)
+	# never more than this far between two pictures: any more and its teeth land on each other's places, so it looks
+	# like it's crawling (the lightning trimmer did: Liam, Dec 29)
+	var turn := minf(spin * dt, MOST_TURN)
+	if el.has_meta("disc_axis"): disc.rotate_object_local(el.get_meta("disc_axis"), turn)
 	else: disc.rotation.y += spin * dt
 	el.set_meta("kick", maxf(0.0, el.get_meta("kick") - dt))
 	if el.visible and on:

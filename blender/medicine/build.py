@@ -1,67 +1,88 @@
-"""What patches up a sore spot (Liam, Dec 28): a spray bottle, a tin of powder and a roll of bandage.
+"""What patches up a sore spot (Liam, Dec 28): a spray can, a tin of powder and a roll of bandage. They look like
+work gear, not toys (Liam, Dec 29).
 
   ONLY=spray Blender -b --factory-startup --python-exit-code 1 --python blender/medicine/build.py     (or powder, wrap)
 
 Writes godot/models/med_spray.glb, med_powder.glb and med_wrap.glb. Sizes in cm, fronts toward -Y (the player).
 Each has its working end at the origin: the spray's nozzle (it sprays toward -X), the tin's lid (it shakes out
-toward +Z; the game tips it over), the middle of the roll. "trigger" is its own piece, hinged at its origin.
+toward +Z; the game tips it over), the middle of the roll. "trigger" is the can's button, its own piece: the game pushes it down.
 The mint is Liam's: the green spray in Nate the Hoof Guy's videos, about #61FFD8 (godot/scripts/phases/mend.gd MINT).
 """
 import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 import paint as P
-import bpy
+import bpy, bmesh
 from mathutils import Matrix, Vector
 
 P.RAMPS["mint"] = ["#123a4a", "#1c6b70", "#2ba892", "#4fe0bd", "#8dfbdc", "#e2fff2"]
 P._KIND["mint"] = "plain"
 LIGHT = (-0.35, -0.6, 0.75)
 
-HEART = [(0, -1.0), (.55, -.5), (1.0, .05), (1.0, .55), (.7, .88), (.35, .88), (0, .5),
-         (-.35, .88), (-.7, .88), (-1.0, .55), (-1.0, .05), (-.55, -.5)]
+
+SIDES = 28
 
 
-def heart(name, at, size, mat, depth=.5):
-    return P.prism(name, [(x * size, z * size) for x, z in reversed(HEART)], depth, mat, plane="XZ", at=at, bevel=.08)
+def can(name, r, bands, x=0):
+    """The can's side in painted bands, [(from, to, paint), ...], all one smooth wall: a label is ink, not a lump
+    (Liam, Dec 29: "too much depth, they should be just labels slapped on the sides")"""
+    return [P.lathe("%s%d" % (name, k), [(a, r), (b, r)], m, SIDES, "Z", centre=(x, 0, 0), caps=(None, None)) for k, (a, b, m) in enumerate(bands)]
+
+
+def printed(name, rects, r, turn, x, z, mat):
+    """flat shapes [(left, right, bottom, top), ...] printed on a can of radius r: one skin with no sides, a hair off it"""
+    bm = bmesh.new()
+    for x0, x1, z0, z1 in rects:
+        n = max(1, math.ceil((x1 - x0) / .3)); cols = []
+        for k in range(n + 1):
+            a = (x0 + (x1 - x0) * k / n) / r + math.radians(turn)
+            cols.append([bm.verts.new((x + (r + .035) * math.sin(a), -(r + .035) * math.cos(a), z + q)) for q in (z0, z1)])
+        for a, b in zip(cols, cols[1:]): bm.faces.new([a[0], b[0], b[1], a[1]])
+    ob = P.make(bm, name, mat)
+    if ob.data.polygons[0].normal.dot(Vector((math.sin(math.radians(turn)), -math.cos(math.radians(turn)), 0))) < 0: ob.data.flip_normals()
+    return ob
+
+
+def label(r, turn, x, z):
+    """a cross and three lines of small print"""
+    flat = dict(crease=0, edge=0, grain=.1)
+    red = P.paint("red", size=1.4, base=.5, light=.3, **flat); ink = P.paint("black", size=1, base=.36, light=.2, **flat)
+    cross = [(-2.7, -1.75, -.5, .5), (-1.75, -.75, -1.5, 1.5), (-.75, .2, -.5, .5)]
+    return [printed("mark", cross, r, turn, x, z, red), printed("words", [(.8, 2.7, .7, 1.1), (.8, 2.2, -.2, .2), (.8, 2.5, -1.1, -.7)], r, turn, x, z, ink)]
 
 
 def spray():
-    mint = P.paint("mint", size=3, base=.55, light=.3)
-    white = P.paint("cream", size=2, base=.62, light=.3)
-    red = P.paint("red", size=1.4, base=.5, light=.32)
-    # the bottle hangs down and to the right of its nozzle
-    bx = 6.4
-    body = P.lathe("body", [(-17.4, 3.3), (-17.0, 3.9), (-8.4, 3.9), (-6.6, 3.3), (-5.0, 1.7), (-3.4, 1.55)], mint, 14, "Z", centre=(bx, 0, 0), caps=("flat", "flat"), sharp=40)
-    label = P.lathe("label", [(-15.4, 3.95), (-15.2, 4.1), (-9.6, 4.1), (-9.4, 3.95)], white, 14, "Z", centre=(bx, 0, 0), caps=(None, None))
-    mark = heart("mark", (bx, -4.05, -12.3), 1.75, red, .5)
-    collar = P.lathe("collar", [(-4.2, 2.0), (-4.0, 2.2), (-2.4, 2.2), (-2.2, 1.9)], red, 12, "Z", centre=(bx, 0, 0), caps=("flat", "flat"))
-    top = P.prism("top", [(1.0, -.95), (4.2, -.95), (5.0, -2.4), (8.2, -2.4), (9.6, -.6), (9.2, 1.1), (7.0, 1.7), (1.0, .95)], 2.7, white, plane="XZ", bevel=.4)
-    tip = P.lathe("tip", [(.1, .75), (.3, .95), (1.3, .95), (1.5, .8)], red, 8, "X", caps=("flat", "flat"))
-    trig = P.sweep("trigger", [(3.9, 0, -.8), (3.3, 0, -2.4), (2.7, 0, -4.0), (2.5, 0, -5.2)], [(.75, .55), (.75, .5), (.7, .45), (.6, .4)], red, sides=6)
-    bottle = P.join("bottle", [body, label, mark, collar, top, tip])
-    trig.data.transform(Matrix.Translation(Vector((-3.9, 0, .8)) * P.CM))
-    trig.location = Vector((3.9, 0, -.8)) * P.CM
-    bpy.context.view_layer.update()
-    P.finish_model([bottle, trig], "med_spray", 512, LIGHT, samples=16)
+    """A farm aerosol can, like a tin of WD-40 without its straw (Liam, Dec 29: it was a cute pump bottle)"""
+    green = P.paint("teal", size=3, base=.34, light=.34, edge=0, crease=.2, grain=.24)
+    pale = P.paint("cream", size=2, base=.5, light=.3, edge=0, crease=.2)
+    dark = P.paint("black", size=1.6, base=.42, light=.34)
+    steel = P.paint("steel", size=1.6, base=.46, light=.36)
+    red = P.paint("red", size=1.4, base=.5, light=.32, edge=0, crease=.2)
+    bx = 1.9                                        # the can stands under its nozzle, which points toward -X
+    obs = can("side", 3.25, [(-17.4, -15.0, green), (-15.0, -14.2, red), (-14.2, -7.0, pale), (-7.0, -6.2, red), (-6.2, -4.4, green)], bx)
+    obs += [P.lathe("foot", [(-18.0, 3.1), (-17.8, 3.45), (-17.4, 3.45), (-17.2, 3.2)], steel, SIDES, "Z", centre=(bx, 0, 0), caps=("flat", None)),
+            P.lathe("shoulder", [(-4.6, 3.2), (-4.4, 3.45), (-4.0, 3.4), (-2.9, 2.5), (-2.2, 1.75), (-1.9, 1.7)], steel, SIDES, "Z", centre=(bx, 0, 0), caps=(None, "flat"))]
+    obs += label(3.25, 32, bx, -10.6)      # (turned to face you as it's held)
+    # the button on top, with the nozzle in its face; it pushes down (the game moves "trigger")
+    cap = [P.lathe("button", [(-2.2, 1.25), (-2.0, 1.4), (.7, 1.4), (1.25, 1.1), (1.05, .5)], dark, 10, "Z", centre=(bx, 0, 0), caps=("flat", "flat"), sharp=40),
+           P.lathe("nozzle", [(.1, .42), (.25, .55), (.9, .55)], red, 8, "X", caps=("flat", "flat"))]
+    P.finish_model([P.join("can", obs), P.join("trigger", cap)], "med_spray", 512, LIGHT, samples=16)
 
 
 def powder():
-    tin = P.paint("gold", size=2.5, base=.5, light=.32)
-    band = P.paint("cream", size=2.5, base=.6, light=.3)
-    lid = P.paint("steel", size=1.6, base=.5, light=.34)
-    red = P.paint("red", size=1.4, base=.5, light=.32)
+    """A plain steel shaker of wound powder with a stock label (no hearts: Liam, Dec 29)"""
+    tin = P.paint("steel_dark", size=2.5, base=.56, light=.34, edge=0, crease=.2)
+    pale = P.paint("cream", size=2.5, base=.5, light=.3, edge=0, crease=.2)
+    lid = P.paint("steel", size=1.6, base=.46, light=.36)
+    red = P.paint("red", size=1.4, base=.5, light=.32, edge=0, crease=.2)
     dark = P.paint("black", size=1, base=.2)
-    obs = [P.lathe("tin", [(-11.6, 3.4), (-11.3, 3.7), (-1.9, 3.7), (-1.6, 3.5)], tin, 14, "Z", caps=("flat", "flat"), sharp=40),
-           P.lathe("band", [(-10.0, 3.72), (-9.8, 3.88), (-3.6, 3.88), (-3.4, 3.72)], band, 14, "Z", caps=(None, None)),
-           P.lathe("lid", [(-1.9, 3.8), (-1.7, 3.95), (-.6, 3.95), (-.1, 3.3), (.1, 2.2)], lid, 14, "Z", caps=("flat", "flat"), sharp=40)]
-    # the label shows whichever way the tin is tipped
-    for i, a in enumerate((0, 90, -90, 180)):
-        h = heart("mark%d" % i, (0, -3.85, -6.7), 1.7, red, .5)
-        h.data.transform(Matrix.Rotation(math.radians(a), 4, "Z")); obs.append(h)
+    obs = can("side", 3.6, [(-11.2, -10.3, tin), (-10.3, -9.7, red), (-9.7, -4.2, pale), (-4.2, -3.6, red), (-3.6, -2.0, tin)])
+    obs += [P.lathe("foot", [(-11.8, 3.5), (-11.6, 3.8), (-11.2, 3.8), (-11.0, 3.55)], lid, SIDES, "Z", caps=("flat", None)),
+            P.lathe("lid", [(-2.3, 3.6), (-2.1, 3.9), (-.6, 3.95), (-.1, 3.4), (.1, 2.4)], lid, SIDES, "Z", caps=("flat", "flat"), sharp=40)]
+    for a in (0, 90, 180, 270): obs += label(3.6, a, 0, -6.95)      # it shows whichever way the tin is tipped
     for i in range(7):
         a = 2 * math.pi * i / 6; r = 0 if i == 6 else 1.45
-        obs.append(P.lathe("hole%d" % i, [(.05, .36), (.2, .36)], dark, 6, "Z", centre=(r * math.cos(a), r * math.sin(a), 0), caps=("flat", "flat")))
+        obs.append(P.lathe("hole%d" % i, [(.05, .4), (.2, .4)], dark, 6, "Z", centre=(r * math.cos(a), r * math.sin(a), 0), caps=("flat", "flat")))
     P.finish_model([P.join("tin_all", obs)], "med_powder", 512, LIGHT, samples=16)
 
 

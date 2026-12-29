@@ -2,9 +2,10 @@ extends Node
 ## Things to play with in the shop (Liam, Dec 27: "more elements should be interactive"). Click the till and its
 ## crank turns, it rings up a price and the drawer springs out (click again to shut it); ring the bell; shake the
 ## jars; drop a coin in the tip jar; make the cones hop; pull a napkin; swing the pony picture; spin the lucky
-## horseshoe. Nothing here changes the story: ending.gd passes on clicks whenever you aren't holding the tub.
+## horseshoe. Since Dec 29 also: open the drawers, flap the tea towel, bounce the tubs, rustle the plant and flowers,
+## flutter the flags, honk the van outside, and say hello to the family. Nothing here changes the story: ending.gd passes on clicks whenever you aren't holding the tub.
 ##
-## Each toy: {id, box (where to click, in the room), parts (they lift a little under the mouse), act}
+## Each toy: {id, boxes (where to click, in the room: close-fitting, so a click goes to what you see), parts (they lift a little under the mouse), act}
 ## The parts are their own pieces of shop_props.glb and shop_front.glb (blender/shop_set/build.py, part()).
 
 const Geo := preload("res://scripts/kitchen/geo.gd")
@@ -17,6 +18,7 @@ var over = null                     # the toy under the mouse
 var at := {}                        # where each part belongs
 var price: Label3D
 var drawer_out := false
+var out := {}                       # the drawers that are open
 var last_click := -99.0             # when you last played with something (the end card waits for you)
 var look_here = null                # where the family looks for a moment, or null
 var look_t := 0.0
@@ -30,15 +32,32 @@ func setup(ending: Node) -> void:
 	_part("top_cone").position = at.top_cone
 	_part("tip_coin").visible = false
 	_part("napkin").visible = false
-	_toy("till", ["crank"], _till, AABB(Vector3(0.70, 0.94, -0.10), Vector3(0.48, 0.42, 0.36)))
+	# the till's own shape: its base, its sloping keys, its tall back, its crank (Liam, Dec 29: one big box caught clicks meant for the tip jar)
+	_toy("till", ["crank"], _till, [AABB(Vector3(0.70, 0.94, -0.08), Vector3(0.40, 0.10, 0.32)), AABB(Vector3(0.73, 1.04, 0.08), Vector3(0.34, 0.12, 0.14)),
+		AABB(Vector3(0.75, 1.04, -0.07), Vector3(0.30, 0.36, 0.17)), AABB(Vector3(1.07, 1.10, -0.04), Vector3(0.11, 0.14, 0.15))])
 	_toy("bell", ["bell", "plunger"], _bell)
 	_toy("jar_sprinkle", ["jar_sprinkle"], _shake.bind("jar_sprinkle", 1.15, [Color("e2485a"), Color("f7c23e"), Color("5fb8d8"), Color("6cc070"), Color("f28cb0")]))
 	_toy("jar_cherry", ["jar_cherry"], _shake.bind("jar_cherry", 0.8, [Color("c8283a"), Color("e8485a")]))
 	_toy("cones", ["cones", "top_cone"], _cones)
 	_toy("tips", ["tips"], _tip)
-	_toy("napkins", [], _napkin, AABB(Vector3(0.59, 0.94, 0.08), Vector3(0.14, 0.12, 0.11)))
+	_toy("napkins", [], _napkin, [AABB(Vector3(0.53, 0.94, 0.08), Vector3(0.13, 0.12, 0.11))])
 	_toy("pony", ["pony"], _pony)
 	_toy("lucky", ["lucky"], _lucky)
+	var towel := _part("towel"); towel.reparent(_part("drawer_d"))      # it hangs on that drawer's pull
+	for d in ["drawer_a", "drawer_b", "drawer_c", "drawer_d"]:
+		at[d] = _part(d).position + Vector3(0, 0, -OPEN)                 # (painted open, like the till's)
+		_part(d).position = at[d]
+	_toy("towel", ["towel"], _towel)
+	for d in ["drawer_a", "drawer_b", "drawer_c", "drawer_d"]:
+		var m: AABB = _part(d).global_transform * _part(d).get_aabb()
+		_toy(d, [d], _pull.bind(d), [AABB(Vector3(m.position.x, m.position.y, m.end.z - 0.08), Vector3(m.size.x, m.size.y, 0.08))])
+	_toy("tub_straw", ["tub_straw"], _tub.bind("tub_straw", [Color("e2485a"), Color("f7a8b4")]))
+	_toy("tub_mint", ["tub_mint"], _tub.bind("tub_mint", [Color("4a2a24"), Color("a8e0c4")]))
+	_toy("plant", ["plant"], _rustle.bind("plant"))
+	_toy("vase", ["vase"], _rustle.bind("vase"))
+	for i in 3: _toy("flags%d" % i, ["flags%d" % i], _flutter.bind("flags%d" % i))
+	_toy("van", ["van"], _honk)
+	for who in ["kid", "mom", "dad"]: _toy(who, [], _hello.bind(who), [])
 	price = Label3D.new()
 	price.font = Look.display()
 	price.font_size = 64
@@ -54,16 +73,15 @@ func _part(n: String) -> Node3D:
 
 func _toy(id: String, parts: Array, act: Callable, box = null) -> void:
 	var b := AABB()
-	if box != null: b = box
-	else:
+	if box == null:
 		for i in parts.size():
 			var m: MeshInstance3D = _part(parts[i])
 			var q: AABB = m.global_transform * m.get_aabb()
 			b = q if i == 0 else b.merge(q)
-		b = b.grow(0.015)
+		box = [b.grow(0.008)]
 	var nodes := parts.map(func(n): return _part(n))
 	for n in parts: if not at.has(n): at[n] = _part(n).position
-	toys.append({"id": id, "box": b, "parts": nodes, "act": act, "up": 0.0})
+	toys.append({"id": id, "boxes": box, "parts": nodes, "act": act, "up": 0.0})
 
 
 # ---------- the mouse ----------
@@ -74,9 +92,23 @@ func find(pos: Vector2):
 	var d: Vector3 = e.cam.project_ray_normal(pos)
 	var best = null; var near := 1e9
 	for t in toys:
-		var hit = t.box.intersects_ray(o, d)
-		if hit != null and o.distance_to(hit) < near: near = o.distance_to(hit); best = t
+		for b in _boxes(t):
+			var hit = b.intersects_ray(o, d)
+			if hit != null and o.distance_to(hit) < near: near = o.distance_to(hit); best = t
 	return best
+
+## Where a toy is now (the family move about, and an open drawer has come out to meet you)
+func _boxes(t: Dictionary) -> Array:
+	if t.id in ["kid", "mom", "dad"]:
+		var p: Node3D = e.get(t.id)
+		if not p.visible: return []
+		var tall: float = p.head_top; var w := 0.24 if t.id == "kid" else 0.27
+		return [AABB(p.global_position + Vector3(-w * 0.5, tall - 0.34, -0.14), Vector3(w, 0.34, 0.28)), AABB(p.global_position + Vector3(-w * 0.75, tall * 0.45, -0.12), Vector3(w * 1.5, tall * 0.55 - 0.32, 0.24))]
+	if t.id in out: return t.boxes.map(func(b): return AABB(b.position, b.size + Vector3(0, 0, OPEN)))
+	return t.boxes
+
+func _mid(t: Dictionary) -> Vector3:
+	return _boxes(t)[0].get_center()
 
 func hover(pos: Vector2) -> bool:
 	over = find(pos)
@@ -89,7 +121,7 @@ func click(pos: Vector2) -> bool:
 	var t = find(pos)
 	if t == null: return false
 	last_click = Time.get_ticks_msec() / 1000.0
-	look_here = t.box.get_center()
+	look_here = null if t.id in ["kid", "mom", "dad"] else _mid(t)
 	look_t = 1.3
 	t.act.call()
 	return true
@@ -192,7 +224,7 @@ func _napkin() -> void:
 	e.shop.add_child(n)
 	n.visible = true
 	var p: Vector3 = _part("napkin").position
-	var side := randf_range(-0.12, -0.04)               # (away from the till)
+	var side := randf_range(-0.10, -0.02)               # (away from the till)
 	Sfx.play("k_paper")
 	# up out of the holder, then it floats down past the counter's edge
 	e.tw.tween(1.9, func(k: float):
@@ -213,15 +245,78 @@ func _lucky() -> void:
 	for i in 5: e.sparkle(p.global_position + Vector3(0, 0.02, 0.06), 0.5)
 
 
+## Pull a drawer out to see what's in it, or push it shut
+func _pull(d: String) -> void:
+	var p := _part(d); var opening := not out.has(d)
+	if opening: out[d] = true
+	else: out.erase(d)
+	Sfx.play("k_door", 0.5, 1.7)
+	var from := p.position.z; var to: float = at[d].z + (OPEN if opening else 0.0)
+	e.tw.tween(0.30, func(k: float): if out.has(d) == opening: p.position.z = lerpf(from, to, 1.0 - pow(1.0 - k, 3.0)), func(): Sfx.play("k_thud", 0.35, 1.3))
+	if opening: e.tw.later(0.12, func(): Sfx.play("k_rattle", 0.35, 0.8))
+	if d == "drawer_d": e.tw.tween(0.7, func(k: float): _part("towel").rotation.x = -_wobble(k, 2.5) * 0.35)
+
+func _towel() -> void:
+	Sfx.play("k_paper", 0.8, 0.6)
+	e.tw.tween(1.0, func(k: float):
+		_part("towel").rotation.x = -absf(_wobble(k, 1.5)) * 0.9
+		_part("towel").rotation.z = _wobble(k, 2.0) * 0.12)
+
+## A tub hops in its hole and a few bits jump out
+func _tub(n: String, cols: Array) -> void:
+	var p := _part(n)
+	Sfx.play("k_squish", 1.0, 0.9)
+	e.tw.tween(0.5, func(k: float):
+		p.position = at[n] + Vector3(0, sin(minf(1.0, k * 1.7) * PI) * 0.035, 0)
+		p.rotation.z = _wobble(k, 2.5) * 0.06)
+	_bits(at[n] + Vector3(0, 0.04, 0), cols)
+
+func _rustle(n: String) -> void:
+	var p := _part(n)
+	Sfx.play("k_paper", 0.8, 1.4)
+	e.tw.tween(1.1, func(k: float):
+		p.rotation.z = _wobble(k, 4.0) * 0.16
+		p.rotation.x = _wobble(k, 3.0) * 0.08)
+
+func _flutter(n: String) -> void:
+	var p := _part(n)
+	Sfx.play("k_paper", 0.7, 1.15)
+	e.tw.tween(1.4, func(k: float):
+		p.rotation.x = -absf(_wobble(k, 3.0)) * 0.7
+		p.rotation.z = _wobble(k, 4.0) * 0.03)
+
+func _honk() -> void:
+	var p := _part("van")
+	Sfx.play("k_horn", 0.8)
+	e.tw.tween(0.7, func(k: float):
+		p.position = at.van + Vector3(0, absf(sin(k * TAU)) * 0.22 * (1.0 - k), 0)
+		p.rotation.z = _wobble(k, 3.0) * 0.03)
+
+## A little hop and a smile
+func _hello(who: String) -> void:
+	var p = e.get(who)
+	if p.walk > 0.0 or p.base > 0.001: return                    # (busy)
+	Sfx.play("k_pop", 0.6, {"kid": 1.35, "mom": 1.0, "dad": 0.75}[who])
+	var was: String = p.mood
+	p.set_mood("grin")
+	e.tw.tween(0.36, func(k: float): p.base = sin(k * PI) * (0.07 if who == "kid" else 0.03), func(): p.base = 0.0)
+	e.tw.later(1.4, func(): if was != "grin" and e.state != "served": p.set_mood("open"))
+
+
 # ---------- self-test: ending.gd's --test-ending calls this ----------
 
 ## Click every toy where it shows on the screen; returns how many went wrong
 func check(shot: Callable) -> int:
 	var bad := 0
 	for t in toys:
-		var pos: Vector2 = e.cam.unproject_position(t.box.get_center())
-		var got = find(pos)
-		var ok: bool = got == t and e.get_viewport().get_visible_rect().has_point(pos) and not e._hit_tub(pos)
+		# somewhere on it that shows: its middle, or another spot if something stands in front
+		var pos := Vector2(-1, -1)
+		for b in _boxes(t):
+			for q in [Vector3(0.5, 0.5, 0.5), Vector3(0.5, 0.85, 1.0), Vector3(0.5, 0.15, 1.0), Vector3(0.15, 0.5, 1.0), Vector3(0.85, 0.5, 1.0), Vector3(0.2, 0.8, 1.0), Vector3(0.8, 0.8, 1.0), Vector3(0.97, 0.9, 1.0), Vector3(0.03, 0.9, 1.0)]:
+				var at_: Vector2 = e.cam.unproject_position(b.position + b.size * q)
+				if pos.x < 0 and find(at_) == t and e.get_viewport().get_visible_rect().grow(-4).has_point(at_) and not e._hit_tub(at_): pos = at_
+		var ok := pos.x >= 0
+		if not ok: print("(%s: %s, on the screen at %s)" % [t.id, _boxes(t), e.cam.unproject_position(_mid(t))]); pos = e.cam.unproject_position(_mid(t))
 		e._mouse(pos)
 		e._mouse(pos, true); e._mouse(pos, false)
 		await e._wait(0.42)
@@ -232,9 +327,20 @@ func check(shot: Callable) -> int:
 	for t in toys:
 		for p in t.parts:
 			var n := String(p.name)
+			if out.has(n): continue
 			if p.position.distance_to(at[n]) > 0.002 or absf(wrapf(p.rotation.z, -PI, PI)) > 0.01: print("FAIL %s isn't back in place" % n); bad += 1
-	if not drawer_out: print("FAIL the drawer is out"); bad += 1
-	e._mouse(e.cam.unproject_position(toys[0].box.get_center()), true); e._mouse(Vector2.ZERO, false)
-	await e._wait(0.4)
+	if not drawer_out: print("FAIL the till's drawer is out"); bad += 1
+	if out.size() != 4: print("FAIL all four drawers are out"); bad += 1
+	if shot.is_valid(): await shot.call("toy_all_open")
+	_till()
+	for d in out.keys(): _pull(d)
+	await e._wait(0.6)
+	for d in ["drawer_a", "drawer_b", "drawer_c", "drawer_d"]:
+		if _part(d).position.distance_to(at[d]) > 0.002: print("FAIL %s shuts" % d); bad += 1
+	# the tip jar is the tip jar, all over (its top edge used to be the till)
+	var jar: AABB = toys.filter(func(t): return t.id == "tips")[0].boxes[0]
+	for q in [Vector3(0.5, 0.9, 1.0), Vector3(0.75, 0.6, 1.0), Vector3(0.25, 0.3, 1.0)]:
+		var hit = find(e.cam.unproject_position(jar.position + jar.size * q))
+		if hit == null or hit.id == "till": print("FAIL the tip jar at %s" % q); bad += 1
 	if _part("drawer").position.distance_to(at.drawer) > 0.002: print("FAIL the drawer shuts"); bad += 1
 	return bad

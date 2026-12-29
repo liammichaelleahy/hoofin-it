@@ -34,7 +34,7 @@ const NEAR := 0.055                        # how close the hammer must land, as 
 const DEEP := {"top": Color("080a24"), "horizon": Color("28357c"), "low": Color("0e1230")}      # the night sky
 const GROW := 10.0
 const GOLDEN := Color(1.18, 0.86, 0.36)     # the pincers' steel, turned to gold
-const NAIL_BOW := 0.0                      # the star nails point straight at you (being near, they already look bowed out a touch, left ones left and right ones right); more leans them out further
+const NAIL_BOW := 0.5                      # how far the star nails lean out, each straight away from the middle of the shoe, so you see their shanks (Liam, Dec 29)
 const LAST_BIT := 700                      # with fewer points of dust than this left, what's left shines brighter
 const NAIL_OUT := [0.17, 0.012]            # how far a star's head stands off the sky, before and after its one hit
 const HOLES := [-30, 10, 50, 130, 170, 210]              # round the shoe, three a side like every shoe in the barn
@@ -195,6 +195,7 @@ func _night(e: float) -> void:
 	sun.light_color = Color("ffe2b0").lerp(Color("ffdfae"), e)
 	sun.light_energy = 1.25 * (1 - 0.45 * e)
 	for s in stars: s.a = e * s.bright
+	if hero_mat: hero_mat.albedo_color.a = e * HERO_FAINT
 	if patch: patch.set_shader_parameter("fade", e)
 
 ## The big stars, smaller and dimmer where you'll be working so they don't get mixed up with yours
@@ -204,6 +205,73 @@ func _build_stars() -> void:
 		var near: bool = s.sprite.position.normalized().angle_to(_ahead_dir()) < 0.5
 		s.sprite.scale = Vector3.ONE * (0.3 if near else 0.62)
 		if near: s.bright *= 0.6
+	_build_heroes()
+
+## Behind your constellation, the real ones from the Perseus story: Pegasus, Andromeda, Perseus and Cassiopeia (Liam,
+## Dec 29), each star in its true place: [hours round the sky, degrees up it, how bright 0..1]. In our sky Pegasus flies
+## upside down, so the whole group is turned round together, never mirrored, to put him upright.
+const HERO_STARS := {
+	"enif": [21.736, 9.88, 1.0], "biham": [22.170, 6.20, 0.55], "homam": [22.691, 10.83, 0.6], "markab": [23.079, 15.21, 0.9], "scheat": [23.063, 28.08, 0.9], "algenib": [0.220, 15.18, 0.75],
+	"alpheratz": [0.140, 29.09, 1.0], "matar": [22.717, 30.22, 0.65], "iota": [22.117, 25.35, 0.5], "sadalbari": [22.833, 24.60, 0.5], "jih": [21.744, 25.65, 0.45],
+	"delta_and": [0.655, 30.86, 0.6], "mirach": [1.162, 35.62, 1.0], "almach": [2.065, 42.33, 1.0], "mu_and": [0.946, 38.50, 0.5], "nu_and": [0.830, 41.08, 0.45],
+	"mirfak": [3.405, 49.86, 1.0], "algol": [3.136, 40.96, 0.9], "gamma_per": [3.080, 53.51, 0.65], "eta_per": [2.845, 55.90, 0.5], "delta_per": [3.715, 47.79, 0.65], "epsilon_per": [3.964, 40.01, 0.65], "xi_per": [3.983, 35.79, 0.5], "zeta_per": [3.902, 31.88, 0.65], "rho_per": [3.086, 38.84, 0.5],
+	"caph": [0.153, 59.15, 0.9], "schedar": [0.675, 56.54, 0.95], "gamma_cas": [0.945, 60.72, 0.95], "ruchbah": [1.430, 60.24, 0.8], "segin": [1.907, 63.67, 0.6],
+}
+const HERO_LINES := [
+	["enif", "biham", "homam", "markab", "algenib", "alpheratz", "scheat", "markab"], ["scheat", "matar"], ["scheat", "sadalbari", "iota", "jih"],
+	["alpheratz", "delta_and", "mirach", "almach"], ["mirach", "mu_and", "nu_and"],
+	["eta_per", "gamma_per", "mirfak", "delta_per", "epsilon_per", "xi_per", "zeta_per"], ["mirfak", "algol", "rho_per"],
+	["caph", "schedar", "gamma_cas", "ruchbah", "segin"],
+]
+const HERO_TURN := 174.0                    # degrees round from how it hangs in the real sky
+const HERO_SIZE := 0.66                     # a bit smaller than life, so it all fits round your horseshoe
+const HERO_MID := [1.0, 31.0]               # this spot of it (hours, degrees) goes ...
+const HERO_AT := Vector2(-0.06, 0.37)         # ... here: radians right, and up from level
+const HERO_FAINT := 0.42                    # how strong the lines are at most
+var hero_mat: StandardMaterial3D
+
+## Which way a star is, from its place in the real sky
+static func _hero_dir(star: Array) -> Vector3:
+	var ra: float = (star[0] - HERO_MID[0]) * TAU / 24.0; var de := deg_to_rad(star[1]); var d0 := deg_to_rad(HERO_MID[1])
+	var k := 2.0 / (1.0 + sin(d0) * sin(de) + cos(d0) * cos(de) * cos(ra))                  # laid flat, as on a star map ...
+	var p := Vector2(-cos(de) * sin(ra), cos(d0) * sin(de) - sin(d0) * cos(de) * cos(ra)) * k      # ... seen from below: east is left
+	p = p.rotated(deg_to_rad(HERO_TURN)) * HERO_SIZE
+	return (Basis(Vector3.RIGHT, HERO_AT.y) * Vector3(p.x + HERO_AT.x, p.y, -1.0)).normalized()
+
+func _build_heroes() -> void:
+	var dirs := {}
+	for id in HERO_STARS: dirs[id] = _hero_dir(HERO_STARS[id])
+	for s in stars:                                                  # the sky's other stars keep out of their way
+		if dirs.values().any(func(d): return s.sprite.position.normalized().angle_to(d) < 0.05): s.bright = 0.0
+	for id in HERO_STARS:
+		var b: float = HERO_STARS[id][2]
+		var sp := _star(0.7 + 0.95 * b)
+		sp.position = dirs[id] * 88.0
+		stars.append({"sprite": sp, "phase": randf() * TAU, "bright": 0.6 + 0.4 * b, "a": 0.0})
+	# a fine dotted line between them, stopping short of each star
+	hero_mat = StandardMaterial3D.new()
+	hero_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hero_mat.disable_fog = true
+	hero_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	hero_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hero_mat.render_priority = -2
+	hero_mat.albedo_color = Color("9fb4f0", 0.0)
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, hero_mat)
+	for line in HERO_LINES:
+		for i in line.size() - 1:
+			var a: Vector3 = dirs[line[i]] * 89.0; var b: Vector3 = dirs[line[i + 1]] * 89.0
+			var far := a.distance_to(b); var n := int((far - 2.6) / 0.62)
+			for k in n:
+				var c := a.lerp(b, (1.3 + (k + 0.5) * (far - 2.6) / n) / far)
+				var side := c.cross(Vector3.UP).normalized() * 0.10; var up := side.cross(c).normalized() * 0.10
+				for q in [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]: im.surface_add_vertex(c + side * q[0] + up * q[1])
+	im.surface_end()
+	var m := MeshInstance3D.new()
+	m.name = "Heroes"
+	m.mesh = im
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
 
 func _begin(what: String) -> void:
 	state = what
@@ -262,19 +330,23 @@ func _build_work() -> void:
 		var big := i % 3 == 0
 		var p := Vector3(lerpf(-0.50, 0.50, u), 0.24 - 0.62 * u + 0.17 * sin(u * PI * 1.9) + (0.0 if big else rng.randf_range(-0.03, 0.03)), 0.045 if big else 0.03)
 		var mi: MeshInstance3D = make.call("rock_" + "abc"[rng.randi() % 3], {"glow": Color(0.09, 0.06, 0.10)})
+		# a rock past the edge of the dust shows when the nearest dust inward goes (they used to pop in at the end: Liam, Dec 29)
+		var watch := p
+		while _dust_at(watch) < 0.35 and watch.length() > 0.05: watch *= 0.95
 		var g := Geo.group(work)
 		g.position = p
 		g.add_child(mi)
 		mi.basis = Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
 		g.visible = false
-		belt.append({"node": g, "u": u, "at": p, "under": _dust_at(p), "size": rng.randf_range(0.85, 1.2) if big else rng.randf_range(0.22, 0.4), "big": big, "shown": -1.0, "loose": false, "off": Vector3.ZERO,
+		belt.append({"node": g, "u": u, "at": p, "watch": watch, "under": _dust_at(watch), "size": rng.randf_range(0.85, 1.2) if big else rng.randf_range(0.22, 0.4), "big": big, "shown": -1.0, "loose": false, "off": Vector3.ZERO,
 			"spin": Vector3(rng.randf_range(-6, 6), rng.randf_range(-6, 6), rng.randf_range(-6, 6))})
 	# the star nails: a head, and a shank that gets shorter as it's driven in
 	for a in HOLES:
 		var w := deg_to_rad(a + 180.0)
 		var root := Geo.group(work)
 		root.position = Vector3(cos(w) * 0.40, sin(w) * 0.40 * 1.15 + 0.02, 0.0)
-		root.quaternion = Quaternion(Vector3.UP, Vector3(NAIL_BOW * signf(root.position.x), 0, 1).normalized())
+		var out := Vector2(root.position.x, root.position.y - 0.02).normalized() * NAIL_BOW
+		root.quaternion = Quaternion(Vector3.UP, Vector3(out.x, out.y, 1).normalized())
 		root.visible = false
 		var shank: MeshInstance3D = make.call("star_shank", {"glow": Color(0.30, 0.19, 0.05)})
 		var head: MeshInstance3D = make.call("star_head", {"glow": Color(0.30, 0.20, 0.04)})
@@ -779,7 +851,7 @@ func _process(delta: float) -> void:
 	for r in belt:
 		if r.shown < -1.5: continue
 		if r.shown < 0.0:
-			if work.visible and (state == "belt" or (state in ["dust", "wait"] and _dust_at(r.at) < minf(0.3, r.under - 0.05))): r.shown = 0.0; r.node.visible = true
+			if work.visible and (state == "belt" or (state in ["dust", "wait"] and _dust_at(r.watch) < minf(0.3, r.under - 0.05))): r.shown = 0.0; r.node.visible = true
 			continue
 		r.shown = minf(1.0, r.shown + dt * 4.0)
 		r.node.scale = Vector3.ONE * r.size * Geo.ease_out(r.shown)

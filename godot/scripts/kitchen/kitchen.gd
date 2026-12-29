@@ -376,10 +376,6 @@ func _refresh_pint() -> void:
 	painter.paint(512, 512, Tex.lid_top, lid_tex)
 
 
-func set_label(n: int) -> void:
-	Tex.label_look = n
-	_refresh_pint()
-
 
 # =====================================================================
 #   what you do
@@ -629,11 +625,6 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible: return
-	# keys 1 to 4 flip between the pint's looks (Liam, Dec 26: to pick from)
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_1 and e.keycode < KEY_1 + Tex.LABELS.size():
-		set_label(e.keycode - KEY_1)
-		Game.toast.emit("Pint %d: %s" % [Tex.label_look + 1, Tex.LABELS[Tex.label_look]])
-		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed: _press(e.position)
 		else: _release()
@@ -907,27 +898,23 @@ func _test_plain() -> void:
 
 
 ## Self-test: -- --full --scene=kitchen --pint-labels
-## Every pint label, plain and with everything in it, in your hand and from above, to user://kitchen_label_<n>_<mix>.png
+## The pint's label all the way round, plain and with everything in it, and its lid: user://kitchen_label_<mix>_<turn>.png
 func _pint_labels() -> void:
 	await _wait(0.4)
 	open_freezer()
 	await _wait(1.5)
-	await _shot("shelf")
 	grab_pint()
 	await _wait(1.1)
 	for lv in [0, 3]:
 		Game.mix = {"swirl": lv, "crunch": lv, "special": lv}
-		for n in Tex.LABELS.size():
-			set_label(n)
-			base_q = Geo.quat(0.22, 0, 0)
+		_refresh_pint()
+		for n in 4 if lv == 3 else 1:
+			base_q = Geo.quat(0.22, 0, 0) * Quaternion(Vector3.UP, n * PI / 2)
 			await _wait(0.15)
-			await _shot("label_%d_%d" % [n + 1, lv])
-	for n in Tex.LABELS.size():
-		set_label(n)
-		base_q = Geo.quat(1.2, 0, 0)
-		await _wait(0.15)
-		await _shot("lid_%d" % (n + 1))
-	set_label(0)
+			await _shot("label_%d_%d" % [lv, n])
+	base_q = Geo.quat(1.2, 0, 0)
+	await _wait(0.15)
+	await _shot("lid")
 	get_tree().quit()
 
 

@@ -171,6 +171,17 @@ A book of every animal and breed met, plus every find pulled out, each with a sh
 
 *Ask Liam:* the object, both endings' content, and the shop naming.
 
+## Ideas to talk through (Liam, Dec 29)
+
+Nothing here is built or decided yet: ask Liam first.
+
+- **Making the ice cream:** a scene at the end of each day, before your scoop, where you make it. Liam wanted this
+  earlier too. It might be another place to reuse the mechanics from the horseshoe steps.
+  Liam's photos for the maker's shape, and what they share, are in `blender/ice_cream_maker/ref/`.
+- **The shop uses all the mechanics**, the way the Olympus ending does.
+- **A made-up brand for the medicine** (the spray can and powder tin). The three dark lines on their labels are only
+  stand-in small print, and Liam isn't sure about them.
+
 ## Milestone 9: Sound and music
 
 Follow the checklist in [project-notes.md](project-notes.md) ("Still to finish"):

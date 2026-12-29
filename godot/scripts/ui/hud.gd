@@ -18,7 +18,6 @@ const PAD := Vector2(16, 14)          # gap from the screen edges (demo: .ui pad
 # (barn only). Liam picked it over a line of text and a filling Head home button.
 const FLOAT_BRIGHT := {"": Color("fff6df"), "gold": Color("ffd23f"), "cool": Color("7fe3ff"), "bad": Color("ff7a66"), "cost": Color("ff4438")}     # the painted look's
 const PAID_LIFE := 2.3        # seconds a hoof's pay stays up when there's medicine to read under it
-const MEDICINE_LINES := 4     # at most this many lines of it
 const FLOAT_COLORS := {"": Color("f5ecd9"), "gold": Color("ffd77a"), "cool": Color("d9f0ff"), "bad": Color("ffb4a6"), "cost": Color("ff6a58")}
 
 signal menu_pressed
@@ -355,15 +354,12 @@ func _on_paid(text: String, kind: String, medicine: int, spots: int, world_pos: 
 	_on_float(text, world_pos, kind)
 	if spots == 0: return
 	floaters[-1].life = PAID_LIFE
-	# the medicine under it, a line for each sore spot. A real mess is added up on the last line.
-	var lines := mini(spots, MEDICINE_LINES)
-	for n in lines:
-		var more := spots - lines + 1 if n == lines - 1 else 1
-		_on_float("-$%d medicine" % (medicine * more) + (" ×%d" % more if more > 1 else ""), world_pos, "cost")
-		var f: Dictionary = floaters[-1]
-		f.at.y += 34.0 * (n + 1)
-		f.life = PAID_LIFE
-		f.wait = 0.22 * (n + 1)
+	# the medicine under it: one line, for all the sore spots together (Liam, Dec 29)
+	_on_float("-$%d medicine" % (medicine * spots), world_pos, "cost")
+	var f: Dictionary = floaters[-1]
+	f.at.y += 34.0
+	f.life = PAID_LIFE
+	f.wait = 0.22
 
 func _on_float(text: String, world_pos: Vector3, kind: String) -> void:
 	var at := size * 0.5

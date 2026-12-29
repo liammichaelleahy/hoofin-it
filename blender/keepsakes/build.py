@@ -57,25 +57,20 @@ gold = pm("gold", 2, .5, light=.3); brass = pm("brass", 2, .5); wood = pm("wood"
 dark = pm("wood_dark", 4, .5); cream = pm("cream", 3, .58); red = pm("red", 3, .5); blue = pm("denim", 3, .5, ramp_colors=["#141a44", "#1f3478", "#2f57ae", "#4a82d2", "#7fb2ea", "#c6e2f8"], kind="cloth")
 green = pm("green", 3, .52); steel = pm("steel", 3, .43); leather = pm("leather", 2, .5); rope = pm("rope", 1.2, .55); straw = pm("straw", 4, .56, kind="cloth")
 white = pm("marble", 3, .66, kind="plain"); bone = pm("horn", 5, .66); bronze = pm("bronze", 3, .52)
-iron = pm("iron", 1.5, .5)
+iron = pm("iron", 1.5, .5); worn = pm("rust", 3, .5, light=.34)
 
 
 def quarter():
-    """a blue first-prize rosette"""
-    o = []
-    for t in (-1, 1): o.append(P.prism("tail", [(t * 1, -4), (t * 6, -4), (t * 9.5, -31), (t * 6.4, -27.5), (t * 3.4, -32)], .8, blue, plane="XZ", at=(0, -.4 - .3 * t, -9)))
-    for ringn, (r0, r1, n, m, y) in enumerate(((5, 12, 14, blue, -1.2), (4, 9.2, 12, cream, -2.2))):
-        for i in range(n):
-            a = TAU * (i + .5 * ringn) / n
-            d = Vector((C(a), 0, S(a))); s = Vector((-S(a), 0, C(a))); c = Vector((0, y, -9)); w = math.pi * r1 / n * 1.12
-            bm = bmesh.new()
-            v = [bm.verts.new(p) for p in (c + d * r0 - s * w * .4, c + d * r0 + s * w * .4, c + d * r1 + s * w + Vector((0, .5, 0)), c + d * (r1 + .8) + Vector((0, -1.3, 0)), c + d * r1 - s * w + Vector((0, .5, 0)), c + d * r0 + Vector((0, -.8, 0)))]
-            for f in ((0, 5, 3, 4), (5, 1, 2, 3)): bm.faces.new([v[k] for k in f])
-            q = [bm.verts.new(x.co + Vector((0, .8, 0))) for x in (v[0], v[1], v[2], v[4])]; bm.faces.new(q)
-            bm.faces.new([v[4], v[3], v[2], q[2], q[3]])
-            o.append(P.make(bm, "pleat", m, sharp=20))
-    o.append(P.lathe("mid", [(-4.6, .1), (-4.4, 4.6), (-3.8, 5.8), (-1, 5.8)], gold, 14, "Y", (0, 0, -9)))
-    o.append(P.prism("one", [(-1.9, 1.6), (.2, 3.8), (1.3, 3.8), (1.3, -3.4), (-.7, -3.4), (-.7, 1.4)], .8, blue, plane="XZ", at=(0, -4.8, -9)))
+    """the old shoe off the first hoof you did: rusty, worn thin at the toe, two bent nails still in it (Liam, Dec 29)"""
+    o = shoe(12.5, 5.6, 2.4, worn, (170, 200, 230, 310, 340, 10), -14)
+    for v in o[0].data.vertices:                     # years of road: thin at the toe, one heel a bit bent
+        a = math.atan2(v.co.z + .14, v.co.x)
+        if a < -1.0 and a > -2.1 and v.co.y < -.012: v.co.y += .007
+        if v.co.x > .04 and v.co.z > -.06: v.co.x += .008; v.co.y -= .004
+    for h, k in ((200, 1), (340, -1)):               # its own old nails, bent over
+        a = math.radians(h); x, z = 12.5 * .95 * C(a) * 1.03, 12.5 * 1.1 * S(a) * 1.03 - 14
+        o.append(P.sweep("bent", [(x, -1.8, z), (x, -3.6, z), (x + k * 1.2, -4.8, z - .6), (x + k * 3.2, -4.6, z - 1.6)], [(.75, .75), (.6, .6), (.55, .55), (.2, .2)], iron, 5))
+    for t in (-1, 1): o.append(P.lathe("peg", [(-4.4, .5), (-4.2, 1.5), (-3.4, 1.5), (-3.0, .8), (1, .8)], iron, 6, "Y", (t * 7.2, 0, -5.4)))      # the two it hangs from
     return o
 
 

@@ -30,7 +30,8 @@ static func roll() -> String:
 
 ## A fresh hoof: clear the old finds and bury new ones, in deep mud away from the wall and the frog.
 ## At most one, 2 times in 5 (FIND_CHANCE in data/full.gd).
-func bury(force := false) -> void:
+## force: always bury one. only: this kind, near the middle and already peeping out (the scene viewer)
+func bury(force := false, only := "") -> void:
 	var hoof: Node3D = barn.hoof
 	for f in buried:
 		if not f.popped and is_instance_valid(f.mesh): f.mesh.queue_free()
@@ -40,8 +41,18 @@ func bury(force := false) -> void:
 	if randf() > Game.rules.FIND_CHANCE and not force and not golden: return
 	for tries in 200:
 		var k: int = randi() % (hoof.N * hoof.N)
+		if only != "" and Vector2(k % hoof.N, k / hoof.N).distance_to(Vector2(hoof.N * 0.62, hoof.N * 0.62)) > 16.0 and tries < 150: continue
 		if hoof.inside[k] and not hoof.frog[k] and hoof.finds_at(k) and not hoof.edge[k]:
-			var kind := "goldnail" if golden else roll()
+			var kind := only if only != "" else ("goldnail" if golden else roll())
+			if only != "":
+				for y in range(-9, 10):
+					for x in range(-9, 10):
+						var n: int = k + x + y * hoof.N
+						var r := Vector2(x, y).length()
+						if n < 0 or n >= hoof.N * hoof.N or r > 9.0 or not hoof.inside[n]: continue
+						var most := 1 if r < 4.0 else (2 if r < 7.0 else 3)
+						if hoof.layers[n] > most: hoof.mud -= hoof.layers[n] - most; hoof.layers[n] = most; hoof.vertex_look(n)
+				hoof.mark_dirty()
 			var m := make_mesh(kind)
 			m.scale = Vector3.ONE * 0.85
 			var p: Vector2 = hoof.T(hoof.vpx(k % hoof.N), hoof.vpy(k / hoof.N))

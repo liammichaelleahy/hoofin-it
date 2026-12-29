@@ -170,11 +170,20 @@ func _layer(n: Node, bit: int) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false): mi.layers = bit
 
 
+## What's out there on each day: summer, spring blossom, autumn, snow, then an evening with somewhere far off over the
+## hills (Liam, Dec 29). Painted by blender/barn_set/view.py
+const VIEWS := ["", "_spring", "_autumn", "_winter", "_myth"]
+var view_mat: ShaderMaterial
+
+func set_season(day: int) -> void:
+	view_mat.set_shader_parameter("tex", load("res://models/barn_view%s.png" % VIEWS[clampi(day, 1, VIEWS.size()) - 1]))
+
 ## The paddock outside the window (a painted picture, further off than the wall so it shifts as you sway)
 ## and the sunbeam: a few see-through sheets of light hanging from the window down to the floor
 func _window() -> void:
 	var view := _quad(Vector2(1.44, 1.35), _shader_mat(VIEW_CODE), Vector3(2.06, 0.93, -4.8))
-	view.material_override.set_shader_parameter("tex", preload("res://models/barn_view.png"))
+	view_mat = view.material_override
+	set_season(Game.day)
 	view.material_override.set_shader_parameter("cells", Vector2(88, 82))
 	view.layers = 2
 	var d := BEAM_DIR.normalized()

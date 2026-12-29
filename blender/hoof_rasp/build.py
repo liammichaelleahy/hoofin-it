@@ -64,18 +64,17 @@ def draw_rasp():
 
 
 def silver_rasp():
-    """Act 3: a bright silver blade edged in gold, gold teeth, a horseshoe mark, a red grip with a gold pommel.
-    (It was a pair of shears that filed like a rasp, which made no sense: Liam, Dec 26.)"""
+    """Act 3: a bright silver blade with gold teeth, a horseshoe mark, a red grip with a gold pommel. No gold down
+    the sides (Liam, Dec 29). (It was a pair of shears that filed like a rasp, which made no sense: Liam, Dec 26.)"""
     z = -0.5
     b = blade("silver", -11.0, 12.4, base=0.44)
     t = teeth(-8.4, 6.8, P.paint("gold", size=0.5, base=0.5, light=0.5, crease=0.7))
-    rails = P.join("rails", [P.box("r", (0.7, 20.5, 1.5), P.paint("gold", size=0.9, base=0.48), at=(s * 2.85, -0.4, z), bevel=0.2) for s in (-1, 1)])
     mark = H.shoe_mark("mark", (0, 9.3, 0.02), 2.6, "gold", axis="Z", turn=-40)
     tang = P.box("tang", (1.6, 2.4, 1.0), P.paint("silver", size=0.8, base=0.45), at=(0, 13.0, z), bevel=0.16)
     fer = P.lathe("ferrule", [(13.3, 1.3), (13.5, 1.95), (14.3, 1.95), (14.6, 1.6), (15.2, 1.6), (15.5, 1.95), (16.0, 1.7)], P.paint("gold", size=1.1, base=0.48), sides=8, centre=(0, 0, z))
     grip = P.lathe("grip", [(15.6, 1.55), (15.9, 1.8), (17.8, 1.95), (20.2, 2.35), (22.4, 2.4), (23.9, 2.0)], P.paint("red", size=1.8, base=0.48, light=0.38), sides=8, centre=(0, 0, z))
     pom = P.lathe("pommel", [(23.6, 1.9), (23.9, 2.4), (25.2, 2.4), (26.0, 1.7), (26.5, 0.7)], P.paint("gold", size=1.2, base=0.48), sides=8, centre=(0, 0, z))
-    H.done([b, t, rails, mark, tang, fer, grip, pom], "silver_rasp", H.LIGHT_Y, [("teeth", "blade"), ("rails", "blade"), ("mark", "blade"), ("tang", "blade"), ("ferrule", "tang"), ("grip", "ferrule"), ("pommel", "grip")],
+    H.done([b, t, mark, tang, fer, grip, pom], "silver_rasp", H.LIGHT_Y, [("teeth", "blade"), ("mark", "blade"), ("tang", "blade"), ("ferrule", "tang"), ("grip", "ferrule"), ("pommel", "grip")],
            note="act 3", folder=HERE)
 
 

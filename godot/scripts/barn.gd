@@ -147,6 +147,7 @@ func _ready() -> void:
 	if "--golden-test" in OS.get_cmdline_user_args(): _golden_test()
 	if "--mend-test" in OS.get_cmdline_user_args(): add_child(preload("res://scripts/test_mend.gd").new())
 	if "--carrot-test" in OS.get_cmdline_user_args(): carrots.run_test()
+	if "--heads-test" in OS.get_cmdline_user_args(): carrots.heads_test()
 	if "--keepsake-test" in OS.get_cmdline_user_args(): keepsakes.run_test()
 	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
 
@@ -330,7 +331,7 @@ func _process(dt: float) -> void:
 	if phase == "trim" and trim.tool() != null and trim.tool().visible:
 		magic.tools(Game.tool_tier("trim").name, trim.tool().global_position, trim.down and trim.active and not Game.paused, dt)
 	else:
-		magic.tools(Game.tool_tier("pick").name, pick.global_position, down and phase == "pick" and pick.visible and not done and not Game.paused, dt)
+		magic.tools(Game.tool_tier("pick").name, pick.global_position, down and phase == "pick" and pick.visible and not done and not Game.paused, dt, pick)
 
 
 # ---------- the hoof pick, held in the camera's space ----------

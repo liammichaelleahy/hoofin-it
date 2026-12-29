@@ -141,7 +141,7 @@
   },
   "silver_rasp": {
    "note": "act 3",
-   "triangles": 704,
+   "triangles": 616,
    "parts": [
     {
      "name": "blade",
@@ -160,15 +160,6 @@
       0.55
      ],
      "triangles": 156
-    },
-    {
-     "name": "rails",
-     "size_cm": [
-      6.4,
-      20.5,
-      1.5
-     ],
-     "triangles": 88
     },
     {
      "name": "mark",

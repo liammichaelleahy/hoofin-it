@@ -439,7 +439,7 @@ def fist(name, w, sd, s, r, tag="skin"):
     return ob, pc
 
 
-def finish(name, hd, face, fd, skin, body_obs, tree, fn, px=1024):
+def finish(name, hd, face, fd, skin, body_obs, tree, fn, px=1024, out=None):
     """Paint and write the file. tree: [(part, its turning point, what it hangs from), ...] in order"""
     face_cm = FACE_PX / FACE_PER_CM
     S = H.bake_sheet([face], FACE_PX, light=(-0.4, -0.6, 0.7), samples=32, margin=8)
@@ -455,7 +455,7 @@ def finish(name, hd, face, fd, skin, body_obs, tree, fn, px=1024):
         else:
             H.pivot(ob, at, by.get(par))
             by[ob.name] = ob
-    H.export("family_" + name)
+    H.export(out or "family_" + name)
 
 
 # =====================================================================

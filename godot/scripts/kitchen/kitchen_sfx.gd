@@ -23,6 +23,8 @@ static func bake_all() -> void:
 		for i in 14: noise("bandpass", randf_range(3000, 5600), 3, 0.10, 0.022, i * 0.032 + randf() * 0.012, 0.002))
 	_bake("k_clink", 0.4, func():
 		tone(3520, 0.3, "sine", 0.07); tone(5587, 0.18, "sine", 0.05); tone(4186, 0.2, "sine", 0.04, 0, 0.07); noise("highpass", 5000, 0.7, 0.06, 0.02))
+	_bake("k_horn", 0.6, func():                       # the van outside
+		for w in [[0.0, 0.14], [0.2, 0.34]]: tone(392, w[1], "square", 0.035, 0, w[0]); tone(494, w[1], "square", 0.03, 0, w[0]))
 	_bake("k_paper", 0.3, func():
 		noise("highpass", 2600, 0.7, 0.09, 0.09); noise("bandpass", 4200, 1.2, 0.08, 0.14, 0.09))
 	_bake("k_scoop", 0.2, func(): noise("lowpass", randf_range(500, 900), 0.7, 0.12, 0.12))
