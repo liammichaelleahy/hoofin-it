@@ -40,7 +40,7 @@ Working notes for Hoofin' It: where things live, how changes get made, what's se
   - **Finds** keep clear of rocks, weeds, arrows and so on (`_clear_of_stuck` in `barn/finds.gd`; test `-- --day=5 --hoof=quarter --finds-test`, works `--headless`). Sleigh bells are only the reindeer's and sea glass only the hippocampus's (`FIND_ONLY`). New names: Drachma, Golden fleece (Claude's wording).
   - **Medicine brand (Liam's pick):** Old Nag, in the red of Walk It Off (`blender/medicine/brands.py`). The tin's label is upside down on the model so it reads properly as you pour.
   - **Carrots:** every animal slides in from the left in side profile, as before the new heads (Liam liked it goofy). `CM`, `TURN` and `HEADS` in `barn/carrots.gd`.
-  - **Olympus:** star nails fan out less (`NAIL_BOW`); the asteroid belt goes straight on the way you pulled it. **Hollis** no longer says "Slow down."
+  - **Olympus:** star nails fan out less (`NAIL_BOW`); the asteroid belt goes straight on the way you pulled it. Liam approved both, Dec 29. **Hollis** no longer says "Slow down."
   - **Model pictures stay uncompressed:** `detect_3d/compress_to=0` in their `.import` files, or Godot switches them to a format that smudges the colours.
 - **Liam's first Dec 29 notes are built (on `review-fixes`).**
   - **Sore spots:** hold to spray (a plain spray can), one click is one shake of powder, and the bandage wraps wherever you drag, in any direction. Nothing glows until you've gone a few seconds with a bit missed. The medicine shows once, as one red total. The numbers to tune are at the top of `phases/mend.gd`.
