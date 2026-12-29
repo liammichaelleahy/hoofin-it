@@ -19,6 +19,7 @@ var at := {}                        # where each part belongs
 var price: Label3D
 var drawer_out := false
 var out := {}                       # the drawers that are open
+var turn := {}                      # how many times each drawer's been clicked, so an older slide stops when you click again
 var last_click := -99.0             # when you last played with something (the end card waits for you)
 var look_here = null                # where the family looks for a moment, or null
 var look_t := 0.0
@@ -148,20 +149,24 @@ static func _wobble(k: float, turns: float) -> float:
 
 func _till() -> void:
 	var dr := _part("drawer"); var crank := _part("crank")
+	turn["till"] = turn.get("till", 0) + 1
+	var mine: int = turn.till
 	if drawer_out:                                       # push it shut
 		drawer_out = false
 		price.text = "0.00"
-		e.tw.tween(0.16, func(k: float): dr.position = at.drawer + Vector3(0, 0, OPEN * (1.0 - k)), func(): Sfx.play("k_clank", 0.8))
+		var from := dr.position.z
+		e.tw.tween(0.16, func(k: float): if turn.till == mine: dr.position.z = lerpf(from, at.drawer.z, k), func(): Sfx.play("k_clank", 0.8))
 		return
 	drawer_out = true
 	Sfx.play("k_ratchet")
 	e.tw.tween(0.62, func(k: float): crank.rotation.x = 1.15 * (smoothstep(0.0, 0.42, k) - smoothstep(0.55, 1.0, k)))
 	e.tw.later(0.27, func():
-		if not drawer_out: return
+		if turn.till != mine: return
 		Sfx.play("k_chaching")
 		price.text = "%d.%02d" % [randi_range(1, 9), [25, 50, 75, 95, 99].pick_random()]
+		var from := dr.position.z
 		e.tw.tween(0.42, func(k: float):
-			if drawer_out: dr.position = at.drawer + Vector3(0, 0, OPEN * (1.0 - pow(1.0 - k, 3.0) + 0.05 * sin(k * PI) * k))))
+			if turn.till == mine: dr.position.z = lerpf(from, at.drawer.z + OPEN, 1.0 - pow(1.0 - k, 3.0) + 0.05 * sin(k * PI) * k)))
 
 func _bell() -> void:
 	var b := _part("bell"); var p := _part("plunger")
@@ -252,9 +257,11 @@ func _pull(d: String) -> void:
 	var p := _part(d); var opening := not out.has(d)
 	if opening: out[d] = true
 	else: out.erase(d)
+	turn[d] = turn.get(d, 0) + 1
+	var mine: int = turn[d]
 	Sfx.play("k_door", 0.5, 1.7)
 	var from := p.position.z; var to: float = at[d].z + (OPEN if opening else 0.0)
-	e.tw.tween(0.30, func(k: float): if out.has(d) == opening: p.position.z = lerpf(from, to, 1.0 - pow(1.0 - k, 3.0)), func(): Sfx.play("k_thud", 0.35, 1.3))
+	e.tw.tween(0.30, func(k: float): if turn[d] == mine: p.position.z = lerpf(from, to, 1.0 - pow(1.0 - k, 3.0)), func(): Sfx.play("k_thud", 0.35, 1.3))
 	if opening: e.tw.later(0.12, func(): Sfx.play("k_rattle", 0.35, 0.8))
 	if d == "drawer_d": e.tw.tween(0.7, func(k: float): _part("towel").rotation.x = -_wobble(k, 2.5) * 0.35)
 
