@@ -101,7 +101,7 @@ func find(pos: Vector2):
 func _boxes(t: Dictionary) -> Array:
 	if t.id in ["kid", "mom", "dad"]:
 		var p: Node3D = e.get(t.id)
-		if not p.visible: return []
+		if not p.visible or p.walk > 0.0: return []         # (on their way in: often behind the wall, and too busy to say hello)
 		var tall: float = p.head_top; var w := 0.24 if t.id == "kid" else 0.27
 		return [AABB(p.global_position + Vector3(-w * 0.5, tall - 0.34, -0.14), Vector3(w, 0.34, 0.28)), AABB(p.global_position + Vector3(-w * 0.75, tall * 0.45, -0.12), Vector3(w * 1.5, tall * 0.55 - 0.32, 0.24))]
 	if t.id in out: return t.boxes.map(func(b): return AABB(b.position, b.size + Vector3(0, 0, OPEN)))
