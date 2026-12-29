@@ -2,13 +2,16 @@
 work gear, not toys (Liam, Dec 29).
 
   ONLY=spray Blender -b --factory-startup --python-exit-code 1 --python blender/medicine/build.py     (or powder, wrap)
+  BRAND=a (or b, c) prints one of the made-up brands in brands.py on the spray and the tin instead of the cross and lines.
+  These are options for Liam to pick from, so they're never written into the game: they go to the folder OUT=/some/folder
+  (or the computer's temporary folder) as med_spray_a.glb and so on. Without BRAND it builds what the game uses.
 
 Writes godot/models/med_spray.glb, med_powder.glb and med_wrap.glb. Sizes in cm, fronts toward -Y (the player).
 Each has its working end at the origin: the spray's nozzle (it sprays toward -X), the tin's lid (it shakes out
 toward +Z; the game tips it over), the middle of the roll. "trigger" is the can's button, its own piece: the game pushes it down.
 The mint is Liam's: the green spray in Nate the Hoof Guy's videos, about #61FFD8 (godot/scripts/phases/mend.gd MINT).
 """
-import math, os, sys
+import math, os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 import paint as P
@@ -18,6 +21,18 @@ from mathutils import Matrix, Vector
 P.RAMPS["mint"] = ["#123a4a", "#1c6b70", "#2ba892", "#4fe0bd", "#8dfbdc", "#e2fff2"]
 P._KIND["mint"] = "plain"
 LIGHT = (-0.35, -0.6, 0.75)
+BRAND = os.environ.get("BRAND", "").lower()
+OUT = os.environ.get("OUT") or (tempfile.gettempdir() if BRAND else "")
+if BRAND:
+    sys.path.insert(0, HERE)
+    import brands
+
+
+def out(name):
+    """where the model goes: None is the game's own folder"""
+    if not OUT: return None
+    os.makedirs(OUT, exist_ok=True)
+    return os.path.join(OUT, name + ("_" + BRAND if BRAND else "") + ".glb")
 
 
 SIDES = 28
@@ -59,14 +74,15 @@ def spray():
     steel = P.paint("steel", size=1.6, base=.46, light=.36)
     red = P.paint("red", size=1.4, base=.5, light=.32, edge=0, crease=.2)
     bx = 1.9                                        # the can stands under its nozzle, which points toward -X
-    obs = can("side", 3.25, [(-17.4, -15.0, green), (-15.0, -14.2, red), (-14.2, -7.0, pale), (-7.0, -6.2, red), (-6.2, -4.4, green)], bx)
+    side = brands.side(BRAND, "spray") if BRAND else [(-17.4, -15.0, green), (-15.0, -14.2, red), (-14.2, -7.0, pale), (-7.0, -6.2, red), (-6.2, -4.4, green)]
+    obs = can("side", 3.25, side, bx)
     obs += [P.lathe("foot", [(-18.0, 3.1), (-17.8, 3.45), (-17.4, 3.45), (-17.2, 3.2)], steel, SIDES, "Z", centre=(bx, 0, 0), caps=("flat", None)),
             P.lathe("shoulder", [(-4.6, 3.2), (-4.4, 3.45), (-4.0, 3.4), (-2.9, 2.5), (-2.2, 1.75), (-1.9, 1.7)], steel, SIDES, "Z", centre=(bx, 0, 0), caps=(None, "flat"))]
-    obs += label(3.25, 32, bx, -10.6)      # (turned to face you as it's held)
+    obs += brands.label(BRAND, "spray", 3.25, 32, bx) if BRAND else label(3.25, 32, bx, -10.6)      # (turned to face you as it's held)
     # the button on top, with the nozzle in its face; it pushes down (the game moves "trigger")
     cap = [P.lathe("button", [(-2.2, 1.25), (-2.0, 1.4), (.7, 1.4), (1.25, 1.1), (1.05, .5)], dark, 10, "Z", centre=(bx, 0, 0), caps=("flat", "flat"), sharp=40),
            P.lathe("nozzle", [(.1, .42), (.25, .55), (.9, .55)], red, 8, "X", caps=("flat", "flat"))]
-    P.finish_model([P.join("can", obs), P.join("trigger", cap)], "med_spray", 512, LIGHT, samples=16)
+    P.finish_model([P.join("can", obs), P.join("trigger", cap)], "med_spray", 512, LIGHT, samples=16, out=out("med_spray"))
 
 
 def powder():
@@ -76,14 +92,16 @@ def powder():
     lid = P.paint("steel", size=1.6, base=.46, light=.36)
     red = P.paint("red", size=1.4, base=.5, light=.32, edge=0, crease=.2)
     dark = P.paint("black", size=1, base=.2)
-    obs = can("side", 3.6, [(-11.2, -10.3, tin), (-10.3, -9.7, red), (-9.7, -4.2, pale), (-4.2, -3.6, red), (-3.6, -2.0, tin)])
+    side = brands.side(BRAND, "powder") if BRAND else [(-11.2, -10.3, tin), (-10.3, -9.7, red), (-9.7, -4.2, pale), (-4.2, -3.6, red), (-3.6, -2.0, tin)]
+    obs = can("side", 3.6, side)
     obs += [P.lathe("foot", [(-11.8, 3.5), (-11.6, 3.8), (-11.2, 3.8), (-11.0, 3.55)], lid, SIDES, "Z", caps=("flat", None)),
             P.lathe("lid", [(-2.3, 3.6), (-2.1, 3.9), (-.6, 3.95), (-.1, 3.4), (.1, 2.4)], lid, SIDES, "Z", caps=("flat", "flat"), sharp=40)]
-    for a in (0, 90, 180, 270): obs += label(3.6, a, 0, -6.95)      # it shows whichever way the tin is tipped
+    for a in (0, 120, 240) if BRAND else (0, 90, 180, 270):
+        obs += brands.label(BRAND, "powder", 3.6, a, 0) if BRAND else label(3.6, a, 0, -6.95)      # it shows whichever way the tin is tipped
     for i in range(7):
         a = 2 * math.pi * i / 6; r = 0 if i == 6 else 1.45
         obs.append(P.lathe("hole%d" % i, [(.05, .4), (.2, .4)], dark, 6, "Z", centre=(r * math.cos(a), r * math.sin(a), 0), caps=("flat", "flat")))
-    P.finish_model([P.join("tin_all", obs)], "med_powder", 512, LIGHT, samples=16)
+    P.finish_model([P.join("tin_all", obs)], "med_powder", 512, LIGHT, samples=16, out=out("med_powder"))
 
 
 def wrap():
@@ -95,7 +113,7 @@ def wrap():
     for s in (-1, 1):                               # the wound layers, showing at each end
         for r in (1.15, 1.6, 2.05):
             obs.append(P.sweep("coil", [(r * math.cos(2 * math.pi * k / 14), r * math.sin(2 * math.pi * k / 14), s * 3.34) for k in range(15)], (.12, .12), edge, sides=4))
-    P.finish_model([P.join("roll_all", obs)], "med_wrap", 256, LIGHT, samples=16)
+    P.finish_model([P.join("roll_all", obs)], "med_wrap", 256, LIGHT, samples=16, out=out("med_wrap"))
 
 
 P.reset()
