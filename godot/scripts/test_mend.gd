@@ -25,6 +25,9 @@ func _run() -> void:
 	barn.phases.shoeOff.reset()
 	barn._start_phase("pick")
 	barn.stuck.clear(); barn.finds.lose_all()
+	if "rainbow" in hoof.stack:              # (the unicorn's bands only come off in order: start on a bare patch)
+		for k in hoof.N * hoof.N:
+			if absf(hoof.vpy(k / hoof.N) - 123.0) < 26.0: hoof.layers[k] = 0; hoof.vertex_look(k)
 	for n in 9:
 		if hoof.hurt > 0: break
 		await barn._drag(barn._screen(182, 120), barn._screen(222, 126), 14)
