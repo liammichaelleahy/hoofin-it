@@ -148,6 +148,7 @@ func _ready() -> void:
 	if "--mend-test" in OS.get_cmdline_user_args(): add_child(preload("res://scripts/test_mend.gd").new())
 	if "--carrot-test" in OS.get_cmdline_user_args(): carrots.run_test()
 	if "--heads-test" in OS.get_cmdline_user_args(): carrots.heads_test()
+	if "--finds-test" in OS.get_cmdline_user_args(): finds.place_test()
 	if "--keepsake-test" in OS.get_cmdline_user_args(): keepsakes.run_test()
 	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
 
@@ -173,8 +174,8 @@ func new_hoof() -> void:
 	Game.hoof_up.emit(Game.animal().breed)
 	_place_camera()                  # a moose-sized hoof pulls the camera back a touch
 	hoof.setup_mud()
-	finds.bury()
 	if stuck: stuck.place()
+	finds.bury()                     # after the rocks and weeds, so it can keep clear of them
 	if tweezers: tweezers.reset()
 	if carrots: carrots.new_animal()
 	done = false
@@ -236,8 +237,8 @@ func finish_hoof() -> void:
 	var h: Dictionary = Game.animal()
 	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
 	var pay := roundi(h.pay * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if neat else 0)
-	var medicine := Game.med_cost(h, pay)      # for each sore spot; the pay never goes below $0 (Liam, Dec 28)
-	Game.add_coins(maxi(0, pay - medicine * hoof.hurt))
+	var medicine := Game.med_cost(h, pay, hoof.hurt)      # the pay never goes below $0 (Liam, Dec 28)
+	Game.add_coins(maxi(0, pay - medicine))
 	if hoof.hurt > 0: Game.teach("medicine")
 	Game.count_hoof(h.breed)
 	Sfx.play("coin")
@@ -481,7 +482,6 @@ func _move(mouse: Vector2) -> void:
 		if not chattering:
 			chattering = true
 			Sfx.play("crunch")
-			Game.say("fast")
 			if Game.animal().get("flutter", false): _flutter(h.point)
 		last_uv = Vector2(h.ci, h.cj)
 		return

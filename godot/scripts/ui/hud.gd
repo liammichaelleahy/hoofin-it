@@ -355,7 +355,7 @@ func _on_paid(text: String, kind: String, medicine: int, spots: int, world_pos: 
 	if spots == 0: return
 	floaters[-1].life = PAID_LIFE
 	# the medicine under it: one line, for all the sore spots together (Liam, Dec 29)
-	_on_float("-$%d medicine" % (medicine * spots), world_pos, "cost")
+	_on_float("-$%d medicine" % medicine, world_pos, "cost")
 	var f: Dictionary = floaters[-1]
 	f.at.y += 34.0
 	f.life = PAID_LIFE

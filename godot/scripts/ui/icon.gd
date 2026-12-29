@@ -11,7 +11,7 @@ const INK := Color("3b2f2a")
 
 const Look := preload("res://scripts/ui/look.gd")
 # the face that goes with some of his lines (LINES in data/); the rest are neutral
-const FACES := {"hurt": "wince", "pink": "wince", "fast": "wince", "frog": "wince", "rare": "surprised", "buy": "happy",
+const FACES := {"hurt": "wince", "pink": "wince", "frog": "wince", "rare": "surprised", "buy": "happy",
 	"horse": "happy"}
 
 var kind := "hollis"

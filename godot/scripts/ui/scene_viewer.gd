@@ -455,7 +455,7 @@ func _go_barn() -> void:
 ## The finds that turn up on this day
 func _kinds() -> Array:
 	var out := []
-	for tier in Game.rules.FIND_TIERS[Game.act() - 1]: out.append_array(tier)
+	for tier in Game.rules.FIND_TIERS[Game.act() - 1]: out.append_array(FindsScript.here(tier))
 	return out
 
 ## The hoof out of the way, to see what's on the barn's wall; close up on either side

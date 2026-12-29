@@ -111,7 +111,7 @@ def made():
                 [ball("s", 0.5, pearl, (x, -0.1, 1.5), n=1) for x in (-2.0, 2.0)]
     nug = lambda r, s: [ball("n", r, gold, squash=(1.15, 0.8, 0.9), rough=0.17, sharp=16, seed=s), ball("n2", r * 0.55, gold, (r * 0.75, -r * 0.2, -r * 0.4), rough=0.2, n=1, sharp=16, seed=s + 1)]
     k["nugget"] = nug(3.4, 5)
-    k["pannugget"] = nug(4.2, 21) + [ball("n3", 1.7, gold, (-3.4, -0.6, 1.8), rough=0.2, n=1, sharp=16, seed=9), ball("q", 1.5, cream, (0.6, -2.8, 1.4), rough=0.2, n=1, sharp=16, seed=2)]
+    k["pannugget"] = nug(4.2, 21) + [ball("n3", 1.7, gold, (-3.4, -0.6, 1.8), rough=0.2, n=1, sharp=16, seed=9)]      # (all gold: the white bit of quartz just looked odd. Liam, Dec 29)
     o = [P.lathe("core", [(-3.6, 0.8), (-2, 2.0), (1, 1.6), (3.8, 0.3)], wood_d, sides=8, axis="Z")]
     for row in range(7):
         u = row / 6; z = -3.0 + 6.4 * u; r = 2.35 * math.sin(math.pi * (0.28 + 0.66 * u)) + 0.35

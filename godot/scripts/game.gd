@@ -19,7 +19,7 @@ signal said(key: String)                         # Old Hollis says LINES[key] (u
 signal talk_started(lines: Array)                # Hollis's start-of-day talk (ui/day_talk.gd shows it)
 signal hint(text: String)                        # small instruction at the bottom ("" hides it); day 1 only
 signal toast(text: String)                       # short notice. A FINDS key ("ring") shows the find card with its icon and value
-signal paid(text: String, kind: String, medicine: int, spots: int, world_pos: Vector3)   # a hoof's pay, and the medicine under it in red
+signal paid(text: String, kind: String, medicine: int, spots: int, world_pos: Vector3)   # a hoof's pay, and what the medicine cost in all, under it in red
 signal float_text(text: String, world_pos: Vector3, kind: String)   # "+$12" rising from a point; kind: "", "gold", "cool", "bad"
 signal actions(list: Array)                      # bottom-right buttons: [{"label": "Tool shed", "fn": Callable, "primary": bool, "pulse": bool}]
 signal tools_changed                             # a tool was bought in the tool shed: swap the model in your hand
@@ -433,9 +433,13 @@ func mix_pay() -> float:
 	if mix.swirl == 0: return 1.0
 	return 1.0 + rules.SWIRL_PAY[mix.swirl - 1]
 
-## What the medicine for one sore spot costs, out of a hoof that pays this much: a bigger job, dearer medicine
-func med_cost(animal_: Dictionary, pay: int) -> int:
-	return maxi(rules.MEDICINE_MIN, roundi(pay * animal_.get("hurt_cost", rules.MEDICINE)))
+## What the medicine for this many sore spots costs, out of a hoof that pays this much: the first is dear, the
+## second less, and each one after that less again (Liam, Dec 29: $3, $2, then $1 each on a $12 hoof)
+func med_cost(animal_: Dictionary, pay: int, spots: int) -> int:
+	var first := maxf(rules.MEDICINE_MIN, pay * animal_.get("hurt_cost", rules.MEDICINE))
+	var total := 0
+	for n in spots: total += roundi(first * rules.MEDICINE_STEPS[mini(n, rules.MEDICINE_STEPS.size() - 1)])
+	return total
 
 ## Extra layers of sole before a slip hurts: the crunch mix-in
 func sole_extra() -> int:

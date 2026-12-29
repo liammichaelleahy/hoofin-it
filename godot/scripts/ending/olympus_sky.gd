@@ -34,7 +34,7 @@ const NEAR := 0.055                        # how close the hammer must land, as 
 const DEEP := {"top": Color("080a24"), "horizon": Color("28357c"), "low": Color("0e1230")}      # the night sky
 const GROW := 10.0
 const GOLDEN := Color(1.18, 0.86, 0.36)     # the pincers' steel, turned to gold
-const NAIL_BOW := 0.5                      # how far the star nails lean out, each straight away from the middle of the shoe, so you see their shanks (Liam, Dec 29)
+const NAIL_BOW := 0.34                     # how far the star nails lean out, each straight away from the middle of the shoe, so you see their shanks (Liam, Dec 29)
 const LAST_BIT := 700                      # with fewer points of dust than this left, what's left shines brighter
 const NAIL_OUT := [0.17, 0.012]            # how far a star's head stands off the sky, before and after its one hit
 const HOLES := [-30, 10, 50, 130, 170, 210]              # round the shoe, three a side like every shoe in the barn
@@ -339,7 +339,7 @@ func _build_work() -> void:
 		mi.basis = Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
 		g.visible = false
 		belt.append({"node": g, "u": u, "at": p, "watch": watch, "under": _dust_at(watch), "size": rng.randf_range(0.85, 1.2) if big else rng.randf_range(0.22, 0.4), "big": big, "shown": -1.0, "loose": false, "off": Vector3.ZERO,
-			"spin": Vector3(rng.randf_range(-6, 6), rng.randf_range(-6, 6), rng.randf_range(-6, 6))})
+			"thrown": Vector3.ZERO, "spin": Vector3(rng.randf_range(-6, 6), rng.randf_range(-6, 6), rng.randf_range(-6, 6))})
 	# the star nails: a head, and a shank that gets shorter as it's driven in
 	for a in HOLES:
 		var w := deg_to_rad(a + 180.0)
@@ -635,12 +635,13 @@ func _belt_out(v: Vector2) -> void:
 	var way := Vector3(v.x, v.y, 0).normalized() if v.length() > 0.01 else Vector3(1, 0.3, 0).normalized()
 	for r in belt:
 		r.loose = true
+		r.thrown = way                      # it keeps drifting the way you pulled until its turn, not back to where it was (Liam, Dec 29)
 		var n: Node3D = r.node
 		tw.later(absf(r.u - g) * 0.45, func():
 			var from := n.position; var rot := n.rotation
 			r.shown = -2.0                      # it's on its own now
 			tw.tween(0.9, func(k: float):
-				n.position = from + way * (2.6 * k * k + 0.4 * k) + Vector3(0, 0.25 * sin(k * PI), 0.35 * k)
+				n.position = from + way * (2.2 * k * k + 0.8 * k) + Vector3(0, 0.25 * sin(k * PI), 0.35 * k)
 				n.rotation = rot + r.spin * k,
 				func(): n.visible = false))
 	for i in 3: tw.later(0.8 + i * 0.25, _shoot)
@@ -855,8 +856,9 @@ func _process(delta: float) -> void:
 			continue
 		r.shown = minf(1.0, r.shown + dt * 4.0)
 		r.node.scale = Vector3.ONE * r.size * Geo.ease_out(r.shown)
-		var want: Vector3 = r.at + Vector3(0, 0.006 * sin(time * 1.3 + r.u * 9.0), 0) + (r.off if grip != null else Vector3.ZERO)
-		r.node.position = r.node.position.lerp(want, 1.0 - exp(-dt * (22.0 if grip != null else 9.0)))
+		r.off += r.thrown * dt * 0.7
+		var want: Vector3 = r.at + Vector3(0, 0.006 * sin(time * 1.3 + r.u * 9.0), 0) + (r.off if grip != null or r.thrown != Vector3.ZERO else Vector3.ZERO)
+		r.node.position = r.node.position.lerp(want, 1.0 - exp(-dt * (22.0 if grip != null or r.thrown != Vector3.ZERO else 9.0)))
 		r.node.rotation.z += dt * r.spin.z * (0.06 if not r.loose else 0.6)
 	for n in nails:
 		if n.glow != null and state != "nails": n.glow.modulate.a = 0.86 + 0.14 * sin(time * 2.4 + n.at.x * 9.0)
@@ -1054,7 +1056,15 @@ func _self_test() -> void:
 	await _drag(mouse, Vector2(140, 150), 14)
 	_send(mouse, false)
 	bad += check.call(state == "wait", "the belt comes out")
-	await _wait(0.45)
+	# every rock goes on the way you pulled, never back toward where it was
+	var back := 0.0
+	var was := belt.map(func(x): return x.node.position.dot(x.thrown))
+	for n in 25:
+		await get_tree().process_frame
+		for i in belt.size():
+			var now: float = belt[i].node.position.dot(belt[i].thrown)
+			back = maxf(back, was[i] - now); was[i] = now
+	bad += check.call(back < 0.002, "no rock drifts back (%.4f)" % back)
 	await _shot("f_belt_out")
 	await _wait(2.3)
 	await _shot("g_nail")

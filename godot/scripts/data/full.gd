@@ -161,12 +161,12 @@ const FINDS := {
 	# the mythical animals' finds, day 5 (Liam, Dec 13): six times act 1's
 	"seaglass": {"n": "Sea glass", "v": 6, "tier": "Junk"},
 	"olivepit": {"n": "Olive pit", "v": 18, "tier": "Junk"},
-	"drachma": {"n": "Bronze drachma", "v": 48, "tier": "Small find"},
+	"drachma": {"n": "Drachma", "v": 48, "tier": "Small find"},
 	"feather": {"n": "Golden feather", "v": 96, "tier": "Small find"},
 	"pearl": {"n": "Pearl", "v": 120, "tier": "Keepsake"},
 	"laurel": {"n": "Laurel wreath", "v": 192, "tier": "Keepsake"},
 	"gemstone": {"n": "Gemstone", "v": 300, "tier": "Treasure"},
-	"fleece": {"n": "Tuft of golden fleece", "v": 480, "tier": "Treasure"},
+	"fleece": {"n": "Golden fleece", "v": 480, "tier": "Treasure"},
 }
 # How often a hoof has something caught in it: at most one thing, 2 times in 5 (Liam, Dec 9), and the
 # special mix-in never changes that (Liam, Dec 13): it makes finds better, not commoner.
@@ -180,6 +180,8 @@ const FIND_TIERS := [
 	[["nail", "cap"], ["coin", "arrow"], ["earring", "locket"], ["ring", "nugget"]],
 	[["pinecone", "pebble"], ["tooth", "compass"], ["bell", "knife"], ["spur", "pannugget"]],
 	[["seaglass", "olivepit"], ["drachma", "feather"], ["pearl", "laurel"], ["gemstone", "fleece"]]]
+# These only turn up in one animal's hooves (Liam, Dec 29); everyone else gets the other find of that pair
+const FIND_ONLY := {"bell": "reindeer", "seaglass": "hippocampus"}
 const FIND_ODDS := [[1.0], [0.5, 0.5], [0.2, 0.3, 0.5], [0.05, 0.15, 0.3, 0.5]]
 # The other two mix-in perks, by level 1-3 (Liam, Dec 13): swirl adds to every hoof's pay; crunch
 # gives the sole extra layers before a slip hurts it (it took over the tool shed's Hoof care line).
@@ -188,11 +190,13 @@ const FIND_ODDS := [[1.0], [0.5, 0.5], [0.2, 0.3, 0.5], [0.05, 0.15, 0.3, 0.5]]
 const SWIRL_PAY := [0.6, 1.2, 1.8]
 const CRUNCH_SOLE := [1, 2, 3]
 
-# Hurt an animal and the medicine comes out of that hoof's pay, once for each sore spot (Liam, Dec 28), down to
-# $0 at worst. A spot costs this share of what the hoof pays ("hurt_cost" on an animal changes it: the minotaur's
+# Hurt an animal and the medicine comes out of that hoof's pay (Liam, Dec 28), down to
+# $0 at worst. The first sore spot costs this share of what the hoof pays ("hurt_cost" on an animal changes it: the minotaur's
 # is dearer), and at least this many dollars.
 const MEDICINE := 0.15
 const MEDICINE_MIN := 3
+# The second costs two thirds of the first, and every one after that a third (Liam, Dec 29: $3, $2, then $1 each)
+const MEDICINE_STEPS := [1.0, 2.0 / 3.0, 1.0 / 3.0]
 
 # everything Old Hollis says while you work (his start-of-day talks are below)
 # (Each is said once a run, the first time it happens: Liam, Dec 26, "he doesn't need to talk unless there's a new
@@ -201,7 +205,6 @@ const LINES := {
 	"find": "Horses carry half the county in their feet.",
 	"rare": "That ain't dirt. That's history.",
 	"clyde": "Clydesdale next. Bring a shovel.",
-	"fast": "Slow down.",
 	"pink": "Easy, that sole's thin.",
 	"frog": "Mind the frog.",
 }

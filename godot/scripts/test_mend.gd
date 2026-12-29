@@ -69,13 +69,14 @@ func _run() -> void:
 	await _shot("5_roll")
 	var money: int = Game.coins
 	var due: int = roundi(Game.animal().pay * Game.level_pay(Game.animal().breed) * Game.mix_pay())
-	var each: int = Game.med_cost(Game.animal(), due)
+	var cost: int = Game.med_cost(Game.animal(), due, 3)
+	_check(range(1, 6).map(func(n): return Game.med_cost({}, 12, n)) == [3, 5, 6, 7, 8], "on a $12 hoof: $3, $2 more, then $1 each")
 	# any way you like: up and down here, letting go part way
 	_check(mend.got == 0, "no bandage on yet")
 	var c: Vector2 = barn.cam.unproject_position(hoof.to_global(Vector3(0, 0, hoof.z0)))
 	var r: float = (barn._screen(285, 150) as Vector2).distance_to(barn._screen(15, 150)) * 0.5
 	for n in 9:
-		if mend.tucking or barn.done: break
+		if barn.done: break
 		var x := c.x - r * 1.1 + r * 0.32 * n
 		for k in 11:
 			var q := Vector2(x + 14.0 * sin(k * 0.9), c.y + r * 1.25 * (k / 5.0 - 1.0) * (1 if n % 2 else -1))
@@ -84,23 +85,28 @@ func _run() -> void:
 			await get_tree().process_frame
 		if n == 2:
 			await _shot("6_wrapping")
-			_check(mend.got > 0 and not mend.tucking, "part wrapped (%d%%)" % (100 * mend.got / mend.all))
+			_check(mend.got > 0 and not mend.dinged, "part wrapped (%d%%)" % (100 * mend.got / mend.all))
 			_press(Vector2(x, c.y), false)
 			_check(mend.active, "let go, and it waits for you")
 			mend.idle = 8.0; await _wait(0.1)
 			_check(mend.glows[0].visible, "the bare part glows if you stop")
 			await _shot("6_glow")
+	_check(mend.dinged and mend.active, "covered (%d%%), and it waits for you to let go" % (100 * mend.got / mend.all))
+	var mine: int = mend.got
+	await _wait(0.4)
+	_check(mend.active and mend.got == mine, "it doesn't finish itself")
+	await _shot("6_covered")
 	_press(c, false)
 	await _wait(0.3)
-	_check(not mend.active and mend.got == mend.all, "wrapped all over")
+	_check(not mend.active and mend.got == mine, "let go and it's done, just as you left it")
 	await _wait(0.5)
 	await _shot("7_wrapped")
 	for n in 60:
 		if not pays.is_empty(): break
 		await _wait(0.05)
-	_check(pays == [["+$%d" % due, each, 3]], "it pays +$%d, with 3 lots of $%d medicine to come out of it %s" % [due, each, pays])
-	_check(Game.coins - money == maxi(0, due - each * 3), "$%d goes in your pocket" % (Game.coins - money))
-	_check(barn.get_tree().root.find_children("*", "Label", true, false).filter(func(l): return l.text.contains("medicine")).map(func(l): return l.text) == ["-$%d medicine" % (each * 3)], "shown once, as the total")
+	_check(pays == [["+$%d" % due, cost, 3]], "it pays +$%d, with $%d of medicine to come out of it %s" % [due, cost, pays])
+	_check(Game.coins - money == maxi(0, due - cost), "$%d goes in your pocket" % (Game.coins - money))
+	_check(barn.get_tree().root.find_children("*", "Label", true, false).filter(func(l): return l.text.contains("medicine")).map(func(l): return l.text) == ["-$%d medicine" % cost], "shown once, as the total")
 	await _wait(0.75)
 	await _shot("8_paid")
 	await _wait(2.4)
@@ -113,7 +119,8 @@ func _run() -> void:
 	_check(barn.phase == "mend", "nine sore spots: patching up again")
 	mend.active = false
 	barn.next_phase()
-	_check(Game.coins == money and pays.size() == 1, "the pay stops at $0 (%s)" % [pays])
+	var paid: int = pays[0][0].to_int()
+	_check(pays.size() == 1 and Game.coins - money == maxi(0, paid - pays[0][1]), "nine: $%d of medicine out of $%d, and never below $0" % [pays[0][1], paid])
 	await _wait(1.1)
 	await _shot("9_nothing")
 	await _wait(2.2)

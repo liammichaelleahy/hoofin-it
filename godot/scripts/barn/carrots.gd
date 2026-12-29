@@ -11,20 +11,21 @@ const Pix := preload("res://scripts/look/pix.gd")
 const KitchenSfx := preload("res://scripts/kitchen/kitchen_sfx.gd")
 
 const PAIL_AT := Vector3(-2.975, 0.70, -3.47)     # on the shelf (blender/barn_set/build.py: x -352..-286, z 68)
-const CM := 0.0138                                # the head's size: units for each of its real cm (HEADS can say another)
-const TURN := 0.72                                # how far it turns toward you, so you see its ears and horns
+const CM := 0.0125                                # the head's size: units for each of its real cm (HEADS can say another)
+const TURN := 0.16                                # it comes in side on, only this much turned to you (Liam, Dec 29: the goofy side profile)
+const PERSON_TURN := 1.30                         # the same for the centaur and satyr, whose models face you
 const HEAD_FAR := 2.5                             # how far from the camera the head is
 const HAND_FAR := 1.45                            # ...and the carrot in your hand
 ## Each animal's head (Liam, Dec 29: each its own): which model, its coat, mane and nose, and its size if not CM.
 ## The centaur and satyr are people to the waist, with their own colours already painted on.
 const HEADS := {
-	"quarter": ["horse", "b5703f", "f3ead8", "6b4436"], "clyde": ["horse", "8a5230", "3a2620", "d9b5a4", 0.0148], "pony": ["horse", "c9a26b", "f0dfb8", "6b4a34", 0.0128],
+	"quarter": ["horse", "b5703f", "f3ead8", "6b4436"], "clyde": ["horse", "8a5230", "3a2620", "d9b5a4", 0.0134], "pony": ["horse", "c9a26b", "f0dfb8", "6b4a34", 0.0150],
 	"donkey": ["donkey", "8a7f74", "4f4745", "e6dccb"], "pegasus": ["pegasus", "f2efe8", "fffdf6", "dcb8ae"], "unicorn": ["unicorn", "f6d3dc", "fff3f8", "e79ab4"],
 	"hippocampus": ["hippocampus", "5e8f8a", "a5dcc4", "3f6f78"],
-	"goat": ["goat", "d9cfbf", "f0e8d8", "a08078", 0.0162], "cow": ["cow", "ebe7df", "35302f", "e8a79c"], "ox": ["ox", "8a4a2c", "ecdcc2", "dba88a"],
-	"reindeer": ["reindeer", "8d7b68", "efe8da", "4a3c38", 0.0142], "bison": ["bison", "4a3426", "5b3f2c", "2f2528"], "buffalo": ["buffalo", "4c5358", "2f3336", "2a2b30"],
-	"moose": ["moose", "4f4036", "7d7063", "3a3030", 0.0125], "minotaur": ["minotaur", "503a2d", "2a1c17", "241a1c", 0.0132],
-	"centaur": ["centaur", "", "", "", 0.0165], "satyr": ["satyr", "", "", "", 0.0155],
+	"goat": ["goat", "d9cfbf", "f0e8d8", "a08078", 0.0147], "cow": ["cow", "ebe7df", "35302f", "e8a79c"], "ox": ["ox", "8a4a2c", "ecdcc2", "dba88a"],
+	"reindeer": ["reindeer", "8d7b68", "efe8da", "4a3c38", 0.0129], "bison": ["bison", "4a3426", "5b3f2c", "2f2528"], "buffalo": ["buffalo", "4c5358", "2f3336", "2a2b30"],
+	"moose": ["moose", "4f4036", "7d7063", "3a3030", 0.0113], "minotaur": ["minotaur", "503a2d", "2a1c17", "241a1c", 0.0119],
+	"centaur": ["centaur", "", "", "", 0.0150], "satyr": ["satyr", "", "", "", 0.0140],
 }
 const PEOPLE := ["centaur", "satyr"]              # they face you, not sideways, and chew with a painted mouth
 
@@ -182,10 +183,10 @@ func _place_head() -> void:
 	if head == null: return
 	var e := lean * lean * (3.0 - 2.0 * lean)
 	var s := _size()
-	var at := _lips() + Vector2(-(1.0 - e) * s.y * 0.75, (1.0 - e) * s.y * 0.10 + sin(time * 1.7) * s.y * 0.006)
+	var at := _lips() + Vector2(-(1.0 - e) * s.y * 0.8, sin(time * 1.7) * s.y * 0.006)
 	var nod := sin(time * 1.7) * 0.02 + (sin(time * 11.0) * 0.02 if chew > 0.01 else 0.0)
-	# a person stands facing you, turned to the carrot; an animal faces the carrot, turned to you
-	var turn := Basis(Vector3.UP, 0.62 if person else -TURN)
+	# everyone comes in from the side of the screen in profile, nose first
+	var turn := Basis(Vector3.UP, PERSON_TURN if person else -TURN)
 	head.global_transform = Transform3D(barn.cam.global_basis * Basis(Vector3.BACK, nod * (0.5 if person else 1.0)) * turn * Basis.from_scale(Vector3.ONE * size * 100.0),
 		barn.cam.project_position(at, HEAD_FAR))
 	if person:                                       # (its origin is inside its head: bring the mouth to the lips)
@@ -327,7 +328,16 @@ func heads_test() -> void:
 		held = true
 		mouse = _size() * Vector2(0.55, 0.32)
 		_show(true); _call_head(); lean = 1.0
-		await get_tree().create_timer(0.15).timeout
+		print(id, " starts at ", head.global_position, " on screen ", barn.cam.unproject_position(head.global_position))
+		await Game.drawn()                       # the very first frame: it must still be out of sight
+		barn.get_viewport().get_texture().get_image().save_png("user://head_%s_first.png" % id)
+		await get_tree().process_frame
+		lean = 0.6
+		await get_tree().process_frame
+		await Game.drawn()
+		barn.get_viewport().get_texture().get_image().save_png("user://head_%s_in.png" % id)
+		lean = 1.0
+		await get_tree().create_timer(0.1).timeout
 		await Game.drawn()
 		barn.get_viewport().get_texture().get_image().save_png("user://head_%s.png" % id)
 		_feed(); await get_tree().create_timer(0.5).timeout

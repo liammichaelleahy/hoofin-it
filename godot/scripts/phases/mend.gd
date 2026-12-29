@@ -5,7 +5,8 @@ extends Node3D
 ##
 ## 0 spray   hold the button over each sore spot till it's green
 ## 1 powder  click: one shake covers a spot
-## 2 wrap    hold and wrap the hoof any way you like; once it's all but covered, the last bits tuck themselves in
+## 2 wrap    hold and wrap the hoof any way you like. You cover all of it yourself: nothing fills itself in, and it's
+##           done when no gap is left and you let go (Liam, Dec 29)
 ## Nothing glows unless you've stopped with something left to do, like the wall you trim (Liam, Dec 29).
 ## It moves on when you let go, never while the button is down. The phase contract is in phases/rag.gd.
 ## The spots are painted into the sole itself (hoof.gd wounds, sore, mist, dust); the bandage is made here.
@@ -23,7 +24,7 @@ const HINT_AFTER := [3.0, 1.5]    # seconds with nothing done before what's left
 const BAND := 0.30                # how wide the bandage is
 const FINE := 150.0               # its pixels for each unit
 const SKIRT := 0.18               # how far it goes down over the wall
-const WRAPPED := 0.90             # this much of the hoof covered is enough
+const GAP := 3                    # a bare bit narrower than twice this many of its pixels doesn't count as a gap
 const TOOLS := ["med_spray", "med_powder", "med_wrap"]
 const SIZES := [2.7, 3.1, 4.4]    # how big each is in your hand
 
@@ -56,7 +57,6 @@ var got := 0                      # ... and how many of those are wrapped
 var roll := Vector2.INF           # where the roll is
 var way := Vector2.RIGHT          # which way it's going
 var spun := 0.0                   # how much has come off it
-var tucking := false
 static var _puff_tex: Texture2D
 
 
@@ -82,7 +82,6 @@ func reset() -> void:
 	if cover: cover.queue_free(); cover = null
 	for p in puffs: p.node.queue_free()
 	glows.clear(); puffs.clear()
-	tucking = false
 
 func begin() -> void:
 	if tools.is_empty(): _build()
@@ -140,6 +139,7 @@ func _glow(size: float, at: Vector3) -> MeshInstance3D:
 ## You let go of the button: on to the next step if this one's done (the tin finishes its shake first: _process)
 func _let_go() -> void:
 	if active and step == 0 and _covered(): _go(1)
+	elif active and step == 2 and dinged: _wrapped()
 
 func _covered() -> bool:
 	return range(barn.hoof.wounds.size()).all(func(n): return barn.hoof.covered(n, step == 1) >= COVERED)
@@ -154,7 +154,7 @@ func _hold() -> void:
 	Kit.place_tool(t, barn.cam, p)
 	if step == 0: t.position += Vector3(0.10, 0.045, 0.0)
 	elif step == 1: t.position += Vector3(0.09, 0.12, 0.0)
-	elif down and not tucking: _unroll(_uv(mouse))
+	elif down: _unroll(_uv(mouse))
 
 func _process(dt: float) -> void:
 	time += dt
@@ -177,7 +177,6 @@ func _process(dt: float) -> void:
 			if dinged and not down and since > SHAKE + 0.1: _go(2)
 		2:
 			tools[2].rotation.z = lerp_angle(tools[2].rotation.z, atan(way.y / way.x) if absf(way.x) > 0.01 else PI / 2, minf(1.0, dt * 14.0))
-			if tucking: _tuck()
 			if cloth_dirty:
 				cloth_dirty = false
 				cloth_tex.update(cloth)
@@ -185,7 +184,7 @@ func _process(dt: float) -> void:
 ## You've stopped, and something's left: it glows
 func _hint_glow() -> void:
 	var some := got > all * 0.3 if step == 2 else range(glows.size()).any(func(n): return barn.hoof.covered(n, step == 1) >= COVERED)
-	var fade := clampf((idle - HINT_AFTER[1 if some else 0]) / 0.6, 0.0, 1.0) if active and not tucking and not dinged else 0.0
+	var fade := clampf((idle - HINT_AFTER[1 if some else 0]) / 0.6, 0.0, 1.0) if active and not dinged else 0.0
 	var was: bool = step == 2 and not glows.is_empty() and glows[0].visible
 	for n in glows.size():
 		var g: MeshInstance3D = glows[n]
@@ -371,9 +370,19 @@ func _unroll(to: Vector2) -> void:
 	if got > was:
 		idle = 0.0
 		Sfx.play("rag", 0.35, 1.15, false, 0.0, 0.32)
-	if got >= all * WRAPPED and not tucking:
-		tucking = true
-		Sfx.play("settle", 0.3, 0.8)
+		if not dinged and _no_gaps():
+			dinged = true                    # that's all of it: let go when you like
+			Sfx.play("ding", 0.5, 1.2)
+
+## Is the whole sole wrapped? (Slivers too thin to notice don't count.)
+func _no_gaps() -> bool:
+	if got < all * 0.9: return false
+	var w := cloth.get_width(); var h := cloth.get_height()
+	for y in range(GAP, h - GAP, GAP):
+		for x in range(GAP, w - GAP, GAP):
+			var k := y * w + x
+			if [k, k - GAP, k + GAP, k - GAP * w, k + GAP * w].all(func(q): return part[q] == 2 and on[q] == 0): return false
+	return true
 
 ## A short piece of bandage ending here, `back` long
 func _lay(at: Vector2, dir: Vector2, back: float) -> void:
@@ -404,8 +413,8 @@ func _lay(at: Vector2, dir: Vector2, back: float) -> void:
 			cloth.set_pixel(x, y, col)
 	cloth_dirty = true
 
-## Near enough: the bandage closes over the last gaps and down the wall, and it's done
-func _tuck() -> void:
+## For the scene viewer only: close the last gaps
+func _fill_in() -> void:
 	var w := cloth.get_width(); var h := cloth.get_height()
 	var fill := PackedInt32Array()
 	for k in part.size():
@@ -417,7 +426,6 @@ func _tuck() -> void:
 		if part[k] == 2: got += 1
 		cloth.set_pixel(k % w, k / w, _crepe(k % w, k / w))
 	cloth_dirty = true
-	if fill.is_empty() and active: _wrapped()
 
 ## The middle of the biggest gap, to glow, in the hoof's space
 func _bare_spot() -> Vector3:
@@ -471,7 +479,7 @@ func finish_now() -> void:
 		var v := 0.44 - n * 0.22
 		roll = Vector2.INF; spun = n * 0.3
 		for k in 9: _unroll(Vector2((0.75 - k * 0.1875) * (1 if n % 2 else -1), v + (0.10 if n % 2 else -0.10) * (k / 4.0 - 1.0)))
-	for n in 40: _tuck()
+	for n in 40: _fill_in()
 	cloth_tex.update(cloth)
 	barn.done = true
 	_wrapped()
