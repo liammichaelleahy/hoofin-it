@@ -177,7 +177,7 @@ Nothing here is built or decided yet: ask Liam first.
 
 - **Making the ice cream:** a scene at the end of each day, before your scoop, where you make it. Liam wanted this
   earlier too. It might be another place to reuse the mechanics from the horseshoe steps.
-  Liam's photos for the maker's shape, and what they share, are in `blender/ice_cream_maker/ref/`. Storyboards to pick from: `docs/ideas/ice-cream-ideas.md`.
+  Liam's photos for the maker's shape, and what they share, are in `blender/ice_cream_maker/ref/`. **Waiting for Liam to brainstorm their own ideas** (Dec 30): Liam turned down all five of Claude's storyboards, the nightly scenes and the shop endings (`docs/ideas/ice-cream-ideas.md`). Build nothing here till Liam has an idea.
 - **The shop uses all the mechanics**, the way the Olympus ending does.
 - **The medicine brand is picked and built** (Dec 29): Old Nag, in red. The three options are in `docs/ideas/medicine-brands.png`.
 

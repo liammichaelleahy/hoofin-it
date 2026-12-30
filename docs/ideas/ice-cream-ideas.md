@@ -1,5 +1,7 @@
 # Making ice cream: ideas to talk through
 
+**Turned down (Liam, Dec 30): "I don't like any of those ice cream scenes. I'll come up with others later."** Kept only as a record.
+
 Nothing is built. Pictures: [the nightly scene](ice-cream-nightly.png) and [the shop ending](ice-cream-shop-ending.png).
 
 **From the code**
