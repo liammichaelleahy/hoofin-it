@@ -70,6 +70,8 @@ void fragment() {
 	}
 	ALBEDO = col;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(normalize(n), 0.0)).xyz);
+	// steep sides don't shine: under the moose's pond weed they caught the sky as pale spikes
+	wet *= smoothstep(0.35, 0.8, normalize(n).z);
 	ROUGHNESS = mix(0.95, 0.3, wet);
 	SPECULAR = mix(0.15, 0.6, wet);
 }
