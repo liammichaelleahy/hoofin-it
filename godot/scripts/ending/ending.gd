@@ -534,6 +534,7 @@ func _self_test() -> void:
 	while state != "shopOrder": await get_tree().process_frame
 	await _wait(0.6)
 	await _shot("4_order")
+	if "--shade-down" in OS.get_cmdline_user_args(): toys._shade()      # (the rest of the scene with the window shade pulled down)
 	if not "--handoff" in OS.get_cmdline_user_args():            # (--handoff: straight on to the scoop and the cone)
 		var bad: int = await toys.check(_shot)
 		print("TOYS %d failed" % bad)
