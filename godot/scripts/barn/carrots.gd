@@ -26,8 +26,8 @@ const HEADS := {
 	"moose": ["moose", "4f4036", "7d7063", "3a3030", 0.0113], "minotaur": ["minotaur", "503a2d", "2a1c17", "241a1c", 0.0119],
 	"centaur": ["centaur", "", "", "", 0.0205], "satyr": ["satyr", "", "", "", 0.0195],
 }
-## These have short necks, so on a wide window they stay near the edge of the screen: it hides where the neck ends
-const FURTHEST := {"centaur": 0.365, "satyr": 0.365, "minotaur": 0.5}
+## On a wide window these stay near the edge of the screen, so only a little neck shows behind the head (Liam, Dec 30)
+const FURTHEST := {"centaur": 0.48, "satyr": 0.48, "minotaur": 0.5}
 const PEOPLE := ["centaur", "satyr"]              # their colours are painted on, and their mouths open in the paint too
 
 var barn: Node3D

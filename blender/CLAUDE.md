@@ -144,6 +144,6 @@ Every correction Liam gives goes here, so later models don't repeat it.
 - **Each animal has its own head** (Dec 29), and so do the centaur and satyr: never one horse's head recoloured.
 - **Hung things show what they hang from** (Dec 30, Liam): tools on the wall "look like they're just hanging but it isn't clear
   how". Every one needs a hook, loop or peg you can see, and hangs the way it would for real (no nippers sticking out sideways).
-- **People and the minotaur at the carrot are a head and a normal neck** (Dec 30, Liam): no body showing, but not a long neck either
-  ("way too long/unnatural"); a big head, side on, coming in from the left.
+- **People at the carrot are a big head with the neck straight out of the back of it** (Dec 30, Liam: "instead of trying to authentically
+  connect it"): side on, from the left, no body, and no neck hanging under the jaw, which looked "weirdly long" twice.
 - **Clydesdales have a white face** (Dec 30, Liam). Look up what's typical of a breed before painting it.

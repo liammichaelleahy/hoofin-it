@@ -1,7 +1,7 @@
 """The centaur's and the satyr's heads. Like the animals they lean in from the left of the screen, side on, looking to
-the right and a little up at the carrot, with no body to see (Liam, Dec 30). A big head on a neck of ordinary length:
-Liam saw long ones and said "Ew! Way too long". The neck runs off the edge of the screen, which carrots.gd keeps close
-behind them. The heads are made with the family's kit (blender/family_people/build.py), painted faces and all.
+the right and a little up at the carrot, with no body to see (Liam, Dec 30). A big head, with the neck
+straight out of the back of it and off the edge of the screen, which carrots.gd keeps close behind them: Liam saw long
+ones that bent down under the jaw and said "Ew! Way too long". The heads are made with the family's kit (blender/family_people/build.py), painted faces and all.
 
   Blender -b --factory-startup --python-exit-code 1 --python blender/carrots/people.py -- centaur satyr
 
@@ -38,23 +38,21 @@ def lean(hd):
 
 
 def neck(hd, r):
-    """An ordinary neck, down and back from under the skull and off the left of the screen. Only its first 15 cm or so
-    are ever seen; the rest is there so its end never is. Its path is in the finished picture's cm: x along the
-    screen, z up, the lips at 0"""
+    """A neck straight out of the back of the head and off the left of the screen, with none of it hanging under the jaw
+    (Liam, Dec 30: "just have the neck come out of the back of the head instead of trying to authentically connect it").
+    Its path is in the finished picture's cm: x along the screen, z up, the lips at 0"""
     back = lean(hd).inverted()
-    path = [(-11, 5), (-16, 1), (-22, -3.4), (-29, -7.6), (-37, -11.4), (-46, -15), (-60, -20), (-76, -25)]
-    wide = [.98, .96, .95, .96, 1.0, 1.08, 1.2, 1.3]
+    path = [(-9, 4.6), (-15, 4.4), (-22, 4.0), (-30, 3.6), (-40, 3.2), (-54, 2.8), (-76, 2.4)]
+    wide = [.9, .96, .98, 1.0, 1.03, 1.07, 1.12]
     rings = H.rings_along([back @ V((x, 0, z)) for x, z in path], [(r * k, r * k * 1.1) for k in wide], 12, up=(0, 0, 1), p=2.2)
-    obs = [H.tube("neck", rings, "neck", caps=(False, False), size=6.0, **dict(F.SKINP, crease=.4, light=.17, base=.52))]
-    obs.append(H.blob("apple", 2.0, "neck", at=tuple(back @ V((-22.5, 0, -3.4 - r * .96))), stretch=(.8, 1.3, .9), flat=False, sub=2, size=3, **{k: v for k, v in F.SKINP.items() if k != "sharp"}))      # his Adam's apple
-    return obs
+    return [H.tube("neck", rings, "neck", caps=(False, False), size=6.0, **dict(F.SKINP, crease=.4, light=.17, base=.52))]
 
 
 def neck_paint(S, hd, skin):
-    """The neck's own colours, with a couple of soft folds where the head tips back"""
-    m = lean(hd); X = m[0][0] * S.x + m[0][1] * S.y + m[0][2] * S.z + m[0][3]; Z = m[2][0] * S.x + m[2][1] * S.y + m[2][2] * S.z + m[2][3]
+    """The neck's own colours, with a couple of soft folds round it"""
+    m = lean(hd); X = m[0][0] * S.x + m[0][1] * S.y + m[0][2] * S.z + m[0][3]
     n = S.is_("neck"); S.ramp(n, skin)
-    for x, w, k in ((-24, .5, .86), (-29.5, .5, .88)): S.shade(n & (np.abs(X + .55 * (Z + 4) - x) < w), k)
+    for x, w, k in ((-27, .5, .86), (-33, .5, .88)): S.shade(n & (np.abs(X - x) < w), k)
 
 
 def lips(hd, w, tag="lip"):
