@@ -339,10 +339,11 @@ func heads_test() -> void:
 		await Game.drawn()                       # the very first frame: it must still be out of sight
 		barn.get_viewport().get_texture().get_image().save_png("user://head_%s_first.png" % id)
 		await get_tree().process_frame
-		lean = 0.6
+		lean = 0.7; set_process(false); _place_head()      # held still partway in, or saving the pictures takes so long that it's there already
 		await get_tree().process_frame
 		await Game.drawn()
 		barn.get_viewport().get_texture().get_image().save_png("user://head_%s_in.png" % id)
+		set_process(true)
 		lean = 1.0
 		await get_tree().create_timer(0.1).timeout
 		await Game.drawn()
