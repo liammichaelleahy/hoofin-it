@@ -1,7 +1,7 @@
 """The ice cream shop on opening day: the shopfront, the street, the room, the counter and what's on it.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 \
-        --python blender/shop_set/build.py -- front street far room counter props cone       (or just some)
+        --python blender/shop_set/build.py -- front street far room counter props cone shade       (or just some)
 
 Each one becomes godot/models/shop_<name>.glb, already standing in the right place: ending.gd just adds them.
 Sizes are in cm. Where things are: x is the same as in the game, y = minus the game's z (so the street is at
@@ -617,6 +617,48 @@ def room():
     finish("room", 2048, paint, light=(0.05, -0.1, 1.0), keep=[vase, plant])
 
 
+def shade():
+    """A roller shade for the big window, under its crossbar, modelled pulled down. The game rolls it up
+    (shop_toys.gd): the hem moves, and the cloth is eight strips that follow it and vanish into the roll"""
+    H.reset()
+    X0, X1, Y, top, low, n = -165.0, -15.0, 230.0, 187.5, 95.5, 8
+    for x, s in ((X0, -1), (X1, 1)):                             # the brackets, on the window frame
+        bx(min(x, x + s * 4), max(x, x + s * 4), Y - 4.5, Y + 5, top - 5, top + 4.4, "brass", 0.8, **METAL)
+    keep = []
+    rod((X0, Y + 0.6, top), (X1, Y + 0.6, top), 3.6, "cloth", n=8, **dict(TRIM, crease=0.3))
+    keep.append(part("shade_roll", 1, (-90, Y + 0.6, top)))
+    h = (top - low) / n
+    for i in range(n):                                           # 0 is the lowest
+        z = low + i * h
+        bx(X0 - 2, X1 + 2, Y - 0.4, Y + 0.4, z, z + h, "cloth", kind="plain", size=30, base=0.56, crease=0.0, edge=0.0, light=0.0, grain=0.03)
+        keep.append(part("shade_s%d" % i, 1, (-90, Y, z)))
+    bx(X0 - 2.5, X1 + 2.5, Y - 1.6, Y + 1.6, low - 3.2, low, "wood", 0.7, **SMALL)      # the hem's slat, a cord and a ring to pull
+    rod((-90, Y - 0.6, low - 3), (-90, Y - 0.6, low - 10), 0.55, "string", n=4, size=1)
+    add(H.limb("ring", [(-90 + 2.7 * math.sin(a), Y - 0.6, low - 12.6 + 2.7 * math.cos(a)) for a in [math.radians(k * 45) for k in range(9)]], [(0.8, 0.8)] * 9, "ring", n=5, up=(0, 1, 0), **SMALL))
+    keep.append(part("shade_hem", 3, (-90, Y, low)))
+
+    def paint(S):
+        c = S.is_("cloth")
+        S.ramp(c, CREAM, dv=0.04)
+        S.ramp(c & (np.floor((S.x - X0) / 10.0) % 2 < 1), PINK, dv=0.10)
+        f = c & (S.z < top - 5)                                  # (not on the roll) a scoop in a cone, on a cream round
+        r = np.hypot(S.x + 90, S.z - 142)
+        S.ramp(f & (r < 31), PINK, dv=-0.08)
+        S.ramp(f & (r < 28.5), CREAM, dv=0.10)
+        k = f & (S.z > 119) & (S.z < 142) & (np.abs(S.x + 90) < (S.z - 119) * 0.46)
+        S.ramp(k, WAFFLE, dv=0.0)
+        S.ramp(k & ((((S.x + S.z) % 6) < 1.5) | (((S.x - S.z) % 6) < 1.5)), WAFFLE, dv=-0.2)
+        q = np.hypot(S.x + 90, S.z - 148)
+        s = f & ((q < 12) | ((np.abs(S.z - 141) < 2.6) & (np.abs(S.x + 90) < 13.5)))
+        S.ramp(s, MINTICE, dv=-0.12)
+        S.ramp(s & (np.hypot(S.x + 94, S.z - 152) < 6), MINTICE, dv=0.14)
+        S.ramp(f & (np.hypot(S.x + 90, S.z - 161) < 3.6), RED, dv=0.05)
+        wood(S, S.is_("wood"), S.x, S.z, OAK, w=30, dv=-0.05)
+        S.ramp(S.is_("brass", "ring"), "brass", dv=0.06)
+        S.ramp(S.is_("string"), CREAM, dv=0.0)
+    finish("shade", 1024, paint, light=(0.05, -0.6, 0.8), keep=keep)
+
+
 def ringplate(cx, cy, half, r, z0, z1, tag, n=24, **kw):
     """A square plate with a round hole, for a tub to sit in"""
     outer, inner = [], []
@@ -914,6 +956,6 @@ def tub():
 
 
 if __name__ == "__main__":
-    who = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["front", "street", "far", "room", "counter", "props", "cone", "tub", "sky"]
+    who = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["front", "street", "far", "room", "counter", "props", "cone", "tub", "shade", "sky"]
     for w in who:
-        {"front": front, "street": street, "far": far, "room": room, "counter": counter, "props": props, "cone": cone, "tub": tub, "sky": sky_picture}[w]()
+        {"front": front, "street": street, "far": far, "room": room, "counter": counter, "props": props, "cone": cone, "tub": tub, "shade": shade, "sky": sky_picture}[w]()

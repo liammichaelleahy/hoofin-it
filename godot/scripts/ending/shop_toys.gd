@@ -3,7 +3,8 @@ extends Node
 ## crank turns, it rings up a price and the drawer springs out (click again to shut it); ring the bell; shake the
 ## jars; drop a coin in the tip jar; make the cones hop; pull a napkin; swing the pony picture; spin the lucky
 ## horseshoe. Since Dec 29 also: open the drawers, flap the tea towel, bounce the tubs, rustle the plant and flowers,
-## flutter the flags, honk the van outside, and say hello to the family. Nothing here changes the story: ending.gd passes on clicks whenever you aren't holding the tub.
+## flutter the flags, honk the van outside, and say hello to the family; since Dec 30
+## pull the window's shade down and send it back up. Nothing here changes the story: ending.gd passes on clicks whenever you aren't holding the tub.
 ##
 ## Each toy: {id, boxes (where to click, in the room: close-fitting, so a click goes to what you see), parts (they lift a little under the mouse), act}
 ## The parts are their own pieces of shop_props.glb and shop_front.glb (blender/shop_set/build.py, part()).
@@ -11,6 +12,8 @@ extends Node
 const Geo := preload("res://scripts/kitchen/geo.gd")
 const Look := preload("res://scripts/ui/look.gd")
 const OPEN := 0.15                  # how far the till's drawer slides out
+const SHADE_DROP := 0.86            # how far the window shade comes down
+const SHADE_STRIPS := 8             # its cloth is this many strips, so it can roll up (blender/shop_set/build.py, shade())
 
 var e: Node                         # the ending
 var toys := []
@@ -19,6 +22,8 @@ var at := {}                        # where each part belongs
 var price: Label3D
 var drawer_out := false
 var out := {}                       # the drawers that are open
+var shade_down := false             # the window shade: which way it was last sent...
+var shade_k := 0.0                  # ...and how far down it is (0 rolled up, 1 all the way)
 var turn := {}                      # how many times each drawer's been clicked, so an older slide stops when you click again
 var last_click := -99.0             # when you last played with something (the end card waits for you)
 var look_here = null                # where the family looks for a moment, or null
@@ -59,6 +64,10 @@ func setup(ending: Node) -> void:
 	for i in 3: _toy("flags%d" % i, ["flags%d" % i], _flutter.bind("flags%d" % i))
 	_toy("van", ["van"], _honk)
 	for who in ["kid", "mom", "dad"]: _toy(who, [], _hello.bind(who), [])
+	for n in ["shade_roll", "shade_hem"]: at[n] = _part(n).position      # (modelled pulled down)
+	for i in SHADE_STRIPS: at["shade_s%d" % i] = _part("shade_s%d" % i).position
+	_toy("shade", ["shade_roll", "shade_hem"], _shade, [])
+	_set_shade(0.0)
 	price = Label3D.new()
 	price.font = Look.display()
 	price.font_size = 64
@@ -105,6 +114,11 @@ func _boxes(t: Dictionary) -> Array:
 		if not p.visible or p.walk > 0.0: return []         # (on their way in: often behind the wall, and too busy to say hello)
 		var tall: float = p.head_top; var w := 0.24 if t.id == "kid" else 0.27
 		return [AABB(p.global_position + Vector3(-w * 0.5, tall - 0.34, -0.14), Vector3(w, 0.34, 0.28)), AABB(p.global_position + Vector3(-w * 0.75, tall * 0.45, -0.12), Vector3(w * 1.5, tall * 0.55 - 0.32, 0.24))]
+	if t.id == "shade":                                      # the roll and as much cloth as is out, and the cord's ring
+		var r: AABB = _part("shade_roll").global_transform * _part("shade_roll").get_aabb()
+		var h: AABB = _part("shade_hem").global_transform * _part("shade_hem").get_aabb()
+		var slat := h.end.y - 0.032
+		return [AABB(Vector3(r.position.x, slat, r.position.z), Vector3(r.size.x, r.end.y - slat, r.size.z)), AABB(Vector3(h.get_center().x - 0.04, h.position.y - 0.01, h.position.z), Vector3(0.08, slat - h.position.y + 0.01, h.size.z))]
 	if t.id in out: return t.boxes.map(func(b): return AABB(b.position, b.size + Vector3(0, 0, OPEN)))
 	if t.id == "towel" and "drawer_d" in out: return t.boxes.map(func(b): return AABB(b.position + Vector3(0, 0, OPEN), b.size))
 	if t.id == "till" and drawer_out: return t.boxes + [_part("drawer").global_transform * _part("drawer").get_aabb()]
@@ -294,6 +308,39 @@ func _flutter(n: String) -> void:
 		p.rotation.x = -absf(_wobble(k, 3.0)) * 0.7
 		p.rotation.z = _wobble(k, 4.0) * 0.03)
 
+## The window shade: pull it down, or let it go and it whizzes up. Clicked on its way, it turns round from where it is
+func _shade() -> void:
+	shade_down = not shade_down
+	turn["shade"] = turn.get("shade", 0) + 1
+	var mine: int = turn.shade
+	var from := shade_k; var to := 1.0 if shade_down else 0.0
+	if shade_down: Sfx.play("k_ratchet", 0.7, 0.8)
+	else: Sfx.play("k_paper", 0.9, 0.7)
+	var far := maxf(0.25, absf(to - from))
+	e.tw.tween((0.75 if shade_down else 0.42) * far, func(k: float):
+		if turn.shade == mine: _set_shade(lerpf(from, to, 1.0 - pow(1.0 - k, 2.0) if shade_down else k * k)),
+		func():
+			if turn.shade != mine: return
+			Sfx.play("k_thud", 0.35, 1.0 if shade_down else 1.5)
+			# a little bounce at the end
+			var way := -0.03 if shade_down else 0.05
+			e.tw.tween(0.3, func(k: float): if turn.shade == mine: _set_shade(to + sin(k * PI) * (1.0 - k) * way)))
+
+## Put the shade k of the way down: the hem hangs there, and the cloth above it goes as far as the roll
+func _set_shade(k: float) -> void:
+	shade_k = k
+	var up := (1.0 - k) * SHADE_DROP
+	_part("shade_hem").position = at.shade_hem + Vector3(0, up, 0)
+	_part("shade_roll").rotation.x = -k * 9.0
+	var roll: float = at.shade_roll.y
+	var tall: float = (roll - at.shade_hem.y) / SHADE_STRIPS
+	for i in SHADE_STRIPS:
+		var s := _part("shade_s%d" % i)
+		s.position = at["shade_s%d" % i] + Vector3(0, up, 0)
+		var shows := clampf((roll - s.position.y) / tall, 0.0, 1.0)
+		s.visible = shows > 0.01
+		s.scale.y = maxf(shows, 0.01)
+
 func _honk() -> void:
 	var p := _part("van")
 	Sfx.play("k_horn", 0.8)
@@ -336,11 +383,12 @@ func check(shot: Callable) -> int:
 	for t in toys:
 		for p in t.parts:
 			var n := String(p.name)
-			if out.has(n): continue
+			if out.has(n) or t.id == "shade": continue
 			if p.position.distance_to(at[n]) > 0.002 or absf(wrapf(p.rotation.z, -PI, PI)) > 0.01: print("FAIL %s isn't back in place" % n); bad += 1
 	if not drawer_out: print("FAIL the till's drawer is out"); bad += 1
 	if out.size() != 4: print("FAIL all four drawers are out"); bad += 1
 	if shot.is_valid(): await shot.call("toy_all_open")
+	bad += await _check_shade(shot)
 	_till()
 	for d in out.keys(): _pull(d)
 	await e._wait(0.6)
@@ -353,3 +401,43 @@ func check(shot: Callable) -> int:
 		if hit == null or hit.id == "till": print("FAIL the tip jar at %s" % q); bad += 1
 	if _part("drawer").position.distance_to(at.drawer) > 0.002: print("FAIL the drawer shuts"); bad += 1
 	return bad
+
+## The shade's own test: it's down when this starts (the clicks above pulled it)
+func _check_shade(shot: Callable) -> int:
+	var bad := [0]
+	var is_so := func(ok: bool, what: String):
+		print(("PASS " if ok else "FAIL ") + what)
+		if not ok: bad[0] += 1
+	var hem := func() -> float: return _part("shade_hem").position.y
+	var low: float = at.shade_hem.y; var high: float = low + SHADE_DROP
+	# a bit of the van that you'd see through the window (with no shade there, and beside the family)
+	var shade: Dictionary = toys.filter(func(t): return t.id == "shade")[0]
+	var van: AABB = toys.filter(func(t): return t.id == "van")[0].boxes[0]
+	var cab := Vector2(-1, -1)
+	toys.erase(shade)
+	for i in 40:
+		for j in 8:
+			var p: Vector2 = e.cam.unproject_position(van.position + van.size * Vector3(i / 39.0, 0.3 + j * 0.08, 1.0))
+			var q: Vector3 = e.cam.project_position(p, 1.0) - e.cam.global_position
+			var x: float = e.cam.global_position.x + q.x * (e.FZ - e.cam.global_position.z) / q.z      # (where it crosses the front wall)
+			var t = find(p)
+			if cab.x < 0 and x > -1.6 and x < -0.2 and t and t.id == "van": cab = p
+	toys.append(shade)
+	if cab.x < 0: print("FAIL some of the van shows in the window"); return 1
+	var ring := func() -> Vector2: return e.cam.unproject_position(_boxes(shade)[1].get_center())
+	var at_spot := func(p: Vector2) -> String: var t = find(p); return t.id if t else "nothing"
+	is_so.call(shade_down and absf(hem.call() - low) < 0.002, "the shade is all the way down")
+	is_so.call(at_spot.call(cab) == "shade", "you can't honk the van through it (%s)" % at_spot.call(cab))
+	if shot.is_valid(): await shot.call("shade_down")
+	e._mouse(ring.call(), true); await e._wait(0.2)              # let it go, and catch it on its way up
+	var y1: float = hem.call()
+	e._mouse(ring.call(), true); await e.get_tree().process_frame
+	is_so.call(y1 > low + 0.02 and y1 < high - 0.02 and absf(hem.call() - y1) < 0.2, "a click on its way turns it round from there (%.2f, %.2f)" % [y1 - low, hem.call() - low])
+	await e._wait(1.3)
+	is_so.call(absf(hem.call() - low) < 0.002, "and it comes down again")
+	if shot.is_valid(): _set_shade(0.55); await shot.call("shade_half"); _set_shade(1.0)
+	e._mouse(ring.call(), true); await e._wait(1.0)
+	is_so.call(not shade_down and absf(hem.call() - high) < 0.002, "it rolls up")
+	is_so.call(at_spot.call(cab) == "van", "and the van is there to honk (%s)" % at_spot.call(cab))
+	if shot.is_valid(): await shot.call("shade_up")
+	return bad[0]

@@ -10,10 +10,10 @@ const KT = preload("res://scripts/kitchen/kitchen_textures.gd")
 const ST = preload("res://scripts/ending/shop_textures.gd")
 const Pix = preload("res://scripts/look/pix.gd")
 
-const PER_CM := {"front": 0.8, "street": 0.35, "far": 0.2, "room": 0.75, "counter": 1.6, "props": 1.9, "tub": 3.0, "cone": 6.0}
+const PER_CM := {"front": 0.8, "street": 0.35, "far": 0.2, "room": 0.75, "counter": 1.6, "props": 1.9, "shade": 0.75, "tub": 3.0, "cone": 6.0}
 
 static func build(e) -> void:
-	for n in ["front", "street", "far", "room", "counter", "props"]:
+	for n in ["front", "street", "far", "room", "counter", "props", "shade"]:
 		var m := Pix.model("res://models/shop_%s.glb" % n, PER_CM[n], {"levels": 13.0, "dither": 0.4, "rough": 0.9, "spec": 0.15})
 		m.name = n
 		if n == "far":
