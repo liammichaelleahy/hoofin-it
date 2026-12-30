@@ -294,6 +294,32 @@ func _barnacle_mesh(m: Node3D) -> void:
 		plate.rotation.y = -0.5
 	var mouth := Shapes.add(m, Shapes.cyl(r * 0.42, r * 0.5, r * 0.3, 7), _paint(Color("3b2a44")), Vector3(0, 0, r * 0.72))
 	mouth.rotation.x = PI / 2
+	m.set_meta("r", r); m.set_meta("mouth", mouth)
+
+## A tapped barnacle breaks open (Liam, Dec 30: make the cracks clearer): one plate gone, the rest pushed
+## apart over a dark inside, with dark cracks running down some of them
+func _crack_barnacle(m: Node3D) -> void:
+	var r: float = m.get_meta("r")
+	var dark := _paint(Color("2a1c30"))
+	var plates := m.get_children().slice(0, 7)
+	var gone := randi() % 7
+	for n in 7:
+		var turn: Node3D = plates[n]
+		if n == gone: turn.visible = false; continue
+		turn.position = Vector3(cos(turn.rotation.z), sin(turn.rotation.z), 0) * r * randf_range(0.14, 0.3)
+		turn.rotation.z += randf_range(-0.12, 0.12)
+		var plate: Node3D = turn.get_child(0)
+		if (n - gone + 7) % 7 in [1, 4, 5]: continue      # these plates stay whole
+		var y := randf_range(-0.12, 0.12) * r; var z := 0.62 * r      # from the mouth down to the foot
+		var way := 1.0 if randf() < 0.5 else -1.0
+		for bit in 3:                           # an uneven zigzag, thinner toward the foot
+			var y2 := y + way * randf_range(0.1, 0.24) * r; var z2 := z - randf_range(0.3, 0.45) * r
+			var line := Shapes.add(plate, Shapes.box(Vector3(r * 0.06, r * (0.13 - bit * 0.03), Vector2(y2 - y, z2 - z).length() + r * 0.05)), dark, Vector3(r * 0.21, (y + y2) / 2.0, (z + z2) / 2.0))
+			line.rotation.x = atan2(y - y2, z - z2) * -1.0
+			y = y2; z = z2; way = -way
+	var inside := Shapes.add(m, Shapes.cyl(r * 0.62, r * 0.95, r * 0.7, 7), dark, Vector3(0, 0, r * 0.3))
+	inside.rotation.x = PI / 2
+	m.get_meta("mouth").visible = false
 
 ## The barnacle under this grid point, or null
 func barnacle_at(ci: float, cj: float):
@@ -310,6 +336,7 @@ func tap(s: Dictionary, one := false) -> bool:
 		return true
 	Sfx.play("crunch", 0.6, 1.3)
 	var m: Node3D = s.mesh
+	_crack_barnacle(m)
 	var tw := m.create_tween()
 	tw.tween_property(m, "scale", Vector3(1.12, 1.12, 0.6), 0.06)
 	tw.tween_property(m, "scale", Vector3(1.0, 1.0, 0.85), 0.14)

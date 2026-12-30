@@ -162,7 +162,8 @@ func _cloud() -> void:
 func _barnacles() -> void:
 	var b: Dictionary = barn.stuck.items[0]
 	_click(_at(b)); _check(not b.popped, "one tap cracks a barnacle")
-	await _shot("2_cracked")
+	for s in barn.stuck.items.slice(2, 5): _click(_at(s))
+	_away(); await _wait(0.4); await _shot("2_cracked")
 	_click(_at(b)); _check(b.popped, "the next knocks it off")
 	Game.tools.pick = 1
 	b = barn.stuck.items[1]
