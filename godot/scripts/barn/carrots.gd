@@ -13,21 +13,22 @@ const KitchenSfx := preload("res://scripts/kitchen/kitchen_sfx.gd")
 const PAIL_AT := Vector3(-2.975, 0.70, -3.47)     # on the shelf (blender/barn_set/build.py: x -352..-286, z 68)
 const CM := 0.0125                                # the head's size: units for each of its real cm (HEADS can say another)
 const TURN := 0.16                                # it comes in side on, only this much turned to you (Liam, Dec 29: the goofy side profile)
-const PERSON_TURN := 1.30                         # the same for the centaur and satyr, whose models face you
 const HEAD_FAR := 2.5                             # how far from the camera the head is
 const HAND_FAR := 1.45                            # ...and the carrot in your hand
 ## Each animal's head (Liam, Dec 29: each its own): which model, its coat, mane and nose, and its size if not CM.
-## The centaur and satyr are people to the waist, with their own colours already painted on.
+## The centaur and satyr have people's heads and necks, with their own colours already painted on.
 const HEADS := {
-	"quarter": ["horse", "b5703f", "f3ead8", "6b4436"], "clyde": ["horse", "8a5230", "3a2620", "d9b5a4", 0.0134], "pony": ["horse", "c9a26b", "f0dfb8", "6b4a34", 0.0150],
+	"quarter": ["horse", "b5703f", "f3ead8", "6b4436"], "clyde": ["clyde", "8a5230", "2c2224", "e6b3a6", 0.0134], "pony": ["horse", "c9a26b", "f0dfb8", "6b4a34", 0.0150],
 	"donkey": ["donkey", "8a7f74", "4f4745", "e6dccb"], "pegasus": ["pegasus", "f2efe8", "fffdf6", "dcb8ae"], "unicorn": ["unicorn", "f6d3dc", "fff3f8", "e79ab4"],
 	"hippocampus": ["hippocampus", "5e8f8a", "a5dcc4", "3f6f78"],
 	"goat": ["goat", "d9cfbf", "f0e8d8", "a08078", 0.0147], "cow": ["cow", "ebe7df", "35302f", "e8a79c"], "ox": ["ox", "8a4a2c", "ecdcc2", "dba88a"],
 	"reindeer": ["reindeer", "8d7b68", "efe8da", "4a3c38", 0.0129], "bison": ["bison", "4a3426", "5b3f2c", "2f2528"], "buffalo": ["buffalo", "4c5358", "2f3336", "2a2b30"],
 	"moose": ["moose", "4f4036", "7d7063", "3a3030", 0.0113], "minotaur": ["minotaur", "503a2d", "2a1c17", "241a1c", 0.0119],
-	"centaur": ["centaur", "", "", "", 0.0150], "satyr": ["satyr", "", "", "", 0.0140],
+	"centaur": ["centaur", "", "", "", 0.0205], "satyr": ["satyr", "", "", "", 0.0195],
 }
-const PEOPLE := ["centaur", "satyr"]              # they face you, not sideways, and chew with a painted mouth
+## These have short necks, so on a wide window they stay near the edge of the screen: it hides where the neck ends
+const FURTHEST := {"centaur": 0.365, "satyr": 0.365, "minotaur": 0.5}
+const PEOPLE := ["centaur", "satyr"]              # their colours are painted on, and their mouths open in the paint too
 
 var barn: Node3D
 var pail: Node3D
@@ -44,6 +45,7 @@ var mouse := Vector2.ZERO
 var _tint := ""                     # whose colours the head has on
 var size := CM                      # how big this head is
 var person := false
+var furthest := INF                 # how far from the screen's edge its lips may come, in screen heights (FURTHEST)
 var face: ShaderMaterial            # a person's face picture: slides between eyes open, a blink and mouth open
 var _run := 0                       # goes up each time, so an old meal's timers can tell they're stale
 static var _heart: Texture2D
@@ -143,7 +145,8 @@ func _size() -> Vector2:
 ## Where the lips are on the screen when the head's right in
 func _lips() -> Vector2:
 	var s := _size()
-	return Vector2(s.x * 0.5 - s.y * 0.465, s.y * 0.535)
+	var x := s.x * 0.5 - s.y * 0.465
+	return Vector2(minf(x, s.y * furthest), s.y * 0.535)
 
 func _reaches() -> bool:
 	var tip: Vector2 = barn.cam.unproject_position(carrot.global_transform * Vector3(-0.15, 0, 0))
@@ -166,6 +169,7 @@ func _call_head() -> void:
 	head.visible = true
 	size = h[4] if h.size() > 4 else CM
 	person = id in PEOPLE
+	furthest = FURTHEST.get(id, INF)
 	if person: _dress_person()
 	elif _tint != id:
 		_tint = id
@@ -183,16 +187,15 @@ func _place_head() -> void:
 	if head == null: return
 	var e := lean * lean * (3.0 - 2.0 * lean)
 	var s := _size()
-	var at := _lips() + Vector2(-(1.0 - e) * s.y * 0.8, sin(time * 1.7) * s.y * 0.006)
+	var at := _lips() + Vector2(-(1.0 - e) * maxf(s.y * 0.8, _lips().x + s.y * 0.12), sin(time * 1.7) * s.y * 0.006)
 	var nod := sin(time * 1.7) * 0.02 + (sin(time * 11.0) * 0.02 if chew > 0.01 else 0.0)
 	# everyone comes in from the side of the screen in profile, nose first
-	var turn := Basis(Vector3.UP, PERSON_TURN if person else -TURN)
-	head.global_transform = Transform3D(barn.cam.global_basis * Basis(Vector3.BACK, nod * (0.5 if person else 1.0)) * turn * Basis.from_scale(Vector3.ONE * size * 100.0),
+	var turn := Basis(Vector3.UP, -TURN)
+	head.global_transform = Transform3D(barn.cam.global_basis * Basis(Vector3.BACK, nod) * turn * Basis.from_scale(Vector3.ONE * size * 100.0),
 		barn.cam.project_position(at, HEAD_FAR))
-	if person:                                       # (its origin is inside its head: bring the mouth to the lips)
-		head.global_position -= head.global_basis * Vector3(0, 0, 0.11)
+	if person:
 		face.set_shader_parameter("uv_offset", Vector2(0, 2.0 / 3.0 if chew > 0.3 or eating and carrot.visible else (1.0 / 3.0 if fmod(time, 3.4) < 0.12 else 0.0)))
-	for j in _jaw(): j.rotation.z = -chew * 0.19
+	for j in _jaw(): j.rotation.z = -chew * (0.25 if person else 0.19)
 
 func _dress_person() -> void:
 	for n in head.find_children("*", "MeshInstance3D", true, false):
@@ -202,7 +205,7 @@ func _dress_person() -> void:
 		if is_face: face = n.get_surface_override_material(0)
 
 func _jaw() -> Array:
-	return head.find_children("jaw_*", "MeshInstance3D", true, false) if head else []
+	return head.find_children("jaw*", "MeshInstance3D", true, false) if head else []
 
 
 # ---------- eating ----------
@@ -217,7 +220,7 @@ func _feed() -> void:
 	var lips: Vector3 = barn.cam.project_position(_lips(), HEAD_FAR - 0.02)
 	# into its mouth, the leaves still sticking out
 	var to := Transform3D(barn.cam.global_basis * Basis(Vector3.BACK, 0.05) * Basis.from_scale(Vector3.ONE * CM * 128.0),
-		lips + barn.cam.global_basis * (Vector3(9.0, -5.2, 1.0) if not person else Vector3(13.0, -1.0, 3.0)) * size)
+		lips + barn.cam.global_basis * (Vector3(9.0, -5.2, 1.0) if not person else Vector3(5.8, -0.6, 1.2)) * size)
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
 		if run != _run: return
@@ -319,9 +322,13 @@ func _process(dt: float) -> void:
 # =====================================================================
 
 ## -- --heads-test : a picture of every animal's head as it leans in, and one of it biting
+## (add --only=clyde,centaur for just those)
 func heads_test() -> void:
 	await get_tree().create_timer(1.0).timeout
+	var only: Array = []
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--only="): only = Array(a.trim_prefix("--only=").split(","))
 	for id in HEADS:
+		if only and id not in only: continue
 		Game.horse = Game.animal_index(id)
 		barn.new_hoof()
 		await get_tree().create_timer(0.9).timeout
@@ -344,7 +351,7 @@ func heads_test() -> void:
 		await Game.drawn()
 		barn.get_viewport().get_texture().get_image().save_png("user://head_%s_bite.png" % id)
 		_run += 1; eating = false; carrot.visible = false
-	print("HEADS TEST DONE, %d heads" % HEADS.size())
+	print("HEADS TEST DONE, %d heads" % (only.size() if only else HEADS.size()))
 	get_tree().quit()
 
 func run_test() -> void:

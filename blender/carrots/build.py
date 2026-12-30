@@ -1,6 +1,6 @@
 """Carrots for the animals (Liam, Dec 26): a pail of them for the barn's shelf, one to hold, and the head that
 leans in to eat it (one for each kind in KINDS; the game tints the coat, hair and nose to each animal. The centaur's
-and satyr's are people: blender/family_people/build.py).
+and satyr's are people: people.py).
 
   ONLY=pail Blender -b --factory-startup --python-exit-code 1 --python blender/carrots/build.py     (or carrot, or a head: see KINDS)
 
@@ -16,6 +16,8 @@ from mathutils import Matrix, Vector
 
 P.RAMPS["carrot"] = ["#4a1626", "#8e2f1f", "#cf5a1c", "#f5852a", "#ffb04d", "#ffe09a"]
 P._KIND["carrot"] = "plain"
+P.RAMPS["milk"] = ["#6c6480", "#9a90a0", "#c9bfc0", "#e9e1d8", "#f8f3ea", "#fffdf8"]
+P._KIND["milk"] = "hair"
 LIGHT = (-0.3, -0.55, 0.8)
 rng = random.Random(5)
 
@@ -56,7 +58,7 @@ MOOSE = ([(-125, 0, 20, 36), (-106, 10, 17, 30), (-88, 18, 14, 24), (-74, 21, 12
 # The neck goes on down to the chest, off the edge of the screen: it used to stop in mid-air. (x, z, then this much wider and taller than its last ring)
 CHEST = [(-250, -80, 9, 48), (-205, -60, 7, 42), (-176, -37, 5, 30), (-150, -15, 3, 14)]
 KINDS = {
-    "horse": dict(like=HORSE), "donkey": dict(like=HORSE, k=.72, w=.98, h=.96), "unicorn": dict(like=HORSE, w=.95), "pegasus": dict(like=HORSE), "hippocampus": dict(like=HORSE, w=.95),
+    "horse": dict(like=HORSE), "clyde": dict(like=HORSE, w=1.07, h=1.06), "donkey": dict(like=HORSE, k=.72, w=.98, h=.96), "unicorn": dict(like=HORSE, w=.95), "pegasus": dict(like=HORSE), "hippocampus": dict(like=HORSE, w=.95),
     "cow": dict(like=COW), "ox": dict(like=COW, w=1.06, h=1.04), "bison": dict(like=COW, k=.72, w=1.12, h=1.12), "buffalo": dict(like=COW, w=1.04), "minotaur": dict(like=COW, k=.66, w=1.1, h=1.08),
     "goat": dict(like=COW, k=.6, w=.6, h=.7), "reindeer": dict(like=COW, k=.7, w=.68, h=.8), "moose": dict(like=MOOSE, k=.86),
 }
@@ -67,7 +69,8 @@ def head(kind):
     k, w, h = spec.get("k", .78), spec.get("w", 1), spec.get("h", 1)      # a bit shorter than life: more of it fits on the screen
     horsey = spec["like"] is HORSE
     up, lo = [[(x, z * h, a * w, b * h) for x, z, a, b in rows] for rows in spec["like"]]
-    if kind != "minotaur": up = [(x, z * h, up[0][2] + a * w, up[0][3] + b * h) for x, z, a, b in CHEST] + up      # (he has shoulders)
+    if kind == "clyde": up = [(x, z + 1.7 * math.exp(-((x + 27) / 13) ** 2), a, b) for x, z, a, b in up]      # a heavy horse's Roman nose
+    up = [(x, z * h, up[0][2] + a * w, up[0][3] + b * h) for x, z, a, b in CHEST] + up
     V = Vector
     coat = P.paint("coat", kind="hair", axis="X", size=6, base=.56, light=.24, crease=.5, grain=.2)
     skin = P.paint("coat", kind="leather", size=3, base=.5, light=.3, edge=.2, grain=.12)
@@ -76,7 +79,7 @@ def head(kind):
     red = P.paint("red", size=1.5, base=.5, light=.3); gold = P.paint("gold", size=1, base=.55, light=.3)
     horn = P.paint("horn", size=2.5, base=.56, light=.3, crease=.4); tip = P.paint("horn", size=2, base=.2, light=.3)
     black = P.paint("iron", size=2.5, base=.4, light=.34); bone = P.paint("horn", size=3, base=.42, light=.32, crease=.5)
-    body = {"coat": [], "skin": [], "hair": [], "dark": []}; jaw = {"coat": [], "skin": [], "hair": []}
+    body = {"coat": [], "skin": [], "hair": [], "dark": []}; jaw = {"coat": [], "skin": [], "hair": [], "own": []}
 
     def loft(name, rows, m, grow=0.0):
         return P.loft(name, [P.ring((x * k, 0, z), (1, 0, 0), a + grow, b + grow, 12, power=2.3) for x, z, a, b in rows], m, sharp=45)
@@ -120,7 +123,28 @@ def head(kind):
     nose = {"goat": -5, "reindeer": -4, "moose": -3, "bison": -9, "buffalo": -8}.get(kind, -9 if horsey else -7)
     body["coat"].append(loft("skull", up, coat)); body["skin"].append(cap("nose", up, nose, skin))
     jaw["coat"].append(loft("jawbone", lo, coat)); jaw["skin"].append(cap("chin", lo, -6, skin))
-    own = body["own"] = []; e = min(1.0, (w + h) / 2 + .08)
+    own = body["own"] = []
+    if kind == "clyde":                            # the white face of a Clydesdale: a broad blaze, widest over the muzzle, and a white chin
+        white = P.paint("milk", kind="hair", axis="X", size=6, base=.5, light=.26, crease=.35, edge=.1, grain=.12)
+        def patch(name, rows, edge, x0, x1, sign=1):
+            """white laid over the coat from x0 to x1. edge: how far down each side it reaches, as (x, up_) like skull()'s"""
+            rings = []
+            for i in range(29):
+                x = x0 + (x1 - x0) * i / 28; q = on(rows, x)
+                e0 = next(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in zip(edge, edge[1:]) if a[0] <= x <= b[0]) + .05 * math.sin(i * 2.1)
+                t0 = math.acos(max(-1, min(1, e0))); out = []
+                for g in (.55, -.8):               # the outside, its edges tucked in, then back along the inside
+                    arc = []
+                    for j in range(13):
+                        t = t0 * (j / 6 - 1); tuck = -.5 if j in (0, 12) else g
+                        s_, c_ = math.sin(t), math.cos(t); s_ = math.copysign(abs(s_) ** (2 / 2.3), s_); c_ = math.copysign(abs(c_) ** (2 / 2.3), c_)
+                        arc.append((x * k, s_ * (q[2] + tuck), q[1] + sign * c_ * (q[3] + tuck)))
+                    out += arc if g > 0 else arc[::-1][1:-1]
+                rings.append(out)
+            return P.loft(name, rings, white, ("flat", "flat"), sharp=50)
+        own.append(patch("blaze", up, [(-73, .97), (-64, .84), (-55, .74), (-46, .70), (-40, .5), (-34, .25), (-28, .05), (-21, -.25), (-15, -.7), (-7, -.95)], -72.5, -7.2))
+        jaw["own"].append(patch("whitechin", lo, [(-27, .55), (-22, .1), (-16, -.4), (-5, -.9)], -26, -5.2, -1))
+    e = min(1.0, (w + h) / 2 + .08)
     for sd in (-1, 1):
         if horsey: body["coat"].append(ellipsoid("cheek", (-57 * k, sd * 6.6 * w, 11 * h), (15 * k, 6.6 * w, 15 * h), coat, 14))
         # the nostril: a dark comma with a raised lip
@@ -138,7 +162,7 @@ def head(kind):
         if kind == "minotaur": body["hair"].append(P.sweep("brow", [(ex - 6, ey + sd * .6, ez + 5), (ex, ey + sd * 2.2, ez + 5.2), (ex + 6.5, ey + sd * .8, ez + 1.8)], [(1.2, 1), (2, 1.7), (.8, .7)], hair, 6))
 
         # ears
-        if kind in ("horse", "pegasus", "unicorn"): ear(-69, sd, .8, (.14, sd * .2, 1), 17, 4.0, (.9, sd * .55, .1), (2, -sd * 1.5, 0))
+        if kind in ("horse", "clyde", "pegasus", "unicorn"): ear(-69, sd, .8, (.14, sd * .2, 1), 17, 4.0, (.9, sd * .55, .1), (2, -sd * 1.5, 0))
         elif kind == "donkey": ear(-69, sd, .78, (-.12, sd * .34, 1), 33, 5.0, (.9, sd * .5, .1), (2.5, -sd * 3, 0))
         elif kind == "hippocampus":                # webbed fins, three spines each
             a = skull(-68, sd, .6); tips = [a + V(v) for v in ((-4, sd * 9, 19), (-11, sd * 14, 14), (-16, sd * 15, 5))]
@@ -210,12 +234,10 @@ def head(kind):
     if kind == "reindeer":                         # a pale ruff
         for sd in (-1, 1): locks("head", [((x * k, sd * (on(up, x)[2] * .9), on(up, x)[1] + dz), ((x - 1) * k, sd * (on(up, x)[2] + 1.6), on(up, x)[1] + dz - 9), ((x + 1) * k, sd * (on(up, x)[2] * .9), on(up, x)[1] + dz - 19)) for x in (-121, -112, -103, -94, -86) for dz in (10, -4, -16)], 4.2, 1.9)
     if kind == "moose": locks("jaw", [((x * k, y, on(lo, x)[1]), ((x - 1) * k, y, on(lo, x)[1] - 15), ((x + 1) * k, 0, on(lo, x)[1] - 27 - i % 2 * 4)) for i, (x, y) in enumerate(((-48, 0), (-44, -1.6), (-52, 1.6)))], 3.4, 2.6)
-    if kind == "minotaur":                         # a brass ring, and a man's great shoulders under a shaggy neck
+    if kind == "minotaur":                         # a brass ring through his nose, and a shaggy neck
         own.append(P.loft("ring", [P.ring((4.6 + 1.2 * math.sin(q), 3.6 * math.cos(q), -3.2 + 3.6 * math.sin(q)), (-1.2 * math.cos(q), 3.6 * math.sin(q), -3.6 * math.cos(q)), .6, .6, 6, up=(1, 0, 0)) for q in [2 * math.pi * i / 14 for i in range(14)]], gold, closed=True))
-        body["coat"] += [ellipsoid("chest", (-62, 0, -40), (22, 34, 30), coat, 14)] + [ellipsoid("shoulder", (-64, sd * 38, -30), (16, 16, 17), coat, 12) for sd in (-1, 1)] + [ellipsoid("arm", (-62, sd * 46, -56), (12, 11, 24), coat, 10) for sd in (-1, 1)]
-        own.append(P.sweep("strap", [(-52, 34, -16), (-41, 20, -24), (-38, 4, -36), (-40, -12, -50), (-46, -24, -64)], (3.4, 1.0), P.paint("leather", size=3, base=.5), 4, up=(1, 0, .4)))
         for sd in (-1, 1): locks("head", [((x * k, sd * (on(up, x)[2] - 1), on(up, x)[1] + dz), ((x - 1) * k, sd * (on(up, x)[2] + 2), on(up, x)[1] + dz - 9), ((x + 1) * k, sd * (on(up, x)[2] + 1), on(up, x)[1] + dz - 18)) for x in (-104, -94, -84, -75) for dz in (14, 0, -12)], 4.6, 2.2)
-    if kind in ("horse", "pegasus", "donkey"):     # a halter: red, and gold for the one with wings
+    if kind in ("horse", "clyde", "pegasus", "donkey"):     # a halter: red, and gold for the one with wings
         strap = P.paint("gold", size=2, base=.44, light=.3) if kind == "pegasus" else (P.paint("teal", size=1.5, base=.5, light=.3) if kind == "donkey" else red)
         c = on(up, -29); l = on(lo, -29); hi, bot = c[1] + c[3], l[1] - l[3]
         ring = P.ring((-29 * k, 0, (hi + bot) / 2), (1, 0, .12), max(c[2], l[2]) + .9, (hi - bot) / 2 + .8, 14, power=2.3)
@@ -240,7 +262,7 @@ def two_tone(name, body, jaw, hinge):
     for ob in out:
         if ob.name.startswith("jaw"): ob.location = Vector(hinge) * P.CM
     bpy.context.view_layer.update()
-    P.finish_model(out, name, 512 if name == "head_minotaur" else 768, LIGHT, samples=12)      # (the long necks take up more of the picture)
+    P.finish_model(out, name, 768, LIGHT, samples=12)      # (the long necks take up more of the picture)
 
 
 P.reset()
