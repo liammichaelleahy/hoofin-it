@@ -179,6 +179,103 @@ func _photo(n: String, at: Vector3, fov: float) -> void:
 	get_viewport().get_texture().get_image().save_png("user://photo_%s.png" % n)
 
 
+# ---------- photos of each animal with its keepsake:  -- --day=1 --hoof=quarter --full-barn --keepsake-boards ----------
+# (add --only=cow,ox for just those). For the review doc (Liam, Dec 30): the animal leaning in, its face, its hoof, the
+# keepsake by itself from two sides, and the barn with and without the hoof. tools/art/keepsake_boards.py puts them
+# together, and circles the keepsake at the place printed here. Pictures: user://<animal>_<what>.png
+
+func take_boards() -> void:
+	await get_tree().create_timer(1.0).timeout
+	var only: Array = Game.rules.DAY_ANIMALS.reduce(func(a, b): return a + b, [])
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--only="): only = Array(a.trim_prefix("--only=").split(","))
+	var holders: Array = barn.get_node("Set").get_children().filter(func(n): return n.get_script() == preload("res://scripts/barn/holder.gd"))
+	var fov: float = barn.cam.fov
+	var look: Vector3 = barn.cam_look
+	var carrots: Node3D = barn.carrots
+	for d in Game.rules.DAY_ANIMALS.size():
+		for id in Game.rules.DAY_ANIMALS[d]:
+			if id not in only: continue
+			Game.day = d + 1
+			Game.horse = Game.animal_index(id)
+			barn.hoof.set_horse()
+			barn.new_hoof()
+			refresh()
+			barn.done = true
+			carrots._hide_tools()
+			for n in get_tree().root.find_children("*", "CanvasLayer", true, false): n.visible = false
+			await get_tree().create_timer(1.1).timeout         # the old mud bits fall away
+			var box := _box(things[id])
+			var on := Rect2(barn.cam.unproject_position(box.get_center()), Vector2.ZERO)
+			for i in 8: on = on.expand(barn.cam.unproject_position(box.get_endpoint(i)))
+			var whole: Vector2 = barn.get_viewport().get_visible_rect().size
+			print("PLACE %s %.4f %.4f %.4f %.4f" % [id, on.position.x / whole.x, on.position.y / whole.y, on.end.x / whole.x, on.end.y / whole.y])
+			await _save(id + "_with")
+			barn.cam_look = Vector3(0, 0, 0.1)
+			barn.cam.fov = fov * 0.72
+			await _save(id + "_hoof")
+			barn.cam_look = look
+			barn.cam.fov = fov
+			carrots.set_process(false)
+			carrots._call_head()
+			carrots.lean = 1.0
+			carrots._place_head()
+			await _save(id + "_animal")
+			await _studio(id + "_face", carrots.head, [-76.0 if carrots.person else -55.0], 0.06, 0.62 if carrots.person else 0.8, not carrots.person)
+			carrots.head.visible = false
+			carrots.set_process(true)
+			barn.hoof.visible = false
+			for n in holders: n.visible = false
+			await _save(id + "_without")
+			barn.hoof.visible = true
+			for n in holders: n.visible = true
+			await _studio(id + "_thing", things[id], [0.0, 50.0], 0.3, 1.1)
+	print("BOARDS DONE")
+	get_tree().quit()
+
+func _box(of: Node3D) -> AABB:
+	var box := AABB(); var first := true
+	for mi in of.find_children("*", "MeshInstance3D", true, false) + ([of] if of is MeshInstance3D else []):
+		var b: AABB = mi.global_transform * mi.get_aabb()
+		box = b if first else box.merge(b); first = false
+	return box
+
+func _save(n: String) -> void:
+	await get_tree().create_timer(0.15).timeout
+	await Game.drawn()
+	get_viewport().get_texture().get_image().save_png("user://%s.png" % n)
+
+## A copy of this by itself on a plain background, turned each of these ways (degrees), seen from a little above
+func _studio(n: String, what: Node3D, turns: Array, above: float, near: float, face := false) -> void:
+	for i in turns.size():
+		var vp := SubViewport.new()
+		vp.size = Vector2i(960, 800); vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_4X
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(vp)
+		var we := WorldEnvironment.new(); we.environment = Environment.new()
+		we.environment.background_mode = Environment.BG_COLOR; we.environment.background_color = Color("6b7a86")
+		we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		we.environment.ambient_light_color = Color("dfe3f2"); we.environment.ambient_light_energy = 0.55
+		vp.add_child(we)
+		var sun := DirectionalLight3D.new(); sun.light_energy = 0.9; sun.light_color = Color("fff0d4"); vp.add_child(sun)
+		sun.look_at_from_position(Vector3(-1.9, 2.6, 1.9), Vector3.ZERO)
+		var c: Node3D = what.duplicate()
+		c.visible = true
+		c.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(turns[i])), Vector3.ZERO)
+		vp.add_child(c)
+		var box := _box(c)
+		if face:                              # only the head, not the long neck (its lips are at the middle of the model)
+			var low := -0.3; var tall := box.end.y - low
+			box = AABB(Vector3(-0.17 - tall * 0.5, low, -0.1), Vector3(tall, tall, 0.2))
+		var r := box.size.length() * 0.5
+		var cam := Camera3D.new(); cam.fov = 28.0; cam.near = r * 0.05; cam.far = r * 40.0
+		vp.add_child(cam)
+		cam.look_at_from_position(box.get_center() + Vector3(0, above, 1).normalized() * r / tan(deg_to_rad(14.0)) * near, box.get_center())
+		for f in 6: await get_tree().process_frame
+		await Game.drawn()
+		vp.get_texture().get_image().save_png("user://%s%s.png" % [n, i if turns.size() > 1 else ""])
+		vp.queue_free()
+
+
 # ---------- self-test:  -- --day=2 --hoof=pony --keepsake-test ----------
 # Finishes hooves, buys tools and sleeps, and checks the wall after each. Pictures: user://keepsake_*.png
 
