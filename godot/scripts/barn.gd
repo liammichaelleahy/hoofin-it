@@ -150,6 +150,7 @@ func _ready() -> void:
 	if "--heads-test" in OS.get_cmdline_user_args(): carrots.heads_test()
 	if "--finds-test" in OS.get_cmdline_user_args(): finds.place_test()
 	if "--keepsake-test" in OS.get_cmdline_user_args(): keepsakes.run_test()
+	if "--keepsake-photos" in OS.get_cmdline_user_args(): keepsakes.take_photos()
 	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
 
 

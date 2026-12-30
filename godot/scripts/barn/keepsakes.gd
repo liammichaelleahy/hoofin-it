@@ -143,6 +143,42 @@ func _season() -> void:
 	all.free()
 
 
+# ---------- photos:  -- --day=1 --hoof=quarter --full-barn --keepsake-photos ----------
+# A close-up of every keepsake where it hangs, on the day it turns up, with the hoof and the menus out of the way, and both
+# sides of the wall with all of them up. Pictures: user://photo_<animal>.png, photo_wall_left.png, photo_wall_right.png
+
+func take_photos() -> void:
+	await get_tree().create_timer(1.0).timeout
+	for n in get_tree().root.find_children("*", "CanvasLayer", true, false): n.visible = false
+	barn.done = true
+	barn.hoof.visible = false
+	barn.pick.visible = false
+	for n in barn.get_node("Set").get_children():
+		if n.get_script() == preload("res://scripts/barn/holder.gd"): n.visible = false
+	for d in Game.rules.DAY_ANIMALS.size():
+		Game.day = d + 1
+		refresh()
+		for id in Game.rules.DAY_ANIMALS[d]:
+			if not things.has(id): continue
+			var box := AABB(); var first := true
+			for mi in things[id].find_children("*", "MeshInstance3D", true, false) + ([things[id]] if things[id] is MeshInstance3D else []):
+				var b: AABB = mi.global_transform * mi.get_aabb()
+				box = b if first else box.merge(b); first = false
+			var far: float = barn.cam_pos.distance_to(box.get_center())
+			await _photo(id, box.get_center(), rad_to_deg(2.0 * atan(maxf(box.size.y, box.size.x * 0.75) * 0.95 / far)))
+	await _photo("wall_left", Vector3(-1.95, 0.5, -3.4), 26.0)
+	await _photo("wall_right", Vector3(2.0, 0.35, -3.4), 28.0)
+	print("PHOTOS DONE")
+	get_tree().quit()
+
+func _photo(n: String, at: Vector3, fov: float) -> void:
+	barn.cam.fov = fov
+	barn.cam_look = at
+	await get_tree().create_timer(0.25).timeout
+	await Game.drawn()
+	get_viewport().get_texture().get_image().save_png("user://photo_%s.png" % n)
+
+
 # ---------- self-test:  -- --day=2 --hoof=pony --keepsake-test ----------
 # Finishes hooves, buys tools and sleeps, and checks the wall after each. Pictures: user://keepsake_*.png
 

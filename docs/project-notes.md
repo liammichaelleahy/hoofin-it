@@ -96,7 +96,7 @@ Working notes for Hoofin' It: where things live, how changes get made, what's se
   - **Old tools:** see Liam's Dec 30 notes above: hooks on a board, and you can swap back to one.
   - **Season:** day 2 meadow flowers, day 3 pumpkins, day 4 icicles and a little snow, day 5 ivy with star flowers. Edges only: the wall behind the hoof stays dark.
   - **Claude's choices, Liam's to change:** what each animal leaves and where, that it comes after the first hoof (not on arrival), the seasons, Hollis's line.
-  - See it: the scene viewer shows everything up to the day it's on. Test: `-- --day=2 --hoof=pony --keepsake-test`. `--full-barn` shows it all.
+  - See it: the scene viewer shows everything up to the day it's on. Test: `-- --day=2 --hoof=pony --keepsake-test`. `--full-barn` shows it all. Photos of each one where it hangs: `-- --day=1 --hoof=quarter --full-barn --keepsake-photos`. Liam's verdicts go in the [keepsakes review](https://claude.ai/artifact/JPShrUiivSeYvxLa6eroTt) (made Dec 30).
 - **The shop on opening day, from Liam's list (Dec 27):**
   - The family walks in along the pavement from out of sight, instead of popping up in the doorway. The kid no longer holds a hand up while ordering; they reach out only when the cone is coming, and it comes down beside the palm before the fingers close.
   - The spoon rests on the mix-in chunks instead of sinking through them, here and in the kitchen (`ice.top_at()`).
