@@ -252,7 +252,7 @@ func finish_hoof() -> void:
 	Game.changed.emit()
 	later(0.5, keepsakes.hoof_done)      # a new animal's thank-you turns up on the wall
 	Game.autosave()           # saves after every hoof, so quitting mid-day loses nothing (Dec 5)
-	later(1.3 if hoof.hurt == 0 else 1.25, func():      # (after a bandage it's 1.5 s in all, with mend.gd _wrapped: Liam, Dec 30)
+	later(1.3 if hoof.hurt == 0 else 0.8, func():      # (after a bandage it's 1 s in all, with mend.gd _wrapped: Liam, Dec 30)
 		if Game.golden_found: return       # the golden nail's moment has taken over
 		if Game.home_time(): _off_home()
 		else: next_hoof())

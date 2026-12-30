@@ -1,6 +1,7 @@
 extends Node
 ## Self-test for patching up sore spots (phases/mend.gd). barn.gd adds this one:
 ##   Godot --path godot -- --day=2 --hoof=quarter --mend-test         (--hoof=goat: two claws, no shoe)
+## On a split hoof, add --halves=1 (one half hurt) or --halves=2 (both) to test just the bandage.
 ## Scrapes the sole till it hurts, adds a second sore spot, finishes the hoof, then sprays, powders and
 ## bandages with a pretend mouse. Checks each step, the pay, the $0 floor, and that a clean hoof skips it all.
 ## Screenshots: user://mend_*.png
@@ -21,6 +22,12 @@ func _run() -> void:
 	var hoof: Node3D = barn.hoof
 	Game.paused = false
 	Game.talking = false
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--halves="):
+			await _halves(arg.ends_with("2"))
+			print("MEND TEST DONE, %d failed" % fails)
+			get_tree().quit()
+			return
 	# hurt it for real: over and over the same line
 	barn.phases.shoeOff.reset()
 	barn._start_phase("pick")
@@ -61,6 +68,7 @@ func _run() -> void:
 	_check(mend.step == 1, "let go with them all green: the powder")
 	await _wait(0.2)
 	for n in 3:
+		if mend.dinged or mend.step == 2: break              # (two spots close together: one shake did both)
 		_check(mend.step == 1 and mend.glows.all(func(g): return not g.visible), "no glow on the powder step either")
 		_press(at.call(n), true); await _wait(0.05); _press(at.call(n), false)
 		if n == 0: await _wait(0.05); await _shot("4_powder")
@@ -70,6 +78,7 @@ func _run() -> void:
 	_check(mend.step == 2, "then the bandage")
 	await _wait(0.3)
 	await _shot("5_roll")
+	_check(mend.wraps.size() == (2 if hoof.cloven else 1), "sore on every part of the hoof: %d to wrap" % mend.wraps.size())
 	var money: int = Game.coins
 	var due: int = roundi(Game.animal().pay * Game.level_pay(Game.animal().breed) * Game.mix_pay())
 	var cost: int = Game.med_cost(Game.animal(), due, 3)
@@ -113,7 +122,7 @@ func _run() -> void:
 	await _wait(0.75)
 	await _shot("8_paid")
 	await _wait(2.4)
-	_check(barn.phase in ["shoeOff", "pick"] and mend.cover == null and hoof.wounds.is_empty(), "the next hoof comes in clean")
+	_check(barn.phase in ["shoeOff", "pick"] and mend.wraps.is_empty() and hoof.wounds.is_empty(), "the next hoof comes in clean")
 	# so many sore spots that it pays nothing, and never less
 	pays.clear()
 	for n in 9: barn.add_sore(40 + n * 4, 50)
@@ -134,6 +143,60 @@ func _run() -> void:
 	_check(barn.done and pays.size() == 1 and pays[0][2] == 0 and Game.coins > money, "no slips: straight to the pay (%s)" % [pays])
 	print("MEND TEST DONE, %d failed" % fails)
 	get_tree().quit()
+
+## A split hoof with one half hurt, or both: each half is wrapped on its own (Liam, Dec 30)
+func _halves(both: bool) -> void:
+	var hoof: Node3D = barn.hoof
+	_check(hoof.cloven, "a split hoof")
+	barn.add_sore(28, 60)
+	if both: barn.add_sore(90, 60)
+	_finish()
+	await _wait(0.3)
+	for w in hoof.wounds:
+		for powder in [false, true]: hoof.dust_disc(w.at.x, w.at.y, 14.0, 1.0, powder)
+	mend._go(2)
+	await _wait(0.2)
+	_check(mend.wraps.size() == (2 if both else 1), "%s hurt: %d to wrap" % ["both halves" if both else "one half", mend.wraps.size()])
+	var mine = mend._nearest(mend._uv(barn.cam.unproject_position(hoof.at_grid(hoof.wounds[0].k))))
+	_check(signf(mine.mid.x) == signf(mend._uv(barn.cam.unproject_position(hoof.at_grid(hoof.wounds[0].k))).x), "the bandage is for the half that's hurt")
+	if not both:                              # over the other half: nothing sticks
+		await _lap(-mine.mid.x, 0.03)
+		_check(mend.got == 0, "wrap the good half and nothing goes on it")
+		await _lap(mine.mid.x, 0.24)
+		_check(mend.dinged, "wrap the sore half and that's all of it (%d%%)" % (100 * mend.got / mend.all))
+		await _shot("a_one_half")
+	else:                                     # wide sweeps across both, never letting go
+		var other = mend.wraps[0] if mend.wraps[1] == mine else mend.wraps[1]
+		var p := func(u: float, v: float) -> Vector2: return barn.cam.unproject_position(hoof.to_global(Vector3(-u, -v, hoof.z0)))
+		_move(p.call(mine.mid.x, 0.5)); _press(p.call(mine.mid.x, 0.5), true)
+		for n in 3:
+			for u in [-0.8, 0.8]: _move(p.call(u, 0.5 - n * 0.1)); await get_tree().process_frame
+		_check(mine.got > 0 and other.got == 0, "the bandage stays on the half you started on")
+		_press(p.call(0, 0), false)
+		_check(mend.active, "let go part way, and it waits")
+		await _shot("b_part")
+		await _lap(mine.mid.x, 0.24)
+		_check(mine.done and not mend.dinged and mend.active and mend.step == 2, "one half covered: the other's still to do")
+		mend.idle = 8.0; await _wait(0.1)
+		_check(mend.glows[0].visible and signf(-mend.glows[0].position.x) == signf(other.mid.x), "and if you stop, that one glows")
+		await _shot("b_one_done")
+		await _lap(other.mid.x, 0.24)
+		_check(mend.dinged, "then the other, and that's both")
+		await _shot("b_both")
+	_press(Vector2.ZERO, false)
+	await _wait(0.4)
+	_check(barn.done, "let go and the hoof's finished")
+
+## Up and down strokes over a bit of the hoof this far either side of u
+func _lap(u: float, wide: float) -> void:
+	var p := func(x: float, v: float) -> Vector2: return barn.cam.unproject_position(barn.hoof.to_global(Vector3(-x, -v, barn.hoof.z0)))
+	for n in 5:
+		var x := u - wide + wide * 0.5 * n
+		for k in 11:
+			var q: Vector2 = p.call(x, (k / 5.0 - 1.0) * (1.0 if n % 2 else -1.0))
+			if k == 0: _move(q); _press(q, true)
+			_move(q)
+			await get_tree().process_frame
 
 ## Everything up to patching up, done
 func _finish() -> void:

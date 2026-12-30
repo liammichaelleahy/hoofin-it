@@ -227,7 +227,7 @@ const LESSONS := {
 	"hurt": "Easy! You got a sore spot. It happens. Finish the hoof, and then we'll patch it up.",
 	"step_spray": "Now for that sore spot. Spray it till it's good and green. That gets it clean.",
 	"step_powder": "Powder next. One good shake keeps it dry.",
-	"step_wrap": "Last, the bandage. Wrap it any way you like, till the whole hoof's covered.",
+	"step_wrap": "Last, the bandage. Wrap it any way you like, till it's all covered.",
 	"medicine": "Good as new. The medicine comes out of what that hoof pays, so easy does it.",
 	"rasp": "That's a rasp. Hold it down and file back and forth. Whatever glows still needs a pass.",
 	"keepsake": "Well, look at that. Do right by an animal, and its folks leave you a little something for the barn.",

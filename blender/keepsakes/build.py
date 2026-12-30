@@ -3,7 +3,7 @@ small touches of the season).
 
   ONLY=keepsakes Blender -b --factory-startup --python-exit-code 1 --python blender/keepsakes/build.py     (or seasons)
 
-Writes godot/models/keepsakes.glb (one part for each animal, named by its id in data/full.gd, the two boards for old tools, and the hooks they hang on)
+Writes godot/models/keepsakes.glb (one part for each animal, named by its id in data/full.gd, the board for old tools, and the hooks they hang on)
 and barn_seasons.glb. Sizes in the barn's cm (100 = 1 unit in the game). Everything faces -Y (toward you) with its
 origin where it hangs from, or where it stands. barn/keepsakes.gd puts them in their places.
 """
@@ -301,12 +301,11 @@ def minotaur():
 # What the old tools hang on (Liam, Dec 30, from the photos in ref/: "they need to be hanging somehow"): a wood board, and
 # iron hooks the game puts wherever each tool needs one. Each hook's origin is on the board's front, where the tool rests.
 
-def board(w, arms=0):
-    """a plank w cm wide, its front at y = -2.4. arms: how far back it reaches to the wall behind it"""
+def board(w):
+    """a plank w cm wide, its front at y = -2.4"""
     o = [P.box("board", (w, 2.4, 9), wood, (0, -1.2, 0), bevel=.8)]
     for t in (-1, 1):
         for z in (-2.3, 2.3): o.append(P.lathe("bolt", [(-3.1, .3), (-2.9, 1.0), (-2.3, 1.0)], iron, 6, "Y", (t * (w / 2 - 3), 0, z)))
-        if arms: o.append(P.box("arm", (5, arms, 6), dark, (t * (w / 2 - 9), arms / 2, 0), bevel=.6))
     return o
 
 
@@ -395,7 +394,7 @@ def ivy():
 
 if ONLY == "keepsakes":
     todo = {f.__name__: f for f in (quarter, pony, clyde, donkey, goat, cow, ox, reindeer, bison, buffalo, moose, centaur, satyr, pegasus, hippocampus, unicorn, minotaur)}
-    obs = [P.join(n, f()) for n, f in todo.items()] + [P.join("rail_tools", board(130, 38)), P.join("rail_best", board(92)), P.join("fork", fork()), P.join("hook", hook()), P.join("loop", loop())]
+    obs = [P.join(n, f()) for n, f in todo.items()] + [P.join("rail_tools", board(110)), P.join("fork", fork()), P.join("hook", hook()), P.join("loop", loop())]
 else:
     obs = [P.join(f.__name__, f()) for f in (flowers, pumpkin, icicles, drift, ivy)]
 P.report(obs)

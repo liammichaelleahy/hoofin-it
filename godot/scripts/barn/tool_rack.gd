@@ -1,11 +1,10 @@
 extends Node3D
-## Your old tools, hung on the barn's wall (Liam, Dec 27 and 30). Two wood boards:
-## - TODAY, by the anvil: every tool you own from this tool shed but aren't using. Click one to swap it with the one
-##   in your hand ("if someone likes the rasp, or wants a smaller knife").
-## - BEST, under the shelf: the best three you had from each shed that has closed. Only to look at: a hoof grinder
-##   on day 4 would skip that day's whole tool shed.
+## Your old tools, hung on a wood board under the barn's shelf (Liam, Dec 27 and 30): every tool you own from this tool
+## shed but aren't using. Click one to swap it with the one in your hand ("if someone likes the rasp, or wants a smaller
+## knife"). When the tool shed starts over, that shed's tools come down for good (Liam: "the old days' tools don't need
+## to show on the new days").
 ## Each tool hangs the way it would for real: a hammer by its head on a two-pronged fork, a knife from a leather loop,
-## nippers with a hook between their handles (HANG). The boards and hooks are in blender/keepsakes/build.py.
+## nippers with a hook between their handles (HANG). The board and hooks are in blender/keepsakes/build.py.
 ##
 ## Made by keepsakes.gd, which hands over the models. barn.gd passes it every mouse event (on_input).
 
@@ -14,9 +13,8 @@ const Tools := preload("res://scripts/shoes/tools.gd")
 const Picks := preload("res://scripts/barn/picks.gd")
 
 const LINES := ["pick", "trim", "hammer"]
-const TODAY := Vector3(1.96, 0.17, -3.17)         # the middle of each board, at the back of the plank
-const BEST := Vector3(-3.05, 0.42, -3.585)
-const WIDE := [130.0, 92.0]                       # how wide each board is, in cm (as built in Blender)
+const BOARD := Vector3(-3.07, 0.42, -3.585)       # the middle of the board, at the back of the plank
+const WIDE := 110.0                               # how wide it is, in cm (as built in Blender)
 const FRONT := 0.024                              # the plank's thickness: hooks start here
 const OUT := 5.0                                  # how far out along its hook a tool hangs, in cm
 const MOST := 1.15                                # tools hang about their real size, a little bigger if there's room
@@ -43,9 +41,11 @@ const HANG := {
 }
 
 var barn: Node3D
-var parts: Node3D                  # keepsakes.glb's boards and hooks, to copy
-var boards := []
-var hung := {}                     # "act line tier" -> {node, line, tier, rail, box, at}
+var parts: Node3D                  # keepsakes.glb's hooks, to copy
+var board: Node3D
+var hung := {}                     # "act line tier" -> {node, line, tier, box, at}
+var left := 0.0                    # where the tools start on the board
+var moved := 0.0                   # how long the window has cut the board off somewhere else
 var over := ""                     # the one under your mouse
 var held := false                  # you're pressing on something else: the rack keeps out of it until you let go
 
@@ -55,11 +55,9 @@ func setup(from: Node3D) -> void:
 	for n in ["fork", "hook", "loop"]:
 		var p: Node3D = from.get_node(n)
 		from.remove_child(p); parts.add_child(p)
-	for r in [["rail_tools", TODAY], ["rail_best", BEST]]:
-		var n: Node3D = from.get_node(r[0])
-		from.remove_child(n); add_child(n)
-		n.position = r[1]
-		boards.append(n)
+	board = from.get_node("rail_tools")
+	from.remove_child(board); add_child(board)
+	board.position = BOARD
 
 func _exit_tree() -> void:
 	if over != "": Input.set_default_cursor_shape(Input.CURSOR_ARROW)
@@ -68,58 +66,67 @@ func _exit_tree() -> void:
 
 # ---------- what's up ----------
 
-## The old tools that belong on the wall now: [[act, line, tier, board (0 today's, 1 the old sheds')], ...]
+## The old tools that belong on the wall now: [[act, line, tier], ...]
 static func old_tools() -> Array:
 	var out := []
-	var act := Game.act()
 	for line in LINES:
 		for t in Game.owned(line) + 1:
-			if t != int(Game.tools[line]): out.append([act, line, t, 0])
-	for a in range(1, act):
-		var best: Dictionary = Game.old_best.get(a, {})
-		for line in LINES:
-			if Game.viewing or "--full-barn" in OS.get_cmdline_user_args(): out.append([a, line, _shed(a)[line].tiers.size() - 1, 1])
-			elif best.has(line): out.append([a, line, int(best[line]), 1])
+			if t != int(Game.tools[line]): out.append([Game.act(), line, t])
 	return out
 
-static func _shed(act: int) -> Dictionary:
-	return [Game.rules.TOOLS, Game.rules.TOOLS_ACT2, Game.rules.TOOLS_ACT3][act - 1]
-
-## Hang what should be up, spread along each board. Returns the ones that weren't there before.
+## Hang what should be up, spread along the board. Returns the ones that weren't there before.
 func refresh() -> Array:
 	var want := {}
 	for t in old_tools(): want["%d %s %d" % [t[0], t[1], t[2]]] = t
 	for key in hung.keys():
-		if not want.has(key) or want[key][3] != hung[key].rail:      # gone, or it moves to the other board
+		if not want.has(key):
 			hung[key].node.queue_free()
 			hung.erase(key)
 			if over == key: _leave()
 	var fresh := []
-	for rail in 2:
-		var row: Array = want.keys().filter(func(k): return want[k][3] == rail)
-		boards[rail].visible = not row.is_empty()
-		if row.is_empty(): continue
-		for key in row:
-			if hung.has(key): continue
-			var t: Array = want[key]
-			hung[key] = _hang(t[0], t[1], t[2])
-			hung[key].merge({"line": t[1], "tier": t[2], "rail": rail})
-			add_child(hung[key].node)
-			fresh.append(key)
-		# side by side, as wide as each one is
-		var wide := 0.0
-		for key in row: wide += hung[key].box.size.x
-		var room: float = WIDE[rail] - 8.0
-		var size := minf(MOST, (room - GAP[0] * (row.size() - 1)) / wide)
-		var gap := minf(GAP[1], (room - wide * size) / maxf(1.0, row.size() - 1.0))
-		var x := -(wide * size + gap * (row.size() - 1)) / 2.0
-		for key in row:
-			var h: Dictionary = hung[key]
-			h.at = (TODAY if rail == 0 else BEST) + Vector3((x - h.box.position.x * size) / 100.0, 0, FRONT)
-			h.node.position = h.at
-			h.node.scale = Vector3.ONE * size
-			x += h.box.size.x * size + gap
+	board.visible = not want.is_empty()
+	if want.is_empty(): return fresh
+	for key in want:
+		if hung.has(key): continue
+		var t: Array = want[key]
+		hung[key] = _hang(t[0], t[1], t[2])
+		hung[key].merge({"line": t[1], "tier": t[2]})
+		add_child(hung[key].node)
+		fresh.append(key)
+	_spread()
 	return fresh
+
+## Side by side, as wide as each one is, on the part of the board you can see: a squarer window (a MacBook's) cuts off
+## its left end
+func _spread() -> void:
+	left = _left_edge()
+	var wide := 0.0
+	for key in hung: wide += hung[key].box.size.x
+	var right := BOARD.x + WIDE / 200.0 - 0.03
+	var room := (right - left) * 100.0
+	var size := minf(MOST, (room - GAP[0] * (hung.size() - 1)) / wide)
+	var gap := minf(GAP[1], (room - wide * size) / maxf(1.0, hung.size() - 1.0))
+	var x := ((left + right) / 2.0 - BOARD.x) * 100.0 - (wide * size + gap * (hung.size() - 1)) / 2.0
+	for key in _in_order():
+		var h: Dictionary = hung[key]
+		h.at = BOARD + Vector3((x - h.box.position.x * size) / 100.0, 0, FRONT)
+		h.node.position = h.at
+		h.node.scale = Vector3.ONE * size
+		x += h.box.size.x * size + gap
+
+## Picks, then trimming tools, then hammers, each from the first to the best
+func _in_order() -> Array:
+	var keys := hung.keys()
+	keys.sort_custom(func(a, b): return LINES.find(hung[a].line) * 10 + hung[a].tier < LINES.find(hung[b].line) * 10 + hung[b].tier)
+	return keys
+
+## Where the tools can start: the end of the board, or the edge of the window if that's further in
+func _left_edge() -> float:
+	var end := BOARD.x - WIDE / 200.0 + 0.03
+	var p := Vector2(8, barn.cam.unproject_position(BOARD).y)
+	var from: Vector3 = barn.cam.project_ray_origin(p); var dir: Vector3 = barn.cam.project_ray_normal(p)
+	if dir.z >= 0.0: return end
+	return clampf((from + dir * ((BOARD.z + 0.08 - from.z) / dir.z)).x, end, BOARD.x)
 
 static func _file(act: int, line: String, tier: int) -> String:
 	match line:
@@ -175,7 +182,7 @@ func on_input(e: InputEvent) -> bool:
 	if press and not e.pressed:                    # letting go is always for the tool in your hand
 		held = false
 		return false
-	var now := "" if held or barn.done or not boards[0].visible else _at(e.position)
+	var now := "" if held or barn.done or not board.visible else _at(e.position)
 	if now != over:
 		_leave()
 		over = now
@@ -195,11 +202,10 @@ func _leave() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	Game.hint.emit("")
 
-## Which of today's tools is here on the screen? (The nearest, if two are close.)
+## Which tool is here on the screen? (The nearest, if two are close.)
 func _at(p: Vector2) -> String:
 	var found := ""; var near := INF
 	for key in hung:
-		if hung[key].rail != 0: continue
 		var r := screen_box(key)
 		if not r.grow(3.0).has_point(p): continue
 		var d := absf(r.get_center().x - p.x) / r.size.x
@@ -224,6 +230,8 @@ func take(key: String) -> void:
 	Game.take_tool(h.line, h.tier)                 # (tools_changed: keepsakes.gd hangs the other one up)
 
 func _process(dt: float) -> void:
+	moved = moved + dt if not hung.is_empty() and absf(_left_edge() - left) > 0.03 else 0.0
+	if moved > 0.3: _spread()          # (the window changed shape, or the camera backed off for a bigger hoof)
 	for key in hung:
 		var sw: Node3D = hung[key].swing
 		var on: bool = key == over and not Game.paused

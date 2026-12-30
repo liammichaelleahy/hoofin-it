@@ -6,7 +6,8 @@ extends Node3D
 ## 0 spray   hold the button over each sore spot till it's green
 ## 1 powder  click: one shake covers a spot
 ## 2 wrap    hold and wrap the hoof any way you like. You cover all of it yourself: nothing fills itself in, and it's
-##           done when no gap is left and you let go (Liam, Dec 29)
+##           done when no gap is left and you let go (Liam, Dec 29). On a split hoof only the half that's hurt gets a
+##           bandage, or each half its own if both are (Liam, Dec 30)
 ## Nothing glows unless you've stopped with something left to do, like the wall you trim (Liam, Dec 29).
 ## It moves on when you let go, never while the button is down. The phase contract is in phases/rag.gd.
 ## The spots are painted into the sole itself (hoof.gd wounds, sore, mist, dust); the bandage is made here.
@@ -43,17 +44,27 @@ var idle := 0.0                   # since you last got anything done
 var time := 0.0
 var dinged := false
 
-# the bandage: a cloth over the whole hoof that only shows where you've wrapped it. It's laid out as you see it:
-# u is right, v is up (the hoof itself is held upside down)
-var cover: MeshInstance3D
-var cloth: Image
-var cloth_tex: ImageTexture
-var cloth_dirty := false
-var corner := Vector2.ZERO        # where the cloth picture's bottom left is, in (u, v)
-var part := PackedByteArray()     # each of its pixels: 0 off the hoof, 1 on the wall, 2 on the sole
-var on := PackedByteArray()       # ... and whether there's bandage on it
-var all := 0                      # how many are on the sole
-var got := 0                      # ... and how many of those are wrapped
+## The bandage: a cloth over the hoof (or over one half of a split hoof) that only shows where you've wrapped it. It's
+## laid out as you see it: u is right, v is up (the hoof itself is held upside down)
+class Wrap:
+	var node: MeshInstance3D
+	var cloth: Image
+	var tex: ImageTexture
+	var dirty := false
+	var mid := Vector2.ZERO           # its middle, in (u, v)
+	var corner := Vector2.ZERO        # where the cloth picture's bottom left is, in (u, v)
+	var part := PackedByteArray()     # each of its pixels: 0 off the hoof, 1 on the wall, 2 on the sole
+	var on := PackedByteArray()       # ... and whether there's bandage on it
+	var all := 0                      # how many are on the sole
+	var got := 0                      # ... and how many of those are wrapped
+	var done := false                 # no gaps left
+
+var wraps: Array[Wrap] = []       # one, or two if both halves of a split hoof are hurt
+var cur: Wrap                     # the one you're wrapping
+var all: int:                     # both of them together
+	get: return wraps.reduce(func(sum, w): return sum + w.all, 0)
+var got: int:
+	get: return wraps.reduce(func(sum, w): return sum + w.got, 0)
 var roll := Vector2.INF           # where the roll is
 var way := Vector2.RIGHT          # which way it's going
 var spun := 0.0                   # how much has come off it
@@ -79,7 +90,8 @@ func reset() -> void:
 	step = -1
 	hide_tools()
 	for g in glows: g.queue_free()
-	if cover: cover.queue_free(); cover = null
+	for w in wraps: w.node.queue_free()
+	wraps.clear(); cur = null
 	for p in puffs: p.node.queue_free()
 	glows.clear(); puffs.clear()
 
@@ -120,10 +132,15 @@ func _go(n: int) -> void:
 		1:
 			Game.hint.emit("Click to shake powder on it" if Game.teach("step_powder") else "")
 		2:
-			Game.hint.emit("Hold and wrap the whole hoof" if Game.teach("step_wrap") else "")
 			for g in glows: g.queue_free()
 			glows = [_glow(0.16, Vector3.ZERO)]
-			_plan_cloth()
+			var hurt := _hurt_claws()
+			for c in hurt: _plan_cloth([c] if barn.hoof.cloven else barn.hoof.claws)
+			cur = wraps[0]
+			roll = Vector2.INF; way = Vector2.RIGHT; spun = 0.0
+			var how := "Hold and wrap the whole hoof"
+			if barn.hoof.cloven: how = "Hold and wrap the sore half" if hurt.size() == 1 else "Hold and wrap each half"
+			Game.hint.emit(how if Game.teach("step_wrap") else "")
 	Sfx.play("rag", 0.3)
 	if barn.mouse_at != Vector2.INF:
 		mouse = barn.mouse_at
@@ -179,9 +196,10 @@ func _process(dt: float) -> void:
 		2:
 			if dinged and not down and not Game.paused: _wrapped()      # (the same, if you let go of the bandage while stopped)
 			tools[2].rotation.z = lerp_angle(tools[2].rotation.z, atan(way.y / way.x) if absf(way.x) > 0.01 else PI / 2, minf(1.0, dt * 14.0))
-			if cloth_dirty:
-				cloth_dirty = false
-				cloth_tex.update(cloth)
+			for w in wraps:
+				if w.dirty:
+					w.dirty = false
+					w.tex.update(w.cloth)
 
 ## You've stopped, and something's left: it glows
 func _hint_glow() -> void:
@@ -287,24 +305,31 @@ func _uv(at: Vector2) -> Vector2:
 	var l: Vector3 = barn.hoof.to_local(p)
 	return Vector2(-l.x, -l.y)
 
-## Make the cloth: it fits over the hoof, dips into the hollow of the sole and tucks down over the wall, and none of it
-## shows yet
-func _plan_cloth() -> void:
+## The halves of the hoof with a sore spot on them (a horse's hoof is all one)
+func _hurt_claws() -> Array:
 	var hoof: Node3D = barn.hoof
+	return hoof.claws.filter(func(c): return hoof.wounds.any(func(w): return hoof.claw_at(w.at) == c))
+
+## Make a cloth: it fits over these claws, dips into the hollow of the sole and tucks down over the wall, and none of
+## it shows yet
+func _plan_cloth(claws: Array) -> void:
+	var hoof: Node3D = barn.hoof
+	var wr := Wrap.new()
 	var pts := PackedVector2Array()
-	for c in hoof.claws:
+	for c in claws:
 		for q in hoof.outline(c.outer, 8): pts.append(-hoof.T(q.x, q.y))
 	pts = Geometry2D.convex_hull(pts)
 	var box := Rect2(pts[0], Vector2.ZERO)
 	for p in pts: box = box.expand(p)
 	box = box.grow(SKIRT + 0.02)
-	corner = box.position
+	wr.corner = box.position
 	var w := ceili(box.size.x * FINE); var h := ceili(box.size.y * FINE)
-	cloth = Image.create(w, h, false, Image.FORMAT_RGBA8)
-	cloth.fill(Color("dfcba6", 0.0))
-	cloth_tex = ImageTexture.create_from_image(cloth)
+	wr.cloth = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	wr.cloth.fill(Color("dfcba6", 0.0))
+	wr.tex = ImageTexture.create_from_image(wr.cloth)
 	# how far out the hoof's edge is, each way from the middle
 	var mid := box.get_center()
+	wr.mid = mid
 	var edge := PackedFloat32Array()
 	for i in 72:
 		var ray := Vector2.from_angle(i * TAU / 72) * 4.0
@@ -313,14 +338,13 @@ func _plan_cloth() -> void:
 			var x = Geometry2D.segment_intersects_segment(mid, mid + ray, pts[k], pts[k + 1])
 			if x != null: far = maxf(far, mid.distance_to(x))
 		edge.append(far)
-	part.resize(w * h); part.fill(0); on.resize(w * h); on.fill(0)
-	all = 0; got = 0
+	wr.part.resize(w * h); wr.on.resize(w * h)      # (all 0)
 	for y in h:
 		for x in w:
-			var v := corner + Vector2(x + 0.5, y + 0.5) / FINE - mid
+			var v := wr.corner + Vector2(x + 0.5, y + 0.5) / FINE - mid
 			var past := v.length() - edge[posmod(roundi(v.angle() / TAU * 72), 72)]
-			if past < 0.0: part[y * w + x] = 2; all += 1
-			elif past < SKIRT: part[y * w + x] = 1
+			if past < 0.0: wr.part[y * w + x] = 2; wr.all += 1
+			elif past < SKIRT: wr.part[y * w + x] = 1
 	# clear of the shoe and its nails, or of a two-part hoof's proud heels
 	var top: float = hoof.z0 + (0.10 if hoof.cloven else (0.075 if Game.animal().shod else 0.03))
 	var sag := 0.0 if hoof.cloven else 0.022
@@ -333,28 +357,37 @@ func _plan_cloth() -> void:
 			var d := Vector2.from_angle(i * TAU / 72)
 			var p: Vector2 = mid + d * (edge[i] * r[0] + r[1])
 			var flat: Vector2 = mid + d * (edge[i] * r[0] + r[3])
-			st.set_uv((flat - corner) * FINE / Vector2(w, h))
+			st.set_uv((flat - wr.corner) * FINE / Vector2(w, h))
 			st.add_vertex(Vector3(-p.x, -p.y, top - sag * (1.0 - pow(r[0], 3.0)) - r[2]))
 	for k in rings.size() - 1:
 		for i in 72:
 			var a := k * 72 + i; var b := k * 72 + (i + 1) % 72
 			for q in [a, a + 72, b, b, a + 72, b + 72]: st.add_index(q)
 	st.generate_normals()
-	cover = MeshInstance3D.new()
-	cover.name = "Bandage"
-	cover.mesh = st.commit()
-	cover.material_override = Pix.mat(cloth_tex, Vector2(w, h), {"cutout": true, "two_sided": true, "rough": 1.0, "spec": 0.05, "levels": 12.0, "dither": 0.4})
-	hoof.add_child(cover)
-	roll = Vector2.INF; way = Vector2.RIGHT; spun = 0.0
+	wr.node = MeshInstance3D.new()
+	wr.node.name = "Bandage"
+	wr.node.mesh = st.commit()
+	wr.node.material_override = Pix.mat(wr.tex, Vector2(w, h), {"cutout": true, "two_sided": true, "rough": 1.0, "spec": 0.05, "levels": 12.0, "dither": 0.4})
+	hoof.add_child(wr.node)
+	wraps.append(wr)
 
 ## Plain cream crepe with a woven rib (no mint stripes: Liam, Dec 28). along, across: pixels
 static func _crepe(along: int, across: int) -> Color:
 	if posmod(along + posmod(across / 2, 2), 4) == 0: return Color("dfcba6")
 	return Color("fffaf0") if posmod(along * 7 + across * 13, 23) == 0 else Color("f6ead0")
 
-## The roll goes to here, leaving bandage behind it
+## The bandage nearest to here
+func _nearest(at: Vector2) -> Wrap:
+	var best := wraps[0]
+	for w in wraps:
+		if w.mid.distance_to(at) < best.mid.distance_to(at): best = w
+	return best
+
+## The roll goes to here, leaving bandage behind it. It stays on the half you started on: it only moves across to the
+## other once that one's covered, or when you let go and start again there.
 func _unroll(to: Vector2) -> void:
-	if roll == Vector2.INF: roll = to; return
+	if roll == Vector2.INF: cur = _nearest(to); roll = to; return
+	if cur.done: cur = _nearest(to)
 	var far := roll.distance_to(to)
 	if far < 0.012: return
 	var was := got
@@ -372,24 +405,25 @@ func _unroll(to: Vector2) -> void:
 	if got > was:
 		idle = 0.0
 		Sfx.play("rag", 0.35, 1.15, false, 0.0, 0.32)
-		if not dinged and _no_gaps():
-			dinged = true                    # that's all of it: let go when you like
-			Sfx.play("ding", 0.5, 1.2)
+		if not cur.done and _no_gaps(cur):
+			cur.done = true
+			dinged = wraps.all(func(w): return w.done)      # that's all of it: let go when you like
+			Sfx.play("ding", 0.5 if dinged else 0.35, 1.2 if dinged else 1.0)
 
 ## Is the whole sole wrapped? (Slivers too thin to notice don't count.)
-func _no_gaps() -> bool:
-	if got < all * 0.9: return false
-	var w := cloth.get_width(); var h := cloth.get_height()
+func _no_gaps(wr: Wrap) -> bool:
+	if wr.got < wr.all * 0.9: return false
+	var w := wr.cloth.get_width(); var h := wr.cloth.get_height()
 	for y in range(GAP, h - GAP, GAP):
 		for x in range(GAP, w - GAP, GAP):
 			var k := y * w + x
-			if [k, k - GAP, k + GAP, k - GAP * w, k + GAP * w].all(func(q): return part[q] == 2 and on[q] == 0): return false
+			if [k, k - GAP, k + GAP, k - GAP * w, k + GAP * w].all(func(q): return wr.part[q] == 2 and wr.on[q] == 0): return false
 	return true
 
 ## A short piece of bandage ending here, `back` long
 func _lay(at: Vector2, dir: Vector2, back: float) -> void:
-	var w := cloth.get_width(); var h := cloth.get_height()
-	var c := (at - corner) * FINE
+	var w := cur.cloth.get_width(); var h := cur.cloth.get_height()
+	var c := (at - cur.corner) * FINE
 	var half := BAND * 0.5 * FINE; var long := back * FINE
 	var side := dir.orthogonal()
 	var reach := half + long + 2.0
@@ -397,7 +431,7 @@ func _lay(at: Vector2, dir: Vector2, back: float) -> void:
 	for y in range(maxi(0, int(c.y - reach)), mini(h, int(c.y + reach) + 1)):
 		for x in range(maxi(0, int(c.x - reach)), mini(w, int(c.x + reach) + 1)):
 			var k := y * w + x
-			if part[k] == 0: continue
+			if cur.part[k] == 0: continue
 			var q := Vector2(x + 0.5, y + 0.5) - c
 			var a := q.dot(dir)
 			if a > 0.0 or a < -long: continue
@@ -405,43 +439,44 @@ func _lay(at: Vector2, dir: Vector2, back: float) -> void:
 			if b > half + 1.6: continue
 			var col := _crepe(run + int(a), int(q.dot(side) + 200.0))
 			if b > half:                                     # the shade it throws on the bandage under it
-				if on[k] == 0: continue
+				if cur.on[k] == 0: continue
 				col = Color("b79a7c")
 			elif b > half - 1.0: col = Color("b8967c")
 			elif b > half - 2.0: col = Color("d9c29c")
-			if on[k] == 0:
-				on[k] = 1
-				if part[k] == 2: got += 1
-			cloth.set_pixel(x, y, col)
-	cloth_dirty = true
+			if cur.on[k] == 0:
+				cur.on[k] = 1
+				if cur.part[k] == 2: cur.got += 1
+			cur.cloth.set_pixel(x, y, col)
+	cur.dirty = true
 
 ## For the scene viewer only: close the last gaps
-func _fill_in() -> void:
-	var w := cloth.get_width(); var h := cloth.get_height()
+func _fill_in(wr: Wrap) -> void:
+	var w := wr.cloth.get_width(); var h := wr.cloth.get_height()
+	var on := wr.on
 	var fill := PackedInt32Array()
-	for k in part.size():
-		if part[k] == 0 or on[k] == 1: continue
+	for k in on.size():
+		if wr.part[k] == 0 or on[k] == 1: continue
 		var x := k % w; var y := k / w
 		if x >= 4 and on[k - 4] == 1 or x < w - 4 and on[k + 4] == 1 or y >= 4 and on[k - 4 * w] == 1 or y < h - 4 and on[k + 4 * w] == 1: fill.append(k)
 	for k in fill:
-		on[k] = 1
-		if part[k] == 2: got += 1
-		cloth.set_pixel(k % w, k / w, _crepe(k % w, k / w))
-	cloth_dirty = true
+		wr.on[k] = 1
+		if wr.part[k] == 2: wr.got += 1
+		wr.cloth.set_pixel(k % w, k / w, _crepe(k % w, k / w))
+	wr.dirty = true
 
 ## The middle of the biggest gap, to glow, in the hoof's space
 func _bare_spot() -> Vector3:
-	var w := cloth.get_width(); var h := cloth.get_height()
-	var best := Vector2(w, h) * 0.5; var most := -1
-	for cy in range(8, h, 14):
-		for cx in range(8, w, 14):
-			var bare := 0
-			for y in range(maxi(0, cy - 18), mini(h, cy + 19), 4):
-				for x in range(maxi(0, cx - 18), mini(w, cx + 19), 4):
-					if part[y * w + x] == 2 and on[y * w + x] == 0: bare += 1
-			if bare > most: most = bare; best = Vector2(cx, cy)
-	var p := corner + best / FINE
-	return Vector3(-p.x, -p.y, barn.hoof.z0 + 0.14)
+	var best := Vector2.ZERO; var most := -1
+	for wr in wraps:
+		var w := wr.cloth.get_width(); var h := wr.cloth.get_height()
+		for cy in range(8, h, 14):
+			for cx in range(8, w, 14):
+				var bare := 0
+				for y in range(maxi(0, cy - 18), mini(h, cy + 19), 4):
+					for x in range(maxi(0, cx - 18), mini(w, cx + 19), 4):
+						if wr.part[y * w + x] == 2 and wr.on[y * w + x] == 0: bare += 1
+				if bare > most: most = bare; best = wr.corner + Vector2(cx, cy) / FINE
+	return Vector3(-best.x, -best.y, barn.hoof.z0 + 0.14)
 
 ## All wrapped, and it's done (no heart sticker on the end: Liam, Dec 28)
 func _wrapped() -> void:
@@ -449,7 +484,7 @@ func _wrapped() -> void:
 	down = false
 	hide_tools()
 	var n: int = barn.hoof_no
-	barn.later(0.25, func():                         # (a short look at it; Liam, Dec 30: 0.55 felt long)
+	barn.later(0.2, func():                          # (a short look at it; Liam, Dec 30: 0.55 felt long)
 		if n == barn.hoof_no and barn.phase == "mend" and not barn.done: barn.next_phase())
 
 
@@ -477,11 +512,17 @@ func finish_now() -> void:
 	for w in barn.hoof.wounds:
 		for powder in [false, true]: barn.hoof.dust_disc(w.at.x, w.at.y, SPRAY_R, 1.0, powder)
 	_go(2)
-	for n in 5:
-		var v := 0.44 - n * 0.22
-		roll = Vector2.INF; spun = n * 0.3
-		for k in 9: _unroll(Vector2((0.75 - k * 0.1875) * (1 if n % 2 else -1), v + (0.10 if n % 2 else -0.10) * (k / 4.0 - 1.0)))
-	for n in 40: _fill_in()
-	cloth_tex.update(cloth)
+	for wr in wraps:
+		var mid := wr.mid.x if barn.hoof.cloven else 0.0
+		var wide := 0.6 if barn.hoof.cloven else 1.0       # (half a hoof: shorter turns)
+		for n in 5:
+			var v := 0.44 - n * 0.22
+			roll = Vector2.INF; spun = n * 0.3
+			for k in 9:
+				var to := Vector2(mid + (0.75 - k * 0.1875) * wide * (1 if n % 2 else -1), v + (0.10 if n % 2 else -0.10) * wide * (k / 4.0 - 1.0))
+				if k == 0: roll = to; cur = wr
+				else: cur.done = false; _unroll(to)
+		for n in 40: _fill_in(wr)
+		wr.tex.update(wr.cloth)
 	barn.done = true
 	_wrapped()

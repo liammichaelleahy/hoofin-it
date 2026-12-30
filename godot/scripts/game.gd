@@ -68,7 +68,6 @@ var pint_day := 0
 # tool tier owned in each line (index into TOOLS[line].tiers), bought in the tool shed
 var tools := {"pick": 0, "trim": 0, "hammer": 0}      # the tier in your hand, by line
 var best_tools := {}           # ... and the best you own, once you've swapped back to an old one (barn/tool_rack.gd)
-var old_best := {}             # act -> the tools you had when its shed closed (barn/keepsakes.gd hangs them up)
 
 # ---------- the rules ----------
 # The numbers ARE the mechanics. They live in scripts/data/full.gd, and everything reads them through
@@ -534,10 +533,7 @@ func start_day() -> void:
 	var was := act()
 	day += 1
 	if act() != was:                    # a new act: its tool shed starts over at the bottom (Liam, Dec 5)
-		old_best[was] = {}
-		for k in tools:
-			old_best[was][k] = owned(k)
-			tools[k] = 0
+		for k in tools: tools[k] = 0
 		best_tools = {}
 		tools_changed.emit()
 	finds_today.clear(); today = 0; hooves = 0; _lessons.clear()
@@ -582,7 +578,6 @@ func reset_run() -> void:
 	brand = "Prairie Creamery"
 	for k in tools: tools[k] = 0
 	best_tools = {}
-	old_best = {}
 	for k in mix: mix[k] = 0
 	mix_points = 0; pint_day = 0
 	golden_found = false
@@ -652,7 +647,7 @@ func autosave() -> void:
 	if viewing or practice: return
 	var data := {
 		"version": SAVE_VERSION, "day": day, "coins": coins, "today": today, "hooves": hooves, "brand": brand, "flavor": flavor,
-		"animal": animal().id, "tools": tools, "best_tools": best_tools, "old_best": old_best,
+		"animal": animal().id, "tools": tools, "best_tools": best_tools,
 		"mix": mix, "mix_points": mix_points, "pint_day": pint_day,
 		"taught": taught, "hooves_total": hooves_total, "animals_met": animals_met, "finds_found": finds_found,
 	}
@@ -690,10 +685,6 @@ func load_game() -> bool:
 	for k in tools: tools[k] = clampi(int(d.tools.get(k, 0)), 0, TOOLS[k].tiers.size() - 1)
 	var most: Dictionary = d.get("best_tools", {})
 	for k in most: best_tools[k] = clampi(int(most[k]), 0, TOOLS[k].tiers.size() - 1)
-	var best: Dictionary = d.get("old_best", {})
-	for a in best:
-		old_best[int(a)] = {}
-		for k in best[a]: old_best[int(a)][k] = int(best[a][k])
 	var m: Dictionary = d.get("mix", {})
 	for k in mix: mix[k] = clampi(int(m.get(k, 0)), 0, 3)
 	mix_points = int(d.get("mix_points", 0)); pint_day = int(d.get("pint_day", 0))

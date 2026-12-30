@@ -2,12 +2,11 @@ extends Node3D
 ## The barn fills up as you play (Liam, Dec 27: "each time you discover a new animal you get something new that hangs
 ## in the back", "the old tools hanging up", and a little of the season).
 ## - A keepsake from each kind of animal, once you've finished its first hoof (PLACES says where each one goes).
-## - Every tool you replace goes up on the board by the anvil, where you can swap back to it (tool_rack.gd).
+## - Every tool you replace goes up on the board under the shelf, where you can swap back to it (tool_rack.gd).
 ## - A small touch of the season each day (_season), only round the edges, so the wall stays dark behind the hoof.
 ## Which things, and where, are Claude's stand-ins. Models: blender/keepsakes/build.py.
 ##
-## Nothing here is saved by itself: it's all worked out from the animals met and the tools owned (Game.old_best
-## remembers the last ones of each shed). The scene viewer shows everything up to the day it's on.
+## Nothing here is saved by itself: it's all worked out from the animals met and the tools owned. The scene viewer shows everything up to the day it's on.
 
 const Pix := preload("res://scripts/look/pix.gd")
 const ToolRack := preload("res://scripts/barn/tool_rack.gd")
@@ -23,12 +22,12 @@ const PLACES := {
 	"goat": [Vector3(1.37, 0.37, -3.46), Vector3(0, -10, 0), 0.95],        # a chewed tin of daisies, on the sill
 	"cow": [Vector3(-1.30, 1.36, -3.06), Vector3(0, 12, 3), 0.95],         # a cowbell, on the beam
 	"ox": [Vector3(1.80, 1.36, -3.40), Vector3.ZERO, 0.84],                # a yoke, over the window
-	"reindeer": [Vector3(2.32, 0.84, POST), Vector3.ZERO, 0.95],           # sleigh bells, on the right post
+	"reindeer": [Vector3(2.32, 0.62, POST), Vector3.ZERO, 0.95],           # sleigh bells, on the right post
 	"bison": [Vector3(-2.27, -0.02, -2.235), Vector3(0, -5, 0), 0.95],      # a blanket, over the hay
 	"buffalo": [Vector3(-0.98, 1.36, -3.06), Vector3(0, 10, 0), 0.8],      # a paper lantern, on the beam
 	"moose": [Vector3(0.97, 1.06, -3.50), Vector3.ZERO, 0.72],             # antlers, between the leg and the window
 	"centaur": [Vector3(2.02, -1.05, -2.98), Vector3(0, -14, 0), 0.95],    # a shield, against the right post
-	"satyr": [Vector3(2.32, -0.30, POST), Vector3.ZERO, 0.9],              # reed pipes, on the right post under the tools
+	"satyr": [Vector3(2.32, 0.03, POST), Vector3.ZERO, 0.9],               # reed pipes, on the right post
 	"pegasus": [Vector3(-1.62, 0.46, WALL + 0.08), Vector3.ZERO, 1.0],            # a feather, under the horseshoe
 	"hippocampus": [Vector3(1.60, 0.37, -3.46), Vector3(0, 14, 0), 0.62],  # a conch, on the sill
 	"unicorn": [Vector3(1.92, 1.22, -3.47), Vector3.ZERO, 0.95],           # a string of coloured glass, in the window
@@ -158,7 +157,7 @@ func run_test() -> void:
 		get_viewport().get_texture().get_image().save_png("user://keepsake_%s.png" % n)
 	var wait := func(sec: float) -> void: await get_tree().create_timer(sec).timeout
 	await wait.call(1.0)
-	check.call(up.call().is_empty() and rack.hung.is_empty() and not rack.boards[0].visible, "a new barn has nothing extra on the wall")
+	check.call(up.call().is_empty() and rack.hung.is_empty() and not rack.board.visible, "a new barn has nothing extra on the wall")
 	var no: int = barn.hoof_no
 	barn.finish_hoof()
 	check.call(up.call().is_empty(), "nothing the instant you're paid")
@@ -177,7 +176,7 @@ func run_test() -> void:
 	check.call(rack.hung.is_empty(), "nothing goes up while the tool shed is open")
 	Game.close_tool_shed()
 	await wait.call(0.8)
-	check.call(rack.hung.keys() == ["1 pick 0", "1 pick 1", "1 hammer 0"] and rack.boards[0].visible and not rack.boards[1].visible, "the three tools you replaced are on the board")
+	check.call(rack.hung.keys() == ["1 pick 0", "1 pick 1", "1 hammer 0"] and rack.board.visible, "the three tools you replaced are on the board")
 	await shot.call("tools")
 	# click the loop knife: you have it, and the hoof knife hangs up instead
 	while barn.hoof_moving > 0 or barn.done: await wait.call(0.1)
@@ -231,31 +230,30 @@ func run_test() -> void:
 	barn._start_phase(phase_now)
 	Game.autosave(); Game.load_game(); refresh()
 	check.call(Game.tools.pick == 1 and Game.owned("pick") == 2, "the save remembers both")
-	# the tool shed starts over on day 4: the best three move under the window
+	# the tool shed starts over on day 4, and the old ones come down
 	Game.day = 3; Game.start_day()
 	await wait.call(0.2)
-	check.call(Game.old_best == {1: {"pick": 2, "trim": 0, "hammer": 1}}, "the game remembers what you had")
-	check.call(rack.hung.keys() == ["1 pick 2", "1 trim 0", "1 hammer 1"] and not rack.boards[0].visible and rack.boards[1].visible, "day 4: the best three are the favourites")
+	check.call(rack.hung.is_empty() and not rack.board.visible, "day 4: the old shed's tools are gone")
 	check.call(Game.owned("pick") == 0, "... and today's shed starts at the bottom")
 	# saved and loaded
 	Game.autosave(); Game.reset_run()
-	check.call(Game.old_best.is_empty() and not has("pony"), "a new run starts bare")
+	check.call(not has("pony"), "a new run starts bare")
 	Game.load_game(); refresh()
-	check.call(Game.old_best == {1: {"pick": 2, "trim": 0, "hammer": 1}} and up.call() == ["pony"] and rack.hung.size() == 3, "it all comes back from the save")
+	check.call(up.call() == ["pony"] and rack.hung.is_empty(), "it all comes back from the save")
 	# everything there is, on its own spot, with no more tools than pegs
 	for a in Game.ANIMALS: check.call(PLACES.has(a.id), "%s has a keepsake" % a.breed)
 	for d in [2, 3, 4, 5]:
 		Game.day = d
 		for k in Game.tools: Game.tools[k] = Game.TOOLS[k].tiers.size() - 1
 		refresh()
-		var today: Array = rack.hung.keys().filter(func(k): return rack.hung[k].rail == 0)
+		var today: Array = rack.hung.keys()
 		var sizes: Array = rack.hung.values().map(func(h): return snappedf(h.node.scale.x, 0.01))
 		today.sort_custom(func(a, b): return rack.hung[a].at.x < rack.hung[b].at.x)
 		var last := -INF; var apart := true
 		for k in today:
 			var r: Rect2 = rack.screen_box(k)
 			apart = apart and r.position.x > last - 1.0; last = r.end.x
-		check.call(today.size() == 7 + int(d == 4) and sizes.min() > 0.75 and apart, "day %d: %d old tools side by side, sizes %s" % [d, today.size(), sizes])
+		check.call(today.size() == 7 + int(d == 4) and sizes.min() > 0.55 and apart and rack.screen_box(today[0]).position.x >= 0.0, "day %d: %d old tools side by side, all on the screen, sizes %s" % [d, today.size(), sizes])
 		await wait.call(0.3)
 		await shot.call("rack_day%d" % d)
 	print("KEEPSAKE TEST: %d failed" % bad[0])

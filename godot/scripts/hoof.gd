@@ -1313,14 +1313,22 @@ func tap_at(ci: float, cj: float) -> Dictionary:
 	if out.hit: _dirty = true
 	return out
 
+## The middle of a claw, in grid points
+func _claw_mid(claw: Dictionary) -> Vector2:
+	return Vector2((claw.c.x - 30.0) / 240.0, (claw.c.y - 28.0) / 246.0) * (N - 1)
+
+## Which claw this grid point is on (or nearest to)
+func claw_at(at: Vector2) -> Dictionary:
+	var best: Dictionary = claws[0]
+	for c in claws:
+		if _claw_mid(c).distance_to(at) < _claw_mid(best).distance_to(at): best = c
+	return best
+
 ## The animal was hurt here: a raw scrape. It runs in from the wall if it has to, so there's always a part of
 ## it that the shoe won't cover.
 func add_wound(ci: float, cj: float) -> void:
 	var from := Vector2(ci, cj)
-	var mid := Vector2.INF                 # the middle of the claw it's on
-	for c in claws:
-		var m := Vector2((c.c.x - 30.0) / 240.0, (c.c.y - 28.0) / 246.0) * (N - 1)
-		if m.distance_to(from) < mid.distance_to(from): mid = m
+	var mid := _claw_mid(claw_at(from))
 	var to := from
 	for n in 60:
 		var k := roundi(to.y) * N + roundi(to.x)
