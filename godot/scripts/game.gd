@@ -66,7 +66,8 @@ var mix := {"swirl": 0, "crunch": 0, "special": 0}
 var mix_points := 0
 var pint_day := 0
 # tool tier owned in each line (index into TOOLS[line].tiers), bought in the tool shed
-var tools := {"pick": 0, "trim": 0, "hammer": 0}
+var tools := {"pick": 0, "trim": 0, "hammer": 0}      # the tier in your hand, by line
+var best_tools := {}           # ... and the best you own, once you've swapped back to an old one (barn/tool_rack.gd)
 var old_best := {}             # act -> the tools you had when its shed closed (barn/keepsakes.gd hangs them up)
 
 # ---------- the rules ----------
@@ -201,9 +202,21 @@ func pick_next_animal() -> int:
 # the order the tool shed lists them (no Hoof care line: the crunch mix-in took it over)
 const TOOL_LINES := ["pick", "trim", "hammer"]
 
-## The tier you own in a tool line, e.g. tool_tier("pick").r
+## The tier you're using in a tool line, e.g. tool_tier("pick").r
 func tool_tier(line: String) -> Dictionary:
 	return TOOLS[line].tiers[tools[line]]
+
+## The best tier you own in a line: what the tool shed goes by. You may be using an older one.
+func owned(line: String) -> int:
+	return maxi(int(tools[line]), int(best_tools.get(line, 0)))
+
+## Swap to another tool you own (Liam, Dec 30: click an old one on the wall)
+func take_tool(line: String, tier: int) -> void:
+	if tier < 0 or tier > owned(line): return
+	best_tools[line] = owned(line)
+	tools[line] = tier
+	tools_changed.emit()
+	changed.emit()
 
 
 # ---------- Old Hollis ----------
@@ -521,8 +534,11 @@ func start_day() -> void:
 	var was := act()
 	day += 1
 	if act() != was:                    # a new act: its tool shed starts over at the bottom (Liam, Dec 5)
-		old_best[was] = tools.duplicate()
-		for k in tools: tools[k] = 0
+		old_best[was] = {}
+		for k in tools:
+			old_best[was][k] = owned(k)
+			tools[k] = 0
+		best_tools = {}
 		tools_changed.emit()
 	finds_today.clear(); today = 0; hooves = 0; _lessons.clear()
 	changed.emit()
@@ -565,6 +581,7 @@ func reset_run() -> void:
 	talk_day = 0; talking = false
 	brand = "Prairie Creamery"
 	for k in tools: tools[k] = 0
+	best_tools = {}
 	old_best = {}
 	for k in mix: mix[k] = 0
 	mix_points = 0; pint_day = 0
@@ -594,7 +611,7 @@ func close_tool_shed() -> void:
 ## The next tier you could buy in a line, or {} when it's fully upgraded
 func next_tool(line: String) -> Dictionary:
 	var tiers: Array = TOOLS[line].tiers
-	return tiers[tools[line] + 1] if tools[line] + 1 < tiers.size() else {}
+	return tiers[owned(line) + 1] if owned(line) + 1 < tiers.size() else {}
 
 ## True when there's a tool in the shed you could buy right now (the dot on the Tool shed button)
 func can_buy_tool() -> bool:
@@ -608,7 +625,7 @@ func buy_tool(line: String) -> bool:
 	var nxt := next_tool(line)
 	if nxt.is_empty() or coins < nxt.price: return false
 	coins -= nxt.price
-	tools[line] += 1
+	tools[line] = owned(line) + 1
 	Sfx.play("coin")
 	if shed_lesson():                   # that was his lesson: the button stops glowing
 		taught["shed"] = true
@@ -635,7 +652,7 @@ func autosave() -> void:
 	if viewing or practice: return
 	var data := {
 		"version": SAVE_VERSION, "day": day, "coins": coins, "today": today, "hooves": hooves, "brand": brand, "flavor": flavor,
-		"animal": animal().id, "tools": tools, "old_best": old_best,
+		"animal": animal().id, "tools": tools, "best_tools": best_tools, "old_best": old_best,
 		"mix": mix, "mix_points": mix_points, "pint_day": pint_day,
 		"taught": taught, "hooves_total": hooves_total, "animals_met": animals_met, "finds_found": finds_found,
 	}
@@ -671,6 +688,8 @@ func load_game() -> bool:
 	brand = str(d.brand); flavor = int(d.get("flavor", 0))
 	horse = animal_index(str(d.get("animal", "")), int(d.get("horse", 0)))
 	for k in tools: tools[k] = clampi(int(d.tools.get(k, 0)), 0, TOOLS[k].tiers.size() - 1)
+	var most: Dictionary = d.get("best_tools", {})
+	for k in most: best_tools[k] = clampi(int(most[k]), 0, TOOLS[k].tiers.size() - 1)
 	var best: Dictionary = d.get("old_best", {})
 	for a in best:
 		old_best[int(a)] = {}

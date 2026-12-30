@@ -252,7 +252,7 @@ func finish_hoof() -> void:
 	Game.changed.emit()
 	later(0.5, keepsakes.hoof_done)      # a new animal's thank-you turns up on the wall
 	Game.autosave()           # saves after every hoof, so quitting mid-day loses nothing (Dec 5)
-	later(1.3 if hoof.hurt == 0 else 1.9, func():       # (a moment longer to read what the medicine cost)
+	later(1.3 if hoof.hurt == 0 else 1.5, func():       # (a moment longer to read what the medicine cost; it was 1.9, a bit long: Liam, Dec 30)
 		if Game.golden_found: return       # the golden nail's moment has taken over
 		if Game.home_time(): _off_home()
 		else: next_hoof())
@@ -363,6 +363,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton or e is InputEventMouseMotion): return
 	mouse_at = e.position
 	if carrots.on_input(e): return           # a carrot from the pail, for whoever's hoof this is
+	if keepsakes.rack.on_input(e): return    # an old tool on the wall, to swap to
 	if tweezers.on_input(e): return          # the tweezers have it (full game)
 	if phase != "pick":
 		phases[phase].on_input(e)
@@ -391,6 +392,7 @@ func _unhandled_input(e: InputEvent) -> void:
 ## Without this the barn thought you were still scraping, and the tweezers never came out (Dec 26).
 func _drop_all() -> void:
 	down = false
+	keepsakes.rack.held = false
 	last_uv = null
 	for ph in phases.values(): if "down" in ph: ph.down = false
 	if tweezers.grip != null: tweezers._let_go()

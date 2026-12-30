@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1ek0fu35x484"
-path.s3tc="res://.godot/imported/med_wrap_med_wrap_paint.png-df4947c0f5968a0d2b020978feff5ab9.s3tc.ctex"
+path="res://.godot/imported/med_wrap_med_wrap_paint.png-df4947c0f5968a0d2b020978feff5ab9.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "82d6a75ef97bdb6f91e0ab638362ef6c"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/med_wrap_med_wrap_paint.png"
-dest_files=["res://.godot/imported/med_wrap_med_wrap_paint.png-df4947c0f5968a0d2b020978feff5ab9.s3tc.ctex"]
+dest_files=["res://.godot/imported/med_wrap_med_wrap_paint.png-df4947c0f5968a0d2b020978feff5ab9.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

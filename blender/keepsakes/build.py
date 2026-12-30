@@ -3,7 +3,7 @@ small touches of the season).
 
   ONLY=keepsakes Blender -b --factory-startup --python-exit-code 1 --python blender/keepsakes/build.py     (or seasons)
 
-Writes godot/models/keepsakes.glb (one part for each animal, named by its id in data/full.gd, and the two peg rails)
+Writes godot/models/keepsakes.glb (one part for each animal, named by its id in data/full.gd, the two boards for old tools, and the hooks they hang on)
 and barn_seasons.glb. Sizes in the barn's cm (100 = 1 unit in the game). Everything faces -Y (toward you) with its
 origin where it hangs from, or where it stands. barn/keepsakes.gd puts them in their places.
 """
@@ -57,7 +57,7 @@ gold = pm("gold", 2, .5, light=.3); brass = pm("brass", 2, .5); wood = pm("wood"
 dark = pm("wood_dark", 4, .5); cream = pm("cream", 3, .58); red = pm("red", 3, .5); blue = pm("denim", 3, .5, ramp_colors=["#141a44", "#1f3478", "#2f57ae", "#4a82d2", "#7fb2ea", "#c6e2f8"], kind="cloth")
 green = pm("green", 3, .52); steel = pm("steel", 3, .43); leather = pm("leather", 2, .5); rope = pm("rope", 1.2, .55); straw = pm("straw", 4, .56, kind="cloth")
 white = pm("marble", 3, .66, kind="plain"); bone = pm("horn", 5, .66); bronze = pm("bronze", 3, .52)
-iron = pm("iron", 1.5, .5); worn = pm("rust", 3, .5, light=.34)
+iron = pm("iron", 1.5, .5); hook_iron = pm("black", 1.4, .5, light=.4); tip_red = pm("red", 1.4, .56); worn = pm("rust", 3, .5, light=.34)
 
 
 def quarter():
@@ -298,13 +298,34 @@ def minotaur():
     return o
 
 
-def rail(n, step):
-    """a peg rail for old tools: a board with n pegs"""
-    w = n * step + 3
-    o = [P.box("board", (w, 2.2, 7), wood, (0, -1.1, 0), bevel=.7)]
-    for i in range(n): o.append(P.lathe("peg", [(-8, .5), (-7.6, 1.5), (-6.4, 1.6), (-5.6, 1.0), (0, 1.1)], woodz, 6, "Y", ((i - (n - 1) / 2) * step, 0, 0)))
-    for t in (-1, 1): o.append(P.lathe("screw", [(-2.8, .2), (-2.6, .9), (-2, .9)], iron, 6, "Y", (t * (w / 2 - 1.6), 0, 1.8)))
+# What the old tools hang on (Liam, Dec 30, from the photos in ref/: "they need to be hanging somehow"): a wood board, and
+# iron hooks the game puts wherever each tool needs one. Each hook's origin is on the board's front, where the tool rests.
+
+def board(w, arms=0):
+    """a plank w cm wide, its front at y = -2.4. arms: how far back it reaches to the wall behind it"""
+    o = [P.box("board", (w, 2.4, 9), wood, (0, -1.2, 0), bevel=.8)]
+    for t in (-1, 1):
+        for z in (-2.3, 2.3): o.append(P.lathe("bolt", [(-3.1, .3), (-2.9, 1.0), (-2.3, 1.0)], iron, 6, "Y", (t * (w / 2 - 3), 0, z)))
+        if arms: o.append(P.box("arm", (5, arms, 6), dark, (t * (w / 2 - 9), arms / 2, 0), bevel=.6))
     return o
+
+
+def prong(x):
+    """one iron arm: out from the board and up at the end, with a rounded rubber tip"""
+    return [P.sweep("prong", [(x, 0, -.7), (x, -4, -.8), (x, -8.2, -.6), (x, -9.8, .5), (x, -10.3, 2.3)], (.72, .72), hook_iron, 7, up=(1, 0, 0)), ball("tip", (x, -10.35, 2.7), 1.0, tip_red, 8)]
+
+
+def plate(w): return [P.box("plate", (w, .8, 6.4), hook_iron, (0, -.4, -1.2), bevel=.3)] + [P.lathe("rivet", [(-1.4, .2), (-1.2, .6), (-.8, .6)], steel, 6, "Y", (0, 0, z)) for z in (1.2, -3.5)]
+
+
+def fork(): return plate(7.6) + prong(-3.0) + prong(3.0)
+def hook(): return plate(3.4) + prong(0)
+
+
+def loop():
+    """a leather loop: over a hook at the origin, round the end of a handle 5 cm below"""
+    pts = [(-.5, 0, -5.4), (-1.5, 0, -3.2), (-1.25, 0, -.4), (0, 0, .9), (1.25, 0, -.4), (1.5, 0, -3.2), (.5, 0, -5.4)]
+    return [P.sweep("thong", pts, (.42, .7), leather, 5, up=(0, 1, 0)), P.lathe("tie", [(-7.2, 1.75), (-7.0, 2.1), (-5.6, 2.1), (-5.4, 1.75)], leather, 9, "Z", caps=("flat", "flat"))]
 
 
 # ---------------------------------------------------------------- the seasons
@@ -374,7 +395,7 @@ def ivy():
 
 if ONLY == "keepsakes":
     todo = {f.__name__: f for f in (quarter, pony, clyde, donkey, goat, cow, ox, reindeer, bison, buffalo, moose, centaur, satyr, pegasus, hippocampus, unicorn, minotaur)}
-    obs = [P.join(n, f()) for n, f in todo.items()] + [P.join("rail_tools", rail(8, 13.4)), P.join("rail_best", rail(6, 14.6))]
+    obs = [P.join(n, f()) for n, f in todo.items()] + [P.join("rail_tools", board(130, 38)), P.join("rail_best", board(92)), P.join("fork", fork()), P.join("hook", hook()), P.join("loop", loop())]
 else:
     obs = [P.join(f.__name__, f()) for f in (flowers, pumpkin, icicles, drift, ivy)]
 P.report(obs)

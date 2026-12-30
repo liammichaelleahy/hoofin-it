@@ -2,8 +2,7 @@ extends Node3D
 ## The barn fills up as you play (Liam, Dec 27: "each time you discover a new animal you get something new that hangs
 ## in the back", "the old tools hanging up", and a little of the season).
 ## - A keepsake from each kind of animal, once you've finished its first hoof (PLACES says where each one goes).
-## - Every tool you replace goes up on the peg rail under the shelf. When the tool shed starts over, that shed's old
-##   tools come down and the best three you had go up on the favourites' rail under the window.
+## - Every tool you replace goes up on the board by the anvil, where you can swap back to it (tool_rack.gd).
 ## - A small touch of the season each day (_season), only round the edges, so the wall stays dark behind the hoof.
 ## Which things, and where, are Claude's stand-ins. Models: blender/keepsakes/build.py.
 ##
@@ -11,8 +10,7 @@ extends Node3D
 ## remembers the last ones of each shed). The scene viewer shows everything up to the day it's on.
 
 const Pix := preload("res://scripts/look/pix.gd")
-const Tools := preload("res://scripts/shoes/tools.gd")
-const Picks := preload("res://scripts/barn/picks.gd")
+const ToolRack := preload("res://scripts/barn/tool_rack.gd")
 
 const POST := -3.185               # the front of the posts
 const WALL := -3.585               # the back wall
@@ -25,29 +23,20 @@ const PLACES := {
 	"goat": [Vector3(1.37, 0.37, -3.46), Vector3(0, -10, 0), 0.95],        # a chewed tin of daisies, on the sill
 	"cow": [Vector3(-1.30, 1.36, -3.06), Vector3(0, 12, 3), 0.95],         # a cowbell, on the beam
 	"ox": [Vector3(1.80, 1.36, -3.40), Vector3.ZERO, 0.84],                # a yoke, over the window
-	"reindeer": [Vector3(2.32, 0.62, POST), Vector3.ZERO, 0.95],           # sleigh bells, on the right post
+	"reindeer": [Vector3(2.32, 0.84, POST), Vector3.ZERO, 0.95],           # sleigh bells, on the right post
 	"bison": [Vector3(-2.27, -0.02, -2.235), Vector3(0, -5, 0), 0.95],      # a blanket, over the hay
 	"buffalo": [Vector3(-0.98, 1.36, -3.06), Vector3(0, 10, 0), 0.8],      # a paper lantern, on the beam
 	"moose": [Vector3(0.97, 1.06, -3.50), Vector3.ZERO, 0.72],             # antlers, between the leg and the window
 	"centaur": [Vector3(2.02, -1.05, -2.98), Vector3(0, -14, 0), 0.95],    # a shield, against the right post
-	"satyr": [Vector3(2.32, 0.03, POST), Vector3.ZERO, 0.9],               # reed pipes, on the right post
+	"satyr": [Vector3(2.32, -0.30, POST), Vector3.ZERO, 0.9],              # reed pipes, on the right post under the tools
 	"pegasus": [Vector3(-1.62, 0.46, WALL + 0.08), Vector3.ZERO, 1.0],            # a feather, under the horseshoe
 	"hippocampus": [Vector3(1.60, 0.37, -3.46), Vector3(0, 14, 0), 0.62],  # a conch, on the sill
 	"unicorn": [Vector3(1.92, 1.22, -3.47), Vector3.ZERO, 0.95],           # a string of coloured glass, in the window
 	"minotaur": [Vector3(-1.98, -0.03, -2.50), Vector3(0, -8, 0), 0.8],    # the maze's ball of thread, on the hay
 }
-const RAIL := Vector3(-3.07, 0.38, WALL)          # the rail for the tools you've replaced: 8 pegs
-const PEGS := 8
-const PEG_STEP := 0.134
-const BEST_RAIL := Vector3(1.70, 0.13, WALL)      # ... and for your favourites from the last sheds: 6
-const BEST_STEP := 0.146
-const CLEAR := 0.045               # the backs of the tools hang this far off the wall, in front of the rail's board (Liam, Dec 29)
-const LINES := ["pick", "trim", "hammer"]
-
 var barn: Node3D
 var things := {}                   # animal id -> its keepsake, all of them, shown or not
-var rails := []                    # [the rail for replaced tools, the favourites' rail]
-var hung := {}                     # "act line tier" -> the tool on its peg
+var rack: Node3D                   # your old tools (tool_rack.gd)
 var season_day := 0
 var season: Node3D
 var _late := false                 # tools changed while the shed was open: they go up when it shuts
@@ -63,12 +52,10 @@ func _ready() -> void:
 		_put(n, PLACES[id])
 		n.visible = false
 		things[id] = n
-	for r in [["rail_tools", RAIL], ["rail_best", BEST_RAIL]]:
-		var n: Node3D = all.get_node(r[0])
-		n.get_parent().remove_child(n)
-		add_child(n)
-		n.position = r[1]
-		rails.append(n)
+	rack = ToolRack.new()
+	rack.barn = barn
+	rack.setup(all)
+	add_child(rack)
 	all.free()
 	Game.tools_changed.connect(_tools_changed)
 	Game.tool_shed_toggled.connect(func(open): if not open and _late: _late = false; refresh(true))
@@ -94,52 +81,14 @@ static func has(id: String) -> bool:
 		return false
 	return Game.animals_met.get(Game.ANIMALS[Game.animal_index(id)].breed, 0) >= 1
 
-## The old tools that belong on the wall now: [[act, line, tier, rail (0 or 1)], ...]
-static func old_tools() -> Array:
-	var out := []
-	var act := Game.act()
-	for line in LINES:
-		for t in int(Game.tools[line]): out.append([act, line, t, 0])
-	for a in range(1, act):
-		var best: Dictionary = Game.old_best.get(a, {})
-		for line in LINES:
-			if Game.viewing or "--full-barn" in OS.get_cmdline_user_args(): out.append([a, line, _shed(a)[line].tiers.size() - 1, 1])
-			elif best.has(line): out.append([a, line, int(best[line]), 1])
-	return out
-
-static func _shed(act: int) -> Dictionary:
-	return [Game.rules.TOOLS, Game.rules.TOOLS_ACT2, Game.rules.TOOLS_ACT3][act - 1]
-
 ## Put up what should be up. show: anything new arrives with a little sparkle.
 func refresh(show := false) -> void:
 	for id in things:
 		var want := has(id)
 		if want and not things[id].visible and show: _arrive(things[id], PLACES[id][2])
 		things[id].visible = want
-	var want := {}
-	var small := {}                # the ones on the crowded rail
-	var at := [0, 0]
-	for t in old_tools():
-		var key := "%d %s %d" % [t[0], t[1], t[2]]
-		var rail: int = t[3]
-		if rail == 0: small[key] = true
-		var n: int = at[rail]; at[rail] += 1
-		var x := (n - (PEGS - 1) / 2.0) * PEG_STEP if rail == 0 else (n - 2.5) * BEST_STEP
-		want[key] = (RAIL if rail == 0 else BEST_RAIL) + Vector3(x, 0, CLEAR)
-	for key in hung.keys():
-		if not want.has(key):
-			hung[key].queue_free()
-			hung.erase(key)
-	for key in want:
-		var fresh: bool = not hung.has(key)
-		if fresh:
-			var k: PackedStringArray = key.split(" ")
-			hung[key] = _hang(int(k[0]), k[1], int(k[2]), Vector2(0.125, 0.31) if key in small else Vector2(0.165, 0.38))
-			add_child(hung[key])
-		hung[key].position = want[key]
-		if fresh and show: _arrive(hung[key], 1.0)
-	rails[0].visible = at[0] > 0
-	rails[1].visible = at[1] > 0
+	for key in rack.refresh():
+		if show: _arrive(rack.hung[key].node, rack.hung[key].node.scale.x)
 	_season()
 
 ## Your first hoof of this animal is done: its keepsake turns up (barn.gd, a moment after you're paid)
@@ -157,39 +106,6 @@ func _arrive(n: Node3D, size: float) -> void:
 	var at := n.global_position + Vector3(0, -0.12, 0.12)
 	for i in 3: get_tree().create_timer(0.12 + 0.14 * i).timeout.connect(func():
 		if is_instance_valid(barn) and barn.magic: barn.magic.glitter(at, Color("ffe07a"), 5, 0.16))
-
-
-# ---------- the old tools ----------
-
-static func _file(act: int, line: String, tier: int) -> String:
-	match line:
-		"pick": return [Picks.PICKS, Picks.PICKS_ACT2, Picks.PICKS_ACT3][act - 1][tier].file
-		"trim": return [Tools.NIPPERS, Tools.RASPS, Tools.ELECTRICS][tier][act - 1].file
-	return Tools.HAMMERS[act - 1][tier].file
-
-## A tool hung from its peg: long side up and down, its working end at the bottom, its flat side to the wall
-func _hang(act: int, line: String, tier: int, most: Vector2) -> Node3D:
-	var g := Node3D.new()
-	var n: Node3D = load(_file(act, line, tier)).instantiate()
-	var box := AABB(); var first := true
-	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		var t := Transform3D(); var p: Node = mi
-		while p != n: t = p.transform * t; p = p.get_parent()
-		var b: AABB = t * mi.mesh.get_aabb()
-		box = b if first else box.merge(b); first = false
-	var s := box.size
-	var up := s.max_axis_index(); var thin := s.min_axis_index(); var side := 3 - up - thin
-	var ax := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-	ax[up] = Vector3.UP; ax[thin] = Vector3.BACK; ax[side] = Vector3.RIGHT
-	var b := Basis(ax[0], ax[1], ax[2])
-	if b.determinant() < 0: b = Basis(Vector3.RIGHT if side != 0 else Vector3.LEFT, 0) * Basis(ax[0] * (-1 if side == 0 else 1), ax[1] * (-1 if side == 1 else 1), ax[2] * (-1 if side == 2 else 1))
-	if up == 2: b = Basis(Vector3.BACK, PI) * b
-	var size := minf(most.y / s[up], most.x / s[side])
-	Pix.paint_model(n, snappedf(0.95 * size, 0.05), {"dither": 0.42, "spec": 0.3, "levels": 12.0})
-	n.transform = Transform3D(b.scaled(Vector3.ONE * size), -(b * box.get_center()) * size - Vector3(0, s[up] * size * 0.5 - 0.03, -s[thin] * size * 0.5))
-	g.add_child(n)
-	g.rotation.z = 0.05 * sin(tier * 9.0 + act * 4.0 + LINES.find(line) * 2.0)
-	return g
 
 
 # ---------- the season ----------
@@ -242,7 +158,7 @@ func run_test() -> void:
 		get_viewport().get_texture().get_image().save_png("user://keepsake_%s.png" % n)
 	var wait := func(sec: float) -> void: await get_tree().create_timer(sec).timeout
 	await wait.call(1.0)
-	check.call(up.call().is_empty() and hung.is_empty() and not rails[0].visible, "a new barn has nothing extra on the wall")
+	check.call(up.call().is_empty() and rack.hung.is_empty() and not rack.boards[0].visible, "a new barn has nothing extra on the wall")
 	var no: int = barn.hoof_no
 	barn.finish_hoof()
 	check.call(up.call().is_empty(), "nothing the instant you're paid")
@@ -258,27 +174,89 @@ func run_test() -> void:
 	# tools: up when the shed shuts, one for each you replace
 	Game.coins = 100000
 	Game.open_tool_shed(); Game.buy_tool("pick"); Game.buy_tool("pick"); Game.buy_tool("hammer")
-	check.call(hung.is_empty(), "nothing goes up while the tool shed is open")
+	check.call(rack.hung.is_empty(), "nothing goes up while the tool shed is open")
 	Game.close_tool_shed()
 	await wait.call(0.8)
-	check.call(hung.keys() == ["1 pick 0", "1 pick 1", "1 hammer 0"] and rails[0].visible and not rails[1].visible, "the three tools you replaced are on the rail")
+	check.call(rack.hung.keys() == ["1 pick 0", "1 pick 1", "1 hammer 0"] and rack.boards[0].visible and not rack.boards[1].visible, "the three tools you replaced are on the board")
 	await shot.call("tools")
+	# click the loop knife: you have it, and the hoof knife hangs up instead
+	while barn.hoof_moving > 0 or barn.done: await wait.call(0.1)
+	var mouse := func(at: Vector2, press := false) -> void:
+		var e: InputEvent = InputEventMouseButton.new() if press else InputEventMouseMotion.new()
+		if press: e.button_index = MOUSE_BUTTON_LEFT; e.pressed = true
+		e.position = at
+		barn._unhandled_input(e)
+	var knife: Vector2 = rack.screen_box("1 pick 1").get_center()
+	var coins: float = Game.coins
+	mouse.call(knife); check.call(rack.over == "1 pick 1", "the loop knife notices the mouse")
+	await wait.call(0.3); await shot.call("tools_over")
+	mouse.call(knife, true)
+	await wait.call(0.7)
+	check.call(Game.tools.pick == 1 and Game.owned("pick") == 2 and Game.tool_tier("pick").name == "Loop knife", "a click puts it in your hand")
+	check.call(rack.hung.has("1 pick 0") and rack.hung.has("1 pick 2") and not rack.hung.has("1 pick 1"), "the hoof knife hangs in its place")
+	check.call(barn.pick_tier == 1 and Game.next_tool("pick").name == "Hoof grinder" and Game.coins == coins, "the tool shed still sells the next one up, and swapping is free")
+	mouse.call(get_viewport().get_visible_rect().size * 0.5)
+	check.call(rack.over == "", "off the rack, it lets go")
+	await shot.call("tools_swapped")
+	# dragging across the board does nothing, and letting go there still reaches the tool in your hand
+	var let_go := func(at: Vector2) -> void:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT; e.pressed = false; e.position = at
+		barn._unhandled_input(e)
+	var hoof_knife: Vector2 = rack.screen_box("1 pick 2").get_center()
+	mouse.call(get_viewport().get_visible_rect().size * 0.5, true)
+	mouse.call(hoof_knife)
+	check.call(rack.over == "" and rack.held, "dragging across the board does nothing")
+	let_go.call(hoof_knife)
+	check.call(not rack.held and Game.tools.pick == 1, "letting go over it doesn't swap")
+	# halfway through trimming and nailing
+	var tools_now: Dictionary = Game.tools.duplicate(); var phase_now: String = barn.phase
+	Game.tools.trim = 2; Game.tools.hammer = 2; refresh()
+	barn._start_phase("trim")
+	await wait.call(0.2)
+	var rasp_at: Vector2 = rack.screen_box("1 trim 1").get_center()
+	mouse.call(rasp_at); mouse.call(rasp_at, true); let_go.call(rasp_at)
+	await wait.call(0.2)
+	var tr: Node3D = barn.phases.trim
+	mouse.call(get_viewport().get_visible_rect().size * 0.5)
+	check.call(Game.tools.trim == 1 and tr.tool() == tr.rasp and tr.rasp.visible and not tr.electric.visible and not tr.down and rack.hung.has("1 trim 2"), "trimming: the rasp takes over from the electric trimmer")
+	barn._start_phase("shoeOn")
+	await wait.call(1.0)
+	var on: Node3D = barn.phases.shoeOn
+	Game.take_tool("hammer", 0)
+	on._drive(on.spots[0], 3); on._drive(on.spots[0], 3)
+	Game.take_tool("hammer", 2)
+	check.call(on._drive(on.spots[0], 1) == 0.0 and on.spots[0].done, "nailing: swapping to a stronger hammer finishes the nail")
+	Game.tools = tools_now; Game.best_tools = {"pick": 2}; refresh()
+	barn._start_phase(phase_now)
+	Game.autosave(); Game.load_game(); refresh()
+	check.call(Game.tools.pick == 1 and Game.owned("pick") == 2, "the save remembers both")
 	# the tool shed starts over on day 4: the best three move under the window
 	Game.day = 3; Game.start_day()
 	await wait.call(0.2)
 	check.call(Game.old_best == {1: {"pick": 2, "trim": 0, "hammer": 1}}, "the game remembers what you had")
-	check.call(hung.keys() == ["1 pick 2", "1 trim 0", "1 hammer 1"] and not rails[0].visible and rails[1].visible, "day 4: the best three are the favourites")
+	check.call(rack.hung.keys() == ["1 pick 2", "1 trim 0", "1 hammer 1"] and not rack.boards[0].visible and rack.boards[1].visible, "day 4: the best three are the favourites")
+	check.call(Game.owned("pick") == 0, "... and today's shed starts at the bottom")
 	# saved and loaded
 	Game.autosave(); Game.reset_run()
 	check.call(Game.old_best.is_empty() and not has("pony"), "a new run starts bare")
 	Game.load_game(); refresh()
-	check.call(Game.old_best == {1: {"pick": 2, "trim": 0, "hammer": 1}} and up.call() == ["pony"] and hung.size() == 3, "it all comes back from the save")
+	check.call(Game.old_best == {1: {"pick": 2, "trim": 0, "hammer": 1}} and up.call() == ["pony"] and rack.hung.size() == 3, "it all comes back from the save")
 	# everything there is, on its own spot, with no more tools than pegs
 	for a in Game.ANIMALS: check.call(PLACES.has(a.id), "%s has a keepsake" % a.breed)
 	for d in [2, 3, 4, 5]:
 		Game.day = d
 		for k in Game.tools: Game.tools[k] = Game.TOOLS[k].tiers.size() - 1
-		var n := old_tools().filter(func(t): return t[3] == 0).size()
-		check.call(n <= PEGS, "day %d: %d old tools, %d pegs" % [d, n, PEGS])
+		refresh()
+		var today: Array = rack.hung.keys().filter(func(k): return rack.hung[k].rail == 0)
+		var sizes: Array = rack.hung.values().map(func(h): return snappedf(h.node.scale.x, 0.01))
+		today.sort_custom(func(a, b): return rack.hung[a].at.x < rack.hung[b].at.x)
+		var last := -INF; var apart := true
+		for k in today:
+			var r: Rect2 = rack.screen_box(k)
+			apart = apart and r.position.x > last - 1.0; last = r.end.x
+		check.call(today.size() == 7 + int(d == 4) and sizes.min() > 0.75 and apart, "day %d: %d old tools side by side, sizes %s" % [d, today.size(), sizes])
+		await wait.call(0.3)
+		await shot.call("rack_day%d" % d)
 	print("KEEPSAKE TEST: %d failed" % bad[0])
 	get_tree().quit()

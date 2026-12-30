@@ -363,6 +363,9 @@ func go() -> void:
 	for a in Game.ANIMALS: Game.animals_met[a.breed] = 4       # met them all: no arrival badges
 	if not _steps().any(func(s): return s[0] == step): step = "muddy"
 	for k in tools: Game.tools[k] = tools[k]
+	Game.best_tools = {}
+	if place == "barn" and step == "wall":                     # every tool from this shed, to see them all hung up
+		for k in tools: Game.best_tools[k] = Game.TOOLS[k].tiers.size() - 1
 	for k in mix: Game.mix[k] = mix[k]
 	Game.mix_points = 0; Game.pint_day = 0
 	seed(SEED)
@@ -469,7 +472,7 @@ func _show_wall(b: Node) -> void:
 	b.keepsakes.refresh()
 	if wall != "all":
 		b.cam.fov = 23.0
-		b.cam_look = Vector3(-1.95 if wall == "left" else 1.75, 0.55, -3.4)      # (the barn points its camera here every frame)
+		b.cam_look = Vector3(-1.95 if wall == "left" else 2.0, 0.5 if wall == "left" else 0.42, -3.4)      # (the barn points its camera here every frame)
 
 ## All the mud, stones and finds off
 func _clean(b: Node) -> void:

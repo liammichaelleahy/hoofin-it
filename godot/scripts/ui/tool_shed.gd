@@ -180,13 +180,13 @@ func _price(line: String, nxt: Dictionary) -> Button:
 ## [tray: what you have] name, level pips  >  [tray: the next one] name, what it does  [price]
 func _painted_row(line: String) -> HBoxContainer:
 	var tiers: Array = Game.TOOLS[line].tiers
-	var lv: int = Game.tools[line]
+	var lv: int = Game.owned(line)                # the best you own, even if you're using an older one
 	var nxt: Dictionary = Game.next_tool(line)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	row.custom_minimum_size.y = 92
-	row.add_child(_tray(Game.tool_tier(line).name, "slot"))
-	var have := _words(Game.TOOLS[line].title, Game.tool_tier(line).name, 236)
+	row.add_child(_tray(tiers[lv].name, "slot"))
+	var have := _words(Game.TOOLS[line].title, tiers[lv].name, 236)
 	var pips := HBoxContainer.new()
 	pips.add_theme_constant_override("separation", 4)
 	var gap := Control.new()                 # air between a name's tails and the dots
@@ -249,7 +249,7 @@ func _tray(tool_name: String, piece: String) -> PanelContainer:
 # ---------- paper ----------
 
 func _paper_row(line: String) -> HBoxContainer:
-	var cur: Dictionary = Game.tool_tier(line)
+	var cur: Dictionary = Game.TOOLS[line].tiers[Game.owned(line)]
 	var nxt: Dictionary = Game.next_tool(line)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)

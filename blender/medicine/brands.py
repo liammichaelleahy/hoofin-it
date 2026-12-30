@@ -1,8 +1,8 @@
 """The label on the spray can and the powder tin: OLD NAG, a made-up brand (Liam's pick, Dec 29: Old Nag's name and horse in
 the feed-store red of another option, Walk It Off. All three options are in docs/ideas/medicine-brands.png).
 
-It's all flat ink wrapped round the can: no thickness, no small print. The band by the lid says what's inside: mint for the
-spray, cream for the powder. Each letter is a little grid: '#' is ink, and / \\ ` , are corners cut off it.
+It's all flat ink wrapped round the can: no thickness, no small print. The band by the lid is the horse's straw
+yellow on both cans. Each letter is a little grid: '#' is ink, and / \\ ` , are corners cut off it.
 To change a colour or size, look in `side` and `label` at the bottom.
 """
 import math
@@ -82,7 +82,7 @@ ENDS = {"spray": (-17.4, -4.4), "powder": (-11.2, -2.0)}         # the bottom an
 def side(which):
     """the can's own colours, in bands from the bottom up"""
     lo, hi = ENDS[which]
-    tell = _wall("mint", base=.5) if which == "spray" else _wall("cream", base=.56)     # what's inside
+    tell = _wall("straw", base=.5)                    # the horse's own yellow on both cans (Liam, Dec 30: not mint)
     return [(lo, lo + .9, _wall("black", base=.3, light=.2)), (lo + .9, hi - 1.0, _wall("feed_red")), (hi - 1.0, hi, tell)]
 
 

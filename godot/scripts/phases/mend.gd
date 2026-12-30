@@ -449,7 +449,7 @@ func _wrapped() -> void:
 	down = false
 	hide_tools()
 	var n: int = barn.hoof_no
-	barn.later(0.55, func():
+	barn.later(0.25, func():                         # (a short look at it; Liam, Dec 30: 0.55 felt long)
 		if n == barn.hoof_no and barn.phase == "mend" and not barn.done: barn.next_phase())
 
 

@@ -142,3 +142,8 @@ Every correction Liam gives goes here, so later models don't repeat it.
 - **No gold down the sides of the Silver rasp** (Dec 29): gold is fine, just not along the sides.
 - **Things that hang on a wall hang clear of it** (Dec 29): the old tools were sinking into the board behind them.
 - **Each animal has its own head** (Dec 29), and so do the centaur and satyr: never one horse's head recoloured.
+- **Hung things show what they hang from** (Dec 30, Liam): tools on the wall "look like they're just hanging but it isn't clear
+  how". Every one needs a hook, loop or peg you can see, and hangs the way it would for real (no nippers sticking out sideways).
+- **People and the minotaur at the carrot are a head and a normal neck** (Dec 30, Liam): no body showing, but not a long neck either
+  ("way too long/unnatural"); a big head, side on, coming in from the left.
+- **Clydesdales have a white face** (Dec 30, Liam). Look up what's typical of a breed before painting it.

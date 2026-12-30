@@ -180,7 +180,7 @@ func _drive(s: Dictionary, need: int) -> float:
 		s.hits = 0
 		s.shoe.add_child(s.nail)
 	s.hits += 1
-	var left := 1.0 - float(s.hits) / need
+	var left := maxf(0.0, 1.0 - float(s.hits) / need)      # (you can swap hammers halfway through a nail)
 	s.nail.position = s.p + Vector3(0, 0, 0.004 + 0.032 * left)
 	s.glow.material_override.albedo_color.a = 0.35 + 0.65 * left
 	if left <= 0:

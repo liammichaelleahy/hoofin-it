@@ -9,7 +9,7 @@ metadata={
 "vram_texture": true
 }
 generator_parameters={
-"md5": "cd0496bce4af83748c27822c8ba12201"
+"md5": "bb7e1dc4fe1a0b1e2510482c38e13d9c"
 }
 
 [deps]
@@ -19,7 +19,7 @@ dest_files=["res://.godot/imported/med_powder_med_powder_paint.png-292cae7b95e6f
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

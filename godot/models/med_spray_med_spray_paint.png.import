@@ -9,7 +9,7 @@ metadata={
 "vram_texture": true
 }
 generator_parameters={
-"md5": "f25a61779446cf29c9d23e6f3f58a478"
+"md5": "c7831753bfa45a4c3ecb4c9cb556ccf0"
 }
 
 [deps]
@@ -19,7 +19,7 @@ dest_files=["res://.godot/imported/med_spray_med_spray_paint.png-00885efadc4c0ee
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
