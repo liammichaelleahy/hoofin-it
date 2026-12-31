@@ -1,7 +1,10 @@
 """What fills the barn up as you play (Liam, Dec 27: a keepsake for each new animal, your old tools on the wall, and
 small touches of the season).
 
-  ONLY=keepsakes Blender -b --factory-startup --python-exit-code 1 --python blender/keepsakes/build.py     (or seasons, or options)
+  ONLY=keepsakes Blender -b --factory-startup --python-exit-code 1 --python blender/keepsakes/build.py     (or seasons)
+
+To try one out quickly (under a minute): ONLY=options TRY=goat,pony ... writes keepsake_options.glb, which isn't saved in git;
+barn/keepsakes.gd's --keepsake-options photographs it.
 
 Writes godot/models/keepsakes.glb (one part for each animal, named by its id in data/full.gd, the board for old tools, and the hooks they hang on)
 and barn_seasons.glb. Sizes in the barn's cm (100 = 1 unit in the game). Everything faces -Y (toward you) with its
@@ -74,25 +77,21 @@ def quarter():
 
 
 def pony():
-    """a child's crayon drawing of the pony, in a frame"""
-    paper = pm("cream", 9, .66, crease=0, edge=0); sky = pm("teal", 9, .8, kind="plain", crease=0, edge=0); tan = pm("leather_tan", 3, .55, crease=.1); grass = pm("green", 6, .7, crease=0)
-    o = [P.box("back", (36, 1.4, 28), paper, (0, -.7, -15))]
-    for z in (-1, -29): o.append(P.box("fr", (41, 3, 3.6), wood, (0, -1.5, z), bevel=.6))
-    for x in (-19, 19): o.append(P.box("frs", (3.6, 3, 31), woodz, (x, -1.5, -15), bevel=.6))
-    y = -1.7
-    o.append(P.prism("sky", [(-17, 0), (17, 0), (17, 5.4), (9, 4.2), (0, 5.8), (-9, 4.4), (-17, 5.6)], .3, sky, plane="XZ", at=(0, y, -8.6)))
-    o.append(P.prism("grass", [(-17, -4), (17, -4), (17, 0), (12, 1.4), (6, -.4), (0, 1.2), (-7, -.2), (-12, 1.3), (-17, 0)], .3, grass, plane="XZ", at=(0, y, -23)))
-    o.append(P.lathe("sun", [(-.4, .1), (-.3, 2.8), (.2, 2.8)], gold, 9, "Y", (12, y, -7)))
-    # the pony: a fat body, stick legs, a big smiling head
-    o.append(P.prism("body", [(-8, -3), (-9, 1), (-6, 3.4), (4, 3.2), (7, 1), (6, -3), (0, -3.8)], .5, tan, plane="XZ", at=(-1, y - .2, -16)))
-    for x in (-8, -4.6, 1.4, 4.8): o.append(P.box("leg", (1.7, .5, 6.6), tan, (x, y - .2, -21)))
-    o.append(P.prism("neck", [(1.6, 0), (5.8, -1), (9.6, 7), (6, 8.6)], .5, tan, plane="XZ", at=(-1, y - .25, -14)))
-    o.append(P.prism("head", [(4.6, 9.6), (7, 11), (13.4, 7.4), (13.6, 4.8), (10.6, 4.4), (5.6, 6)], .5, tan, plane="XZ", at=(-1, y - .3, -14)))
-    o.append(P.prism("mane", [(5.6, 11.8), (3.4, 8), (1.6, 2.6), (.2, 2.4), (.8, 6), (2.4, 10.4)], .6, dark, plane="XZ", at=(-1, y - .4, -14)))
-    o.append(P.prism("tail", [(-9, 2), (-12, 1), (-13.6, -5.6), (-11.4, -5), (-9.4, -1)], .5, dark, plane="XZ", at=(-1, y - .3, -15)))
-    o.append(P.box("eye", (1, .4, 1), dark, (7.4, y - .7, -6)))
-    o += [P.sweep("wire", [(-9, -.6, -1), (0, -.6, 6), (9, -.6, -1)], (.4, .4), iron, 4), P.lathe("nail", [(-2, 1.3), (-1, 1.4), (1, .6)], iron, 6, "Y", (0, 0, 6))]
-    return o
+    """a hobby horse (Liam picked it, Dec 30): a stuffed pony's head on a stick (stands on the stick's foot, leaning back)"""
+    felt = pm("leather_tan", 5, .56, kind="cloth"); yarn = pm("cream", 2.4, .6, kind="cloth")
+    o = [P.sweep("stick", [(0, 0, 0), (0, 0, 66)], (1.5, 1.5), woodz, 8), ball("foot", (0, 0, 1.2), 2.2, red, 8), P.sweep("bar", [(0, -7, 52), (0, 7, 52)], (1.1, 1.1), red, 7)]
+    head = [P.sweep("neck", [(0, 0, 60), (1, 0, 70), (0, 0, 80), (-4, 0, 88)], [(6, 4.6), (7.6, 5), (7.4, 4.8), (6.4, 4.4)], felt, 10, up=(0, 1, 0)),
+            P.sweep("face", [(3, 0, 88), (-6, 0, 87), (-14, 0, 81), (-20, 0, 76)], [(4.6, 4), (6.8, 4.8), (5, 4), (3.8, 3.4)], felt, 10, up=(0, 1, 0)), ball("nose", (-20.4, 0, 75.8), (4, 3.6, 3.8), pm("cream", 4, .62, kind="cloth"), 10),
+            P.sweep("collar", [(0, 0, 59), (0, 0, 62)], [(6.6, 5.2), (6.8, 5.3)], red, 10, up=(0, 1, 0))]
+    for t in (-1, 1):
+        head += [ball("eye", (-8.4, t * 4.6, 88), (1.3, .7, 1.5), dark, 8), P.sweep("ear", [(1, t * 2.6, 91), (1.6, t * 3.6, 95), (.6, t * 3.8, 99)], [(2.2, 1), (2, .9), (.3, .3)], felt, 6, up=(0, 1, 0)),
+                 P.sweep("rein", [(-15, t * 4.2, 82), (-6, t * 6, 72), (3, t * 6, 66), (8, t * 2, 62)], (.6, .4), red, 4)]
+    head += [P.loft("noseband", [P.ring((-15 + q, 0, 80.6 + q * .7), (1, 0, .62), 4.3, 5.3, 12, up=(0, 1, 0)) for q in (-.8, .8)], red)]
+    for i in range(9):
+        u = i / 8; x, z = 1 + 7 * min(1, u * 1.6), 95 - 30 * u
+        for t in (-1, 1): head.append(P.sweep("yarn", [(x - 2, 0, z), (x + 2.4, t * 1.6, z - .4), (x + 4.6, t * 2.6, z - 5)], [(1.5, 1.5), (1.5, 1.5), (.7, .7)], yarn, 5))
+    head.append(P.sweep("fore", [(1, 0, 95), (-4, -1.4, 94), (-7.4, -1.6, 90)], [(1.6, 1.6), (1.5, 1.5), (.5, .5)], yarn, 5))
+    return turned(o + head, (0, 7, 14))
 
 
 def shoe(r, wide, thick, m, holes, zz=0):
@@ -130,9 +129,9 @@ def donkey():
 
 
 def goat():
-    """an empty tin can, its lid peeled back, with a big bite out of the front (Liam, Dec 30: "try again", no daisies)"""
+    """an empty tin can, its lid peeled back, with a big bite out of the front (Liam, Dec 30: "try again", no daisies; no carrot on the label either)"""
     R, H, N = 9.0, 24.0, 96
-    tin = pm("steel", 3, .52, light=.34); inside = pm("steel", 3, .2, light=.1); lab = pm("red", 4, .54); cr = pm("cream", 4, .66); orange = pm("rust", 2, .6, kind="plain", ramp_colors=["#7a2a12", "#b8480f", "#e8701c", "#ff9434", "#ffb862", "#ffdca0"])
+    tin = pm("steel", 3, .52, light=.34); inside = pm("steel", 3, .2, light=.1); lab = pm("red", 4, .54); cr = pm("cream", 4, .66)
     def top(a):                                      # how high the tin still stands, all the way round: a goat's row of teeth took the rest
         u = R * ((a + math.pi / 2 - .22 + math.pi) % TAU - math.pi)
         if abs(u) >= 7.2: return H
@@ -162,11 +161,6 @@ def goat():
     pts = [((R - .4) * (1 if i % 2 else .9) * C(TAU * i / 32), (R - .4) * (1 if i % 2 else .9) * S(TAU * i / 32) + R - .4) for i in range(32)]
     lid = [P.prism("lid", pts, .5, tin, plane="XZ"), hoop("ridge", (0, -.4, R - .4), 5.4, 5.4, .4, tin, 20)]
     o += turned(lid, (-24, 0, 0), (0, R - .6, H - 1.2))
-    # a carrot on the label, left of the bite
-    A = -math.pi / 2 - .62
-    def on(u, z): a = A + u / R; return ((R + .75) * C(a), (R + .75) * S(a), z)
-    o.append(P.sweep("carrot", [on(1.4, 14.6), on(.6, 12.6), on(-.6, 10.4), on(-1.7, 8.4)], [(1.5, .3), (1.4, .3), (.9, .3), (.15, .2)], orange, 6, up=(C(A), S(A), 0)))
-    for q in (-.6, .9, 2.4): o.append(P.sweep("top", [on(1.4, 14.4), on(1.4 + q, 17)], [(.6, .25), (.25, .2)], green, 4, up=(C(A), S(A), 0)))
     return o
 
 
@@ -284,18 +278,44 @@ def pegasus():
 
 
 def hippocampus():
-    """a big pink conch"""
-    shell = P.paint("pink", kind="plain", size=5, base=.62, light=.28, grain=.24, scale=.6); inner = pm("pink", 3, .42, kind="plain")
-    pts, sz = [], []
-    for k in range(34):
-        t = k / 33; a = t * TAU * 3.1; r = 9 * (1 - t) ** 1.25
-        pts.append(Vector((-9 + 27 * t, r * .8 * C(a) , 8 + r * .8 * S(a) - t * 1.5))); sz.append((6.4 * (1 - t) ** .9 + .5,) * 2)
-    o = [P.sweep("whorl", pts, sz, shell, 8, up=(1, 0, 0))]
-    o.append(P.prism("lip", [(-15, 3), (-9, 0), (3, .6), (6, 5), (2, 11), (-8, 13), (-14, 10)], 3, shell, plane="XZ", at=(0, -7.4, 0), bevel=1.2))
-    o.append(P.prism("mouth", [(-12, 4), (-8, 2.4), (1.4, 3), (3, 6), (-2, 9), (-9, 9.6)], .8, inner, plane="XZ", at=(0, -9, 0)))
-    for i in range(5):
-        a = TAU * i / 5; o.append(P.sweep("knob", [(-6 + i * 1.7, 5.4 * C(a), 8.4 + 6.4 * S(a) * .9), (-7 + i * 1.7, 9.6 * C(a), 8.6 + 10.4 * S(a) * .9)], [(1.8, 1.8), (.3, .3)], shell, 5))
-    return o
+    """a queen conch lying on its side, from photos of real ones (Liam, Dec 30: "look up pictures and start over"): a sandy shell with
+    a short stepped spire and big blunt knobs round its shoulder, and its wide pearly lip fanning up behind it (no pink anywhere: Liam)"""
+    sand = pm("cream", 5, .44, light=.36, kind="plain", ramp_colors=["#6e4226", "#a86c3c", "#d59a5c", "#efc68a", "#fbe3b8", "#fff5de"]); pale = pm("cream", 4, .7, light=.3)
+    pearl = pm("cream", 9, .66, light=.3, kind="plain", crease=.1, edge=0, ramp_colors=["#a58a68", "#cdb48c", "#e9d6b0", "#f8ecd0", "#fff8e8", "#ffffff"]); streak = pm("rust", 2, .5, kind="plain", ramp_colors=["#5e3218", "#8a4a20", "#b46a2c", "#cc8440", "#e0a35c", "#f0c284"])
+    prof = [(-27, .3), (-25.2, 1.5), (-24.8, 1.1), (-22.8, 2.7), (-22.3, 2.1), (-20, 4.1), (-19.4, 3.3), (-16.6, 5.9), (-15.9, 4.9), (-12.6, 8.2), (-11.8, 7), (-7.4, 11), (-4, 11.4), (3, 9.6), (11, 6.6), (19, 3.6), (25, 2), (26, .4)]
+    def R(x):
+        for (a, p), (b, q) in zip(prof, prof[1:]):
+            if a <= x <= b: return p + (q - p) * (x - a) / (b - a)
+        return .3
+    def on(x, a, out=0): return (x, (R(x) + out) * C(a), 13 + (R(x) + out) * S(a))
+    o = [P.lathe("body", prof, sand, 20, "X", (0, 0, 13))]
+    for x, r, n, off in ((-22.8, .7, 7, 0), (-20, 1, 8, .3), (-16.6, 1.4, 8, .1), (-12.6, 1.9, 8, .4)):              # little knobs up the spire
+        for k in range(n):
+            a = TAU * k / n + off; o.append(P.sweep("nub", [on(x + .3, a, -r), on(x, a, r * .7), on(x - .2, a, r * 1.2)], [(r, r), (r * .7, r * .7), (r * .2, r * .2)], sand, 5))
+    for k, big in enumerate((1, .8, 1.25, .9, 1.1, .75, .9)):        # the shoulder's knobs: blunt, no two the same
+        a = -math.pi / 2 + .15 + TAU * k / 7
+        o.append(P.sweep("knob", [on(-4.6, a, -3), on(-5.6, a, 1.6 * big), on(-6.6, a, 4.6 * big), on(-7.2, a, 5.8 * big)], [(4.2 * big, 3.6 * big), (3.2 * big, 2.8 * big), (1.8 * big, 1.7 * big), (.6, .6)], sand, 7))
+    for k in range(8):                                                # growth streaks down the body
+        a = math.pi - 1.25 + k * .34
+        o.append(P.sweep("streak", [on(-3 + k % 2, a, 0), on(3, a + .06, .1), on(8, a + .12, .1), on(14 + k % 3 * 2, a + .2, 0)], [(.4, .25), (1.2 - .3 * (k % 2), .4), (.9, .35), (.2, .2)], streak, 4, up=(0, C(a), S(a))))
+    # the lip: a wide sheet from the shoulder to the narrow end, up behind the body and curling a little toward you at its wavy edge
+    U, V = 28, 8
+    def at(u, v, back=0.0):
+        x = -10 + 34 * u; W = 21 * math.sin(math.pi * min(1, .2 + .8 * u)) ** .7 * (1 - .25 * u) + 1.5
+        w = W * (1 + .05 * math.sin(u * 26) * v)
+        return Vector((x - 4 * v * (1 - u) ** 2 + 3 * v * u, 3.4 + 5.5 * math.sin(v * math.pi * .62) - 1.6 * v * v + back, 13 + R(min(25, max(-8, x))) * .55 + w * v))
+    for name, m, y0 in (("lip", pearl, 0), ("lipback", sand, .8)):          # two thin closed sheets, one behind the other
+        bm = bmesh.new()
+        f, b = [[[bm.verts.new(at(i / U, k / V, y)) for k in range(V + 1)] for i in range(U + 1)] for y in (y0, y0 + .8)]
+        for i in range(U):
+            for k in range(V):
+                bm.faces.new((f[i][k], f[i + 1][k], f[i + 1][k + 1], f[i][k + 1])); bm.faces.new((b[i][k + 1], b[i + 1][k + 1], b[i + 1][k], b[i][k]))
+            for k in (0, V): bm.faces.new((f[i][k], b[i][k], b[i + 1][k], f[i + 1][k]))
+        for k in range(V):
+            for i in (0, U): bm.faces.new((f[i][k], f[i][k + 1], b[i][k + 1], b[i][k]))
+        o.append(P.make(bm, name, m, sharp=60))
+    o.append(P.sweep("rim", [at(0, k / 4, .8) for k in range(4)] + [at(i / U, 1, .8) for i in range(U + 1)], (.95, .8), pale, 6))
+    return turned(o, (0, 4, 0))
 
 
 def unicorn():
@@ -417,106 +437,11 @@ def ivy():
     return o
 
 
-# ---------------------------------------------------------------- ideas for the Pony's and the Clydesdale's (Liam, Dec 30: "swap", "give me options")
-# ONLY=options: godot/models/keepsake_options.glb, only for pictures (barn/keepsakes.gd, --keepsake-options). Once Liam has
-# picked, the winners move up into the list above and the rest go.
-
-def pony_a():
-    """a hobby horse: a stuffed pony's head on a stick (stands on the stick's foot, leaning back)"""
-    felt = pm("leather_tan", 5, .56, kind="cloth"); yarn = pm("cream", 2.4, .6, kind="cloth")
-    o = [P.sweep("stick", [(0, 0, 0), (0, 0, 66)], (1.5, 1.5), woodz, 8), ball("foot", (0, 0, 1.2), 2.2, red, 8), P.sweep("bar", [(0, -7, 52), (0, 7, 52)], (1.1, 1.1), red, 7)]
-    head = [P.sweep("neck", [(0, 0, 60), (1, 0, 70), (0, 0, 80), (-4, 0, 88)], [(6, 4.6), (7.6, 5), (7.4, 4.8), (6.4, 4.4)], felt, 10, up=(0, 1, 0)),
-            P.sweep("face", [(3, 0, 88), (-6, 0, 87), (-14, 0, 81), (-20, 0, 76)], [(4.6, 4), (6.8, 4.8), (5, 4), (3.8, 3.4)], felt, 10, up=(0, 1, 0)), ball("nose", (-20.4, 0, 75.8), (4, 3.6, 3.8), pm("cream", 4, .62, kind="cloth"), 10),
-            P.sweep("collar", [(0, 0, 59), (0, 0, 62)], [(6.6, 5.2), (6.8, 5.3)], red, 10, up=(0, 1, 0))]
-    for t in (-1, 1):
-        head += [ball("eye", (-8.4, t * 4.6, 88), (1.3, .7, 1.5), dark, 8), P.sweep("ear", [(1, t * 2.6, 91), (1.6, t * 3.6, 95), (.6, t * 3.8, 99)], [(2.2, 1), (2, .9), (.3, .3)], felt, 6, up=(0, 1, 0)),
-                 P.sweep("rein", [(-15, t * 4.2, 82), (-6, t * 6, 72), (3, t * 6, 66), (8, t * 2, 62)], (.6, .4), red, 4)]
-    head += [P.loft("noseband", [P.ring((-15 + q, 0, 80.6 + q * .7), (1, 0, .62), 4.3, 5.3, 12, up=(0, 1, 0)) for q in (-.8, .8)], red)]
-    for i in range(9):
-        u = i / 8; x, z = 1 + 7 * min(1, u * 1.6), 95 - 30 * u
-        for t in (-1, 1): head.append(P.sweep("yarn", [(x - 2, 0, z), (x + 2.4, t * 1.6, z - .4), (x + 4.6, t * 2.6, z - 5)], [(1.5, 1.5), (1.5, 1.5), (.7, .7)], yarn, 5))
-    head.append(P.sweep("fore", [(1, 0, 95), (-4, -1.4, 94), (-7.4, -1.6, 90)], [(1.6, 1.6), (1.5, 1.5), (.5, .5)], yarn, 5))
-    return turned(o + head, (0, 7, 14))
-
-
-def pony_b():
-    """a small child's red cowboy boots"""
-    boot = pm("red", 5, .54); star = pm("cream", 3, .7); sole = dark
-    o = []
-    for x, turn in ((-7.5, 16), (8, -20)):
-        b = [P.loft("shaft", [P.ring((0, y, z), (0, 0, 1), a, c, 12, up=(0, 1, 0)) for z, y, a, c in ((3, 1, 4.2, 5.4), (7, 1.6, 4.2, 5.2), (12, 2, 4.4, 4.8), (20, 2, 5.4, 5.8), (24, 2, 5.7, 6.2))], boot, ("flat", "flat")),
-             P.sweep("toe", [(0, 5, 4), (0, -2, 4.4), (0, -8, 3.6), (0, -13, 2.6)], [(4.2, 3.4), (4.4, 3.8), (3.8, 2.8), (1.6, 1.4)], boot, 10, up=(1, 0, 0)),
-             P.prism("sole", [(-3.4, 6), (3.4, 6), (3.6, 0), (4.6, -5), (3.6, -10.6), (0, -15), (-3.6, -10.6), (-4.6, -5), (-3.6, 0)], 1.1, sole, plane="XY", at=(0, 0, 1.6)), P.box("heel", (6.6, 5.6, 2.4), sole, (0, 3.6, .6), bevel=.4),
-             P.loft("hole", [P.ring((0, 2, 24.4), (0, 0, 1), a, a * 1.08, 12, up=(0, 1, 0)) for a in (4.9, .2)], dark)]
-        for q in (-1, 1): b.append(P.sweep("pull", [(q * 5.6, 2, 21), (q * 6.6, 2, 25), (q * 5.2, 2, 21.6)], (.9, .5), star, 4))
-        b.append(P.loft("cuff", [P.ring((0, 2, z), (0, 0, 1), 5.95 - .02 * z, 6.45 - .02 * z, 12, up=(0, 1, 0)) for z in (22.4, 24.3)], star))
-        five = [((2.7 if i % 2 == 0 else 1.15) * S(math.pi * i / 5), (2.7 if i % 2 == 0 else 1.15) * C(math.pi * i / 5) + 16) for i in range(10)]
-        b.append(P.prism("star", five, .8, star, plane="XZ", at=(0, -3.9, 0)))
-        o += turned(b, (0, 0, turn), (x, 0, 0))
-    return o
-
-
-def pony_c():
-    """a wooden pull-along pony on wheels, with a string"""
-    paint = pm("teal", 5, .56); o = [P.box("base", (30, 11, 2.2), red, (0, 0, 6), bevel=.7)]
-    for x in (-10, 10):
-        o.append(P.sweep("axle", [(x, -7.6, 4), (x, 7.6, 4)], (.7, .7), iron, 6))
-        for y in (-7, 7): o += [P.lathe("wheel", [(-1.1, .3), (-1.1, 4), (1.1, 4), (1.1, .3)], gold, 14, "Y", (x, y, 4)), P.lathe("hub", [(-1.7, .2), (-1.5, 1.2), (1.5, 1.2), (1.7, .2)], red, 8, "Y", (x, y, 4))]
-    side = [(-11, 7), (-7.4, 7), (-6.4, 14), (4.6, 14), (5.6, 7), (9.2, 7), (10, 17), (11.4, 21), (9, 25), (-3, 24), (-6, 27), (-7.6, 33), (-9, 37.4), (-11, 34.6), (-18.4, 31), (-19.4, 27.6), (-17, 26), (-12.6, 27.4), (-11.6, 22)]
-    o.append(P.prism("pony", side, 5.4, paint, plane="XZ", at=(0, 0, 0), bevel=.9))
-    o += [P.sweep("mane", [(-9, 0, 37), (-5.6, 0, 34), (-3.6, 0, 28), (-1, 0, 24.6)], [(1.6, 1.5), (2, 1.9), (2, 1.9), (1, 1)], cream, 6), P.sweep("tail", [(10.6, 0, 23), (15, 0, 21), (15.6, 0, 13), (17.4, 0, 10)], [(1.3, 1.3), (2.2, 2), (2, 1.8), (.4, .4)], cream, 6),
-          P.prism("saddle", [(-3, 25), (6.6, 25.4), (6, 19.4), (-2.2, 19)], 6.4, red, plane="XZ", bevel=.5)]
-    for t in (-1, 1): o += [ball("eye", (-12.4, t * 2.9, 31.4), (1.1, .6, 1.1), dark, 7), ball("nos", (-17.6, t * 2.9, 28.6), (.6, .4, .6), dark, 6)]
-    o += [P.sweep("string", [(-15, 0, 6), (-20, -2, 2), (-26, -6, .6), (-31, -3, .6), (-35, -7, .6)], (.5, .5), rope, 4), hoop("grip", (-37.6, -7, .9), 2.6, 2.6, .6, red, 10)]
-    return turned(o, (0, 0, 24))
-
-
-def clyde_a():
-    """a wagon wheel off the delivery cart it pulls (stands on its rim, leaning back)"""
-    R = 38
-    def rim(name, r, deep, wide, m):
-        pts = [Vector((r * C(TAU * i / 40), 0, R + r * S(TAU * i / 40))) for i in range(40)]
-        return P.loft(name, [P.ring(p, pts[(i + 1) % 40] - pts[i - 1], deep, wide, 8, up=(0, 1, 0), power=5) for i, p in enumerate(pts)], m, closed=True, sharp=30)
-    o = [rim("felloe", R - 3, 2.2, 2.4, red), rim("tyre", R - .5, .6, 2.8, iron),
-          P.lathe("hub", [(-8.6, .3), (-8.4, 3), (-6, 4), (-5.4, 6.4), (3.6, 6.4), (4, .3)], wood, 14, "Y", (0, 0, R), sharp=30), P.lathe("cap", [(-9.4, .3), (-9, 2.6), (-7.4, 3)], brass, 10, "Y", (0, 0, R)), P.lathe("band", [(-5.7, 5), (-5.6, 6.9), (-3.8, 6.9), (-3.6, 6)], iron, 14, "Y", (0, 0, R))]
-    for i in range(12):
-        a = TAU * (i + .5) / 12; d = Vector((C(a), 0, S(a))); c = Vector((0, 0, R)); o.append(P.sweep("spoke", [c + d * 5, c + d * 14, c + d * (R - 4)], [(1.5, 1.5), (1.9, 1.7), (1.5, 1.4)], pm("cream", 4, .58), 7, up=(0, 1, 0)))
-    return turned(o, (-13, 0, 0))
-
-
-def clyde_b():
-    """its great leather collar with brass-knobbed hames (hangs from its top)"""
-    n = 26; pts = [Vector(((17 + 2.4 * S(a)) * C(a) * (1 - .16 * S(a)), 0, 25 * S(a) - 27)) for a in [math.pi / 2 + TAU * i / n for i in range(n)]]
-    fat = pm("leather", 5, .5); o = [P.loft("pad", [P.ring(p, pts[(i + 1) % n] - pts[i - 1], 5.4 + 1.5 * (1 - S(math.pi / 2 + TAU * i / n)) / 2, 4.6, 9, up=(0, 1, 0)) for i, p in enumerate(pts)], fat, closed=True)]
-    for t in (-1, 1):
-        o.append(P.sweep("hame", [(t * 3.2, -4, 10), (t * 7.4, -5.2, 1), (t * 15.4, -5.4, -11), (t * 19.6, -5.4, -27), (t * 14.4, -5.4, -43), (t * 5, -5, -52)], [(1.2, 1.2), (1.7, 1.4), (1.9, 1.5), (1.9, 1.5), (1.8, 1.5), (1.2, 1.2)], red, 7, up=(0, 1, 0)))
-        o += [ball("knob", (t * 3, -4, 12), 2.5, brass, 9), hoop("ring", (t * 20.4, -8.2, -30), 3, 3, .75, brass, 12), P.lathe("stud", [(-8, .3), (-7.6, 1.4), (-6, 1.6)], brass, 8, "Y", (t * 16.4, 0, -13)), P.lathe("stud", [(-8, .3), (-7.6, 1.4), (-6, 1.6)], brass, 8, "Y", (t * 14.4, 0, -43))]
-    o += [P.sweep("strap", [(-6.4, -6.2, 2), (0, -6.6, 3), (6.4, -6.2, 2)], (1.4, .5), dark, 4, up=(0, 0, 1)), P.sweep("strap2", [(-5, -6.2, -51), (0, -6.6, -52.4), (5, -6.2, -51)], (1.4, .5), dark, 4, up=(0, 0, 1)), P.lathe("peg", [(-10, 2), (-9, 2.4), (6, 1.8)], woodz, 8, "Y", (0, 0, -7.6))]
-    return o
-
-
-def clyde_c():
-    """a wooden crate of milk bottles off its delivery round"""
-    glass = pm("cream", 5, .74, kind="plain", light=.2); o = []
-    W, D, H = 40, 27, 17
-    for z in (3, 9, 15): o += [P.box("slat", (W, 1.4, 4.6), wood, (0, y, z), bevel=.4) for y in (-D / 2, D / 2)] + [P.box("side", (1.4, D, 4.6), wood, (x, 0, z), bevel=.4) for x in (-W / 2, W / 2)]
-    for x in (-1, 1):
-        for y in (-1, 1): o.append(P.box("post", (2.4, 2.4, H + 1), dark, (x * (W / 2 - .4), y * (D / 2 - .2), (H + 1) / 2), bevel=.3))
-    o += [P.box("floor", (W, D, 1.2), dark, (0, 0, 1)), P.box("in", (W - 2, D - 2, .6), dark, (0, 0, 9))]
-    for i in range(3):
-        for j in range(2):
-            x, y = -12.4 + 12.4 * i, -6 + 12 * j
-            o += [P.lathe("bottle", [(2, 1), (2.2, 5), (17, 5), (20.6, 4.2), (24, 2.6), (28, 2.5)], glass, 12, "Z", (x, y, 0)), P.lathe("lip", [(27.6, 2.5), (27.8, 3.1), (29, 3.1), (29.2, 2.6)], glass, 12, "Z", (x, y, 0)), P.lathe("top", [(28.8, 3.3), (30, 3.3), (30.6, 2.6), (30.7, .1)], (red, blue)[(i + j) % 2], 12, "Z", (x, y, 0))]
-    # a horse's head stencilled on the front
-    o.append(P.prism("mark", [(-4.6, -5), (4.6, -5), (4.2, .6), (2, 5), (.4, 7), (-.6, 4.8), (-5.6, 1.4), (-5.2, -.6), (-1.6, .2)], .5, red, plane="XZ", at=(0, -D / 2 - .8, 8.4)))
-    return turned(o, (0, 0, -16))
-
-
 if ONLY == "keepsakes":
     todo = {f.__name__: f for f in (quarter, pony, clyde, donkey, goat, cow, ox, reindeer, bison, buffalo, moose, centaur, satyr, pegasus, hippocampus, unicorn, minotaur)}
     obs = [P.join(n, f()) for n, f in todo.items()] + [P.join("rail_tools", board(110)), P.join("fork", fork()), P.join("hook", hook()), P.join("loop", loop())]
 elif ONLY == "options":
-    obs = [P.join(f.__name__, f()) for f in (pony_a, pony_b, pony_c, clyde_a, clyde_b, clyde_c)]
+    obs = [P.join(n, globals()[n]()) for n in os.environ["TRY"].split(",")]
 else:
     obs = [P.join(f.__name__, f()) for f in (flowers, pumpkin, icicles, drift, ivy)]
 P.report(obs)

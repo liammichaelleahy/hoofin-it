@@ -23,3 +23,6 @@ desktop.ini
 
 # Python leftovers
 __pycache__/
+
+# Models being tried out for the barn (blender/keepsakes/build.py, ONLY=options)
+godot/models/keepsake_options*

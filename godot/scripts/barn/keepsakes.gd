@@ -15,8 +15,8 @@ const POST := -3.185               # the front of the posts
 const WALL := -3.585               # the back wall
 ## animal id -> [where, how it's turned (degrees), size]
 const PLACES := {
-	"quarter": [Vector3(-1.62, 0.665, WALL), Vector3(0, 0, 3), 1.0],       # its old shoe over a nail, under the drawing (Liam, Dec 30: nothing overlaps)
-	"pony": [Vector3(-1.62, 1.04, WALL), Vector3(0, 0, -2), 0.92],         # a drawing of it, by the left post
+	"quarter": [Vector3(-1.62, 0.665, WALL), Vector3(0, 0, 3), 1.0],       # its old shoe over a nail, by the left post
+	"pony": [Vector3(1.82, -1.05, -3.36), Vector3(0, 0, -9), 1.15],        # a hobby horse, in the corner between the window and the right post (Liam, Dec 30)
 	"clyde": [Vector3(2.94, 0.46, WALL + 0.06), Vector3(0, 0, 4), 0.9],    # one of its giant shoes, over the stall
 	"donkey": [Vector3(-1.93, 0.0, -2.46), Vector3(3, 12, 0), 0.74],     # a straw hat, on the hay (at the far left a MacBook-shaped window cut it off)
 	"goat": [Vector3(1.38, 0.37, -3.46), Vector3(0, -12, 0), 0.82],         # a tin can with a bite out of it, on the sill
@@ -29,7 +29,7 @@ const PLACES := {
 	"centaur": [Vector3(2.02, -1.05, -2.98), Vector3(0, -14, 0), 0.95],    # a shield, against the right post
 	"satyr": [Vector3(2.32, 0.03, POST), Vector3.ZERO, 0.9],               # reed pipes, on the right post
 	"pegasus": [Vector3(-1.60, 0.30, WALL + 0.08), Vector3.ZERO, 1.0],            # a feather, under the horseshoe
-	"hippocampus": [Vector3(1.60, 0.37, -3.46), Vector3(0, 14, 0), 0.62],  # a conch, on the sill
+	"hippocampus": [Vector3(1.37, -0.285, -2.68), Vector3(0, 8, 0), 0.88],  # a conch, on the anvil (Liam, Dec 30: "more visually present")
 	"unicorn": [Vector3(1.92, 1.22, -3.47), Vector3.ZERO, 0.95],           # a string of coloured glass, in the window
 	"minotaur": [Vector3(-1.93, -1.03, -1.78), Vector3(0, -8, 0), 0.85],    # the maze's ball of thread, on the floor by the hay
 }
@@ -232,31 +232,24 @@ func take_boards() -> void:
 	print("BOARDS DONE")
 	get_tree().quit()
 
-## The ideas for the Pony's and the Clydesdale's (Liam, Dec 30: "give me options"):  -- --day=1 --hoof=quarter --full-barn --keepsake-options
-## Each one by itself and where it would go, with and without the hoof. Only for pictures: none of them is in the game.
-const IDEAS := {
-	"pony_a": [Vector3(-1.5, -1.05, -2.0), Vector3(0, 0, 17), 0.95],
-	"pony_b": [Vector3(-1.52, -1.05, -2.1), Vector3(0, 14, 0), 1.1],
-	"pony_c": [Vector3(-1.50, -1.05, -2.1), Vector3(0, 0, 0), 1.0],
-	"clyde_a": [Vector3(-1.98, -1.05, -1.74), Vector3(0, 8, 0), 0.8],
-	"clyde_b": [Vector3(-1.62, 1.24, WALL), Vector3.ZERO, 0.72],
-	"clyde_c": [Vector3(1.55, -1.05, -2.3), Vector3(0, 0, 0), 0.95],
-}
+## Models being tried out (blender/keepsakes/build.py, ONLY=options), before they go in the game:
+##   -- --day=1 --hoof=quarter --full-barn --keepsake-options
+## Each one in the barn and by itself. Put "id" or "id@2" (a second spot for the same one): [where, turned, size] here.
+const IDEAS := {}
 
 func take_options() -> void:
 	await get_tree().create_timer(1.0).timeout
 	for n in get_tree().root.find_children("*", "CanvasLayer", true, false): n.visible = false
 	var all := Pix.model("res://models/keepsake_options.glb", 0.95, {"spec": 0.25, "rough": 0.75, "dither": 0.42, "levels": 12.0})
-	Game.day = 1
+	Game.day = 5
 	refresh()
 	barn.done = true
 	barn.carrots._hide_tools()
 	for id in IDEAS:
-		var n: Node3D = all.get_node(id)
-		n.get_parent().remove_child(n)
+		var n: Node3D = all.get_node(id.split("@")[0]).duplicate()
 		add_child(n)
 		_put(n, IDEAS[id])
-		things.pony.visible = false; things.clyde.visible = false
+		if things.has(id.split("@")[0]): things[id.split("@")[0]].visible = false
 		var box := _box(n)
 		var on := Rect2(barn.cam.unproject_position(box.get_center()), Vector2.ZERO)
 		for i in 8: on = on.expand(barn.cam.unproject_position(box.get_endpoint(i)))
@@ -334,7 +327,7 @@ func run_test() -> void:
 	await wait.call(0.75)
 	await shot.call("arrives")
 	await wait.call(0.6)
-	check.call(up.call() == ["pony"] and Game.taught.has("keepsake"), "the pony's drawing turns up, and Hollis says so")
+	check.call(up.call() == ["pony"] and Game.taught.has("keepsake"), "the pony's hobby horse turns up, and Hollis says so")
 	check.call(absf(things.pony.scale.x - PLACES.pony[2]) < 0.01, "... at its full size")
 	while barn.hoof_no == no or barn.hoof_moving > 0: await wait.call(0.1)
 	Game.horse = Game.animal_index("pony"); barn.finish_hoof()
