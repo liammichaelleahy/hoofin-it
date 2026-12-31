@@ -271,7 +271,7 @@ rag.modifiers.new("s", "SOLIDIFY").thickness = 0.9 * P.CM
 bpy.context.view_layer.objects.active = rag; bpy.ops.object.modifier_apply(modifier="s")
 add(B.move(rag, at=(bx, by, bz0), rot=(0, 0, -24)))
 
-# --- the anvil on its stump, a hammer resting on it, two shoes at its foot
+# --- the anvil on its stump, its hammer and two shoes at its foot
 an = S["anvil"]; ax, ay, az = an["at"]; sh = an["stump_h"]; sr = an["stump_r"]
 stump_m = B.mat("stump", base=0.42, ao=(13, .6), edge=(2.4, .35), light=.12, wood="Z", wood_amt=.6, cracks=1.2, low=(FZ, 30, .2))
 def rings_tex(T, v, pos):                             # growth rings on the cut top
@@ -294,9 +294,11 @@ A = []
 A.append(P.loft("Anvil", [rr(0, 15, 10), rr(4, 15, 10), rr(7, 10, 7.5), rr(11, 7.5, 5.8), rr(14, 8.5, 6), rr(17, 15, 7, 1), rr(24.4, 17, 7.2, 1.5), rr(25.4, 16, 6.3, 1.5, 1.4)], steel_m, ("flat", "flat"), sharp=25))
 A.append(P.sweep("horn", [(-12, 0, 20.5), (-20, 0, 21), (-27, 0, 22), (-33, 0, 23.4), (-35.5, 0, 24)], [(6.2, 4.4), (5.2, 3.9), (3.8, 3), (2, 1.7), (.8, .8)], steel_m, 8))
 A.append(P.prism("heel", [(14, 24.6), (27, 24.6), (27, 20.5), (17, 16)], 13, steel_m, plane="XZ", bevel=1))
-A.append(P.sweep("hamh", [(-1, -3, 27), (12, -7, 27.4), (26, -12, 28)], [(1.5, 1.3), (1.5, 1.2), (2, 1.6)], handle_m, 6))
-A.append(B.move(P.box("hamhead", (6, 15, 6), steel_m, bevel=1.6), at=(-2, -2.6, 28.4), rot=(0, 0, 18)))
 for o in A: add(B.move(o, at=(ax, ay, az + sh), rot=(0, 0, 10)), 0.5)
+# its hammer stands on its head against the front of the stump: the anvil's top is the Hippocampus's conch's (Liam, Dec 30)
+mx, my = ax + 7, ay - sr - 9
+add(P.sweep("hamh", [(mx, my, az + 3), (mx + 1.5, my + 4, az + 16), (mx + 3, my + 7.6, az + 31)], [(1.5, 1.3), (1.5, 1.2), (2, 1.6)], handle_m, 6), 0.5)
+add(B.move(P.box("hamhead", (15, 6, 6), steel_m, bevel=1.6), at=(mx, my, az + 3.2), rot=(-14, 0, 14)), 0.5)
 def shoe(name, r0, m, open_deg=62, thick=1.6, wide=3.6):
     """A real horseshoe: flat web, a little longer than wide, heels turned in, a groove with nail holes"""
     rs = []

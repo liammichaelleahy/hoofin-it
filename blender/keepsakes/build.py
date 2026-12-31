@@ -279,9 +279,10 @@ def pegasus():
 
 def hippocampus():
     """a queen conch lying on its side, from photos of real ones (Liam, Dec 30: "look up pictures and start over"): a sandy shell with
-    a short stepped spire and big blunt knobs round its shoulder, and its wide pearly lip fanning up behind it (no pink anywhere: Liam)"""
+    a short stepped spire and big blunt knobs round its shoulder, and its pearly lip close behind it. It rests flat along its underside, from the shoulder to the narrow end
+    (no pink anywhere: Liam)"""
     sand = pm("cream", 5, .44, light=.36, kind="plain", ramp_colors=["#6e4226", "#a86c3c", "#d59a5c", "#efc68a", "#fbe3b8", "#fff5de"]); pale = pm("cream", 4, .7, light=.3)
-    pearl = pm("cream", 9, .66, light=.3, kind="plain", crease=.1, edge=0, ramp_colors=["#a58a68", "#cdb48c", "#e9d6b0", "#f8ecd0", "#fff8e8", "#ffffff"]); streak = pm("rust", 2, .5, kind="plain", ramp_colors=["#5e3218", "#8a4a20", "#b46a2c", "#cc8440", "#e0a35c", "#f0c284"])
+    pearl = pm("cream", 9, .56, light=.26, kind="plain", crease=.1, edge=0, ramp_colors=["#8f7351", "#b89a70", "#d2b88c", "#e2cda4", "#eedcb8", "#f6e8ca"]); streak = pm("rust", 2, .5, kind="plain", ramp_colors=["#5e3218", "#8a4a20", "#b46a2c", "#cc8440", "#e0a35c", "#f0c284"])
     prof = [(-27, .3), (-25.2, 1.5), (-24.8, 1.1), (-22.8, 2.7), (-22.3, 2.1), (-20, 4.1), (-19.4, 3.3), (-16.6, 5.9), (-15.9, 4.9), (-12.6, 8.2), (-11.8, 7), (-7.4, 11), (-4, 11.4), (3, 9.6), (11, 6.6), (19, 3.6), (25, 2), (26, .4)]
     def R(x):
         for (a, p), (b, q) in zip(prof, prof[1:]):
@@ -294,6 +295,7 @@ def hippocampus():
             a = TAU * k / n + off; o.append(P.sweep("nub", [on(x + .3, a, -r), on(x, a, r * .7), on(x - .2, a, r * 1.2)], [(r, r), (r * .7, r * .7), (r * .2, r * .2)], sand, 5))
     for k, big in enumerate((1, .8, 1.25, .9, 1.1, .75, .9)):        # the shoulder's knobs: blunt, no two the same
         a = -math.pi / 2 + .15 + TAU * k / 7
+        if S(a) < -.5: continue                                      # none underneath: it lies there
         o.append(P.sweep("knob", [on(-4.6, a, -3), on(-5.6, a, 1.6 * big), on(-6.6, a, 4.6 * big), on(-7.2, a, 5.8 * big)], [(4.2 * big, 3.6 * big), (3.2 * big, 2.8 * big), (1.8 * big, 1.7 * big), (.6, .6)], sand, 7))
     for k in range(8):                                                # growth streaks down the body
         a = math.pi - 1.25 + k * .34
@@ -301,9 +303,9 @@ def hippocampus():
     # the lip: a wide sheet from the shoulder to the narrow end, up behind the body and curling a little toward you at its wavy edge
     U, V = 28, 8
     def at(u, v, back=0.0):
-        x = -10 + 34 * u; W = 21 * math.sin(math.pi * min(1, .2 + .8 * u)) ** .7 * (1 - .25 * u) + 1.5
+        x = -10 + 34 * u; W = 11 * math.sin(math.pi * min(1, .2 + .8 * u)) ** .7 * (1 - .25 * u) + 1
         w = W * (1 + .05 * math.sin(u * 26) * v)
-        return Vector((x - 4 * v * (1 - u) ** 2 + 3 * v * u, 3.4 + 5.5 * math.sin(v * math.pi * .62) - 1.6 * v * v + back, 13 + R(min(25, max(-8, x))) * .55 + w * v))
+        return Vector((x - 2 * v * (1 - u) ** 2 + 1.5 * v * u, 3 + 3.4 * math.sin(v * math.pi * .7) - 2.2 * v * v + back, 13 + R(min(25, max(-8, x))) * .55 + w * v))
     for name, m, y0 in (("lip", pearl, 0), ("lipback", sand, .8)):          # two thin closed sheets, one behind the other
         bm = bmesh.new()
         f, b = [[[bm.verts.new(at(i / U, k / V, y)) for k in range(V + 1)] for i in range(U + 1)] for y in (y0, y0 + .8)]
@@ -315,7 +317,10 @@ def hippocampus():
             for i in (0, U): bm.faces.new((f[i][k], f[i][k + 1], b[i][k + 1], b[i][k]))
         o.append(P.make(bm, name, m, sharp=60))
     o.append(P.sweep("rim", [at(0, k / 4, .8) for k in range(4)] + [at(i / U, 1, .8) for i in range(U + 1)], (.95, .8), pale, 6))
-    return turned(o, (0, 4, 0))
+    turned(o, (0, 18, 0))                                             # the underside level, then down onto z = 0
+    low = min(v.co.z for ob in o for v in ob.data.vertices)
+    for ob in o: ob.data.transform(Matrix.Translation((0, 0, -low)))
+    return o
 
 
 def unicorn():

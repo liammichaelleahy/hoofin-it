@@ -29,7 +29,7 @@ const PLACES := {
 	"centaur": [Vector3(2.02, -1.05, -2.98), Vector3(0, -14, 0), 0.95],    # a shield, against the right post
 	"satyr": [Vector3(2.32, 0.03, POST), Vector3.ZERO, 0.9],               # reed pipes, on the right post
 	"pegasus": [Vector3(-1.60, 0.30, WALL + 0.08), Vector3.ZERO, 1.0],            # a feather, under the horseshoe
-	"hippocampus": [Vector3(1.37, -0.285, -2.68), Vector3(0, 8, 0), 0.88],  # a conch, on the anvil (Liam, Dec 30: "more visually present")
+	"hippocampus": [Vector3(1.44, -0.297, -2.76), Vector3(0, 10, 0), 0.88],  # a conch, lying flat on the anvil (Liam, Dec 30: "more visually present")
 	"unicorn": [Vector3(1.92, 1.22, -3.47), Vector3.ZERO, 0.95],           # a string of coloured glass, in the window
 	"minotaur": [Vector3(-1.93, -1.03, -1.78), Vector3(0, -8, 0), 0.85],    # the maze's ball of thread, on the floor by the hay
 }
