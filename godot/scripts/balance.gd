@@ -298,7 +298,7 @@ func _hoof() -> float:
 	if sore: t += SECS.mend
 	elif not crunch_try.is_empty() and Game.mix.crunch > 0: hurt = 1.0 + crunch_try[Game.mix.crunch - 1]
 	var pay := roundi(h.pay * Game.level_pay(h.breed) * _swirl_pay() * hurt) + (4 if not sore and randf() < NEAT_CHANCE else 0)
-	if sore: pay = maxi(0, pay - Game.med_cost(h, pay, 1))
+	if sore: pay = maxi(0, pay - Game.med_cost(pay, 1))
 	if randf() < Game.rules.FIND_CHANCE:
 		t += SECS.tug
 		pay += roundi(Game.FINDS[Finds.roll()].v * find_x[Game.act() - 1])

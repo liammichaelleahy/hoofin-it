@@ -447,8 +447,8 @@ func mix_pay() -> float:
 
 ## What the medicine for this many sore spots costs, out of a hoof that pays this much: the first is dear, the
 ## second less, and each one after that less again (Liam, Dec 29: $3, $2, then $1 each on a $12 hoof)
-func med_cost(animal_: Dictionary, pay: int, spots: int) -> int:
-	var first := maxf(rules.MEDICINE_MIN, pay * animal_.get("hurt_cost", rules.MEDICINE))
+func med_cost(pay: int, spots: int) -> int:
+	var first := maxf(rules.MEDICINE_MIN, pay * rules.MEDICINE)
 	var total := 0
 	for n in spots: total += roundi(first * rules.MEDICINE_STEPS[mini(n, rules.MEDICINE_STEPS.size() - 1)])
 	return total

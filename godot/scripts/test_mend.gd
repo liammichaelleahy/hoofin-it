@@ -81,8 +81,9 @@ func _run() -> void:
 	_check(mend.wraps.size() == (2 if hoof.cloven else 1), "sore on every part of the hoof: %d to wrap" % mend.wraps.size())
 	var money: int = Game.coins
 	var due: int = roundi(Game.animal().pay * Game.level_pay(Game.animal().breed) * Game.mix_pay())
-	var cost: int = Game.med_cost(Game.animal(), due, 3)
-	_check(range(1, 6).map(func(n): return Game.med_cost({}, 12, n)) == [3, 5, 6, 7, 8], "on a $12 hoof: $3, $2 more, then $1 each")
+	var cost: int = Game.med_cost(due, 3)
+	_check(range(1, 6).map(func(n): return Game.med_cost(12, n)) == [3, 5, 6, 7, 8], "on a $12 hoof: $3, $2 more, then $1 each")
+	_check(Game.med_cost(315, 1) == 47, "the minotaur's medicine is 15% like the rest: $47 of $315")
 	# any way you like: up and down here, letting go part way
 	_check(mend.got == 0, "no bandage on yet")
 	var c: Vector2 = barn.cam.unproject_position(hoof.to_global(Vector3(0, 0, hoof.z0)))
@@ -118,7 +119,8 @@ func _run() -> void:
 		await _wait(0.05)
 	_check(pays == [["+$%d" % due, cost, 3]], "it pays +$%d, with $%d of medicine to come out of it %s" % [due, cost, pays])
 	_check(Game.coins - money == maxi(0, due - cost), "$%d goes in your pocket" % (Game.coins - money))
-	_check(barn.get_tree().root.find_children("*", "Label", true, false).filter(func(l): return l.text.contains("medicine")).map(func(l): return l.text) == ["-$%d medicine" % cost], "shown once, as the total")
+	var said: Array = barn.get_tree().root.find_children("*", "Label", true, false).filter(func(l): return l.text.begins_with("-$") and l.text.contains("medicine")).map(func(l): return l.text)
+	_check(said == ["-$%d medicine" % cost], "shown once, as the total %s" % [said])
 	await _wait(0.75)
 	await _shot("8_paid")
 	await _wait(2.4)

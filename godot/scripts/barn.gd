@@ -240,7 +240,7 @@ func finish_hoof() -> void:
 	var h: Dictionary = Game.animal()
 	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
 	var pay := roundi(h.pay * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if neat else 0)
-	var medicine := Game.med_cost(h, pay, hoof.hurt)      # the pay never goes below $0 (Liam, Dec 28)
+	var medicine := Game.med_cost(pay, hoof.hurt)      # the pay never goes below $0 (Liam, Dec 28)
 	Game.add_coins(maxi(0, pay - medicine))
 	if hoof.hurt > 0: Game.teach("medicine")
 	Game.count_hoof(h.breed)

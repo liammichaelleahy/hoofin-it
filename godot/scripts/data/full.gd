@@ -130,10 +130,10 @@ const ANIMALS := [
 		"pay": 205.0, "shod": true, "cloven": false,
 		"mud": ["rainbow", "rainbow", "packed"], "twist": true},
 	# day 5's last, the finale (Liam, Dec 13): huge cloven bull hooves, never shod, caked in labyrinth
-	# stone dust with a maze standing in it (Dec 26, barn/twists.gd): clear the passages and the walls fall; gruff, so a gouge is scary: it costs more pay
-	# ("hurt_cost", 25% not 15%) and the hoof stamps harder ("hurt_shake"). Pay is a stand-in.
+	# stone dust with a maze standing in it (Dec 26, barn/twists.gd): clear the passages and the walls fall; gruff, so a gouge is scary:
+	# the hoof stamps harder ("hurt_shake"). Pay is a stand-in.
 	{"id": "minotaur", "name": "Placeholder", "breed": "Minotaur", "act": 3, "scale": 1.3, "leg": Color("3b2a20"), "feather": false,
-		"pay": 315.0, "shod": false, "cloven": true, "hurt_cost": 0.25, "hurt_shake": 2.0,
+		"pay": 315.0, "shod": false, "cloven": true, "hurt_shake": 2.0,
 		"mud": ["stonedust", "stonedust", "stonedust", "packed"], "twist": true},
 ]
 # What's buried in the mud, with the full game's own prices (Liam, Dec 13; stand-ins). Four tiers of
@@ -191,8 +191,8 @@ const SWIRL_PAY := [0.6, 1.2, 1.8]
 const CRUNCH_SOLE := [1, 2, 3]
 
 # Hurt an animal and the medicine comes out of that hoof's pay (Liam, Dec 28), down to
-# $0 at worst. The first sore spot costs this share of what the hoof pays ("hurt_cost" on an animal changes it: the minotaur's
-# is dearer), and at least this many dollars.
+# $0 at worst. The first sore spot costs this share of what the hoof pays, the same for
+# every animal (Liam, Dec 31: the minotaur's was 25%), and at least this many dollars.
 const MEDICINE := 0.15
 const MEDICINE_MIN := 3
 # The second costs two thirds of the first, and every one after that a third (Liam, Dec 29: $3, $2, then $1 each)
