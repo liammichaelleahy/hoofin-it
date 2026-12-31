@@ -152,6 +152,7 @@ func _ready() -> void:
 	if "--keepsake-test" in OS.get_cmdline_user_args(): keepsakes.run_test()
 	if "--keepsake-photos" in OS.get_cmdline_user_args(): keepsakes.take_photos()
 	if "--keepsake-boards" in OS.get_cmdline_user_args(): keepsakes.take_boards()
+	if "--keepsake-options" in OS.get_cmdline_user_args(): keepsakes.take_options()
 	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
 
 

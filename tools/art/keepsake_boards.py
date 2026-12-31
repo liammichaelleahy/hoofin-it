@@ -48,4 +48,8 @@ for k in sorted(place):
     board([[("The keepsake by itself", pic(k + "_thing0", half, 496)), ("Turned", pic(k + "_thing1", half, 496))]], p + "_2.jpg")
     board([[("In the barn, no hoof", pic(k + "_without", W, 675, place[k]))],
            [("In the barn, with the hoof", pic(k + "_with", W, 675, place[k]))]], p + "_3.jpg")
-print(len(place), "animals")
+# the ideas to pick from (--keepsake-options): one board each, by itself from two sides and in the barn
+ideas = {m[1]: [float(v) for v in m.groups()[1:]] for f in glob.glob(os.path.join(src, "*.txt")) for m in re.finditer(r"IDEA (\w+) (\S+) (\S+) (\S+) (\S+)", open(f).read())}
+for k in sorted(ideas):
+    board([[("By itself", pic(k + "_thing0", half, 496)), ("Turned", pic(k + "_thing1", half, 496))], [("In the barn", pic(k + "_with", W, 675, ideas[k]))]], os.path.join(out, k) + ".jpg")
+print(len(place), "animals", len(ideas), "ideas")

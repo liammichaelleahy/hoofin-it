@@ -1,7 +1,7 @@
 """What fills the barn up as you play (Liam, Dec 27: a keepsake for each new animal, your old tools on the wall, and
 small touches of the season).
 
-  ONLY=keepsakes Blender -b --factory-startup --python-exit-code 1 --python blender/keepsakes/build.py     (or seasons)
+  ONLY=keepsakes Blender -b --factory-startup --python-exit-code 1 --python blender/keepsakes/build.py     (or seasons, or options)
 
 Writes godot/models/keepsakes.glb (one part for each animal, named by its id in data/full.gd, the board for old tools, and the hooks they hang on)
 and barn_seasons.glb. Sizes in the barn's cm (100 = 1 unit in the game). Everything faces -Y (toward you) with its
@@ -61,16 +61,15 @@ iron = pm("iron", 1.5, .5); hook_iron = pm("black", 1.4, .5, light=.4); tip_red 
 
 
 def quarter():
-    """the old shoe off the first hoof you did: rusty, worn thin at the toe, two bent nails still in it (Liam, Dec 29)"""
-    o = shoe(12.5, 5.6, 2.4, worn, (170, 200, 230, 310, 340, 10), -14)
+    """the old shoe off the first hoof you did: rusty, worn thin at the toe, hung by its toe over one nail, open end down (Liam, Dec 30)"""
+    c = -11.2                                        # its middle: the inside of the toe rests on the nail
+    o = shoe(12.5, 5.6, 2.4, worn, (170, 200, 230, 310, 340, 10))      # six holes, three a side, like the ones you nail on
+    turned(o, (0, 180, 0), (0, 0, c))
     for v in o[0].data.vertices:                     # years of road: thin at the toe, one heel a bit bent
-        a = math.atan2(v.co.z + .14, v.co.x)
-        if a < -1.0 and a > -2.1 and v.co.y < -.012: v.co.y += .007
-        if v.co.x > .04 and v.co.z > -.06: v.co.x += .008; v.co.y -= .004
-    for h, k in ((200, 1), (340, -1)):               # its own old nails, bent over
-        a = math.radians(h); x, z = 12.5 * .95 * C(a) * 1.03, 12.5 * 1.1 * S(a) * 1.03 - 14
-        o.append(P.sweep("bent", [(x, -1.8, z), (x, -3.6, z), (x + k * 1.2, -4.8, z - .6), (x + k * 3.2, -4.6, z - 1.6)], [(.75, .75), (.6, .6), (.55, .55), (.2, .2)], iron, 5))
-    for t in (-1, 1): o.append(P.lathe("peg", [(-4.4, .5), (-4.2, 1.5), (-3.4, 1.5), (-3.0, .8), (1, .8)], iron, 6, "Y", (t * 7.2, 0, -5.4)))      # the two it hangs from
+        x, z = v.co.x * 100, v.co.z * 100 - c
+        if z > 8 and abs(x) < 7 and v.co.y < -.012: v.co.y += .007
+        if x > 4 and z < -8: v.co.x += .008; v.co.y -= .004
+    o.append(P.lathe("nail", [(-5.4, .4), (-5.2, 1.7), (-4.4, 1.7), (-4.2, .8), (1, .8)], iron, 8, "Y", (0, 0, -.9)))
     return o
 
 
@@ -122,28 +121,52 @@ def clyde():
 
 
 def donkey():
-    """a straw hat with holes for long ears; it sits on the hay"""
-    o = [P.lathe("brim", [(0, 25), (.6, 26), (1.6, 25), (2.2, 15), (2.4, 12)], straw, 18, "Z"),
-         P.lathe("crown", [(1, 13), (6, 12.6), (12, 11.6), (15, 9), (14.6, 5), (13.8, .4)], straw, 14, "Z"),
-         P.lathe("band", [(2, 13.6), (2.4, 13.9), (6, 13.4), (6.2, 12.7)], red, 14, "Z")]
+    """a plain straw hat with a red band; it sits on the hay (Liam, Dec 30: no ear holes, no flower)"""
+    o = [P.lathe("brim", [(0, 25), (.6, 26), (1.6, 25), (2.2, 15), (2.4, 12)], straw, 24, "Z"),
+         P.lathe("crown", [(1, 13), (6, 12.6), (12, 11.6), (15, 9), (14.6, 5), (13.8, .4)], straw, 18, "Z"),
+         P.lathe("band", [(2, 13.6), (2.4, 13.9), (6, 13.4), (6.2, 12.7)], red, 18, "Z")]
     for v in o[0].data.vertices: v.co.z += .018 * math.sin(math.atan2(v.co.y, v.co.x) * 3) * (math.hypot(v.co.x, v.co.y) / .25)
-    for t in (-1, 1): o.append(hoop("ear", (t * 6.6, -8.6, 10.6), 2.3, 3, .6, dark, 8))
-    o += [ball("daisy", (8.4, -11.6, 5), (2.8, 1.2, 2.8), white, 7), ball("daisyc", (8.6, -12.6, 5), 1.1, gold, 6)]
     return o
 
 
 def goat():
-    """a tin can with a bite out of it, full of daisies"""
-    o = [P.lathe("can", [(0, 6.4), (.5, 6.9), (3, 6.6), (3.6, 6.9), (13, 6.8), (13.4, 7.1), (14, 6.9), (13.2, 6.1), (6, 6)], steel, 14, "Z"),
-         P.lathe("label", [(4, 7.0), (4.2, 7.2), (12, 7.1), (12.2, 6.9)], red, 14, "Z"), P.lathe("dirt", [(9, 6), (9.4, .2)], dark, 10, "Z")]
-    for v in o[0].data.vertices:                    # the goat had a taste
-        if v.co.z > .10 and v.co.y < -.03 and v.co.x > .0: v.co.z -= .035
-    for i in range(6):
-        a = TAU * i / 6 + .3; r = 2.4 + (i % 2) * 2.4; top = Vector((C(a) * (r + 4), S(a) * (r + 1) - 1, 22 + 4 * (i % 3)))
-        o.append(P.sweep("stem", [(C(a) * r * .5, S(a) * r * .5, 9), (C(a) * r, S(a) * r, 16), top], (.5, .5), green, 4))
-        for k in range(8):
-            b = TAU * k / 8; o.append(leaf("petal", top + Vector((0, -.6, 0)), top + Vector((C(b) * 4.2, -1.2, S(b) * 4.2)), 1.2, white))
-        o.append(ball("eye", top + Vector((0, -1.4, 0)), (1.5, .9, 1.5), gold, 6))
+    """an empty tin can, its lid peeled back, with a big bite out of the front (Liam, Dec 30: "try again", no daisies)"""
+    R, H, N = 9.0, 24.0, 96
+    tin = pm("steel", 3, .52, light=.34); inside = pm("steel", 3, .2, light=.1); lab = pm("red", 4, .54); cr = pm("cream", 4, .66); orange = pm("rust", 2, .6, kind="plain", ramp_colors=["#7a2a12", "#b8480f", "#e8701c", "#ff9434", "#ffb862", "#ffdca0"])
+    def top(a):                                      # how high the tin still stands, all the way round: a goat's row of teeth took the rest
+        u = R * ((a + math.pi / 2 - .22 + math.pi) % TAU - math.pi)
+        if abs(u) >= 7.2: return H
+        big = H + 1.5 - 13.5 * math.sqrt(max(0, 1 - (u / 7.2) ** 2))
+        return min(H, big - 1.7 * abs(math.sin((u + 7.2) / 14.4 * math.pi * 4)) + 1.2)      # four round tooth marks
+    def wall(name, r, lo, hi, m, t=.35):
+        """a sheet round the can from lo to hi, cut off by the bite"""
+        bm = bmesh.new(); vo, vi, gone = [], [], []
+        for i in range(N):
+            a = TAU * i / N; gone.append(top(a) <= lo + .05); h = max(lo + .02, min(hi, top(a)))
+            zs = [lo + (h - lo) * k / 6 for k in range(7)]
+            rr = lambda z: r + (.28 * abs(math.sin(z * 1.35)) if m is tin and (z < 4.6 or z > H - 4.6) else 0)
+            vo.append([bm.verts.new((rr(z) * C(a), rr(z) * S(a), z)) for z in zs]); vi.append([bm.verts.new(((r - t) * C(a), (r - t) * S(a), z)) for z in zs])
+        for i in range(N):
+            j = (i + 1) % N
+            if gone[i] and gone[j]: continue
+            for k in range(6):
+                bm.faces.new([vo[i][k], vo[j][k], vo[j][k + 1], vo[i][k + 1]]); bm.faces.new([vi[j][k], vi[i][k], vi[i][k + 1], vi[j][k + 1]])
+            bm.faces.new([vo[i][6], vo[j][6], vi[j][6], vi[i][6]]); bm.faces.new([vo[j][0], vo[i][0], vi[i][0], vi[j][0]])
+        return P.make(bm, name, m, sharp=40)
+    o = [wall("can", R, 0, H, tin), wall("in", R - .4, .4, H - .3, inside, .2), wall("label", R + .3, 5, H - 5, lab, .3), wall("stripe", R + .42, 5.8, 7.2, cr, .3), wall("stripe2", R + .42, H - 7.2, H - 5.8, cr, .3),
+         P.lathe("bottom", [(.2, .1), (.3, R - .3), (1, R - .3), (1.1, .1)], tin, 24, "Z")]
+    good = [TAU * i / N for i in range(N) if top(TAU * i / N) >= H - .01]      # the rolled rim, where there's still a top
+    a0 = min(good, key=lambda a: (a + math.pi / 2 - .22) % TAU); n = len(good) - 1
+    o.append(P.sweep("rim", [(R * 1.02 * C(a0 + TAU * k / N), R * 1.02 * S(a0 + TAU * k / N), H) for k in range(n + 1)], (.62, .62), tin, 6))
+    # the lid, bent back on its last bit of tin, with a jagged edge
+    pts = [((R - .4) * (1 if i % 2 else .9) * C(TAU * i / 32), (R - .4) * (1 if i % 2 else .9) * S(TAU * i / 32) + R - .4) for i in range(32)]
+    lid = [P.prism("lid", pts, .5, tin, plane="XZ"), hoop("ridge", (0, -.4, R - .4), 5.4, 5.4, .4, tin, 20)]
+    o += turned(lid, (-24, 0, 0), (0, R - .6, H - 1.2))
+    # a carrot on the label, left of the bite
+    A = -math.pi / 2 - .62
+    def on(u, z): a = A + u / R; return ((R + .75) * C(a), (R + .75) * S(a), z)
+    o.append(P.sweep("carrot", [on(1.4, 14.6), on(.6, 12.6), on(-.6, 10.4), on(-1.7, 8.4)], [(1.5, .3), (1.4, .3), (.9, .3), (.15, .2)], orange, 6, up=(C(A), S(A), 0)))
+    for q in (-.6, .9, 2.4): o.append(P.sweep("top", [on(1.4, 14.4), on(1.4 + q, 17)], [(.6, .25), (.25, .2)], green, 4, up=(C(A), S(A), 0)))
     return o
 
 
@@ -158,11 +181,13 @@ def cow():
 
 
 def ox():
-    """a carved wooden yoke"""
+    """a carved wooden yoke: two bows that go up through the beam and are pinned on top, and a ring on a plate (Liam, Dec 30: nothing in midair)"""
     pts = [(-48, 0, -4), (-40, 0, -1), (-30, 0, 5), (-20, 0, 5.6), (-10, 0, 1), (0, 0, 0), (10, 0, 1), (20, 0, 5.6), (30, 0, 5), (40, 0, -1), (48, 0, -4)]
     o = [P.sweep("beam", pts, [(3, 2.6), (3.4, 3.6), (3.8, 4), (3.8, 4), (4, 5), (4.2, 5.6), (4, 5), (3.8, 4), (3.8, 4), (3.4, 3.6), (3, 2.6)], wood, 8)]
-    for t in (-1, 1): o.append(P.sweep("bow", [(t * 25 + 8 * C(a), -1, -4 + 10 * S(a)) for a in [math.radians(180 + 18 * k) for k in range(11)]], (1.1, 1.1), dark, 6, up=(0, 1, 0)))
-    o += [hoop("ring", (0, -4.6, -7), 4, 4, .9, iron, 12), P.box("plate", (6, 1.6, 7), iron, (0, -4.6, -1), bevel=.5)]
+    for t in (-1, 1):
+        o.append(P.sweep("bow", [(t * 25 - 7, 0, 12.4), (t * 25 - 7, 0, 5), (t * 25 - 7, 0, -4)] + [(t * 25 + 7 * C(a), 0, -4 + 9 * S(a)) for a in [math.radians(180 + 20 * k) for k in range(1, 9)]] + [(t * 25 + 7, 0, -4), (t * 25 + 7, 0, 5), (t * 25 + 7, 0, 12.4)], (1.25, 1.25), dark, 7, up=(0, 1, 0)))
+        for q in (-7, 7): o.append(P.sweep("pin", [(t * 25 + q - 2.6, 0, 11), (t * 25 + q + 2.6, 0, 11)], (.6, .6), brass, 5))
+    o += [P.box("plate", (7, 1.6, 8), iron, (0, -5.9, 0), bevel=.5), P.sweep("eye", [(0, -6.4, 0), (0, -9, -.4), (0, -9.4, -2.4), (0, -8, -3.6), (0, -6.4, -3)], (.8, .8), iron, 6, up=(1, 0, 0)), hoop("ring", (0, -8, -6.6), 4.4, 4.4, .95, iron, 16)]
     for x in (-36, -12, 12, 36): o.append(P.lathe("stud", [(-5.2, .3), (-4.8, 1.2), (-3, 1.4)], brass, 7, "Y", (x, .6, 1 if abs(x) < 20 else 1.6)))
     return o
 
@@ -392,15 +417,112 @@ def ivy():
     return o
 
 
+# ---------------------------------------------------------------- ideas for the Pony's and the Clydesdale's (Liam, Dec 30: "swap", "give me options")
+# ONLY=options: godot/models/keepsake_options.glb, only for pictures (barn/keepsakes.gd, --keepsake-options). Once Liam has
+# picked, the winners move up into the list above and the rest go.
+
+def pony_a():
+    """a hobby horse: a stuffed pony's head on a stick (stands on the stick's foot, leaning back)"""
+    felt = pm("leather_tan", 5, .56, kind="cloth"); yarn = pm("cream", 2.4, .6, kind="cloth")
+    o = [P.sweep("stick", [(0, 0, 0), (0, 0, 66)], (1.5, 1.5), woodz, 8), ball("foot", (0, 0, 1.2), 2.2, red, 8), P.sweep("bar", [(0, -7, 52), (0, 7, 52)], (1.1, 1.1), red, 7)]
+    head = [P.sweep("neck", [(0, 0, 60), (1, 0, 70), (0, 0, 80), (-4, 0, 88)], [(6, 4.6), (7.6, 5), (7.4, 4.8), (6.4, 4.4)], felt, 10, up=(0, 1, 0)),
+            P.sweep("face", [(3, 0, 88), (-6, 0, 87), (-14, 0, 81), (-20, 0, 76)], [(4.6, 4), (6.8, 4.8), (5, 4), (3.8, 3.4)], felt, 10, up=(0, 1, 0)), ball("nose", (-20.4, 0, 75.8), (4, 3.6, 3.8), pm("cream", 4, .62, kind="cloth"), 10),
+            P.sweep("collar", [(0, 0, 59), (0, 0, 62)], [(6.6, 5.2), (6.8, 5.3)], red, 10, up=(0, 1, 0))]
+    for t in (-1, 1):
+        head += [ball("eye", (-8.4, t * 4.6, 88), (1.3, .7, 1.5), dark, 8), P.sweep("ear", [(1, t * 2.6, 91), (1.6, t * 3.6, 95), (.6, t * 3.8, 99)], [(2.2, 1), (2, .9), (.3, .3)], felt, 6, up=(0, 1, 0)),
+                 P.sweep("rein", [(-15, t * 4.2, 82), (-6, t * 6, 72), (3, t * 6, 66), (8, t * 2, 62)], (.6, .4), red, 4)]
+    head += [P.loft("noseband", [P.ring((-15 + q, 0, 80.6 + q * .7), (1, 0, .62), 4.3, 5.3, 12, up=(0, 1, 0)) for q in (-.8, .8)], red)]
+    for i in range(9):
+        u = i / 8; x, z = 1 + 7 * min(1, u * 1.6), 95 - 30 * u
+        for t in (-1, 1): head.append(P.sweep("yarn", [(x - 2, 0, z), (x + 2.4, t * 1.6, z - .4), (x + 4.6, t * 2.6, z - 5)], [(1.5, 1.5), (1.5, 1.5), (.7, .7)], yarn, 5))
+    head.append(P.sweep("fore", [(1, 0, 95), (-4, -1.4, 94), (-7.4, -1.6, 90)], [(1.6, 1.6), (1.5, 1.5), (.5, .5)], yarn, 5))
+    return turned(o + head, (0, 7, 14))
+
+
+def pony_b():
+    """a small child's red cowboy boots"""
+    boot = pm("red", 5, .54); star = pm("cream", 3, .7); sole = dark
+    o = []
+    for x, turn in ((-7.5, 16), (8, -20)):
+        b = [P.loft("shaft", [P.ring((0, y, z), (0, 0, 1), a, c, 12, up=(0, 1, 0)) for z, y, a, c in ((3, 1, 4.2, 5.4), (7, 1.6, 4.2, 5.2), (12, 2, 4.4, 4.8), (20, 2, 5.4, 5.8), (24, 2, 5.7, 6.2))], boot, ("flat", "flat")),
+             P.sweep("toe", [(0, 5, 4), (0, -2, 4.4), (0, -8, 3.6), (0, -13, 2.6)], [(4.2, 3.4), (4.4, 3.8), (3.8, 2.8), (1.6, 1.4)], boot, 10, up=(1, 0, 0)),
+             P.prism("sole", [(-3.4, 6), (3.4, 6), (3.6, 0), (4.6, -5), (3.6, -10.6), (0, -15), (-3.6, -10.6), (-4.6, -5), (-3.6, 0)], 1.1, sole, plane="XY", at=(0, 0, 1.6)), P.box("heel", (6.6, 5.6, 2.4), sole, (0, 3.6, .6), bevel=.4),
+             P.loft("hole", [P.ring((0, 2, 24.4), (0, 0, 1), a, a * 1.08, 12, up=(0, 1, 0)) for a in (4.9, .2)], dark)]
+        for q in (-1, 1): b.append(P.sweep("pull", [(q * 5.6, 2, 21), (q * 6.6, 2, 25), (q * 5.2, 2, 21.6)], (.9, .5), star, 4))
+        b.append(P.loft("cuff", [P.ring((0, 2, z), (0, 0, 1), 5.95 - .02 * z, 6.45 - .02 * z, 12, up=(0, 1, 0)) for z in (22.4, 24.3)], star))
+        five = [((2.7 if i % 2 == 0 else 1.15) * S(math.pi * i / 5), (2.7 if i % 2 == 0 else 1.15) * C(math.pi * i / 5) + 16) for i in range(10)]
+        b.append(P.prism("star", five, .8, star, plane="XZ", at=(0, -3.9, 0)))
+        o += turned(b, (0, 0, turn), (x, 0, 0))
+    return o
+
+
+def pony_c():
+    """a wooden pull-along pony on wheels, with a string"""
+    paint = pm("teal", 5, .56); o = [P.box("base", (30, 11, 2.2), red, (0, 0, 6), bevel=.7)]
+    for x in (-10, 10):
+        o.append(P.sweep("axle", [(x, -7.6, 4), (x, 7.6, 4)], (.7, .7), iron, 6))
+        for y in (-7, 7): o += [P.lathe("wheel", [(-1.1, .3), (-1.1, 4), (1.1, 4), (1.1, .3)], gold, 14, "Y", (x, y, 4)), P.lathe("hub", [(-1.7, .2), (-1.5, 1.2), (1.5, 1.2), (1.7, .2)], red, 8, "Y", (x, y, 4))]
+    side = [(-11, 7), (-7.4, 7), (-6.4, 14), (4.6, 14), (5.6, 7), (9.2, 7), (10, 17), (11.4, 21), (9, 25), (-3, 24), (-6, 27), (-7.6, 33), (-9, 37.4), (-11, 34.6), (-18.4, 31), (-19.4, 27.6), (-17, 26), (-12.6, 27.4), (-11.6, 22)]
+    o.append(P.prism("pony", side, 5.4, paint, plane="XZ", at=(0, 0, 0), bevel=.9))
+    o += [P.sweep("mane", [(-9, 0, 37), (-5.6, 0, 34), (-3.6, 0, 28), (-1, 0, 24.6)], [(1.6, 1.5), (2, 1.9), (2, 1.9), (1, 1)], cream, 6), P.sweep("tail", [(10.6, 0, 23), (15, 0, 21), (15.6, 0, 13), (17.4, 0, 10)], [(1.3, 1.3), (2.2, 2), (2, 1.8), (.4, .4)], cream, 6),
+          P.prism("saddle", [(-3, 25), (6.6, 25.4), (6, 19.4), (-2.2, 19)], 6.4, red, plane="XZ", bevel=.5)]
+    for t in (-1, 1): o += [ball("eye", (-12.4, t * 2.9, 31.4), (1.1, .6, 1.1), dark, 7), ball("nos", (-17.6, t * 2.9, 28.6), (.6, .4, .6), dark, 6)]
+    o += [P.sweep("string", [(-15, 0, 6), (-20, -2, 2), (-26, -6, .6), (-31, -3, .6), (-35, -7, .6)], (.5, .5), rope, 4), hoop("grip", (-37.6, -7, .9), 2.6, 2.6, .6, red, 10)]
+    return turned(o, (0, 0, 24))
+
+
+def clyde_a():
+    """a wagon wheel off the delivery cart it pulls (stands on its rim, leaning back)"""
+    R = 38
+    def rim(name, r, deep, wide, m):
+        pts = [Vector((r * C(TAU * i / 40), 0, R + r * S(TAU * i / 40))) for i in range(40)]
+        return P.loft(name, [P.ring(p, pts[(i + 1) % 40] - pts[i - 1], deep, wide, 8, up=(0, 1, 0), power=5) for i, p in enumerate(pts)], m, closed=True, sharp=30)
+    o = [rim("felloe", R - 3, 2.2, 2.4, red), rim("tyre", R - .5, .6, 2.8, iron),
+          P.lathe("hub", [(-8.6, .3), (-8.4, 3), (-6, 4), (-5.4, 6.4), (3.6, 6.4), (4, .3)], wood, 14, "Y", (0, 0, R), sharp=30), P.lathe("cap", [(-9.4, .3), (-9, 2.6), (-7.4, 3)], brass, 10, "Y", (0, 0, R)), P.lathe("band", [(-5.7, 5), (-5.6, 6.9), (-3.8, 6.9), (-3.6, 6)], iron, 14, "Y", (0, 0, R))]
+    for i in range(12):
+        a = TAU * (i + .5) / 12; d = Vector((C(a), 0, S(a))); c = Vector((0, 0, R)); o.append(P.sweep("spoke", [c + d * 5, c + d * 14, c + d * (R - 4)], [(1.5, 1.5), (1.9, 1.7), (1.5, 1.4)], pm("cream", 4, .58), 7, up=(0, 1, 0)))
+    return turned(o, (-13, 0, 0))
+
+
+def clyde_b():
+    """its great leather collar with brass-knobbed hames (hangs from its top)"""
+    n = 26; pts = [Vector(((17 + 2.4 * S(a)) * C(a) * (1 - .16 * S(a)), 0, 25 * S(a) - 27)) for a in [math.pi / 2 + TAU * i / n for i in range(n)]]
+    fat = pm("leather", 5, .5); o = [P.loft("pad", [P.ring(p, pts[(i + 1) % n] - pts[i - 1], 5.4 + 1.5 * (1 - S(math.pi / 2 + TAU * i / n)) / 2, 4.6, 9, up=(0, 1, 0)) for i, p in enumerate(pts)], fat, closed=True)]
+    for t in (-1, 1):
+        o.append(P.sweep("hame", [(t * 3.2, -4, 10), (t * 7.4, -5.2, 1), (t * 15.4, -5.4, -11), (t * 19.6, -5.4, -27), (t * 14.4, -5.4, -43), (t * 5, -5, -52)], [(1.2, 1.2), (1.7, 1.4), (1.9, 1.5), (1.9, 1.5), (1.8, 1.5), (1.2, 1.2)], red, 7, up=(0, 1, 0)))
+        o += [ball("knob", (t * 3, -4, 12), 2.5, brass, 9), hoop("ring", (t * 20.4, -8.2, -30), 3, 3, .75, brass, 12), P.lathe("stud", [(-8, .3), (-7.6, 1.4), (-6, 1.6)], brass, 8, "Y", (t * 16.4, 0, -13)), P.lathe("stud", [(-8, .3), (-7.6, 1.4), (-6, 1.6)], brass, 8, "Y", (t * 14.4, 0, -43))]
+    o += [P.sweep("strap", [(-6.4, -6.2, 2), (0, -6.6, 3), (6.4, -6.2, 2)], (1.4, .5), dark, 4, up=(0, 0, 1)), P.sweep("strap2", [(-5, -6.2, -51), (0, -6.6, -52.4), (5, -6.2, -51)], (1.4, .5), dark, 4, up=(0, 0, 1)), P.lathe("peg", [(-10, 2), (-9, 2.4), (6, 1.8)], woodz, 8, "Y", (0, 0, -7.6))]
+    return o
+
+
+def clyde_c():
+    """a wooden crate of milk bottles off its delivery round"""
+    glass = pm("cream", 5, .74, kind="plain", light=.2); o = []
+    W, D, H = 40, 27, 17
+    for z in (3, 9, 15): o += [P.box("slat", (W, 1.4, 4.6), wood, (0, y, z), bevel=.4) for y in (-D / 2, D / 2)] + [P.box("side", (1.4, D, 4.6), wood, (x, 0, z), bevel=.4) for x in (-W / 2, W / 2)]
+    for x in (-1, 1):
+        for y in (-1, 1): o.append(P.box("post", (2.4, 2.4, H + 1), dark, (x * (W / 2 - .4), y * (D / 2 - .2), (H + 1) / 2), bevel=.3))
+    o += [P.box("floor", (W, D, 1.2), dark, (0, 0, 1)), P.box("in", (W - 2, D - 2, .6), dark, (0, 0, 9))]
+    for i in range(3):
+        for j in range(2):
+            x, y = -12.4 + 12.4 * i, -6 + 12 * j
+            o += [P.lathe("bottle", [(2, 1), (2.2, 5), (17, 5), (20.6, 4.2), (24, 2.6), (28, 2.5)], glass, 12, "Z", (x, y, 0)), P.lathe("lip", [(27.6, 2.5), (27.8, 3.1), (29, 3.1), (29.2, 2.6)], glass, 12, "Z", (x, y, 0)), P.lathe("top", [(28.8, 3.3), (30, 3.3), (30.6, 2.6), (30.7, .1)], (red, blue)[(i + j) % 2], 12, "Z", (x, y, 0))]
+    # a horse's head stencilled on the front
+    o.append(P.prism("mark", [(-4.6, -5), (4.6, -5), (4.2, .6), (2, 5), (.4, 7), (-.6, 4.8), (-5.6, 1.4), (-5.2, -.6), (-1.6, .2)], .5, red, plane="XZ", at=(0, -D / 2 - .8, 8.4)))
+    return turned(o, (0, 0, -16))
+
+
 if ONLY == "keepsakes":
     todo = {f.__name__: f for f in (quarter, pony, clyde, donkey, goat, cow, ox, reindeer, bison, buffalo, moose, centaur, satyr, pegasus, hippocampus, unicorn, minotaur)}
     obs = [P.join(n, f()) for n, f in todo.items()] + [P.join("rail_tools", board(110)), P.join("fork", fork()), P.join("hook", hook()), P.join("loop", loop())]
+elif ONLY == "options":
+    obs = [P.join(f.__name__, f()) for f in (pony_a, pony_b, pony_c, clyde_a, clyde_b, clyde_c)]
 else:
     obs = [P.join(f.__name__, f()) for f in (flowers, pumpkin, icicles, drift, ivy)]
 P.report(obs)
 for i, o in enumerate(obs): o.location = ((i % 5) * 1.6, 0, -(i // 5) * 1.3)            # apart, so they don't shade each other
 bpy.context.view_layer.update()
-name = "keepsakes" if ONLY == "keepsakes" else "barn_seasons"
+name = {"keepsakes": "keepsakes", "options": "keepsake_options"}.get(ONLY, "barn_seasons")
 # a few parts to a picture: with too many on one, their colours run into each other
 size = 5 if ONLY == "keepsakes" else 3
 done = [(obs[i:i + size], P.paint_group(obs[i:i + size], name, 1024, LIGHT, samples=8, tag="abcdef"[i // size])) for i in range(0, len(obs), size)]

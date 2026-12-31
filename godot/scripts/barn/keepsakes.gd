@@ -15,23 +15,23 @@ const POST := -3.185               # the front of the posts
 const WALL := -3.585               # the back wall
 ## animal id -> [where, how it's turned (degrees), size]
 const PLACES := {
-	"quarter": [Vector3(-1.72, 0.77, WALL), Vector3(0, 0, -3), 1.0],       # its old shoe, by the left post (Liam, Dec 29)
-	"pony": [Vector3(-1.60, 1.02, WALL), Vector3(0, 0, -2), 0.92],         # a drawing of it, by the left post
+	"quarter": [Vector3(-1.62, 0.665, WALL), Vector3(0, 0, 3), 1.0],       # its old shoe over a nail, under the drawing (Liam, Dec 30: nothing overlaps)
+	"pony": [Vector3(-1.62, 1.04, WALL), Vector3(0, 0, -2), 0.92],         # a drawing of it, by the left post
 	"clyde": [Vector3(2.94, 0.46, WALL + 0.06), Vector3(0, 0, 4), 0.9],    # one of its giant shoes, over the stall
-	"donkey": [Vector3(-2.72, -0.03, -2.44), Vector3(6, 20, 0), 0.78],     # a straw hat, on the hay
-	"goat": [Vector3(1.37, 0.37, -3.46), Vector3(0, -10, 0), 0.95],        # a chewed tin of daisies, on the sill
+	"donkey": [Vector3(-1.93, 0.0, -2.46), Vector3(3, 12, 0), 0.74],     # a straw hat, on the hay (at the far left a MacBook-shaped window cut it off)
+	"goat": [Vector3(1.38, 0.37, -3.46), Vector3(0, -12, 0), 0.82],         # a tin can with a bite out of it, on the sill
 	"cow": [Vector3(-1.30, 1.36, -3.06), Vector3(0, 12, 3), 0.95],         # a cowbell, on the beam
 	"ox": [Vector3(1.80, 1.36, -3.40), Vector3.ZERO, 0.84],                # a yoke, over the window
-	"reindeer": [Vector3(2.32, 0.62, POST), Vector3.ZERO, 0.95],           # sleigh bells, on the right post
+	"reindeer": [Vector3(2.32, 1.10, POST), Vector3.ZERO, 0.95],           # sleigh bells, on the right post, above day 5's ivy
 	"bison": [Vector3(-2.27, -0.02, -2.235), Vector3(0, -5, 0), 0.95],      # a blanket, over the hay
 	"buffalo": [Vector3(-0.98, 1.36, -3.06), Vector3(0, 10, 0), 0.8],      # a paper lantern, on the beam
-	"moose": [Vector3(0.97, 1.06, -3.50), Vector3.ZERO, 0.72],             # antlers, between the leg and the window
+	"moose": [Vector3(0.85, 1.06, -3.50), Vector3.ZERO, 0.68],             # antlers, between the leg and the window
 	"centaur": [Vector3(2.02, -1.05, -2.98), Vector3(0, -14, 0), 0.95],    # a shield, against the right post
 	"satyr": [Vector3(2.32, 0.03, POST), Vector3.ZERO, 0.9],               # reed pipes, on the right post
-	"pegasus": [Vector3(-1.62, 0.46, WALL + 0.08), Vector3.ZERO, 1.0],            # a feather, under the horseshoe
+	"pegasus": [Vector3(-1.60, 0.30, WALL + 0.08), Vector3.ZERO, 1.0],            # a feather, under the horseshoe
 	"hippocampus": [Vector3(1.60, 0.37, -3.46), Vector3(0, 14, 0), 0.62],  # a conch, on the sill
 	"unicorn": [Vector3(1.92, 1.22, -3.47), Vector3.ZERO, 0.95],           # a string of coloured glass, in the window
-	"minotaur": [Vector3(-1.98, -0.03, -2.50), Vector3(0, -8, 0), 0.8],    # the maze's ball of thread, on the hay
+	"minotaur": [Vector3(-1.93, -1.03, -1.78), Vector3(0, -8, 0), 0.85],    # the maze's ball of thread, on the floor by the hay
 }
 var barn: Node3D
 var things := {}                   # animal id -> its keepsake, all of them, shown or not
@@ -230,6 +230,43 @@ func take_boards() -> void:
 			for n in holders: n.visible = true
 			await _studio(id + "_thing", things[id], [0.0, 50.0], 0.3, 1.1)
 	print("BOARDS DONE")
+	get_tree().quit()
+
+## The ideas for the Pony's and the Clydesdale's (Liam, Dec 30: "give me options"):  -- --day=1 --hoof=quarter --full-barn --keepsake-options
+## Each one by itself and where it would go, with and without the hoof. Only for pictures: none of them is in the game.
+const IDEAS := {
+	"pony_a": [Vector3(-1.5, -1.05, -2.0), Vector3(0, 0, 17), 0.95],
+	"pony_b": [Vector3(-1.52, -1.05, -2.1), Vector3(0, 14, 0), 1.1],
+	"pony_c": [Vector3(-1.50, -1.05, -2.1), Vector3(0, 0, 0), 1.0],
+	"clyde_a": [Vector3(-1.98, -1.05, -1.74), Vector3(0, 8, 0), 0.8],
+	"clyde_b": [Vector3(-1.62, 1.24, WALL), Vector3.ZERO, 0.72],
+	"clyde_c": [Vector3(1.55, -1.05, -2.3), Vector3(0, 0, 0), 0.95],
+}
+
+func take_options() -> void:
+	await get_tree().create_timer(1.0).timeout
+	for n in get_tree().root.find_children("*", "CanvasLayer", true, false): n.visible = false
+	var all := Pix.model("res://models/keepsake_options.glb", 0.95, {"spec": 0.25, "rough": 0.75, "dither": 0.42, "levels": 12.0})
+	Game.day = 1
+	refresh()
+	barn.done = true
+	barn.carrots._hide_tools()
+	for id in IDEAS:
+		var n: Node3D = all.get_node(id)
+		n.get_parent().remove_child(n)
+		add_child(n)
+		_put(n, IDEAS[id])
+		things.pony.visible = false; things.clyde.visible = false
+		var box := _box(n)
+		var on := Rect2(barn.cam.unproject_position(box.get_center()), Vector2.ZERO)
+		for i in 8: on = on.expand(barn.cam.unproject_position(box.get_endpoint(i)))
+		var whole: Vector2 = barn.get_viewport().get_visible_rect().size
+		print("IDEA %s %.4f %.4f %.4f %.4f" % [id, on.position.x / whole.x, on.position.y / whole.y, on.end.x / whole.x, on.end.y / whole.y])
+		await _save(id + "_with")
+		await _studio(id + "_thing", n, [0.0, 50.0], 0.3, 1.1)
+		n.visible = false
+	all.free()
+	print("OPTIONS DONE")
 	get_tree().quit()
 
 func _box(of: Node3D) -> AABB:
