@@ -17,13 +17,13 @@ const WALL := -3.585               # the back wall
 const PLACES := {
 	"quarter": [Vector3(-1.62, 0.665, WALL), Vector3(0, 0, 3), 1.0],       # its old shoe over a nail, by the left post
 	"pony": [Vector3(1.82, -1.05, -3.36), Vector3(0, 0, -9), 1.15],        # a hobby horse, in the corner between the window and the right post (Liam, Dec 30)
-	"clyde": [Vector3(2.94, 0.46, WALL + 0.06), Vector3(0, 0, 4), 0.9],    # one of its giant shoes, over the stall
-	"donkey": [Vector3(-1.93, 0.0, -2.46), Vector3(3, 12, 0), 0.74],     # a straw hat, on the hay (at the far left a MacBook-shaped window cut it off)
+	"clyde": [Vector3(-2.29, -0.03, -2.23), Vector3(0, -5, 0), 0.95],      # a big saddle, over the top hay bale (Liam's idea, Dec 30)
+	"donkey": [Vector3(-1.86, 0.0, -2.46), Vector3(3, 12, 0), 0.74],     # a straw hat, on the hay (at the far left a MacBook-shaped window cut it off)
 	"goat": [Vector3(1.38, 0.37, -3.46), Vector3(0, -12, 0), 0.82],         # a tin can with a bite out of it, on the sill
 	"cow": [Vector3(-1.30, 1.36, -3.06), Vector3(0, 12, 3), 0.95],         # a cowbell, on the beam
 	"ox": [Vector3(1.80, 1.36, -3.40), Vector3.ZERO, 0.84],                # a yoke, over the window
 	"reindeer": [Vector3(2.32, 1.10, POST), Vector3.ZERO, 0.95],           # sleigh bells, on the right post, above day 5's ivy
-	"bison": [Vector3(-2.27, -0.02, -2.235), Vector3(0, -5, 0), 0.95],      # a blanket, over the hay
+	"bison": [Vector3(-2.23, -0.53, -2.13), Vector3(0, -14, 0), 0.9],       # a blanket, over the lower hay bale (until Liam picks something else)
 	"buffalo": [Vector3(-0.98, 1.36, -3.06), Vector3(0, 10, 0), 0.8],      # a paper lantern, on the beam
 	"moose": [Vector3(0.85, 1.06, -3.50), Vector3.ZERO, 0.68],             # antlers, between the leg and the window
 	"centaur": [Vector3(2.02, -1.05, -2.98), Vector3(0, -14, 0), 0.95],    # a shield, against the right post

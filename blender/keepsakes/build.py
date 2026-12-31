@@ -108,14 +108,62 @@ def shoe(r, wide, thick, m, holes, zz=0):
 
 
 def clyde():
-    """one of the Clydesdale's own giant shoes, with a red bow"""
-    o = shoe(17, 7.6, 3, steel, (170, 200, 230, 310, 340, 10), -19)
-    z = -1.5
-    for t in (-1, 1):
-        o.append(P.prism("loop", [(0, 0), (t * 7, 4.6), (t * 10, 2), (t * 9.4, -3), (t * 6, -3.6)], 1.6, red, plane="XZ", at=(0, -4, z), bevel=.4))
-        o.append(P.prism("end", [(0, -1), (t * 3, -2), (t * 7.4, -11), (t * 4.6, -10), (t * 3, -12)], 1, red, plane="XZ", at=(0, -3.6, z)))
-    o.append(P.box("knot", (4, 3, 4), red, (0, -4.6, z), bevel=1))
-    o.append(P.sweep("cord", [(-13, -1.6, z - 6), (0, -1.6, z + 1), (13, -1.6, z - 6)], (.6, .6), red, 4))
+    """a big western saddle over a hay bale, horn to the right (Liam's idea, Dec 30; shape from a photo and an old engraving).
+    Its origin is the bale's top front edge, like the bison's blanket"""
+    hide = pm("leather", 4, .4, light=.34, kind="cloth"); tan = pm("leather_tan", 5, .5, light=.32, kind="cloth")
+    drape = [(20, 9), (12, 7.4), (4, 4), (-2, .8), (-4.2, -5), (-4.8, -15)]                 # (y, z) from the ridge, over the edge, down the front
+    lens = [math.dist(a, b) for a, b in zip(drape, drape[1:])]; full = sum(lens)
+    def down(d, out=0.0):
+        """a point d cm along the drape, this far off its surface"""
+        for (a, b), l in zip(zip(drape, drape[1:]), lens):
+            if d <= l or b == drape[-1]:
+                t = d / l; n = Vector((b[1] - a[1], a[0] - b[0])).normalized()
+                if n.x > 0: n = -n
+                return a[0] + (b[0] - a[0]) * t + n.x * out, a[1] + (b[1] - a[1]) * t + abs(n.y) * out
+            d -= l
+    def drop(x):                                     # how far down it hangs: a big round skirt behind, a smaller one in front
+        r = lambda c, h: math.sqrt(max(0, 1 - ((x - c) / h) ** 2))
+        return full * max(r(-13.5, 14.5), .86 * r(14, 12), .5 if abs(x) < 20 else 0)
+    X = [-28 + 54 * k / 36 for k in range(37)]
+    def skirt(name, m, out, grow):
+        bm = bmesh.new(); N = 10; lay = []
+        for o1 in (out, out + 1):
+            lay.append([[bm.verts.new((x * grow, *down(max(.6, drop(x)) * grow * k / N, o1))) for k in range(N + 1)] for x in X])
+        a, b = lay
+        for q in range(len(X) - 1):
+            for k in range(N):
+                bm.faces.new((a[q][k], a[q + 1][k], a[q + 1][k + 1], a[q][k + 1])); bm.faces.new((b[q][k], b[q][k + 1], b[q + 1][k + 1], b[q + 1][k]))
+            for k in (0, N): bm.faces.new((a[q][k], b[q][k], b[q + 1][k], a[q + 1][k]))
+        for q in (0, len(X) - 1):
+            for k in range(N): bm.faces.new((a[q][k], a[q][k + 1], b[q][k + 1], b[q][k]))
+        return P.make(bm, name, m, sharp=50)
+    def ribbon(name, path, m, t=.6):
+        """a strap: [(x, y, z, half width)...]"""
+        rings = []
+        for k, p in enumerate(path):
+            a, b = path[max(0, k - 1)], path[min(len(path) - 1, k + 1)]; n = Vector((0, b[2] - a[2], a[1] - b[1])).normalized() * t
+            c = Vector(p[:3]); w = Vector((p[3], 0, 0)); rings.append([c - w - n, c + w - n, c + w + n, c - w + n])
+        return P.loft(name, rings, m, ("flat", "flat"), sharp=30)
+    o = [skirt("fleece", cream, .2, 1.05), skirt("skirt", hide, 1.2, 1)]
+    o.append(P.sweep("stitch", [(x * .93, *down(drop(x) * .9, 2.5)) for x in X[2:-2]], (.32, .32), cream, 4))
+    o.append(P.loft("far", [[(-24, 20, 9), (22, 20, 9), (22, 20, 10), (-24, 20, 10)], [(-24, 34, 5), (22, 34, 5), (22, 34, 6), (-24, 34, 6)], [(-20, 40, 1), (18, 40, 1), (18, 40, 2), (-20, 40, 2)]], hide, ("flat", "flat")))
+    seat = [(-19, 12.5, 10.5, 2.5), (-16, 13.4, 11.6, 4.4), (-10, 12, 10.4, 4), (-2, 11, 8.6, 4), (5, 12, 8, 5), (10, 14.4, 9.4, 7.2), (14.6, 15, 9.6, 7.8), (18.4, 13.4, 8.2, 6), (20, 12.4, 5, 3.4)]
+    o.append(P.loft("seat", [P.ring((x, 20, z), (1, 0, 0), a, b, 14) for x, z, a, b in seat], tan, sharp=60))
+    cant = [(12.6 * C(math.pi * k / 12), 14.5 * S(math.pi * k / 12)) for k in range(13)]
+    o.append(P.loft("cantle", [[(-17.4 - .16 * z, 20 + y, 10 + z) for y, z in cant], [(-20.4 - .16 * z, 20 + y, 10 + z) for y, z in cant]], hide, ("flat", "flat"), sharp=40))
+    o.append(P.sweep("roll", [(-19.2 - .16 * z, 20 + y * 1.02, 10 + z * 1.03) for y, z in cant], (1.7, 1.3), tan, 7, up=(1, 0, 0)))
+    o.append(P.sweep("horn", [(14, 20, 20), (16.4, 20, 26), (18, 20, 31)], [(2.8, 2.8), (1.9, 1.9), (2, 2)], hide, 9, up=(0, 1, 0)))
+    cap = [P.lathe("cap", [(-1.2, 2.4), (-.8, 4.2), (.6, 4.6), (1.3, 3.8), (1.4, .1)], tan, 14, "Z")]; o += turned(cap, (0, 14, 0), (18.4, 20, 32))
+    # the fender and the stirrup hang down the front
+    o.append(ribbon("fender", [(1, 11, 12, 4), (1, 4, 7.4, 5), (1, -4.4, 3, 6.4), (1, -7.4, -4, 7.6), (1, -7.8, -14, 8), (1, -7.8, -22, 6.6), (1, -7.6, -28, 3.4)], hide))
+    o.append(P.sweep("fstitch", [(1 + t * w, -8.7, z) for t, w, z in ((-1, 6, -5), (-1, 6.6, -14), (-1, 5.2, -21.4), (-1, 2, -26.4), (1, 2, -26.4), (1, 5.2, -21.4), (1, 6.6, -14), (1, 6, -5))], (.32, .32), cream, 4, up=(0, 1, 0)))
+    o.append(ribbon("strap", [(1, -7.8, -26, 2.2), (1, -7.8, -36, 2.2)], tan))
+    st = [(-2.4, -35), (-5.4, -38), (-7, -43), (-7.4, -47.6), (7.4, -47.6), (7, -43), (5.4, -38), (2.4, -35), (-2.4, -35)]
+    o += [P.sweep("stirrup%d" % k, [(1 + a[0], -7.8, a[1]), (1 + b[0], -7.8, b[1])], (3, 1.1), woodz, 6, up=(b[1] - a[1], 0, a[0] - b[0])) for k, (a, b) in enumerate(zip(st, st[1:]))]
+    for x, d in ((-14.5, 24), (15, 22)):             # a brass button with two strings on each skirt
+        y, z = down(d, 2.2)
+        o.append(P.lathe("concho", [(-1.1, .2), (-1, 1.5), (-.5, 2.6), (.3, 2.7)], gold, 10, "Y", (x, y - .2, z)))
+        for t in (-1, 1): o.append(P.sweep("string", [(x + t * .5, y - 1, z - 1.4), (x + t * 1.8, min(y - 1, -6.6), z - 9), (x + t * 1.3, min(y - 1, -7.2), z - 16)], (.55, .35), tan, 4))
     return o
 
 
