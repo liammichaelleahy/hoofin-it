@@ -1,5 +1,5 @@
 extends Control
-## The pause menu (Esc or the Menu button): Resume, Sound on/off, Fullscreen on/off, +$99,999 (testing) and Main menu,
+## The pause menu (Esc or the Menu button): Resume, Sound on/off, Fullscreen on/off and Main menu,
 ## which asks first ("Leave? This run isn't saved."). The game is paused while it's open.
 ##
 ## Ported from the demo's #pause dialog, openPause, closePause and toMainMenu.
@@ -14,6 +14,7 @@ var confirm_btns: VBoxContainer
 var sound_btn: Button
 var full_btn: Button
 var talk_btn: Button              # Hollis's start-of-day talk: which version (comparing, Dec 13)
+var sign_btn: Button              # how the barn says there's a tool you can buy (comparing, Jan 1)
 var resume_btn: Button
 var leave_btn: Button
 var leave_line: Label             # the warning above "Go to main menu"; depends on demo or full game
@@ -48,11 +49,11 @@ func _ready() -> void:
 	full_btn.pressed.connect(_toggle_fullscreen)
 	talk_btn = Look.button_pic(Look.button(""), "icon_talk")
 	talk_btn.pressed.connect(_toggle_talk)
-	var cash := Look.button_pic(Look.button("+$99,999 (testing)"), "icon_coin")
-	cash.pressed.connect(_free_money)
+	sign_btn = Look.button_pic(Look.button(""), "icon_tools")
+	sign_btn.pressed.connect(_next_sign)
 	var to_menu := Look.button_pic(Look.button("Main menu"), "icon_home")
 	to_menu.pressed.connect(_ask_leave)
-	for b in [resume_btn, sound_btn, full_btn, talk_btn, cash, to_menu]: main_btns.add_child(b)
+	for b in [resume_btn, sound_btn, full_btn, talk_btn, sign_btn, to_menu]: main_btns.add_child(b)
 	main_btns.add_theme_constant_override("separation", 8)
 	col.add_child(main_btns)
 
@@ -82,6 +83,7 @@ func open() -> void:
 	_show_sound()
 	_show_fullscreen()
 	_show_talk()
+	_show_sign()
 	visible = true
 	resume_btn.grab_focus()
 
@@ -126,11 +128,15 @@ func _toggle_talk() -> void:
 func _show_talk() -> void:
 	talk_btn.text = "Hollis talks: " + ("big, in the middle" if Game.talk_style == "moment" else "in his corner card")
 
-## Testing helper: free money, so upgrades can be tried without re-earning
-func _free_money() -> void:
-	Game.coins += 99999
-	Sfx.play("coin")
-	Game.changed.emit()
+## Comparing the ways the barn says there's a tool you can buy: the next one
+func _next_sign() -> void:
+	Game.shed_sign = Game.SHED_SIGNS[(Game.SHED_SIGNS.find(Game.shed_sign) + 1) % Game.SHED_SIGNS.size()]
+	_show_sign()
+	Sfx.play("click")
+	get_tree().current_scene.hud.retell()
+
+func _show_sign() -> void:
+	sign_btn.text = "Tool sign: " + {"banner": "card at the top", "tag": "card by the button", "glow": "glowing button", "dot": "red dot (old)"}[Game.shed_sign]
 
 func _ask_leave() -> void:
 	Sfx.play("click")

@@ -45,6 +45,18 @@ var hint_alpha := 0.0
 var hint_target := 0.0
 var pulse_buttons: Array[Control] = []   # the glows behind urgent buttons
 var shed_dot: Control                 # the dot on the Tool shed button: something you can afford
+# ... and the other ways of saying so (Game.shed_sign; Liam, Jan 1)
+var shed_btn: Button
+var shed_glow: Control
+var shed_tag: PanelContainer          # "tag": stays over the button while there's something to buy
+var shed_banner: PanelContainer       # "banner": drops in at the top, then goes
+var shed_known := {}                  # the tools it has already told you about
+var shed_news := {}                   # the one it's about to tell you about
+var shed_wait := 0.0                  # seconds till it does: after the hoof's pay has gone up
+var banner_t := -1.0                  # seconds the banner's been up (-1: not)
+var tag_k := 0.0                      # how far the tag has slid in
+const NEWS_WAIT := 1.1
+const BANNER_LIFE := 5.0
 # the level card, bottom left (Liam, Dec 9): the animal whose hoof is up, its level, a bar
 var level_card: PanelContainer
 var level_name: Label
@@ -66,6 +78,7 @@ func _ready() -> void:
 	_build()
 	Game.changed.connect(refresh)
 	Game.said.connect(_on_said)
+	Game.talk_started.connect(func(_lines, _after): hollis_target = 0.0)     # his big talk takes over from his corner card
 	Game.hint.connect(_on_hint)
 	Game.toast.connect(_on_toast)
 	Game.float_text.connect(_on_float)
@@ -194,6 +207,8 @@ func _build() -> void:
 	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toasts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(toasts)
+	shed_tag = _sign_card()
+	shed_banner = _sign_card()
 
 
 # ---------- keeping the numbers up to date (demo: updateHUD) ----------
@@ -206,6 +221,8 @@ func refresh() -> void:
 ## A new scene came up: show the cards that belong there (demo: enterBarn, enterKitchen, enterShop)
 func on_scene(name: String) -> void:
 	_on_hint("")
+	shed_known = {}                  # each morning it tells you again
+	shed_news = {}
 	if name != "barn":
 		hollis_target = 0.0          # Hollis goes quiet when you leave the barn
 	refresh()
@@ -240,6 +257,7 @@ func _on_hint(text: String) -> void:
 func set_actions(list: Array) -> void:
 	for c in actions_box.get_children(): c.queue_free()
 	pulse_buttons.clear()
+	shed_btn = null; shed_glow = null
 	for a in list:
 		var kind := "primary" if a.get("primary", false) else ""
 		var b := Look.button(a.label, kind)
@@ -274,13 +292,104 @@ func set_actions(list: Array) -> void:
 				dot.draw_circle(Vector2(8, 8), 8.0, Look.PAPER)     # a paper rim so it reads on the button's edge
 				dot.draw_circle(Vector2(8, 8), 6.0, Look.RUST))
 			b.add_child(shed_dot)
+			shed_btn = b
+			shed_glow = Control.new()
+			shed_glow.show_behind_parent = true
+			shed_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shed_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			shed_glow.draw.connect(_draw_pulse.bind(shed_glow))
+			b.add_child(shed_glow)
 		actions_box.add_child(b)
 	_update_shed_dot()
 	actions_box.size = Vector2.ZERO
 
 ## Show the Tool shed dot only when you can afford something there
 func _update_shed_dot() -> void:
-	if is_instance_valid(shed_dot): shed_dot.visible = Game.can_buy_tool()
+	var tools: Array = Game.buyable_tools() if is_instance_valid(shed_btn) else []
+	var on: bool = not tools.is_empty() and not Game.shed_lesson()      # (on the first visit Hollis's own glow is on it)
+	if is_instance_valid(shed_dot): shed_dot.visible = not tools.is_empty() and Game.shed_sign == "dot"
+	# something you couldn't buy a moment ago?
+	var known := {}
+	for x in tools:
+		known[x.key] = true
+		if on and not shed_known.has(x.key): shed_news = x; shed_wait = NEWS_WAIT
+	shed_known = known if on else {}
+	if not shed_news.is_empty() and not known.has(shed_news.key): shed_news = {}
+	if is_instance_valid(shed_btn):
+		var lit: bool = on and (Game.shed_sign == "glow" or (Game.shed_sign == "banner" and shed_news.is_empty()))
+		shed_glow.visible = lit
+		if shed_btn.get_meta("lit", false) != lit:
+			shed_btn.set_meta("lit", lit)
+			Look.style_button(shed_btn, "primary" if lit else "")
+	shed_tag.visible = on and Game.shed_sign == "tag" and shed_news.is_empty()
+	if not shed_tag.visible: tag_k = 0.0
+	elif shed_tag.get_meta("key", "") != tools[-1].key: _fill_sign(shed_tag, tools[-1])
+
+## Say it again (the pause menu's switch, so you can see each way)
+func retell() -> void:
+	shed_known = {}; banner_t = -1.0
+	_update_shed_dot()
+
+## What the tag and the banner say: the tool's name and price
+func _fill_sign(card: PanelContainer, tool: Dictionary) -> void:
+	card.set_meta("key", tool.key)
+	for c in card.get_children(): card.remove_child(c); c.queue_free()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+	var tray := PanelContainer.new()
+	tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tray.add_theme_stylebox_override("panel", Look.piece_box("slot", [8, 8, 8, 8]))
+	tray.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tray.add_child(Look.pic("icon_tools"))
+	row.add_child(tray)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.add_child(Look.plate("You can buy", "gold", Look.body(true), 13, Look.MUTED))
+	col.add_child(Look.label(tool.name, Look.display(false, true), 18, Look.INK))
+	row.add_child(col)
+	var v := Look.label(Game.money(tool.price), Look.display(false, true), 18, Look.RUST)
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(v)
+
+## An empty card for them
+func _sign_card() -> PanelContainer:
+	var card := PanelContainer.new()
+	var box := Look.card_box()
+	box.pad([10, 8, 18, 12], [8, 8, 14, 8])
+	card.add_theme_stylebox_override("panel", box)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.visible = false
+	add_child(card)
+	return card
+
+## Every frame: tell you about a new one once the barn's going, and move the tag and the banner
+func _animate_signs(dt: float) -> void:
+	if not shed_news.is_empty() and Game.scene == "barn" and not Game.paused and not Game.talking:
+		shed_wait -= dt
+		if shed_wait <= 0.0:
+			if Game.shed_sign != "dot": Sfx.play("dayBell", 0.35)
+			if Game.shed_sign == "banner":
+				_fill_sign(shed_banner, shed_news)
+				banner_t = 0.0
+			shed_news = {}
+			_update_shed_dot()
+	if shed_tag.visible:
+		tag_k = minf(1.0, tag_k + dt / 0.35)
+		shed_tag.size = Vector2.ZERO
+		var slide := pow(1.0 - tag_k, 3) * (shed_tag.size.x + PAD.x)
+		shed_tag.position = Vector2(size.x - PAD.x - shed_tag.size.x + slide, actions_box.position.y - shed_tag.size.y - 12.0).round()
+	if banner_t >= 0.0: banner_t += dt
+	if banner_t > BANNER_LIFE or Game.scene != "barn" or Game.talking: banner_t = -1.0
+	shed_banner.visible = banner_t >= 0.0
+	if shed_banner.visible:
+		shed_banner.size = Vector2.ZERO
+		var come := pow(1.0 - minf(1.0, banner_t / 0.35), 3)
+		var go := clampf((banner_t - BANNER_LIFE + 0.4) / 0.4, 0.0, 1.0)
+		var y := 24.0
+		for t in toast_list: y = maxf(y, t.node.position.y + t.node.size.y + 8.0)       # under a find's card, not over it
+		shed_banner.position = Vector2((size.x - shed_banner.size.x) * 0.5, y - come * (shed_banner.size.y + 40.0)).round()
+		shed_banner.modulate.a = 1.0 - go
 
 ## The glow ring that breathes round an urgent button (demo: .btn.pulse)
 func _draw_pulse(b: Control) -> void:
@@ -389,6 +498,7 @@ func _process(dt: float) -> void:
 	hint_box.modulate.a = hint_alpha
 	for b in pulse_buttons:
 		if is_instance_valid(b): b.queue_redraw()
+	if is_instance_valid(shed_glow) and shed_glow.visible: shed_glow.queue_redraw()
 	if is_instance_valid(shed_dot) and shed_dot.visible: shed_dot.queue_redraw()
 	if Game.scene == "barn": refresh()
 
@@ -397,6 +507,7 @@ func _process(dt: float) -> void:
 	_animate_floats(dt)
 	_animate_toasts(dt)
 	_layout()
+	_animate_signs(dt)
 
 ## Numbers rise 70 px and fade over 1.4 s (demo: .float, @keyframes rise)
 func _animate_floats(dt: float) -> void:

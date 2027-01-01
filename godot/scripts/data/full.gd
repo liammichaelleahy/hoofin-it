@@ -23,7 +23,12 @@ const DAY_ANIMALS := [["quarter"], ["pony", "clyde"], ["donkey", "goat", "cow", 
 # The latest hoof (hooves done today) each of the day's new animals can come in by, in DAY_ANIMALS
 # order, past the one the day starts on (Liam, Dec 9: closer than the old loose guarantee). Before that
 # it's chance. (Day 2's Clydesdale came by hoof 24 until Dec 26: too long a wait after the pony.)
-const GUARANTEE_BY := [[], [12, 16], [12, 18, 24], [12, 20, 26, 32], [12, 20, 24, 28, 32, 36]]
+# Sooner on every day since Jan 1 (Liam's play-through: "for a long time it was just the same Quarter Horse hooves"):
+# the pony is day 2's second hoof. (They were 12, 16 | 12, 18, 24 | 12, 20, 26, 32 | 12, 20, 24, 28, 32, 36.)
+const GUARANTEE_BY := [[], [1, 5], [4, 9, 15], [4, 10, 17, 24], [4, 9, 14, 19, 24, 29]]
+# Once one of the day's new animals has been in, it keeps coming: this is the least it weighs in the draw, next to
+# the day's basic animals at up to 1 (Liam, Jan 1: the pony "barely showed up for a long time").
+const MET_WEIGHT := 0.6
 # ... or as soon as another animal reaches a level, as its card shows it: the pony comes in right after the hoof
 # that takes the Quarter Horse to Lv 3 (Liam, Dec 26: a play-tester was at Lv 4 with no pony, and stopped).
 const MEET_BY_LEVEL := {"pony": ["Quarter Horse", 3]}
@@ -195,6 +200,8 @@ const CRUNCH_SOLE := [1, 2, 3]
 # every animal (Liam, Dec 31: the minotaur's was 25%), and at least this many dollars.
 const MEDICINE := 0.15
 const MEDICINE_MIN := 3
+# ... on an animal's base pay. On a cheap animal that's a bigger share (25% of a Quarter Horse's $12), and it keeps
+# that share as the animal levels up, so a slip always hurts as much (Liam, Jan 1). Game.med_cost does it.
 # The second costs two thirds of the first, and every one after that a third (Liam, Dec 29: $3, $2, then $1 each)
 const MEDICINE_STEPS := [1.0, 2.0 / 3.0, 1.0 / 3.0]
 
@@ -258,6 +265,15 @@ const DAY_TALKS := [
 		"Don't stare at the back half. He's sensitive about it."],
 ]
 
+# Hollis sends you home when day 1's goal is earned (Liam, Dec 31: the "Goal reached!" popup went by too fast to
+# read). Each line waits for you, and the last one fades to the kitchen. The words are Claude's stand-ins.
+# Day 2 ends the same way (Liam, Jan 1: "You don't need to stay on that day"). One list a day; later days have Head home.
+const DAY_OVER := [
+	["Well, that's the day done. Not bad for your first.",
+		"Go on home. There's a pint of ice cream waiting in your freezer."],
+	["That'll do for today. My horses never looked so good.",
+		"Get some rest. Word is, there's more than plain vanilla in that freezer tonight."]]
+
 # Points to spend with each night's pint. The first night's is plain vanilla (Liam, Dec 26); the next three
 # have mix-ins.
 const PINT_POINTS := [0, 3, 3, 3]
@@ -280,7 +296,8 @@ const MIX_LINES := [
 		{"name": "Mud pie brownies", "effect": "Treasure turns up"}]},
 ]
 
-# the act 1 tool shed (ladder: about $1,300 for everything once extraction is in)
+# the act 1 tool shed. The top three were $160 to $300 until Jan 1: you had them all a few minutes into day 3, so the
+# farm animals never saw a pick (Liam). Now they come one at a time through day 3 (balance.gd prints when).
 const TOOLS := {
 	"pick": {"title": "Hoof pick", "tiers": [
 		{"name": "Hoof pick", "r": 5.2},
@@ -288,15 +305,15 @@ const TOOLS := {
 		{"name": "Hoof knife", "r": 9.5, "price": 150, "effect": "Pares a broad swath"},
 		# the old plow's power, kept (Liam, Dec 4): clears every layer, never cuts the sole; its motor
 		# spins up, buzzes and shakes while you hold the button (barn/spinner.gd)
-		{"name": "Hoof grinder", "r": 11, "price": 300, "effect": "Clears every layer in one sweep", "plow": true}]},
+		{"name": "Hoof grinder", "r": 11, "price": 1100, "effect": "Clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [
 		{"name": "Nippers"},
 		{"name": "Hoof rasp", "price": 60, "effect": "File the wall level"},     # scrub back and forth along the wall (trim.gd)
-		{"name": "Electric trimmer", "price": 180, "effect": "Hold and glide around the wall"}]},
+		{"name": "Electric trimmer", "price": 700, "effect": "Hold and glide around the wall"}]},
 	"hammer": {"title": "Shoeing", "tiers": [
 		{"name": "Farrier’s hammer", "hits": 3},
 		{"name": "Driving hammer", "price": 70, "effect": "Drives each nail in two hits", "hits": 2},
-		{"name": "Power nailer", "price": 160, "effect": "One hit per nail", "hits": 1}]},
+		{"name": "Power nailer", "price": 400, "effect": "One hit per nail", "hits": 1}]},
 }
 
 # Act 2's tool shed, for day 4 (Liam, Dec 13). It starts over at the bottom. Most tools work like their

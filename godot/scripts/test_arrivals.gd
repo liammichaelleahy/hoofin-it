@@ -49,6 +49,25 @@ func _ready() -> void:
 		latest = maxi(latest, Game.level("Quarter Horse") + 1)
 	_check(latest <= 3, "day 2: the pony is in by the time the Quarter Horse is Lv 3 (latest: Lv %d)" % latest)
 
+	# 1,000 pretend day 2s of 26 hooves, as long as Liam's (Jan 1: 16 Quarter Horses, 6 ponies, 4 Clydesdales, too many
+	# of the same): each newcomer now comes about as often as the Quarter Horse
+	var mix := {"Quarter Horse": 0.0, "Pony": 0.0, "Clydesdale": 0.0}
+	var worst := []
+	for r in 1000:
+		Game.animals_met = {"Quarter Horse": 6}; Game.hooves = 0
+		var i: int = Game.animal_index("quarter"); var streak := 0; var longest := 0; var was := -1
+		for n in 26:
+			streak = streak + 1 if i == was else 1
+			longest = maxi(longest, streak); was = i
+			Game.meet(A[i].breed); Game.count_hoof(A[i].breed)
+			mix[A[i].breed] += 1
+			i = Game.pick_next_animal()
+		worst.append(longest)
+	for k in mix: mix[k] = snappedf(mix[k] / 1000.0, 0.1)
+	worst.sort()
+	print("DAY 2 of 26 hooves, on average: ", mix, "; longest run of one animal: ", worst[500], " usually, ", worst[950], " in 1 day of 20")
+	_check(mix.Pony >= 7 and mix.Clydesdale >= 7, "day 2: the pony and the Clydesdale each come 7 times or more")
+
 	# 2,000 pretend days of 40 hooves (10 animals): when does each one first come?
 	_simulate(2, 40, "Quarter Horse")
 	# day 3: a third of what comes in is horses (Dec 26); of the rest the donkey's the basic step, and goat,

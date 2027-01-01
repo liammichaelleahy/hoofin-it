@@ -108,6 +108,7 @@ func _run() -> void:
 	Game.offer_home(false)
 	await _wait(0.1)
 	_check(hud.action_button("Tool shed") != null and hud.pulse_buttons.size() == 1, "day 2: the Tool shed button glows")
+	Game.shed_sign = "dot"            # (the other signs are tried further on)
 	# the dot on the Tool shed button: only when you can afford something there (Liam, Dec 9)
 	var dot: Control = hud.action_button("Tool shed").find_child("ShedDot", true, false)
 	Game.coins = 0
@@ -117,6 +118,7 @@ func _run() -> void:
 	Game.changed.emit()
 	await _wait(0.2)
 	_check(dot != null and dot.visible, "a dot on Tool shed when a tool is affordable")
+	Game.shed_sign = "banner"
 	await _shot("shed_dot")
 
 	# the tool shed: buy the wide pick
@@ -175,6 +177,19 @@ func _run() -> void:
 	await _wait(2.2)
 	_check(Game.scene == "barn", "it waits while the tool shed is open")
 	Game.close_tool_shed()
+	# Hollis says the day's over, and waits for you (Liam, Dec 31)
+	await _wait(1.6)
+	_check(Game.talking and main.day_talk.visible and Game.scene == "barn", "Hollis says the day's over")
+	main.day_talk._advance()
+	await _wait(0.2)
+	await _shot("day_over")
+	var line_up: int = main.day_talk.i          # (his first, or the second if he'd just finished typing)
+	await _wait(2.5)
+	_check(Game.talking and main.day_talk.i == line_up and Game.scene == "barn", "he waits till you go on")
+	var enter := InputEventKey.new(); enter.keycode = KEY_ENTER; enter.pressed = true
+	for n in Game.rules.DAY_OVER[0].size() * 2 - 1 - line_up * 2:      # (each line: once to finish it, once to go on)
+		Input.parse_input_event(enter.duplicate())
+		await _wait(0.1)
 	var darkest := 0.0
 	for i in 60:
 		await _wait(0.02)
@@ -182,6 +197,7 @@ func _run() -> void:
 	_check(darkest > 0.9 and not main.cover.visible, "a fade to black, no card (%.2f)" % darkest)
 	await _wait(1.4)
 	_check(Game.scene == "kitchen" and Game.day == 1 and Game.mix_points == 0, "home to the first pint by itself, no mix-in points")
+	_check(not Game.talking and not Game.paused and hud.hint_target == 0.0, "no tip over the freezer, and nothing's still stopped")
 	await _shot("kitchen")
 
 	# to bed: a plain fade, then day 2 in the barn
@@ -189,12 +205,26 @@ func _run() -> void:
 	await _wait(2.0)
 	_check(Game.day == 2 and Game.scene == "barn" and Game.today == 0 and Game.day_goal == Game.rules.DAY_GOALS[1], "day 2 in the barn, a new goal ($%d)" % Game.day_goal)
 	await _shot("day2")
-	# every later day: Head home appears, glowing, and you go when you like
+	# the ways the barn says there's a tool to buy (Liam, Jan 1)
+	Game.add_coins(150)
+	for look in Game.SHED_SIGNS:
+		Game.shed_sign = look
+		hud.retell()
+		await _wait(1.9)
+		_check(hud.shed_banner.visible == (look == "banner") and hud.shed_tag.visible == (look == "tag")
+			and hud.shed_dot.visible == (look == "dot") and hud.shed_glow.visible == (look in ["glow", "banner"]), "a tool to buy, as a %s" % look)
+		await _shot("sign_" + look)
+	Game.shed_sign = "banner"
+	# day 2 ends by itself too (Liam, Jan 1)
 	Game.add_coins(Game.day_goal - Game.today)
 	await _wait(0.5)
-	_check(hud.action_button("Head home") != null, "day 2's goal: Head home appears")
-	await _shot("goal_reached")
-	_press(hud.action_button("Head home"), "Head home")
+	_check(hud.action_button("Head home") == null, "day 2's goal: no Head home")
+	main.world.get_child(0).finish_hoof()
+	await _wait(2.6)
+	_check(Game.talking and main.day_talk.lines == Game.rules.DAY_OVER[1], "Hollis ends day 2")
+	for n in Game.rules.DAY_OVER[1].size() * 2:
+		main.day_talk._advance()
+		await _wait(0.1)
 	await _wait(2.4)
 	_check(Game.scene == "kitchen" and Game.mix_points == 3, "in the kitchen on day 2, with 3 points for mix-ins")
 
@@ -204,6 +234,13 @@ func _run() -> void:
 	var acts: Array = Game.night_actions()
 	_check(acts.size() == 1 and acts[0].label == "Sleep · Start day 3", "home offers bed: " + acts[0].label)
 	await _shot("kitchen_rich")
+	# every later day: Head home appears, glowing, and you go when you like
+	Game.go_to_bed()
+	await _wait(2.0)
+	Game.add_coins(Game.day_goal - Game.today)
+	await _wait(0.5)
+	_check(Game.day == 3 and hud.action_button("Head home") != null, "day 3's goal: Head home appears")
+	await _shot("goal_reached")
 	Game.start_ending()
 	await _wait(0.7)
 	await _shot("opening_day")

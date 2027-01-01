@@ -154,6 +154,7 @@ func _ready() -> void:
 	if "--keepsake-boards" in OS.get_cmdline_user_args(): keepsakes.take_boards()
 	if "--keepsake-options" in OS.get_cmdline_user_args(): keepsakes.take_options()
 	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
+	if "--day-over-test" in OS.get_cmdline_user_args(): _day_over_test()
 
 
 ## Walking into the barn: the hoof back in place, the right horse, a fresh hoof (demo enterBarn)
@@ -240,7 +241,7 @@ func finish_hoof() -> void:
 	var h: Dictionary = Game.animal()
 	var neat: bool = hoof.hurt == 0 and hoof.pink < 3
 	var pay := roundi(h.pay * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if neat else 0)
-	var medicine := Game.med_cost(pay, hoof.hurt)      # the pay never goes below $0 (Liam, Dec 28)
+	var medicine := Game.med_cost(pay, hoof.hurt, h.pay)      # the pay never goes below $0 (Liam, Dec 28)
 	Game.add_coins(maxi(0, pay - medicine))
 	if hoof.hurt > 0: Game.teach("medicine")
 	Game.count_hoof(h.breed)
@@ -260,11 +261,12 @@ func finish_hoof() -> void:
 		if Game.home_time(): _off_home()
 		else: next_hoof())
 
-## Day 1's goal is earned: home to the first pint (Liam, Dec 26). It waits for an open menu to shut.
+## Day 1's goal is earned: Hollis says the day's over, then it's home to the first pint (Liam, Dec 26 and 31).
+## It waits for an open menu to shut.
 func _off_home() -> void:
 	if Game.scene != "barn": return
 	if Game.paused: later(0.3, _off_home)
-	else: Game.go_home()
+	else: Game.day_over_talk()
 
 ## The finished hoof drops away and the next one rises into place (demo nextHoof)
 func next_hoof() -> void:
@@ -980,6 +982,39 @@ func _drag(a: Vector2, b: Vector2, steps: int) -> void:
 func _wipe_hover(at: Vector2) -> void:
 	var mv := InputEventMouseMotion.new(); mv.position = at
 	_unhandled_input(mv)
+
+## Self-test: -- --day=1 --hoof=quarter --day-over-test   (works --headless, without the picture)
+## What's left of the wall waits before it glows after a clip of the nippers; then day 1 ends on a hurt hoof: Hollis
+## explains the medicine, says the day's over (user://day_over.png) and waits. The way home is in --test-ui.
+func _day_over_test() -> void:
+	var fails := [0]
+	var check := func(ok: bool, what: String) -> void:
+		if not ok: fails[0] += 1
+		print(("PASS " if ok else "FAIL ") + what)
+	await _wait(0.6)
+	phases.shoeOff.reset()
+	_start_phase("trim")
+	await _wait(0.3)
+	var rim = phases.trim.rim
+	for n in rim.M:
+		if rim.even() >= 0.85: break
+		if rim.needs_cut(n): phases.trim._bite(n)
+	await _wait(phases.trim.CLIP_GLOW - 0.3)
+	check.call(not rim.glowing, "nothing glows yet %.1f s after the last clip (%d%% trimmed)" % [phases.trim.CLIP_GLOW - 0.3, roundi(rim.even() * 100)])
+	await _wait(0.6)
+	check.call(rim.glowing, "then what's left glows")
+	var talk = get_tree().current_scene.get("day_talk")
+	hoof.hurt = 1
+	Game.add_coins(Game.day_goal)
+	finish_hoof()
+	await _wait(2.2)
+	check.call(talk.visible and talk.lines == [Game.rules.LESSONS.medicine] + Game.rules.DAY_OVER[0], "a hurt last hoof: the medicine first, then the day's over")
+	talk._advance(); talk._advance(); talk._advance()
+	await _wait(3.0)
+	check.call(Game.talking and talk.i == 1 and Game.scene == "barn", "he waits for you")
+	if DisplayServer.get_name() != "headless": _shot("day_over")
+	print("DAY OVER TEST: %d failed" % fails[0])
+	get_tree().quit()
 
 ## Self-test: -- --full --day=1 --talk-test
 ## Hollis's start-of-day talk both ways: his corner card (each line, user://talk_card_<n>.png), then

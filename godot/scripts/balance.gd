@@ -58,6 +58,8 @@ const NEAT_CHANCE := 0.7                      # a hoof finished with no slips ea
 var RUNS := 300                               # --runs=60 for a quick look
 var act3_x := 1.0                             # the price sweep: act 3's prices times this
 var tally := {}
+var tool_at := []                             # per day: {tool name: the minute it was bought}, for the run being played
+var now_secs := 0.0
 var swirl_try := []                           # the mix sweep: a swirl table to try instead of SWIRL_PAY
 var find_x := [1.0, 1.0, 1.0]
 var crunch_try := []                          # the mix sweep: crunch also pays this much more on a hoof with no gouge                 # the mix sweep: finds worth this much more in acts 1-3                               # the pay table: id -> [hooves, seconds, base pay]
@@ -206,6 +208,8 @@ func _pct(a: Array, p: float) -> float:
 ## Plays RUNS runs of all five days with these goals and prints how they go
 func _report(plan: String, goals: Array) -> void:
 	var mins := []; var hooves := []; var shed := []; var total := []
+	var when := []                            # per day: tool name -> the minutes it was bought at, over the runs
+	for d in goals.size(): when.append({})
 	for d in goals.size(): mins.append([]); hooves.append([]); shed.append([])
 	for i in RUNS:
 		var r := _run(goals, PLANS[plan])
@@ -213,12 +217,17 @@ func _report(plan: String, goals: Array) -> void:
 		for d in goals.size():
 			mins[d].append(r.secs[d] / 60.0); hooves[d].append(r.hooves[d]); shed[d].append(r.shed_min[d])
 			sum += r.secs[d] / 60.0
+			for x in r.tools[d]: when[d].get_or_add(x[0], []).append(x[1])
 		total.append(sum + (goals.size() - 1) * SECS.evening / 60.0)
 	print("   %s: the whole game %d min (%d-%d)" % [plan, roundi(_pct(total, 0.5)), roundi(_pct(total, 0.1)), roundi(_pct(total, 0.9))])
 	for d in goals.size():
 		var bought: Array = shed[d].filter(func(x): return x >= 0.0)
 		var shed_txt := ("the whole shed bought by minute %d" % roundi(_pct(bought, 0.5))) if bought.size() > RUNS / 2 else "the shed NOT finished in most runs"
 		print("      day %d: %d min (%d-%d), %d hooves; %s" % [d + 1, roundi(_pct(mins[d], 0.5)), roundi(_pct(mins[d], 0.1)), roundi(_pct(mins[d], 0.9)), roundi(_pct(hooves[d], 0.5)), shed_txt])
+		# when each tool is bought, on a typical run (only those most runs buy that day)
+		var order: Array = when[d].keys().filter(func(k): return when[d][k].size() > RUNS / 2)
+		order.sort_custom(func(a, b): return _pct(when[d][a], 0.5) < _pct(when[d][b], 0.5))
+		if not order.is_empty(): print("         tools, by minute: " + ", ".join(order.map(func(k): return "%s %d" % [k, roundi(_pct(when[d][k], 0.5))])))
 
 
 # ---------- one pretend run ----------
@@ -232,17 +241,19 @@ func _fresh() -> void:
 ## whole shed was bought (-1: never; 0: already bought, as on day 3 when day 2 finished act 1's shed)
 func _run(goals: Array, plan: Array) -> Dictionary:
 	_fresh()
-	var out := {"secs": [], "hooves": [], "shed_min": [], "coins_last": 0}
+	var out := {"secs": [], "hooves": [], "shed_min": [], "coins_last": 0, "tools": []}
 	for d in goals.size():
 		if d > 0: _next_day(plan)
 		if d == goals.size() - 1: out.coins_last = Game.coins
 		var t := 0.0
 		var shed_at := 0.0 if _all_tools() else -1.0
+		tool_at = []
 		while Game.today < goals[d] and t < 4 * 3600:
 			t += _hoof()
+			now_secs = t
 			_shop()
 			if shed_at < 0 and _all_tools(): shed_at = t / 60.0
-		out.secs.append(t); out.hooves.append(Game.hooves); out.shed_min.append(shed_at)
+		out.secs.append(t); out.hooves.append(Game.hooves); out.shed_min.append(shed_at); out.tools.append(tool_at)
 	return out
 
 ## How much a player has earned on this day by this many seconds, having met the goals before it
@@ -298,7 +309,7 @@ func _hoof() -> float:
 	if sore: t += SECS.mend
 	elif not crunch_try.is_empty() and Game.mix.crunch > 0: hurt = 1.0 + crunch_try[Game.mix.crunch - 1]
 	var pay := roundi(h.pay * Game.level_pay(h.breed) * _swirl_pay() * hurt) + (4 if not sore and randf() < NEAT_CHANCE else 0)
-	if sore: pay = maxi(0, pay - Game.med_cost(pay, 1))
+	if sore: pay = maxi(0, pay - Game.med_cost(pay, 1, h.pay))
 	if randf() < Game.rules.FIND_CHANCE:
 		t += SECS.tug
 		pay += roundi(Game.FINDS[Finds.roll()].v * find_x[Game.act() - 1])
@@ -331,6 +342,7 @@ func _shop() -> void:
 		if best == "": return
 		Game.coins -= best_price
 		Game.tools[best] += 1
+		tool_at.append([Game.tool_tier(best).name, now_secs / 60.0])
 
 func _all_tools() -> bool:
 	for line in Game.TOOL_LINES:

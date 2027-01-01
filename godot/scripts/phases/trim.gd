@@ -38,6 +38,7 @@ static var leeway := true             # false = no leeway, only for the --rasp-l
 const STROKE_MAX := 20                # points one rasp stroke can cover
 const STROKE_FILE := 0.6              # how much of what's left above the line one stroke takes off
 const CLOSE_ENOUGH := 0.010           # this near the line counts as down (exact is 0.0035; it was 0.007 till Dec 26)
+const CLIP_GLOW := 1.5                # nippers: seconds after your last clip before what's left glows (it was 0.35: Liam, Dec 31)
 var stroke: Array = []                # the points this stroke has gone over
 var stroke_dir := 0                   # +1 / -1 round the wall, 0 = not moving yet
 var stroke_last := -1                 # the wall point the rasp was last at
@@ -294,7 +295,8 @@ func _process(dt: float) -> void:
 	Tools.anim_electric(electric, on, dt)
 	_set_hum(on and electric.visible)
 	if active and not barn.done:
-		rim.glow_leftovers(Kit.now() - last_bite, Kit.now())
+		var wait := 0.35 if electric_on() or rasp_on() else CLIP_GLOW
+		rim.glow_leftovers(Kit.now() - last_bite, Kit.now(), wait)
 
 
 # ---------- the electric trimmer's hum ----------

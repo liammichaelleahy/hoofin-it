@@ -16,7 +16,7 @@ extends Node
 # Anyone can emit these; the HUD (front end) listens and shows them.
 signal changed                                   # coins/day/tools/etc. changed: refresh the HUD
 signal said(key: String)                         # Old Hollis says LINES[key] (use Game.say(key), which says each once a run)
-signal talk_started(lines: Array)                # Hollis's start-of-day talk (ui/day_talk.gd shows it)
+signal talk_started(lines: Array, after: Callable)   # Hollis's big talks (ui/day_talk.gd shows them); after runs once you've read the last line
 signal hint(text: String)                        # small instruction at the bottom ("" hides it); day 1 only
 signal toast(text: String)                       # short notice. A FINDS key ("ring") shows the find card with its icon and value
 signal paid(text: String, kind: String, medicine: int, spots: int, world_pos: Vector3)   # a hoof's pay, and what the medicine cost in all, under it in red
@@ -179,9 +179,19 @@ func guarantee_by(k: int, d := -1) -> int:
 	var byday: Array = all[clampi(d - 1, 0, all.size() - 1)]
 	return byday[k - 1] if k >= 1 and k <= byday.size() else 1 << 30
 
-## The index of the animal that comes in next, after every hoof (Liam, Dec 9: each hoof its own animal)
+## The index of the animal that comes in next, after every hoof (Liam, Dec 9: each hoof its own animal). Never the
+## same one three times running, if there's any other (Liam, Jan 1).
+var _came := [-1, -1]             # the last two that were picked
 func pick_next_animal() -> int:
 	if viewing: return horse                      # the scene viewer: the same animal again
+	var i := _draw_animal()
+	for again in 8:
+		if i != _came[0] or i != _came[1]: break
+		i = _draw_animal()
+	_came = [_came[1], i]
+	return i
+
+func _draw_animal() -> int:
 	var ladder := day_ladder()
 	# the guarantee: a new animal not met by its set hoof comes next
 	for k in range(1, ladder.size()):
@@ -192,7 +202,12 @@ func pick_next_animal() -> int:
 			return i
 	if randf() < horse_share(): return animal_index(rules.HORSES[randi() % rules.HORSES.size()])
 	var shares := arrival_shares(hooves, ladder.size())
-	var r := randf()
+	# a new animal that's been in keeps coming (MET_WEIGHT)
+	var total := 0.0
+	for k in shares.size():
+		if k >= 1 and animals_met.has(ANIMALS[ladder[k][0]].breed): shares[k] = maxf(shares[k], rules.MET_WEIGHT)
+		total += shares[k]
+	var r := randf() * total
 	for k in ladder.size():
 		r -= shares[k]
 		if r <= 0.0: return ladder[k][randi() % ladder[k].size()]
@@ -283,7 +298,17 @@ func day_talk(force := false) -> void:
 	var talks: Array = rules.DAY_TALKS
 	if day < 1 or day > talks.size(): return
 	talk_day = day
-	talk_started.emit(talks[day - 1])
+	talk_started.emit(talks[day - 1], Callable())
+
+## Day 1 or 2 is over: Hollis says so, and you go home when you've read it (Liam, Dec 31)
+func day_over_talk() -> void:
+	var ls: Array = rules.DAY_OVER[day - 1].duplicate()
+	# the last hoof was hurt and he's only now explaining the medicine: that comes first, so it isn't lost
+	if "medicine" in _lessons or (_lesson_now == "medicine" and Time.get_ticks_msec() < _lesson_until):
+		ls.push_front(rules.LESSONS.medicine)
+	_lessons.clear()
+	_lesson_until = 0
+	talk_started.emit(ls, go_home)
 
 func add_coins(n: int) -> void:
 	var was := goal_reached()
@@ -296,10 +321,10 @@ func add_coins(n: int) -> void:
 func goal_reached() -> bool:
 	return today >= day_goal
 
-## Day 1 is short: a few Quarter Horse hooves, then the game takes you home to the first pint by itself (Liam,
-## Dec 26). Every later day waits for you to press Head home.
+## Days 1 and 2 end by themselves: the goal's earned, you finish the hoof you're on, Hollis says so and it's home
+## (Liam, Dec 26 and Jan 1). Every later day waits for you to press Head home.
 func short_day() -> bool:
-	return day == 1
+	return day <= rules.DAY_OVER.size()
 
 ## The short day's goal is earned, so the hoof you're on is its last (barn.gd finish_hoof asks)
 func home_time() -> bool:
@@ -314,8 +339,7 @@ func _goal_hit() -> void:
 		offer_home(false)
 		return
 	if short_day():
-		toast.emit("Goal reached! Time for ice cream")
-		return
+		return                     # just the bell: Hollis tells you once the hoof's done (day_over_talk)
 	toast.emit("Goal reached! Head home any time")
 	offer_home(true)
 
@@ -447,8 +471,10 @@ func mix_pay() -> float:
 
 ## What the medicine for this many sore spots costs, out of a hoof that pays this much: the first is dear, the
 ## second less, and each one after that less again (Liam, Dec 29: $3, $2, then $1 each on a $12 hoof)
-func med_cost(pay: int, spots: int) -> int:
-	var first := maxf(rules.MEDICINE_MIN, pay * rules.MEDICINE)
+## base: the animal's pay before levels and mix-ins. The $3 least is a share of that, so the medicine grows with the
+## pay and a slip costs the same part of it at any level (Liam, Jan 1).
+func med_cost(pay: int, spots: int, base: float) -> int:
+	var first := pay * maxf(rules.MEDICINE, rules.MEDICINE_MIN / base)
 	var total := 0
 	for n in spots: total += roundi(first * rules.MEDICINE_STEPS[mini(n, rules.MEDICINE_STEPS.size() - 1)])
 	return total
@@ -614,6 +640,21 @@ func can_buy_tool() -> bool:
 		var nxt := next_tool(line)
 		if not nxt.is_empty() and coins >= nxt.price: return true
 	return false
+
+## The tools you could buy right now, cheapest first: [{key, name, price}]
+func buyable_tools() -> Array:
+	var out := []
+	for line in TOOL_LINES:
+		var nxt := next_tool(line)
+		if not nxt.is_empty() and coins >= nxt.price: out.append({"key": line + str(owned(line) + 1), "name": nxt.name, "price": nxt.price})
+	out.sort_custom(func(a, b): return a.price < b.price)
+	return out
+
+## How the barn tells you there's a tool you can buy (Liam, Jan 1: the red dot wasn't noticed while working). Trying
+## out: "glow" the button lights up, "tag" a card stays over it, "banner" a card drops in at the top, then it glows,
+## "dot" the old one. The pause menu flips between them; ui/hud.gd draws them.
+const SHED_SIGNS := ["banner", "tag", "glow", "dot"]
+var shed_sign := "banner"
 
 ## Buy the next tier in a line (demo: the tool shed's buy button). Returns true if bought.
 func buy_tool(line: String) -> bool:

@@ -1,10 +1,11 @@
 extends Control
-## Hollis's talk at the start of each day (Liam's story sketch, Dec 13), two ways to compare:
+## Hollis's talk at the start of each day (Liam's story sketch, Dec 13), and when day 1 is over. Two ways to compare:
 ##   "card"    his usual bottom-left card, one line after another while you start working
 ##   "moment"  the barn dims and stops; his lines type out big near the bottom of the screen,
 ##             with his portrait. A click finishes the line, or goes on to the next one.
 ## Switch between them in the pause menu, which plays today's talk again in the other way.
-## The words are in data/full.gd (DAY_TALKS). main.gd makes one of these.
+## The end of day 1 is always the "moment", as it waits for you before going home.
+## The words are in data/full.gd (DAY_TALKS, DAY_OVER). main.gd makes one of these.
 
 const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
@@ -20,6 +21,7 @@ var next_at := 0.0                # card: when the next line comes
 var style := ""
 var paused_before := false
 var closing := 0.0                # moment: fading out (1 -> 0)
+var after := Callable()           # runs once the last line is read (the end of day 1: go home)
 
 var shade: ColorRect
 var box: PanelContainer
@@ -78,11 +80,12 @@ func _ready() -> void:
 func kit_changed() -> void:
 	box.rotation_degrees = 0.0 if Look.painted() else -0.6
 
-## Today's talk: these lines, in Game.talk_style's way
-func start(ls: Array) -> void:
+## These lines, in Game.talk_style's way, then do `then` (if there is one)
+func start(ls: Array, then := Callable()) -> void:
 	_finish()
 	lines = ls
-	style = Game.talk_style
+	after = then
+	style = "moment" if then.is_valid() else Game.talk_style
 	i = -1
 	t = 0.0
 	closing = 0.0
@@ -105,6 +108,7 @@ func _finish() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Game.talking = false
 	lines = []
+	after = Callable()
 	set_process(false)
 
 ## How long a line stays up in his corner card: long enough to read
@@ -141,7 +145,10 @@ func _process(dt: float) -> void:
 	if closing > 0.0:
 		closing = maxf(0.0, closing - dt / 0.35)
 		modulate.a = closing
-		if closing == 0.0: _finish()
+		if closing == 0.0:
+			var then := after
+			_finish()
+			if then.is_valid(): then.call()
 		return
 	modulate.a = minf(1.0, t / 0.4)
 	if i < 0:

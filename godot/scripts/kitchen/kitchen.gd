@@ -131,8 +131,7 @@ func _enter() -> void:
 	Game.hint.emit("")
 	Game.give_pint_points()
 	# (the demo also set the progress card to the pint, but kept it hidden at home: no pint meter)
-	Game.actions.emit(_bed())                    # no button for the freezer: you click the freezer itself (Liam, Dec 26)
-	if Game.plain_night(): Game.hint.emit("Click the freezer to open it")
+	Game.actions.emit(_bed())                    # no button for the freezer: you click the freezer itself (Liam, Dec 26). No tip either (Liam, Dec 31)
 	Game.changed.emit()
 
 

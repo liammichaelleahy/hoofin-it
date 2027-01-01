@@ -244,11 +244,12 @@ func even() -> float:
 
 ## Leftover bits pulse gold after a few idle seconds, so a sliver can't hide (demo: glowLeftovers).
 ## idle = seconds since the last bite; t = the running time. Once most of the wall is down they glow almost
-## straight away, and brighter (Liam, Dec 26: "it can be hard to see what's left").
+## straight away, and brighter (Liam, Dec 26: "it can be hard to see what's left"). The nippers go a clip at a time,
+## so they wait longer (late_hold, from trim.gd): it came on while you were still clipping (Liam, Dec 31).
 const NEARLY := 0.75
-func glow_leftovers(idle: float, t: float) -> void:
+func glow_leftovers(idle: float, t: float, late_hold := 0.35) -> void:
 	var late := even() >= NEARLY
-	var hold := 0.35 if late else 3.0
+	var hold := late_hold if late else 3.0
 	if idle < hold:
 		if glowing:
 			glowing = false
