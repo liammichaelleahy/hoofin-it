@@ -197,7 +197,7 @@ func _rows_barn() -> void:
 		var list := []
 		for i in Game.TOOLS[line].tiers.size(): list.append([i, Game.TOOLS[line].tiers[i].name])
 		_row(Game.TOOLS[line].title, list, tools[line], func(v): set_tool(line, v))
-	var popups := [["shed", "Tool shed"], ["lesson", "First shed visit"], ["arrive", "New animal"], ["talk", "Hollis's talk"], ["says", "Hollis's card"], ["find", "Find card"], ["carrot", "Feed a carrot"], ["pause", "Pause menu"]]
+	var popups := [["shed", "Tool shed"], ["lesson", "First shed visit"], ["arrive", "New animal"], ["talk", "Hollis's talk"], ["says", "Hollis's lessons"], ["find", "Find card"], ["carrot", "Feed a carrot"], ["pause", "Pause menu"]]
 	_row("Menus and popups", popups, null, popup)
 
 func _rows_kitchen() -> void:
@@ -681,8 +681,8 @@ var _find_n := 0
 var _says_n := 0
 func popup(which: String) -> void:
 	_clear_over()
-	if which in ["says", "find"] and not show_hud:
-		show_hud = true                            # these are part of the game's cards
+	if which == "find" and not show_hud:
+		show_hud = true                            # it's one of the game's cards
 		render()
 	match which:
 		"shed": Game.open_tool_shed()
@@ -692,8 +692,8 @@ func popup(which: String) -> void:
 			Game.open_tool_shed()
 			main.shed.show_lesson()
 		"says":
-			var words: Array = Game.rules.LESSONS.values()
-			Game.say_text(words[_says_n % words.size()], 6000)          # each of his lessons in turn
+			var words: Array = Game.rules.LESSONS.values() + Game.rules.LINES.values()
+			Game.talk_started.emit([words[_says_n % words.size()]], Callable())          # each of his lessons and remarks in turn
 			_says_n += 1
 		"find":
 			var kinds := []

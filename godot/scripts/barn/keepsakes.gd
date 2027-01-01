@@ -94,7 +94,7 @@ func refresh(show := false) -> void:
 func hoof_done() -> void:
 	var before := things.values().filter(func(n): return n.visible).size()
 	refresh(true)
-	if things.values().filter(func(n): return n.visible).size() > before: Game.teach("keepsake")
+	if things.values().filter(func(n): return n.visible).size() > before: Game.teach("keepsake", 1.2)      # (once you've seen it arrive)
 
 func _arrive(n: Node3D, size: float) -> void:
 	n.scale = Vector3.ONE * size * 0.01

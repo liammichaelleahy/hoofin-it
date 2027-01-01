@@ -15,7 +15,6 @@ extends Node
 # ---------- talking between parts of the game ----------
 # Anyone can emit these; the HUD (front end) listens and shows them.
 signal changed                                   # coins/day/tools/etc. changed: refresh the HUD
-signal said(key: String)                         # Old Hollis says LINES[key] (use Game.say(key), which says each once a run)
 signal talk_started(lines: Array, after: Callable)   # Hollis's big talks (ui/day_talk.gd shows them); after runs once you've read the last line
 signal hint(text: String)                        # small instruction at the bottom ("" hides it); day 1 only
 signal toast(text: String)                       # short notice. A FINDS key ("ring") shows the find card with its icon and value
@@ -49,8 +48,6 @@ var shed_open := false         # the tool shed is showing
 var finds_today: Array[String] = []
 var talk_day := 0              # the day Hollis last gave his start-of-day talk
 var talking := false           # ... and he's giving it now (his other lines wait)
-var talk_style := "moment"     # how it shows: "moment" (the barn stops, big in the middle; Liam picked it, Dec 13) or "card" (his corner card, kept to compare)
-var say_hold_ms := 4500        # how long the HUD keeps his card up for the line it's showing
 var horse := 0                 # index into ANIMALS: the animal whose hoof is up
 var brand := "Prairie Creamery"    # the shop's name, typed on the title screen
 var flavor := 0                # which pint tonight (kitchen agent decides how this advances)
@@ -237,50 +234,51 @@ func take_tool(line: String, tier: int) -> void:
 # (his words are in the rule set: LINES, LESSONS and SHED_LESSON in data/full.gd)
 # He teaches each new thing once a run, says each of his few remarks once a run, and is quiet otherwise (Liam,
 # Dec 26: "more tutorial and less constant presence").
-const SAY_SHOWN_MS := 4500       # how long a remark stays up (the HUD hides his card after this)
+# It's all said big in the middle of the screen, and the barn waits (ui/day_talk.gd). Liam, Jan 1: nobody read his
+# corner card, so it's gone.
 var taught := {}                 # what he has taught or said this run (saved): lesson keys, and "say_" + line keys
-var _lessons: Array[String] = [] # lessons waiting for him to be free
-var _lesson_now := ""
-var _lesson_until := 0           # when the lesson that's up has had its time
+var _lessons: Array[String] = [] # what's waiting for him to be free: LESSONS keys, and "say_" + LINES keys
+var _lesson_at := 0              # not before this time (ms)
 
-## Hollis makes a remark, the first time only
-func say(key: String) -> void:
+## Hollis makes a remark (LINES), the first time only. wait: seconds to leave it
+func say(key: String, wait := 0.0) -> void:
 	if scene == "kitchen" and not ending: return      # the evening is yours: no commentary at home
 	if talking: return                                  # his start-of-day talk comes first
 	if viewing or taught.has("say_" + key): return
-	if not _lessons.is_empty() or Time.get_ticks_msec() < _lesson_until: return     # not over a lesson; next time, then
+	if not _lessons.is_empty(): return                  # not on top of a lesson; next time, then
 	taught["say_" + key] = true
-	say_hold_ms = SAY_SHOWN_MS
-	said.emit(key)
+	_queue("say_" + key, wait)
 
-## Something new has come up: Hollis explains it (LESSONS), once a run. Returns true if he hadn't yet.
-func teach(key: String) -> bool:
+## Something new has come up: Hollis explains it, once a run, if it's in LESSONS. Returns true if this is the first time.
+func teach(key: String, wait := 0.0) -> bool:
 	if viewing or taught.has(key): return false
 	taught[key] = true
 	if key.begins_with("step_"): _lessons.assign(_lessons.filter(func(k): return not k.begins_with("step_")))
-	_lessons.append(key)
+	if key == "hurt": _lessons.assign(_lessons.filter(func(k): return not k in ["say_pink", "say_frog"]))    # too late to warn you
+	if rules.LESSONS.has(key): _queue(key, wait)
 	return true
 
-## Lessons come one at a time, once his talk is over and nothing's paused. A new step of the hoof cuts the last one short.
+func _queue(key: String, wait: float) -> void:
+	_lessons.append(key)
+	_lesson_at = maxi(_lesson_at, Time.get_ticks_msec() + int(wait * 1000))
+
+## What's waiting to be said, all of it: it's being said now (also by his start-of-day talk, which runs on into it)
+func take_lessons() -> Array:
+	var ls := []
+	for key in _lessons: ls.append(rules.LINES[key.trim_prefix("say_")] if key.begins_with("say_") else rules.LESSONS[key])
+	_lessons.clear()
+	return ls
+
+## He waits till nothing else is up and the button is let go, never cutting into a stroke. (The self-tests run without him.)
 func _process(_dt: float) -> void:
-	if _lessons.is_empty() or scene != "barn" or talking or paused: return
-	var now := Time.get_ticks_msec()
-	if now < _lesson_until and not (_lesson_now.begins_with("step_") and _lessons[0].begins_with("step_")): return
-	_lesson_now = _lessons.pop_front()
-	var text: String = rules.LESSONS[_lesson_now]
-	var hold := 2500 + text.length() * 60
-	_lesson_until = now + hold
-	say_text(text, hold)
+	if _lessons.is_empty() or scene != "barn" or talking or paused or Time.get_ticks_msec() < _lesson_at: return
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or _testing(): return
+	talk_started.emit(take_lessons(), Callable())
 
 ## The first visit to the tool shed is still to come: its button glows from day 2 on, and Hollis shows you round
 ## inside (ui/tool_shed.gd). It's taught once you've bought something.
 func shed_lesson() -> bool:
 	return day >= 2 and not viewing and not taught.has("shed")
-
-## Hollis says this exact text, with his card up for hold_ms (his start-of-day talk)
-func say_text(text: String, hold_ms: int) -> void:
-	say_hold_ms = hold_ms
-	said.emit(text)
 
 ## A self-test is running: any command-line flag but the everyday ones (--full, --light, --dark, --day=,
 ## and --talk... for testing the talk itself)
@@ -304,10 +302,9 @@ func day_talk(force := false) -> void:
 func day_over_talk() -> void:
 	var ls: Array = rules.DAY_OVER[day - 1].duplicate()
 	# the last hoof was hurt and he's only now explaining the medicine: that comes first, so it isn't lost
-	if "medicine" in _lessons or (_lesson_now == "medicine" and Time.get_ticks_msec() < _lesson_until):
+	if "medicine" in _lessons:
 		ls.push_front(rules.LESSONS.medicine)
 	_lessons.clear()
-	_lesson_until = 0
 	talk_started.emit(ls, go_home)
 
 func add_coins(n: int) -> void:
@@ -607,7 +604,7 @@ func reset_run() -> void:
 	for k in mix: mix[k] = 0
 	mix_points = 0; pint_day = 0
 	golden_found = false
-	taught = {}; _lessons.clear(); _lesson_until = 0
+	taught = {}; _lessons.clear(); _lesson_at = 0
 	scene = "cover"
 	changed.emit()
 

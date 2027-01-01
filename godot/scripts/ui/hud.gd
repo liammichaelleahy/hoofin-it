@@ -4,7 +4,6 @@ extends Control
 ## card), hint, toast and floatText.
 ##   top left      your money, and in the barn the day's goal bar under it
 ##   top right     the Menu button
-##   bottom left   Old Hollis and what he just said
 ##   bottom right  the action buttons
 ##   bottom middle the hint bubble (day 1 tips); top middle the toasts; numbers floating up
 ## Everything here listens to Game's signals, so other scenes never touch the HUD directly.
@@ -25,9 +24,6 @@ signal menu_pressed
 var stats: PanelContainer
 var coins_v: Label
 var menu_btn: Button
-var hollis: PanelContainer
-var hollis_line: Label
-var hollis_face: Control
 var actions_box: HBoxContainer
 var hint_box: PanelContainer
 var hint_label: Label
@@ -38,9 +34,6 @@ var goal_bar: Control
 var goal_bar_v: Label
 var goal_shown := 0.0                 # where the bar is drawn (eases toward the real amount)
 
-var hollis_show := 0.0                # 0 = quiet, 1 = showing (eases)
-var hollis_target := 0.0
-var hollis_until := 0
 var hint_alpha := 0.0
 var hint_target := 0.0
 var pulse_buttons: Array[Control] = []   # the glows behind urgent buttons
@@ -77,8 +70,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
 	Game.changed.connect(refresh)
-	Game.said.connect(_on_said)
-	Game.talk_started.connect(func(_lines, _after): hollis_target = 0.0)     # his big talk takes over from his corner card
 	Game.hint.connect(_on_hint)
 	Game.toast.connect(_on_toast)
 	Game.float_text.connect(_on_float)
@@ -126,27 +117,6 @@ func _build() -> void:
 	menu_btn.pressed.connect(func(): Sfx.play("click"); menu_pressed.emit())
 	add_child(menu_btn)
 
-	# bottom left: Old Hollis (demo: .card.hollis), tilted a little
-	hollis = Look.card()
-	hollis.get_theme_stylebox("panel").pad([10, 10, 20, 12], [14, 8, 14, 8])
-	var hrow := HBoxContainer.new()
-	hrow.add_theme_constant_override("separation", 12)
-	hollis.add_child(hrow)
-	var face := Icon.new("hollis", 44)
-	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hrow.add_child(face)
-	hollis_face = face
-	var hcol := VBoxContainer.new()
-	hcol.add_theme_constant_override("separation", 4)
-	hcol.alignment = BoxContainer.ALIGNMENT_CENTER
-	hrow.add_child(hcol)
-	hcol.add_child(Look.plate("Old Hollis", "red", Look.body(true), 13, Look.INK))
-	hollis_line = Look.label("", Look.speech(), 17, Look.INK)
-	hollis_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hcol.add_child(hollis_line)
-	hollis.rotation_degrees = 0.0 if Look.painted() else -0.8      # (turned pixels would blur)
-	hollis.modulate.a = 0.0
-	add_child(hollis)
 
 	# bottom left, under Hollis: the animal's level card (full game; Liam, Dec 9)
 	level_card = Look.card()
@@ -223,22 +193,10 @@ func on_scene(name: String) -> void:
 	_on_hint("")
 	shed_known = {}                  # each morning it tells you again
 	shed_news = {}
-	if name != "barn":
-		hollis_target = 0.0          # Hollis goes quiet when you leave the barn
 	refresh()
 
 
-# ---------- Hollis (demo: say) ----------
 
-func _on_said(key: String) -> void:
-	hollis_line.text = Game.LINES.get(key, key)
-	# wrap long lines: the card is at most 380 wide (demo: .hollis max-width)
-	var w := Look.width(hollis_line.text, Look.speech(), 17)
-	hollis_line.custom_minimum_size.x = minf(w + 2, 296 if Look.painted() else 320)
-	hollis_face.speak(hollis_line.text)
-	hollis.size = Vector2.ZERO
-	hollis_target = 1.0
-	hollis_until = Time.get_ticks_msec() + Game.say_hold_ms
 
 
 # ---------- hint (demo: hint) ----------
@@ -490,10 +448,6 @@ func _on_float(text: String, world_pos: Vector3, kind: String) -> void:
 # ---------- every frame: easing, animations, layout ----------
 
 func _process(dt: float) -> void:
-	# Hollis goes quiet 4.5 s after his last line (demo: .hollis.quiet)
-	if hollis_target > 0 and Time.get_ticks_msec() > hollis_until: hollis_target = 0.0
-	hollis_show = move_toward(hollis_show, hollis_target, dt / 0.4)
-	hollis.modulate.a = hollis_show
 	hint_alpha = move_toward(hint_alpha, hint_target, dt / 0.4)
 	hint_box.modulate.a = hint_alpha
 	for b in pulse_buttons:
@@ -632,25 +586,19 @@ func _draw_goal_bar() -> void:
 ## Pin each card to its corner (demo: the .ui flex rows)
 ## The look was switched (F6)
 func kit_changed() -> void:
-	hollis.rotation_degrees = 0.0 if Look.painted() else -0.8
+	pass
 
 func _layout() -> void:
 	var w := size.x
 	var h := size.y
-	for c in [stats, menu_btn, hollis, actions_box, hint_box, level_card]:
+	for c in [stats, menu_btn, actions_box, hint_box, level_card]:
 		c.size = Vector2.ZERO          # shrink to fit what's inside
 	menu_btn.position = Vector2(w - PAD.x - menu_btn.size.x, PAD.y)
 	stats.position = PAD
 	actions_box.position = Vector2(w, h) - PAD - actions_box.size
-	# the level card in the bottom-left corner; Hollis sits just above it (Liam, Dec 9)
+	# the level card in the bottom-left corner (Liam, Dec 9)
 	level_card.position = Vector2(PAD.x, h - PAD.y - level_card.size.y)
-	# Hollis: bottom left, dropping 8 px as he goes quiet
-	hollis.pivot_offset = hollis.size * 0.5
-	var floor_y := h - PAD.y - (level_card.size.y + 10.0 if level_card.visible else 0.0)
-	hollis.position = Vector2(PAD.x, floor_y - hollis.size.y + 8.0 * (1.0 - hollis_show))
 	hint_box.position = Vector2((w - hint_box.size.x) * 0.5, h - 86.0 - hint_box.size.y)
-	if hollis_show > 0.0:                    # step aside for Hollis, if his line is a long one
-		hint_box.position.x = maxf(hint_box.position.x, hollis.position.x + hollis.size.x + 24.0)
 	# whole points only, so no pixel straddles two of the screen's
-	for c in [stats, menu_btn, hollis, actions_box, hint_box, level_card]:
+	for c in [stats, menu_btn, actions_box, hint_box, level_card]:
 		c.position = c.position.round()

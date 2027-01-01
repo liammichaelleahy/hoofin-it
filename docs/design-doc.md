@@ -54,15 +54,15 @@ The hoof sole is a 3D surface packed with mud in layers. The player drags the ho
 | Pick | Hoof pick | Starter tool | – | – |
 | Pick | Loop knife (a steel loop on a wooden handle) | Scrapes a wider path | $80 | $50 |
 | Pick | Hoof knife (the farrier's curved blade, hooked tip) | Much wider path | $300 | $150 |
-| Pick | Hoof grinder: a gritty spinning disc on a wooden grip (the machine) | Clears every layer in one wide sweep and never cuts the sole (the old plow's power); hold the button and its motor spins up, buzzes and shakes in your hand (Liam, Dec 4) | $900 | $300 |
+| Pick | Hoof grinder: a gritty spinning disc on a wooden grip (the machine) | Clears every layer in one wide sweep (the old plow's power), and can cut the sole like any pick (Liam, Jan 1); hold the button and its motor spins up, buzzes and shakes in your hand (Liam, Dec 4) | $900 | $1,100 |
 | Trimming | Nippers | Click to snip | – | – |
 | Trimming | Hoof rasp (replaces wide nippers) | Hold and file back and forth along the wall, a few strokes per stretch; a bit filed close to the line counts as done, so a sliver you can't see doesn't hold you up (Liam, Dec 4) | $90 | $60 |
-| Trimming | Electric trimmer | Hold and glide around the wall | $250 | $180 |
+| Trimming | Electric trimmer | Hold and glide around the wall; never hurts (Liam, Jan 1) | $250 | $700 |
 | Hoof care | Hoof hardener | Sole takes one extra pass before it thins (the bare sole starts thin, so this matters early) | $120 | $50 |
 | Hoof care | Tough hoof balm | Three extra passes | $350 | $120 |
 | Shoeing | Rounding hammer (was "farrier's hammer": heavy, made for shaping shoes, clumsy at nails) | Three taps per nail | – | – |
 | Shoeing | Driving hammer | Two taps per nail | $110 | $70 |
-| Shoeing | Power nailer | One tap per nail | $400 | $160 |
+| Shoeing | Power nailer | One tap per nail | $400 | $400 |
 
 The tweezers (the extraction tool) don't upgrade (Liam, Dec 1): one tool, all game.
 
@@ -292,14 +292,28 @@ Buying everything fits in a full run, with money to spare. The shop isn't bought
 - **Free play:** once you've opened the shop, play any day with whichever tools you like, picked from everything you've unlocked.
 - **Challenge mode:** replay the whole game with a restriction, for example no tool upgrades, the starter pick only, no recipes, or a short shift clock.
 
-**Achievements (ideas, not built):**
+**Achievements (Liam's list, Jan 1; not built).** Names are stand-ins unless Liam wrote them:
 
-- Clean X hooves (a ladder, e.g. 10, 100, 500).
-- Buy N upgrades, and buy every tier in a tool line.
-- Open your shop.
-- Clean a hoof in under X seconds.
-- Finish a hoof that pays $0 because you hurt it too much.
-- Beat each challenge mode.
+| Name | How you get it |
+| --- | --- |
+| First Day on the Job, Back in the Saddle, Word Gets Around, Far and Wide, The Stuff of Legends | Finish day 1, 2, 3, 4, 5 |
+| Gentle Hands | Finish a hoof without hurting it |
+| Working for Free | Finish a hoof that pays $0 |
+| Carrot and No Stick | Feed an animal a carrot |
+| Perfect Ten | Get a horse to level 10 |
+| Old Faithful | Finish a hoof with an old tool (still to decide: one old tool, or all of them) |
+| Grand Opening | Open the ice cream shop |
+| Hammer of the Gods | Ascend to Olympus |
+| One of Each | Finish a hoof from all 17 kinds of animal |
+| Room Service | Feed a carrot to all 17 kinds of animal |
+| Who Needs These? (Liam) | Finish a minotaur with the first tier tools |
+| Sloppy Work (Liam) | Hurt an animal with the electric grinder |
+| Speedy and Steady (Liam) | Finish a hoof in under 10 seconds (subject to change) |
+| Cool's Gold (Liam) | Find each type of treasure (maybe) |
+| (no name yet) | Buy every tool upgrade in the shop |
+| Ferried Treasure (Liam) | Find a piece of treasure |
+
+Turned down: feeding a horse carrots until it throws up. Not picked yet (Claude's): 10 hooves in a row without hurting one, finish all four pints, finish a day without buying a tool. Older ideas: a ladder of hooves cleaned (10, 100, 500), beating each challenge mode.
 
 ## Godot build plan
 

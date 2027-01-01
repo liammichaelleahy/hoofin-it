@@ -217,29 +217,23 @@ const LINES := {
 }
 
 # What Hollis teaches, once a run each, the first time you meet it (Game.teach; Liam, Dec 26: "more tutorial and
-# less constant presence"). The words are Claude's stand-ins for Liam to rewrite. "step_" ones are the first
+# less constant presence"). Big in the middle, and the barn waits (Liam, Jan 1: the corner card wasn't read). The words are Claude's stand-ins for Liam to rewrite. "step_" ones are the first
 # hoof's steps, one after another: a new step's lesson takes over from the last one's.
 const LESSONS := {
-	"step_shoe": "Old shoe comes off first. Grab it where a heel's glowing and peel it back.",
-	"step_mud": "Now the mud. Drag slow and steady, and ease up when you see clean sole. Dig too deep and it hurts.",
-	"step_rag": "The rag gets the last of it. Give it a good scrub.",
-	"step_wall": "That ragged rim's overgrown. Clip it all the way round till it's even.",
-	"step_nails": "Now a new shoe. Tap each glowing spot till its nail's all the way in.",
-	"find": "See that shine? Something's buried in there. Grab it and drag it out. What you find, you keep.",
-	"stone": "There's a rock wedged in. You can't clean under it, so grab it and drag it out.",
-	"weed": "Pond weed's tangled in the muck. Grab each strand and drag it out.",
+	"step_shoe": "Old shoe comes off first. Grab it by a glowing heel.",
+	"step_mud": "Go slow, and ease up when you see clean sole. Dig too deep and it hurts.",
+	"find": "Something's buried in there. What you find, you keep.",
+	"stone": "Can't clean under a rock. Drag it out.",
 	"arrow": "Broken arrows. Pull each one straight out along its shaft.",
 	"mushroom": "That moss grows back while its mushrooms are in. Pluck them first.",
-	"barnacle": "Barnacles. Tap them with the pick to knock them off.",
-	"hurt": "Easy! You got a sore spot. It happens. Finish the hoof, and then we'll patch it up.",
-	"step_spray": "Now for that sore spot. Spray it till it's good and green. That gets it clean.",
-	"step_powder": "Powder next. One good shake keeps it dry.",
-	"step_wrap": "Last, the bandage. Wrap it any way you like, till it's all covered.",
-	"medicine": "Good as new. The medicine comes out of what that hoof pays, so easy does it.",
-	"rasp": "That's a rasp. Hold it down and file back and forth. Whatever glows still needs a pass.",
-	"keepsake": "Well, look at that. Do right by an animal, and its folks leave you a little something for the barn.",
-	"electric": "Hold it down and glide around the wall. It does the hard part.",
+	"barnacle": "Barnacles. Tap them with the pick.",
+	"hurt": "Easy! You got a sore spot. Finish the hoof, and then we'll patch it up.",
+	"medicine": "Good as new. But that medicine comes out of what the hoof pays.",
+	"rasp": "File it back and forth. Whatever glows needs another pass.",
+	"keepsake": "Well, look at that. A little something for the barn.",
 }
+# (Cut Jan 1, as a tip at the bottom of the screen already says it: the rag, the wall, the new shoe's nails, the spray,
+# the powder, the bandage, the electric trimmer and the pond weed.)
 # ... and in the tool shed, the first time you open it (ui/tool_shed.gd). %s is the next pick.
 const SHED_LESSON := ["What you've got is on the left. What you could have is on the right, and the button's the price. Start with the %s.",
 	"That's the one. And don't fret about spending. Your goal counts what you earn today, so buying tools never sets it back."]
@@ -303,7 +297,8 @@ const TOOLS := {
 		{"name": "Hoof pick", "r": 5.2},
 		{"name": "Loop knife", "r": 6.8, "price": 50, "effect": "Scrapes a wider path"},
 		{"name": "Hoof knife", "r": 9.5, "price": 150, "effect": "Pares a broad swath"},
-		# the old plow's power, kept (Liam, Dec 4): clears every layer, never cuts the sole; its motor
+		# the old plow's power, kept (Liam, Dec 4): clears every layer. It can cut the sole
+		# like any other pick since Jan 1 (Liam). Its motor
 		# spins up, buzzes and shakes while you hold the button (barn/spinner.gd)
 		{"name": "Hoof grinder", "r": 11, "price": 1100, "effect": "Clears every layer in one sweep", "plow": true}]},
 	"trim": {"title": "Trimming", "tiers": [

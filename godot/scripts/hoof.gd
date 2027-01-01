@@ -1181,7 +1181,8 @@ func over(ray_from: Vector3, ray_dir: Vector3) -> Dictionary:
 ## One step of the pick at grid position (ci, cj) (demo scrapeAt).
 ## Each point loses at most one layer per stroke. Where the mud is gone, only the very tip of
 ## the pick (the middle quarter, at most 3 points across) shaves the sole itself.
-## The hoof plow clears every layer at once but never cuts the sole.
+## The hoof grinder, steam plow and trident (plow) clear every layer at once, and can cut the sole like any other
+## pick: only the crunch mix-in protects it (Liam, Jan 1; till then they never did).
 func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, plow := false) -> void:
 	var sweeping: bool = not plow and stack[0] == "cloud" and twists.cloud_left > 0
 	if sweeping: r *= 1.7              # cloud's light: one sweep takes a lot of it
@@ -1245,7 +1246,7 @@ func scrape_at(ci: float, cj: float, r: float, stroke_id: int, out: Dictionary, 
 						if layers[k] > 0 and mat_at(layers[k]) == "cloud":       # all of it at once
 							layers[k] -= 1; twists.shove(k, r)
 				twists.took(k, what)
-			elif not plow and sole[k] > min_s and d2 <= minf(r2 * 0.25, 9.0):
+			elif sole[k] > min_s and d2 <= minf(r2 * 0.25, 9.0):
 				# only the tip of the pick bites into clean sole
 				stroke[k] = stroke_id
 				sole[k] -= 1

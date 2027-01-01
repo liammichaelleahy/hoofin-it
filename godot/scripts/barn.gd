@@ -30,7 +30,6 @@ const CarrotsScript := preload("res://scripts/barn/carrots.gd")
 const StuckScript := preload("res://scripts/barn/stuck.gd")
 const BarnSounds := preload("res://scripts/barn/barn_sounds.gd")
 const FindsScript := preload("res://scripts/barn/finds.gd")
-const DayTalk := preload("res://scripts/ui/day_talk.gd")
 const MendScript := preload("res://scripts/phases/mend.gd")
 const GoldenScript := preload("res://scripts/barn/golden.gd")
 const BarnSet := preload("res://scripts/barn/barn_set.gd")
@@ -154,6 +153,7 @@ func _ready() -> void:
 	if "--keepsake-boards" in OS.get_cmdline_user_args(): keepsakes.take_boards()
 	if "--keepsake-options" in OS.get_cmdline_user_args(): keepsakes.take_options()
 	if "--talk-test" in OS.get_cmdline_user_args(): _talk_test()
+	if "--deep-test" in OS.get_cmdline_user_args(): _deep_test()
 	if "--day-over-test" in OS.get_cmdline_user_args(): _day_over_test()
 
 
@@ -243,7 +243,7 @@ func finish_hoof() -> void:
 	var pay := roundi(h.pay * Game.level_pay(h.breed) * Game.mix_pay()) + (4 if neat else 0)
 	var medicine := Game.med_cost(pay, hoof.hurt, h.pay)      # the pay never goes below $0 (Liam, Dec 28)
 	Game.add_coins(maxi(0, pay - medicine))
-	if hoof.hurt > 0: Game.teach("medicine")
+	if hoof.hurt > 0: Game.teach("medicine", 1.8)     # (once you've seen what it cost)
 	Game.count_hoof(h.breed)
 	Sfx.play("coin")
 	Game.paid.emit("+$%d" % pay + (" · neat trim" if neat else ""), "gold" if neat else "", medicine, hoof.hurt, hoof.global_position + Vector3(0, 0.1, 0.3))
@@ -252,7 +252,7 @@ func finish_hoof() -> void:
 	# it swings away (next_hoof calls set_horse).
 	# Every hoof is its own animal (Liam, Dec 9), so there's no full-horse bonus.
 	Game.horse = Game.pick_next_animal()
-	if Game.animal().id == "clyde" and h.id != "clyde": Game.say("clyde")    # "Clydesdale next"
+	if Game.animal().id == "clyde" and h.id != "clyde": Game.say("clyde", 2.0)    # once its hoof is up: "Clydesdale next"
 	Game.changed.emit()
 	later(0.5, keepsakes.hoof_done)      # a new animal's thank-you turns up on the wall
 	Game.autosave()           # saves after every hoof, so quitting mid-day loses nothing (Dec 5)
@@ -664,7 +664,6 @@ func _test_args() -> void:
 		if a.begins_with("--trim="): Game.tools.trim = int(a.trim_prefix("--trim="))   # 1 = the hoof rasp
 		if a.begins_with("--hammer="): Game.tools.hammer = int(a.trim_prefix("--hammer="))   # 1 driving hammer, 2 power nailer
 		if a.begins_with("--day="): Game.day = int(a.trim_prefix("--day="))   # e.g. 4: act 2's tool shed
-		if a.begins_with("--talk="): Game.talk_style = a.trim_prefix("--talk=")   # card or moment (ui/day_talk.gd)
 		if a.begins_with("--hoof="):          # one animal's hoof, by id, or "all" for the sheet
 			Game.horse = Game.animal_index(a.trim_prefix("--hoof="))
 
@@ -1016,37 +1015,88 @@ func _day_over_test() -> void:
 	print("DAY OVER TEST: %d failed" % fails[0])
 	get_tree().quit()
 
-## Self-test: -- --full --day=1 --talk-test
-## Hollis's start-of-day talk both ways: his corner card (each line, user://talk_card_<n>.png), then
-## the pause menu's switch plays it again big in the middle (user://talk_moment_<n>.png), clicking
-## through it; checks the barn is stopped while he talks and going again after.
+## Self-test: -- --day=1 --talk-test (with no --hoof: that flag keeps him quiet)
+## Hollis's start-of-day talk, clicked through (user://talk_<n>.png): the barn stops, he runs straight on into the first
+## hoof's lesson, and it all goes again after. Then a lesson that comes up mid-stroke waits till you let go, and one
+## that was cut leaves only its tip.
 func _talk_test() -> void:
-	var fails := 0
+	var fails := [0]
+	var check := func(ok: bool, what: String) -> void:
+		if not ok: fails[0] += 1
+		print(("PASS " if ok else "FAIL ") + what)
 	var talk = get_tree().current_scene.get("day_talk")
 	var ls: Array = Game.rules.DAY_TALKS[Game.day - 1]
-	Game.talk_style = "card"                # the corner card first (the big moment is the default)
+	Game.taught = {}; Game._lessons.clear()
 	Game.day_talk(true)
-	await get_tree().create_timer(DayTalk.START_DELAY + 0.6).timeout
-	for n in ls.size():
-		_shot("talk_card_%d" % n)
-		if n < ls.size() - 1: await get_tree().create_timer(talk._hold(ls[n])).timeout
-	if Game.paused: fails += 1; print("FAIL card: the barn shouldn't stop")
-	await get_tree().create_timer(talk._hold(ls[-1]) + 0.5).timeout
-	if Game.talking: fails += 1; print("FAIL card: still talking after the last line")
-	Game.talk_style = "moment"
-	Game.day_talk(true)
-	await get_tree().create_timer(1.0).timeout
-	_shot("talk_moment_typing")
-	if not Game.paused: fails += 1; print("FAIL moment: the barn should stop")
+	Game.teach("step_shoe")
+	await _wait(1.0)
+	check.call(Game.paused and talk.visible and talk.lines == ls, "the barn stops for his morning talk")
 	for n in ls.size():
 		talk._advance()                     # finish typing the line
-		await get_tree().create_timer(0.4).timeout
-		_shot("talk_moment_%d" % n)
+		await _wait(0.1)
+		_shot("talk_%d" % n)
 		talk._advance()                     # on to the next
-		await get_tree().create_timer(0.3).timeout
-	await get_tree().create_timer(0.6).timeout
-	if Game.paused or Game.talking: fails += 1; print("FAIL moment: should be over, paused=%s talking=%s" % [Game.paused, Game.talking])
-	print("TALK TEST: %d failed" % fails)
+		await _wait(0.1)
+	check.call(talk.visible and talk.i == ls.size() and talk.lines[-1] == Game.rules.LESSONS.step_shoe, "then straight on to the old shoe")
+	talk._advance(); talk._advance()
+	await _wait(0.6)
+	check.call(not Game.paused and not Game.talking, "and the barn goes again")
+	var press := func(on: bool) -> void:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT; e.pressed = on; e.position = Vector2(5, 300)
+		Input.parse_input_event(e)
+	press.call(true)
+	await _wait(0.1)
+	Game.say("pink")
+	Game.teach("hurt")
+	await _wait(0.8)
+	check.call(not Game.talking, "a lesson waits while you're holding the button")
+	press.call(false)
+	await _wait(0.8)
+	check.call(Game.talking and Game.paused and talk.lines == [Game.rules.LESSONS.hurt], "let go: he says it, without the warning that came too late (%s)" % [talk.lines])
+	talk._advance(); talk._advance()
+	await _wait(0.6)
+	check.call(Game.teach("step_rag") and not Game.teach("step_rag"), "a lesson that was cut still shows its tip once")
+	await _wait(0.8)
+	check.call(not Game.talking and not Game.paused, "... and he says nothing")
+	print("TALK TEST: %d failed" % fails[0])
+	get_tree().quit()
+
+## Self-test: -- --day=3 --hoof=quarter --pick=3 --deep-test
+## The hoof grinder can hurt the hoof, like any pick (Liam, Jan 1; --day=4 or 5 tries the steam plow or the trident): one
+## press never does, however long; each new press on clean sole goes a layer deeper. Extra sole from the crunch mix-in
+## holds it off. The electric trimmer never hurts (Liam, Jan 1). Pictures: user://deep_<n>.png
+func _deep_test() -> void:
+	var fails := [0]
+	var check := func(ok: bool, what: String) -> void:
+		if not ok: fails[0] += 1
+		print(("PASS " if ok else "FAIL ") + what)
+	await _wait(0.6)
+	phases.shoeOff.reset()
+	stuck.clear(); finds.lose_all()
+	_start_phase("pick")
+	# a clean patch beside the frog (the frog is thinner)
+	for k in hoof.N * hoof.N:
+		if hoof.inside[k] and absf(hoof.vpy(k / hoof.N) - 123.0) < 26.0: hoof.layers[k] = 0; hoof.vertex_look(k)
+	check.call(Game.tool_tier("pick").get("plow", false), "holding the %s" % Game.tool_tier("pick").name)
+	var a := _screen(182, 120); var b := _screen(222, 126)
+	await _drag(a, b, 14)
+	check.call(hoof.hurt == 0 and hoof.pink == 0, "one go over clean sole: fine")
+	await _drag(a, b, 14)
+	check.call(hoof.hurt == 0 and hoof.pink > 0, "a second: pink")
+	_shot("deep_pink")
+	await _drag(a, b, 14)
+	check.call(hoof.hurt == 1 and "mend" in order, "a third: it hurts, and there's a sore spot to patch up")
+	await _wait(0.7)
+	_shot("deep_hurt")
+	for k in hoof.N * hoof.N:
+		if hoof.inside[k]: hoof.start[k] += 3; hoof.sole[k] = hoof.start[k]
+	var goes := 0
+	while hoof.hurt == 1 and goes < 9:
+		goes += 1
+		await _drag(a, b, 14)
+	check.call(goes == 6, "with three extra layers of sole it takes %d goes, not 3" % goes)
+	print("DEEP TEST: %d failed" % fails[0])
 	get_tree().quit()
 
 func _shot(name: String) -> void:

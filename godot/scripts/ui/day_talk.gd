@@ -1,27 +1,23 @@
 extends Control
-## Hollis's talk at the start of each day (Liam's story sketch, Dec 13), and when day 1 is over. Two ways to compare:
-##   "card"    his usual bottom-left card, one line after another while you start working
-##   "moment"  the barn dims and stops; his lines type out big near the bottom of the screen,
-##             with his portrait. A click finishes the line, or goes on to the next one.
-## Switch between them in the pause menu, which plays today's talk again in the other way.
-## The end of day 1 is always the "moment", as it waits for you before going home.
-## The words are in data/full.gd (DAY_TALKS, DAY_OVER). main.gd makes one of these.
+## Everything Hollis says in the barn: his talk at the start of each day (Liam's story sketch, Dec 13), his lessons and
+## remarks (Game.teach, Game.say), and when day 1 or 2 is over. The barn dims and stops; his lines type out big near the
+## bottom of the screen, with his portrait. A click finishes the line, or goes on to the next one.
+## (His corner card at the bottom left was the other way; Liam dropped it Jan 1, as it wasn't read.)
+## The words are in data/full.gd (DAY_TALKS, LESSONS, LINES, DAY_OVER). main.gd makes one of these.
 
 const Look := preload("res://scripts/ui/look.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 
 const START_DELAY := 0.8          # seconds after the barn comes up before he starts
-const TYPE_SPEED := 45.0          # letters a second as a line types out (moment)
+const TYPE_SPEED := 45.0          # letters a second as a line types out
 
 var lines: Array = []
 var i := -1                       # the line showing
 var t := 0.0                      # seconds since the talk was asked for
 var line_t := 0.0                 # seconds into this line
-var next_at := 0.0                # card: when the next line comes
-var style := ""
 var paused_before := false
-var closing := 0.0                # moment: fading out (1 -> 0)
-var after := Callable()           # runs once the last line is read (the end of day 1: go home)
+var closing := 0.0                # fading out (1 -> 0)
+var after := Callable()           # runs once the last line is read (the end of day 1 or 2: go home)
 
 var shade: ColorRect
 var box: PanelContainer
@@ -80,29 +76,25 @@ func _ready() -> void:
 func kit_changed() -> void:
 	box.rotation_degrees = 0.0 if Look.painted() else -0.6
 
-## These lines, in Game.talk_style's way, then do `then` (if there is one)
+## These lines, then do `then` (if there is one)
 func start(ls: Array, then := Callable()) -> void:
 	_finish()
 	lines = ls
 	after = then
-	style = "moment" if then.is_valid() else Game.talk_style
 	i = -1
 	t = 0.0
 	closing = 0.0
 	Game.talking = true
-	if style == "moment":
-		visible = true
-		modulate.a = 0.0
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		paused_before = Game.paused
-		Game.paused = true            # the barn stops while he talks
-		line_label.text = ""
-	else:
-		visible = false
+	visible = true
+	modulate.a = 0.0
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	paused_before = Game.paused
+	Game.paused = true            # the barn stops while he talks
+	line_label.text = ""
 	set_process(true)
 
 func _finish() -> void:
-	if style == "moment" and visible:
+	if visible:
 		Game.paused = paused_before
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -111,37 +103,22 @@ func _finish() -> void:
 	after = Callable()
 	set_process(false)
 
-## How long a line stays up in his corner card: long enough to read
-func _hold(text: String) -> float:
-	return 1.8 + text.length() * 0.055
-
 func _next_line() -> void:
 	i += 1
 	line_t = 0.0
+	# something new came up as he talked (the first hoof's old shoe, in the morning): he goes straight on to it
+	if i >= lines.size() and not after.is_valid(): lines = lines + Game.take_lessons()
 	if i >= lines.size():
-		if style == "moment": closing = 1.0
-		else: _finish()
+		closing = 1.0
 		return
-	if style == "moment":
-		line_label.text = lines[i]
-		face.speak(lines[i], String(lines[i]).length() / TYPE_SPEED)
-		line_label.visible_ratio = 0.0
-	else:
-		var hold := _hold(lines[i])
-		var last := i == lines.size() - 1
-		# the card stays up from one line to the next; after the last it fades as usual
-		Game.say_text(lines[i], int((hold + (0.0 if last else 0.5)) * 1000))
-		next_at = t + hold
+	line_label.text = lines[i]
+	face.speak(lines[i], String(lines[i]).length() / TYPE_SPEED)
+	line_label.visible_ratio = 0.0
 
 func _process(dt: float) -> void:
 	if lines.is_empty(): return
 	t += dt
 	line_t += dt
-	if style == "card":
-		if i < 0 and t >= START_DELAY: _next_line()
-		elif i >= 0 and t >= next_at: _next_line()
-		return
-	# moment
 	if closing > 0.0:
 		closing = maxf(0.0, closing - dt / 0.35)
 		modulate.a = closing
@@ -159,20 +136,20 @@ func _process(dt: float) -> void:
 	var typed := line_label.visible_ratio >= 1.0
 	more.modulate.a = (0.75 + 0.25 * sin(t * 5.0)) if typed else 0.0
 
-## Moment: a click (or Space / Enter) finishes the line, or goes on to the next
+## A click (or Space / Enter) finishes the line, or goes on to the next
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		_advance()
 		accept_event()
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if style != "moment" or not visible or closing > 0.0: return
+	if not visible or closing > 0.0: return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 		_advance()
 		get_viewport().set_input_as_handled()
 
 func _advance() -> void:
-	if style != "moment" or closing > 0.0 or i < 0: return
+	if closing > 0.0 or i < 0: return
 	if line_label.visible_ratio < 1.0:
 		line_label.visible_ratio = 1.0
 		line_t = 999.0

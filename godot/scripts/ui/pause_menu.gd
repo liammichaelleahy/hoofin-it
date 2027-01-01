@@ -13,7 +13,6 @@ var main_btns: VBoxContainer
 var confirm_btns: VBoxContainer
 var sound_btn: Button
 var full_btn: Button
-var talk_btn: Button              # Hollis's start-of-day talk: which version (comparing, Dec 13)
 var sign_btn: Button              # how the barn says there's a tool you can buy (comparing, Jan 1)
 var resume_btn: Button
 var leave_btn: Button
@@ -47,13 +46,11 @@ func _ready() -> void:
 	sound_btn.pressed.connect(_toggle_sound)
 	full_btn = Look.button_pic(Look.button("Fullscreen off"), "icon_full")
 	full_btn.pressed.connect(_toggle_fullscreen)
-	talk_btn = Look.button_pic(Look.button(""), "icon_talk")
-	talk_btn.pressed.connect(_toggle_talk)
 	sign_btn = Look.button_pic(Look.button(""), "icon_tools")
 	sign_btn.pressed.connect(_next_sign)
 	var to_menu := Look.button_pic(Look.button("Main menu"), "icon_home")
 	to_menu.pressed.connect(_ask_leave)
-	for b in [resume_btn, sound_btn, full_btn, talk_btn, sign_btn, to_menu]: main_btns.add_child(b)
+	for b in [resume_btn, sound_btn, full_btn, sign_btn, to_menu]: main_btns.add_child(b)
 	main_btns.add_theme_constant_override("separation", 8)
 	col.add_child(main_btns)
 
@@ -82,7 +79,6 @@ func open() -> void:
 	leave_line.text = "Leave? You'll go back to this morning's save." if not Game.practice else "Leave? This run isn't saved."
 	_show_sound()
 	_show_fullscreen()
-	_show_talk()
 	_show_sign()
 	visible = true
 	resume_btn.grab_focus()
@@ -114,19 +110,6 @@ func _process(_dt: float) -> void:
 
 func _show_fullscreen() -> void:
 	full_btn.text = "Fullscreen on" if Game.is_fullscreen() else "Fullscreen off"
-
-## Comparing Hollis's two start-of-day talks: switch, and (in the barn) hear today's again that way
-func _toggle_talk() -> void:
-	Game.talk_style = "moment" if Game.talk_style == "card" else "card"
-	_show_talk()
-	if Game.scene == "barn":
-		close()
-		Game.day_talk(true)
-	else:
-		Sfx.play("click")
-
-func _show_talk() -> void:
-	talk_btn.text = "Hollis talks: " + ("big, in the middle" if Game.talk_style == "moment" else "in his corner card")
 
 ## Comparing the ways the barn says there's a tool you can buy: the next one
 func _next_sign() -> void:
